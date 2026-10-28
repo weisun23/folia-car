@@ -4,6 +4,15 @@
 
 首版为可构建的独立 Android APK，保留官方提交历史与许可证，音乐接口随包适配，不依赖用户部署服务器。当前完成本机构建和自动化检查，没有连接用户的平板或驱逐舰05，因此实车验收清单仍保持未勾选。
 
+## 测试包交付记录
+
+- 文件：`release/Folia-Car-0.7.23-car.1-debug.apk`，21,443,281 字节，约 20.5MiB。
+- 源码提交：`0f58046dc74476990c948a4b94f576f491621d93`。随后文档提交不改变该包的源码身份。
+- SHA256：`4086e4b809995541f1d4a181e9b3dc65882a56442ea7f8dae3144425f4ae25df`。
+- APK Signature Scheme v2 验证通过；开发测试证书 SHA256 为 `c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`。
+- 构建声明：包名 `io.github.weisun23.foliacar`，versionCode 1，versionName `0.7.23-car.1`，minSdk 24，targetSdk 36。
+- 包内已核对：网页入口及引用资源存在，未配置远程网页服务器，Capacitor 报文日志关闭，音乐协议没有外部动态 `require`。
+
 ## 已实现代码
 
 | 部分 | 当前实现 | 验证边界 |
