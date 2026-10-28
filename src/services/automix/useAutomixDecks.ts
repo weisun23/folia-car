@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { bindAndroidAudioDeck } from '../../android/playbackBridge';
+import { isAndroidCar } from '../../android/nativeBridge';
 import type { MutableRefObject } from 'react';
 import { PlayerState } from '../../types';
 import type { LyricData, SongResult, StageLoopMode } from '../../types';
@@ -185,12 +187,13 @@ export function useAutomixDecks({
     currentSongKeyRef,
     coverUrl,
     loopMode,
-    isEnabled,
+    isEnabled: requestedEnabled,
     transition,
     onAdvanceTrack,
     onDeckPlayedOut,
     getLocalStemBytes,
 }: UseAutomixDecksParams) {
+    const isEnabled = requestedEnabled && !isAndroidCar();
     // Read here rather than passed in. Plain reads of the same store App.tsx was reading from, so
     // the values are identical within a render - this does not touch the advance ordering the note
     // further down describes.
@@ -441,6 +444,7 @@ export function useAutomixDecks({
     const session = sessionRef.current;
 
     const bindDeck = useCallback((deck: AutomixDeckId, element: HTMLAudioElement | null) => {
+        bindAndroidAudioDeck(element, deck);
         // A deck swapping to a DIFFERENT element mid-session means React unmounted and remounted
         // it. The replacement starts empty, so whatever was playing is gone and the fresh element
         // sits at currentTime 0 with nothing left to press play on it. Should never happen.

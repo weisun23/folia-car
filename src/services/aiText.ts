@@ -2,6 +2,7 @@ import { DualTheme } from "../types";
 import { applyStoredAnimationIntensityToDualTheme } from "./themePreferences";
 import { sanitizeDualTheme } from "./themeSanitizer";
 import { getWebAiProvider, type WebAiProvider } from "./runtimeConfig";
+import { isAndroidCar } from '../android/nativeBridge';
 export {
   AI_PROVIDER_PRESETS,
   inferAiProviderFromUrl,
@@ -70,6 +71,8 @@ export const generateThemeFromLyrics = async (
   options?: { isPureMusic?: boolean; songTitle?: string }
 ): Promise<DualTheme> => {
   try {
+    // APK 没有 Web 部署的 serverless 密钥；服务确定前只使用预置或已保存主题。
+    if (isAndroidCar()) throw new Error('API key not configured for Android');
     // Check if running in Electron environment
     if ((window as any).electron && typeof (window as any).electron.generateTheme === 'function') {
       const dualTheme = await (window as any).electron.generateTheme(lyricsText, options);
@@ -141,7 +144,7 @@ const getSegmentationBridge = (): SegmentationBridge | null => {
 
 /** Whether an AI segmentation request can be made at all from this build. */
 export const isLyricSegmentationAiAvailable = (): boolean => (
-  typeof window !== 'undefined' && (Boolean(getSegmentationBridge()) || typeof fetch === 'function')
+  !isAndroidCar() && typeof window !== 'undefined' && (Boolean(getSegmentationBridge()) || typeof fetch === 'function')
 );
 
 /**
@@ -152,6 +155,7 @@ export const isLyricSegmentationAiAvailable = (): boolean => (
  * cancelled.
  */
 export const requestLyricSegmentation = async (lines: string[], signal?: AbortSignal): Promise<unknown> => {
+  if (isAndroidCar()) throw new Error('API key not configured for Android');
   const bridge = getSegmentationBridge();
   if (bridge?.segmentLyrics) {
     return bridge.segmentLyrics(lines);

@@ -1,6 +1,29 @@
 
 
 export default {
+  "car": {
+      "settings": "车机与平板",
+      "autoStart": "开机自动启动",
+      "autoStartHint": "在系统允许时恢复后台播放服务。",
+      "showOnStart": "自动启动后显示界面",
+      "showOnStartHint": "关闭时不主动覆盖导航等前台应用。",
+      "autoResume": "自动续播",
+      "autoResumeHint": "与“进入应用后自动播放”共用设置；仅上次正在播放时尝试续播，上次暂停则保持暂停。",
+      "cache": "原生音频缓存",
+      "cacheHint": "只清理可释放内容，正在播放的缓存受保护。",
+      "cacheUsage": "{{used}} / {{limit}}",
+      "clearCache": "清理音频缓存",
+      "clearCacheConfirm": "清理未在使用的音频缓存？后续播放可能需要重新联网读取。正在播放的内容将保留。",
+      "diagnostics": "设备诊断",
+      "diagnosticsHint": "显示 Android、WebView、CPU ABI、窗口和密度信息；不会自动发送。",
+      "copyDiagnostics": "复制诊断信息",
+      "refresh": "刷新",
+      "unavailable": "暂不可用",
+      "preferencesError": "启动偏好读取或保存失败。请刷新后重试。",
+      "cacheError": "缓存信息读取或清理失败。请刷新后重试。",
+      "deviceError": "设备诊断读取失败。请刷新后重试。",
+      "systemLimitHint": "开机自启、后台运行和显示界面受 Android／车机权限限制；可能需要在系统设置中手动授权。"
+  },
   "libraryBravais": {
     "suiteName": "Bravais 墙面",
     "homeTitle": "书库",
@@ -593,6 +616,11 @@ export default {
       }
     },
     "commands": {
+      "car-settings": {"title":"车机设置","description":"打开 Android 启动、缓存和设备诊断设置"},
+      "car-auto-start-toggle": {"title":"开机自动启动","description":"切换系统允许时的开机自启"},
+      "car-show-on-start-toggle": {"title":"启动后显示界面","description":"切换自动启动后是否显示应用界面"},
+      "car-cache": {"title":"车机音频缓存","description":"查看缓存占用并确认清理未使用的音频"},
+      "car-diagnostics-copy": {"title":"复制车机诊断","description":"复制 Android 与 WebView 设备信息，不发送"},
       "settings-ponder-hints": { "title": "思索教程提示", "description": "设置长按 G 的提示什么时候出现" },
       "ponder-hints-always": { "title": "思索提示：始终显示", "description": "所有可教学的控件都提示长按 G" },
       "ponder-hints-unseen": { "title": "思索提示：仅未看过的区域", "description": "某个控件的教程看过之后就不再提示它" },

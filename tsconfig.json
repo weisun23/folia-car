@@ -30,6 +30,8 @@
   "exclude": [
     "node_modules",
     "dist",
+    "dist-android",
+    "android",
     "release",
     "sync-server",
     "original"

@@ -1,3 +1,5 @@
+import { isAndroidCar } from '../android/nativeBridge';
+
 // src/services/localLibraryAvailability.ts
 // Centralizes the secure-context requirement for browser local-library access.
 
@@ -8,6 +10,7 @@ export interface LocalLibraryAvailability {
 
 export const getLocalLibraryAvailability = (): LocalLibraryAvailability => {
   if (typeof window === 'undefined') return { supported: false, reason: 'file-system-api-unavailable' };
+  if (isAndroidCar()) return { supported: true, reason: null };
   if (window.electron) return { supported: true, reason: null };
   const currentLocation = window.location;
   if (!currentLocation) return { supported: false, reason: 'file-system-api-unavailable' };

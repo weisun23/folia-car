@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { canResumeAndroidOnLaunch } from '../../../../android/nativeBridge';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { getFromCache, getLocalSongs } from '../../../../services/db';
 import { getLocalLibraryCatalogSnapshot } from '../../../../services/localLibraryEntityRepository';
@@ -169,7 +170,7 @@ export function useSessionRestoreController({
                 // Read at restore time rather than subscribed: this effect runs once, and the
                 // switch only ever has to answer for this one launch.
                 const autoPlayOnLaunch = useAudioSettingsStore.getState().autoPlayOnLaunch;
-                if (autoPlayOnLaunch) {
+                if (autoPlayOnLaunch && canResumeAndroidOnLaunch()) {
                     // Arm before the source lands. The bridge's autoplay effect fires on the commit
                     // that gives the deck its src, and it spends this flag there; setting it after
                     // would miss that run and leave the deck buffered in silence.

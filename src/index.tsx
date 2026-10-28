@@ -3,6 +3,7 @@ import { installGlobalVisualizerFrameRateLimiter } from './utils/frameRateLimite
 import { installConsoleLogCapture } from './utils/consoleLogBuffer';
 import { installDebugModule } from './services/debug/debugModule';
 import { installMemorySampleFeed } from './services/debug/memorySamples';
+import { isAndroidCar } from './android/nativeBridge';
 // import { installCoverSizeAudit } from './services/debug/coverSizeSamples';
 // @ts-ignore
 globalThis.Buffer = Buffer;
@@ -22,4 +23,9 @@ installMemorySampleFeed();
 // if (import.meta.env.DEV) installCoverSizeAudit();
 installGlobalVisualizerFrameRateLimiter();
 
-void import('./bootstrap');
+// 车机先恢复原生偏好与后台曲目，随后启动同一套官方 React 界面。
+const startApplication = async () => {
+    if (isAndroidCar()) await (await import('./android/installAndroid')).installAndroid();
+    await import('./bootstrap');
+};
+void startApplication().catch(error => console.error('[Bootstrap] 应用初始化失败', error));

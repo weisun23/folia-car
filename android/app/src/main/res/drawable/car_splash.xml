@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 复用 Folia 官方图标，启动页采用深色背景，避免白屏闪烁。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="rectangle"><solid android:color="#09090b" /></shape></item>
+    <item android:width="144dp" android:height="144dp" android:gravity="center">
+        <bitmap android:src="@drawable/folia" android:gravity="fill" />
+    </item>
+</layer-list>

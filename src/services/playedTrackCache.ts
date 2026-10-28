@@ -1,4 +1,5 @@
 import type { SongResult } from '../types';
+import { isAndroidCar } from '../android/nativeBridge';
 import { notifyAudioCached, saveAudioBlob } from './audioCache';
 import { saveToCache } from './db';
 import { omni } from './onlineMusic/omni';
@@ -78,7 +79,7 @@ export const cachePlayedTrackAssets = async (
             result.audio = true;
             console.log('[Cache] Fully played song kept by its provider:', song.name);
         }
-    } else if (src && !src.startsWith('blob:') && (!await hasCachedSongAudio(song, level) || isCachedSongAudioDistrusted(song))) {
+    } else if (!isAndroidCar() && src && !src.startsWith('blob:') && (!await hasCachedSongAudio(song, level) || isCachedSongAudioDistrusted(song))) {
         // A copy that failed to decode in this session (mediaCacheGuard.ts) is written over by this
         // download where it passes, though a copy is there.
         console.log('[Cache] Caching fully played song:', song.name);

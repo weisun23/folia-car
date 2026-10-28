@@ -1,0 +1,68 @@
+/* Android 触控适配沿用官方布局，只在原生容器标记存在时生效。 */
+html[data-folia-car='true'] {
+    --car-inset-top: env(safe-area-inset-top, 0px);
+    --car-inset-right: env(safe-area-inset-right, 0px);
+    --car-inset-bottom: env(safe-area-inset-bottom, 0px);
+    --car-inset-left: env(safe-area-inset-left, 0px);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+}
+
+/* AppShell 本身是 fixed，边距必须作用在它而非 body padding。 */
+html[data-folia-car='true'] #root > .fixed.inset-0 {
+    inset: var(--car-inset-top) var(--car-inset-right) var(--car-inset-bottom) var(--car-inset-left);
+    width: auto;
+    height: auto;
+}
+
+html[data-folia-car='true'] :is(button, a[href], [role='button'], [role='tab'], [role='menuitem'], [role='option']) {
+    min-width: 48px;
+    min-height: 48px;
+    touch-action: manipulation;
+}
+
+html[data-folia-car='true'] :is(input:not([type='checkbox'], [type='radio']), textarea) {
+    min-height: 48px;
+    font-size: max(16px, 1em);
+}
+
+/* 设置开关的真实点击框增大，旋钮仍沿官方方向移动。 */
+html[data-folia-car='true'] .st-window button[role='switch'] {
+    width: 64px;
+    height: 48px;
+}
+
+html[data-folia-car='true'] .st-window button[role='switch'] > span {
+    top: 8px;
+    left: 8px;
+    width: 32px;
+    height: 32px;
+}
+
+html[data-folia-car='true'] .st-row {
+    min-width: 0;
+    gap: 12px;
+}
+
+html[data-folia-car='true'] [role='dialog'] {
+    max-width: calc(100dvw - var(--car-inset-left) - var(--car-inset-right) - 16px);
+    max-height: calc(100dvh - var(--car-inset-top) - var(--car-inset-bottom) - 16px);
+}
+
+/* 车机没有悬停，保留官方按钮位置并让隐藏操作可触摸。 */
+@media (hover: none) {
+    html[data-folia-car='true'] button[class*='group-hover:opacity-100'] {
+        opacity: 1;
+    }
+}
+
+/* 分屏和竖屏保持官方可换行行布局，避免诊断长值撑宽窗口。 */
+@media (max-width: 720px) {
+    html[data-folia-car='true'] .st-row {
+        flex-wrap: wrap;
+    }
+
+    html[data-folia-car='true'] .st-row pre {
+        max-width: 100%;
+    }
+}

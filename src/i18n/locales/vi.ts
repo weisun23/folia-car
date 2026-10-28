@@ -1,6 +1,29 @@
 // Vietnamese (vi) interface text, laid out line for line like en.ts.
 
 export default {
+  "car": {
+    "settings": "Xe và máy tính bảng",
+    "autoStart": "Chạy sau khi khởi động máy",
+    "autoStartHint": "Khôi phục dịch vụ phát nhạc nền khi hệ thống cho phép.",
+    "showOnStart": "Hiện sau khi tự khởi động",
+    "showOnStartHint": "Tắt để giữ ứng dụng dẫn đường và các ứng dụng khác ở phía trước.",
+    "autoResume": "Tự động tiếp tục phát",
+    "autoResumeHint": "Dùng chung cài đặt tự phát khi mở ứng dụng. Chỉ tiếp tục nếu phiên trước đang phát; phiên đã tạm dừng sẽ vẫn tạm dừng.",
+    "cache": "Bộ nhớ đệm âm thanh gốc",
+    "cacheHint": "Chỉ xóa âm thanh không sử dụng; bộ nhớ đệm đang phát được bảo vệ.",
+    "cacheUsage": "{{used}} / {{limit}}",
+    "clearCache": "Xóa bộ nhớ đệm âm thanh",
+    "clearCacheConfirm": "Xóa âm thanh không sử dụng? Lần phát sau có thể cần tải lại. Âm thanh đang phát sẽ được giữ lại.",
+    "diagnostics": "Chẩn đoán thiết bị",
+    "diagnosticsHint": "Thông tin Android, WebView, ABI CPU, cửa sổ và mật độ điểm ảnh. Không tự động gửi dữ liệu.",
+    "copyDiagnostics": "Sao chép chẩn đoán",
+    "refresh": "Làm mới",
+    "unavailable": "Không khả dụng",
+    "preferencesError": "Không thể đọc hoặc lưu tùy chọn khởi động. Hãy làm mới để thử lại.",
+    "cacheError": "Không thể đọc hoặc xóa bộ nhớ đệm. Hãy làm mới để thử lại.",
+    "deviceError": "Không thể đọc chẩn đoán thiết bị. Hãy làm mới để thử lại.",
+    "systemLimitHint": "Quyền của Android và hệ thống xe giới hạn tự khởi động, phát nhạc nền và hiển thị ứng dụng. Bạn có thể cần cấp quyền trong cài đặt hệ thống."
+  },
   "libraryBravais": {
     "suiteName": "Không gian Bravais",
     "homeTitle": "Thư viện",
@@ -593,6 +616,11 @@ export default {
       }
     },
     "commands": {
+      "car-settings": { "title": "Cài đặt xe", "description": "Mở cài đặt khởi động, bộ nhớ đệm và chẩn đoán Android" },
+      "car-auto-start-toggle": { "title": "Chạy sau khi khởi động máy", "description": "Bật hoặc tắt tự khởi động khi Android cho phép" },
+      "car-show-on-start-toggle": { "title": "Hiện sau khi tự khởi động", "description": "Chọn hiển thị ứng dụng sau khi tự khởi động" },
+      "car-cache": { "title": "Bộ nhớ đệm âm thanh trên xe", "description": "Xem dung lượng và xác nhận xóa âm thanh không sử dụng" },
+      "car-diagnostics-copy": { "title": "Sao chép chẩn đoán xe", "description": "Sao chép thông tin Android và WebView mà không gửi đi" },
       "settings-ponder-hints": { "title": "Gợi ý hướng dẫn Khám phá", "description": "Chọn thời điểm hiển thị gợi ý nhấn giữ G" },
       "ponder-hints-always": { "title": "Gợi ý Khám phá: Luôn hiển thị", "description": "Hiển thị gợi ý giữ G trên mọi nút điều khiển có hướng dẫn" },
       "ponder-hints-unseen": { "title": "Gợi ý Khám phá: Chỉ nơi chưa xem", "description": "Ngừng gợi ý nút điều khiển khi đã xem hướng dẫn" },

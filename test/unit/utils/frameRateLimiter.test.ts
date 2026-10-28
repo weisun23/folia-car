@@ -11,7 +11,7 @@ describe('frameRateLimiter', () => {
         expect(parseVisualizerFrameRate('120')).toBe(120);
         expect(parseVisualizerFrameRate('90')).toBe(90);
         expect(parseVisualizerFrameRate('60')).toBe(60);
-        expect(parseVisualizerFrameRate('30')).toBe('off');
+        expect(parseVisualizerFrameRate('30')).toBe(30);
         expect(parseVisualizerFrameRate('15')).toBe('off');
         expect(parseVisualizerFrameRate('24')).toBe('off');
     });
@@ -24,6 +24,12 @@ describe('frameRateLimiter', () => {
 
     it('always processes frames when disabled', () => {
         expect(shouldProcessFrameAtRate(1001, 1000, 'off')).toBe(true);
+    });
+
+    it('limits Android drawing to 30 FPS without changing older frame caps', () => {
+        expect(shouldProcessFrameAtRate(1000, 0, 30)).toBe(true);
+        expect(shouldProcessFrameAtRate(1016, 1000, 30)).toBe(false);
+        expect(shouldProcessFrameAtRate(1033, 1000, 30)).toBe(true);
     });
 
     it('flushes all queued callbacks together on allowed frames', () => {

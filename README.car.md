@@ -17,9 +17,35 @@
 
 ## 当前状态
 
-当前仅建立项目与需求记录，尚未导入官方源码，未实现或验证 APK。开发时需接入官方完整提交历史，不以社区 Android 分支为基础。
+已接入官方完整提交历史，完成首版 Android 代码，并通过网页构建、Android 编译、23 项原生单元测试和 Android lint。安装包采用独立包名 `io.github.weisun23.foliacar`，当前版本为 `0.7.23-car.1`。
 
-实时 AI 生成的服务来源及费用、各音源 Android 兼容性、自启权限和实车性能仍需按需求文档确认。安装和覆盖升级可能涉及首次系统授权；在线会员能力仍取决于平台账号权限。
+实现与验证边界见 [首版实现状态](docs/car/implementation-status.md)。车机实测、真实账号登录和会员播放仍待验收；实时 AI 生成等待确定服务及额度，当前可使用预置和已保存主题。
+
+## 安装与使用
+
+交付文件位于本地 `release/`，属于开发测试签名的 APK。安装后无需设置音乐后端，首次按需选择音乐目录或登录音乐平台。
+
+车机启动、自动续播、音频缓存和设备信息位于“设置 → 通用”的车机设置组。自启与后台权限由系统决定，开机和休眠唤醒分别验收。音频缓存预算为 1GiB，封面、歌词与主题沿用官方缓存体系。
+
+最低构建声明为 Android 7.0（API 24）；实际可用性还取决于系统 WebView、设备解码和厂商后台策略。源码中的普通 Web 和 Electron 路径保留。
+
+## 本地构建
+
+需要 Node.js 24、完整 JDK 21（包含 `javac`、`jlink`）、Android SDK Platform 36 和 Build Tools 36.0.0。开发环境配置不属于 APK 用户的使用步骤。
+
+```powershell
+npm ci --ignore-scripts
+# 仅对当前终端设置本机 JDK 和 SDK 路径。
+$env:JAVA_HOME='C:/Java/jdk-21'
+$env:ANDROID_HOME='C:/Android/Sdk'
+npm run android:apk
+```
+
+`npm run build:android` 构建网页并同步 Android 资源；`npm run android:apk` 再执行 Android 单元测试与 Debug APK 打包。安装包默认输出到 `android/app/build/outputs/apk/debug/app-debug.apk`。正式签名密钥不入库，后续稳定版需确定固定签名方案。
+
+## 同步官方
+
+官方基线为 `7a5f975e337e5ba13f55d72b5bc68983bf41c379`（0.7.23），`upstream` 指向官方主仓库。Android 代码集中在 `src/android/`、`dev/android/` 和 `android/`，现有播放、Omni 和曲库只保留必要接入点。合并官方稳定更新后，先验证类型、相关测试、Android 网页构建及 APK 编译，再提供新包。
 
 ## 仓库约定
 

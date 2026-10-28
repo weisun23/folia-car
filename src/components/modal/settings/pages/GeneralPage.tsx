@@ -10,6 +10,8 @@ import { useSettingsModalStore } from '../../../../stores/useSettingsModalStore'
 import { Button, Group, Reveal, Row, Segmented, Select, Toggle, option, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
 import { FoundUpdateRow } from './FoundUpdateRow';
 import { useSettingsPage } from './settingsPageContext';
+import CarSettingsGroup, { CAR_OPTIONS } from '../../../../android/CarSettingsGroup';
+import { isAndroidCar } from '../../../../android/nativeBridge';
 
 // src/components/modal/settings/pages/GeneralPage.tsx
 // The 通用 page: the interface language, what the app does when it starts and how its window
@@ -23,7 +25,7 @@ const PONDER: SettingsGroupDef = { id: 'ponderHints', titleKey: 'options.ponderH
 
 const O = {
     language: option(LANGUAGE, 'appLanguage', 'options.appLanguage'),
-    autoPlay: option(LAUNCH, 'autoPlayOnLaunch', 'options.autoPlayOnLaunch'),
+    autoPlay: option(LAUNCH, 'autoPlayOnLaunch', 'options.autoPlayOnLaunch', { available: () => !isAndroidCar() }),
     openPlayer: option(LAUNCH, 'openPlayerOnLaunch', 'options.openPlayerOnLaunch', { electronOnly: true }),
     titlebarButtons: option(LAUNCH, 'alwaysShowMainWindowTitlebar', 'options.alwaysShowMainWindowTitlebar'),
     updateCheck: option(UPDATE, 'enableUpdateCheck', 'options.enableUpdateCheck'),
@@ -33,7 +35,7 @@ const O = {
     ponderTouchButton: option(PONDER, 'ponderTouchButton', 'options.ponderTouchButton'),
 };
 
-export const OPTIONS: SettingsOptionDef[] = Object.values(O);
+export const OPTIONS: SettingsOptionDef[] = [...Object.values(O), ...CAR_OPTIONS];
 
 const GeneralPage: React.FC = () => {
     const { t, i18n } = useTranslation();
@@ -85,10 +87,14 @@ const GeneralPage: React.FC = () => {
                 </Row>
             </Group>
 
+            {isAndroidCar() && <CarSettingsGroup />}
+
             <Group def={LAUNCH}>
-                <Row option={O.autoPlay} hint={t('options.autoPlayOnLaunchDesc')} note={t('options.autoPlayOnLaunchDescSub')}>
-                    <Toggle checked={autoPlay} onChange={setAutoPlay} />
-                </Row>
+                {!isAndroidCar() && (
+                    <Row option={O.autoPlay} hint={t('options.autoPlayOnLaunchDesc')} note={t('options.autoPlayOnLaunchDescSub')}>
+                        <Toggle checked={autoPlay} onChange={setAutoPlay} />
+                    </Row>
+                )}
                 {isElectron && (
                     <Row option={O.openPlayer} note={t('options.openPlayerOnLaunchDesc')}>
                         <Toggle checked={openPlayerOnLaunch} onChange={onToggleOpenPlayerOnLaunch} />

@@ -1,4 +1,6 @@
 import type { ReplayGainInfo, SongResult } from '../../types';
+import { isAndroidCar } from '../../android/nativeBridge';
+import { getAndroidCachedSongSource } from '../../android/cache';
 import type { AudioQualityPreference } from '../../types/onlineMusic';
 import { getPlaybackSongKey } from '../../utils/appPlaybackGuards';
 import type { MigrationResult } from '../../utils/lyrics/renderHints';
@@ -105,6 +107,7 @@ export const deleteCachedSongAudio = async (song: SongResult, size: number): Pro
 };
 
 export const hasCachedSongAudio = async (song: SongResult, level?: AudioQualityPreference): Promise<boolean> => {
+    if (isAndroidCar()) return Boolean(await getAndroidCachedSongSource(song, level));
     const cacheKey = getSongResourceCacheKey('audio', song);
     if (await isCopyOfAnotherLevel(song, cacheKey, level)) return false;
     if (await hasCachedAudio(cacheKey)) return true;

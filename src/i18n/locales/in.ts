@@ -1,6 +1,29 @@
 
 
 export default {
+  "car": {
+      "settings": "Mobil dan tablet",
+      "autoStart": "Mulai setelah boot",
+      "autoStartHint": "Pulihkan layanan pemutaran latar belakang jika diizinkan sistem.",
+      "showOnStart": "Tampilkan setelah mulai otomatis",
+      "showOnStartHint": "Nonaktifkan agar navigasi dan aplikasi di depan tetap terlihat.",
+      "autoResume": "Lanjutkan pemutaran otomatis",
+      "autoResumeHint": "Menggunakan setelan putar otomatis saat aplikasi dibuka. Lanjutkan hanya jika sesi sebelumnya diputar; sesi yang dijeda tetap dijeda.",
+      "cache": "Cache audio native",
+      "cacheHint": "Hanya hapus audio yang tidak digunakan; cache yang sedang diputar dilindungi.",
+      "cacheUsage": "{{used}} / {{limit}}",
+      "clearCache": "Hapus cache audio",
+      "clearCacheConfirm": "Hapus audio yang tidak digunakan? Pemutaran berikutnya mungkin perlu mengunduhnya lagi. Audio yang sedang diputar akan dipertahankan.",
+      "diagnostics": "Diagnostik perangkat",
+      "diagnosticsHint": "Informasi Android, WebView, ABI CPU, jendela, dan kepadatan. Tidak dikirim secara otomatis.",
+      "copyDiagnostics": "Salin diagnostik",
+      "refresh": "Muat ulang",
+      "unavailable": "Tidak tersedia",
+      "preferencesError": "Gagal membaca atau menyimpan preferensi mulai. Muat ulang untuk mencoba lagi.",
+      "cacheError": "Gagal membaca atau menghapus cache. Muat ulang untuk mencoba lagi.",
+      "deviceError": "Gagal membaca diagnostik perangkat. Muat ulang untuk mencoba lagi.",
+      "systemLimitHint": "Izin Android dan kendaraan membatasi mulai otomatis, pemutaran latar belakang, dan tampilan aplikasi. Anda mungkin perlu memberi izin melalui setelan sistem."
+  },
   "libraryBravais": {
     "suiteName": "Dinding Bravais",
     "homeTitle": "Pustaka",
@@ -593,6 +616,11 @@ export default {
       }
     },
     "commands": {
+      "car-settings": {"title":"Setelan mobil","description":"Buka setelan mulai, cache, dan diagnostik Android"},
+      "car-auto-start-toggle": {"title":"Mulai setelah boot","description":"Ubah mulai otomatis jika diizinkan Android"},
+      "car-show-on-start-toggle": {"title":"Tampilkan setelah mulai","description":"Ubah tampilan aplikasi setelah mulai otomatis"},
+      "car-cache": {"title":"Cache audio mobil","description":"Lihat penggunaan cache dan konfirmasi penghapusan audio yang tidak digunakan"},
+      "car-diagnostics-copy": {"title":"Salin diagnostik mobil","description":"Salin informasi Android dan WebView tanpa mengirimnya"},
       "settings-ponder-hints": { "title": "Petunjuk tutorial Ponder", "description": "Atur kapan petunjuk tahan G muncul" },
       "ponder-hints-always": { "title": "Petunjuk Ponder: selalu tampilkan", "description": "Tampilkan petunjuk tahan G pada setiap kontrol yang bisa dipelajari" },
       "ponder-hints-unseen": { "title": "Petunjuk Ponder: hanya yang belum dilihat", "description": "Berhenti memberi petunjuk setelah tutorialnya ditonton" },

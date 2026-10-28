@@ -1,0 +1,433 @@
+package io.github.weisun23.foliacar;
+
+import android.app.Activity;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.util.DisplayMetrics;
+import android.util.Log;
+import android.util.Base64;
+import android.webkit.WebView;
+import androidx.activity.result.ActivityResult;
+import androidx.documentfile.provider.DocumentFile;
+import androidx.media3.common.util.UnstableApi;
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import org.json.JSONObject;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.nio.charset.StandardCharsets;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Folia Web 业务与独立播放服务、系统目录授权之间的窄桥接。 */
+@UnstableApi
+@CapacitorPlugin(name = "FoliaCar")
+public class FoliaCarPlugin extends Plugin {
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final ExecutorService directoryExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService musicHttpExecutor = Executors.newFixedThreadPool(3);
+    private final List<Runnable> waiting = new ArrayList<>();
+    private FoliaPlaybackService playbackService;
+    private boolean bound;
+    private boolean destroyed;
+    private final FoliaPlaybackService.Listener listener = new FoliaPlaybackService.Listener() {
+        @Override public void onState(JSObject state) { notifyListeners("playbackState", state); }
+        @Override public void onAction(String action) {
+            JSObject event = new JSObject();
+            event.put("action", action);
+            notifyListeners("mediaAction", event);
+        }
+    };
+    private final ServiceConnection connection = new ServiceConnection() {
+        @Override public void onServiceConnected(ComponentName name, IBinder binder) {
+            playbackService = ((FoliaPlaybackService.LocalBinder) binder).service();
+            playbackService.addListener(listener);
+            List<Runnable> pending = new ArrayList<>(waiting);
+            waiting.clear();
+            for (Runnable runnable : pending) runnable.run();
+            Log.i(FoliaPlaybackService.TAG, "Web 页面已连接原生播放服务");
+        }
+        @Override public void onServiceDisconnected(ComponentName name) { playbackService = null; }
+    };
+
+    @Override public void load() {
+        handler.post(() -> {
+            Intent intent = new Intent(getContext(), FoliaPlaybackService.class).setAction(FoliaPlaybackService.BIND_ACTION);
+            bound = getContext().bindService(intent, connection, Context.BIND_AUTO_CREATE);
+            if (!bound) Log.e(FoliaPlaybackService.TAG, "无法绑定原生播放服务");
+        });
+    }
+
+    /** 加载原生声音，时间以秒计；相同来源复用服务中的当前进度。 */
+    @PluginMethod public void load(PluginCall call) { withService(call, service -> { service.load(call.getData()); return service.state(); }); }
+    /** 预备已由官方业务解析地址的下一首，不主动下载整个文件。 */
+    @PluginMethod public void setNext(PluginCall call) { withService(call, service -> { service.setNext(call.getData()); return service.state(); }); }
+    /** 用户明确恢复播放。 */
+    @PluginMethod public void play(PluginCall call) {
+        withService(call, service -> { requireDeck(call, service); service.play(); return service.state(); });
+    }
+    /** 显式暂停当前声音；旧节点清源携带的过期请求只能读取状态，不能暂停新曲。 */
+    @PluginMethod public void pause(PluginCall call) {
+        withService(call, service -> {
+            String requestedId = call.getData().has("requestId") ? call.getData().optString("requestId", "") : null;
+            // withService 在主线程执行，校验与暂停之间不会插入另一次 timeline 切换。
+            if (PlaybackPolicy.shouldPauseRequest(requestedId, service.currentRequestId())) service.pause();
+            else Log.i(FoliaPlaybackService.TAG, "已忽略旧音频请求的清源暂停");
+            return service.state();
+        });
+    }
+    /** 按秒跳转。 */
+    @PluginMethod public void seek(PluginCall call) {
+        withService(call, service -> {
+            requireDeck(call, service);
+            service.seek(call.getData().optDouble("position", 0));
+            return service.state();
+        });
+    }
+    /** 调整应用音量，不修改车机系统音量。 */
+    @PluginMethod public void setVolume(PluginCall call) {
+        withService(call, service -> {
+            service.setVolume(call.getData().optDouble("volume", 1), call.getData().optBoolean("muted", false));
+            return service.state();
+        });
+    }
+    /** 当前曲目循环开关，队列顺序仍由官方业务维护。 */
+    @PluginMethod public void setLoop(PluginCall call) {
+        withService(call, service -> { service.setLoop(call.getData().optBoolean("loop", false)); return service.state(); });
+    }
+    /** 页面重建时读取正在运行的声音状态。 */
+    @PluginMethod public void getState(PluginCall call) { withService(call, FoliaPlaybackService::state); }
+    /** 更新 Android 通知和媒体会话中的歌曲信息。 */
+    @PluginMethod public void setMetadata(PluginCall call) {
+        withService(call, service -> { service.setMetadata(call.getData()); return service.state(); });
+    }
+    /** 查看原生音频缓存占用。 */
+    @PluginMethod public void getCacheInfo(PluginCall call) { withService(call, FoliaPlaybackService::cacheInfo); }
+    /** 清理缓存时保护当前项和下一首。 */
+    @PluginMethod public void clearCache(PluginCall call) { withService(call, FoliaPlaybackService::clearCache); }
+    /** 只有网络音频完整缓存后才向业务层报告离线可读。 */
+    @PluginMethod public void getCachedSource(PluginCall call) {
+        withService(call, service -> service.getCachedSource(call.getString("cacheKey", "")));
+    }
+    /** 将 Web blob 按受限分块转入应用私有缓存。 */
+    @PluginMethod public void writeAudioChunk(PluginCall call) { withService(call, service -> service.writeAudioChunk(call.getData())); }
+    /** 删除不再被当前或下一首引用的转存文件。 */
+    @PluginMethod public void removeAudioFile(PluginCall call) {
+        withService(call, service -> { service.removeAudioFile(call.getString("source", "")); return new JSObject(); });
+    }
+
+    /** 原样发送三家官方音乐协议字节，不根据 JSON Content-Type 猜测或改写二进制。 */
+    @PluginMethod public void rawMusicRequest(PluginCall call) {
+        musicHttpExecutor.execute(() -> {
+            try {
+                JSObject data = call.getData();
+                Map<String, String> headers = new LinkedHashMap<>();
+                JSONObject supplied = data.optJSONObject("headers");
+                if (supplied != null) {
+                    java.util.Iterator<String> names = supplied.keys();
+                    while (names.hasNext()) { String name = names.next(); headers.put(name, supplied.optString(name, "")); }
+                }
+                String encoded = data.optString("data", "");
+                if (encoded.length() > MusicHttp.MAX_RESPONSE * 4L / 3 + 8) throw new IllegalArgumentException("音乐请求正文过大");
+                String dataType = data.optString("dataType", "");
+                byte[] body = !data.has("data") ? null : "file".equals(dataType) || "base64".equals(dataType)
+                        ? Base64.decode(encoded, Base64.DEFAULT) : encoded.getBytes(StandardCharsets.UTF_8);
+                MusicHttp.Response response = MusicHttp.request(data.optString("url", ""),
+                        data.optString("method", "GET").toUpperCase(Locale.ROOT), headers, body, data.optBoolean("disableRedirects", false));
+                JSObject result = new JSObject();
+                JSObject responseHeaders = new JSObject();
+                for (Map.Entry<String, List<String>> entry : response.headers.entrySet()) {
+                    if (entry.getKey() == null || entry.getValue() == null) continue;
+                    List<String> values = entry.getValue();
+                    responseHeaders.put(entry.getKey(), values.size() == 1 ? values.get(0) : new JSArray(values));
+                }
+                result.put("status", response.status);
+                result.put("headers", responseHeaders);
+                result.put("data", Base64.encodeToString(response.data, Base64.NO_WRAP));
+                result.put("url", response.url);
+                call.resolve(result);
+            } catch (Exception exception) {
+                Log.w(FoliaPlaybackService.TAG, String.format(Locale.ROOT, "音乐字节请求失败 type=%s", exception.getClass().getSimpleName()));
+                call.reject("音乐接口请求失败：" + exception.getClass().getSimpleName(), "MUSIC_HTTP_FAILED");
+            }
+        });
+    }
+
+    /** 返回全部车机偏好，默认不自动抢占播放或界面。 */
+    @PluginMethod public void getPreferences(PluginCall call) { call.resolve(preferences()); }
+
+    /** 只修改显式传入的开关，返回完整偏好。 */
+    @PluginMethod public void setPreferences(PluginCall call) {
+        SharedPreferences.Editor editor = getContext().getSharedPreferences(FoliaPlaybackService.PREFS, Context.MODE_PRIVATE).edit();
+        for (String key : new String[]{"autoStart", "showOnStart", "autoResume"}) {
+            if (call.getData().has(key)) editor.putBoolean(key, call.getData().optBoolean(key, false));
+        }
+        editor.apply();
+        call.resolve(preferences());
+        Log.i(FoliaPlaybackService.TAG, "已保存车机启动偏好");
+    }
+
+    /** 读取设备和实际 WebView 版本，供用户诊断。 */
+    @PluginMethod public void getDeviceInfo(PluginCall call) {
+        handler.post(() -> {
+            JSObject result = new JSObject();
+            result.put("sdkInt", Build.VERSION.SDK_INT);
+            result.put("manufacturer", Build.MANUFACTURER);
+            result.put("model", Build.MODEL);
+            JSArray abis = new JSArray();
+            for (String abi : Build.SUPPORTED_ABIS) abis.put(abi);
+            result.put("abis", abis);
+            DisplayMetrics metrics = getContext().getResources().getDisplayMetrics();
+            result.put("width", metrics.widthPixels);
+            result.put("height", metrics.heightPixels);
+            result.put("density", metrics.density);
+            PackageInfo webViewPackage = Build.VERSION.SDK_INT >= 26 ? WebView.getCurrentWebViewPackage() : null;
+            result.put("webViewVersion", webViewPackage == null ? "unknown" : webViewPackage.versionName);
+            try { result.put("versionName", getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName); }
+            catch (Exception exception) { result.put("versionName", "unknown"); }
+            result.put("bootStatus", getContext().getSharedPreferences(FoliaPlaybackService.PREFS, Context.MODE_PRIVATE)
+                    .getString("bootStatus", "尚未接收到开机事件"));
+            call.resolve(result);
+        });
+    }
+
+    /** 使用系统选择器授权目录，不请求整个共享存储权限。 */
+    @PluginMethod public void pickDirectory(PluginCall call) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        startActivityForResult(call, intent, "directoryPicked");
+    }
+
+    @ActivityCallback private void directoryPicked(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        Intent data = result.getData();
+        if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) {
+            call.reject("未选择目录", "DIRECTORY_CANCELLED");
+            return;
+        }
+        try {
+            Uri uri = data.getData();
+            if ((data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) == 0) throw new SecurityException("系统未授予读取权限");
+            getContext().getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            DocumentFile directory = DocumentFile.fromTreeUri(getContext(), uri);
+            JSObject response = new JSObject();
+            response.put("uri", uri.toString());
+            response.put("name", directory == null ? "" : directory.getName());
+            response.put("rootName", directory == null ? "" : directory.getName());
+            call.resolve(response);
+        } catch (Exception exception) {
+            Log.e(FoliaPlaybackService.TAG, String.format(Locale.ROOT, "保存目录授权失败 type=%s", exception.getClass().getSimpleName()));
+            call.reject("无法保存目录读取授权，请重新选择目录", "DIRECTORY_PERMISSION");
+        }
+    }
+
+    /** 在单独工作线程分批扫描元数据，拔盘或授权失效返回真实错误。 */
+    @PluginMethod public void scanDirectory(PluginCall call) {
+        String value = call.getString("uri", "");
+        directoryExecutor.execute(() -> {
+            try {
+                Uri uri = Uri.parse(value);
+                boolean permitted = getContext().getContentResolver().getPersistedUriPermissions().stream()
+                        .anyMatch(permission -> permission.isReadPermission() && permission.getUri().equals(uri));
+                if (!permitted) throw new SecurityException("没有已持久保存的目录读取授权");
+                DocumentFile root = DocumentFile.fromTreeUri(getContext(), uri);
+                if (root == null || !root.exists() || !root.canRead()) throw new IllegalStateException("目录不可访问");
+                JSArray songs = new JSArray();
+                JSArray batch = new JSArray();
+                ArrayDeque<DocumentFile> directories = new ArrayDeque<>();
+                ArrayDeque<String> paths = new ArrayDeque<>();
+                directories.add(root);
+                paths.add("");
+                while (!directories.isEmpty()) {
+                    if (Thread.currentThread().isInterrupted() || destroyed) throw new InterruptedException("扫描已停止");
+                    DocumentFile directory = directories.remove();
+                    String relative = paths.remove();
+                    if (!directory.exists() || !directory.canRead()) throw new IllegalStateException("目录已断开");
+                    DocumentFile[] children = directory.listFiles();
+                    Map<String, DocumentFile> lyricFiles = new LinkedHashMap<>();
+                    // 同目录只匹配同名歌词，优先使用常见的 LRC，不在扫描过程中另造歌词解析器。
+                    for (String extension : new String[]{".lrc", ".vtt", ".ttml"}) {
+                        for (DocumentFile child : children) {
+                            String childName = child.getName() == null ? "" : child.getName().toLowerCase(Locale.ROOT);
+                            if (child.isFile() && childName.endsWith(extension)) {
+                                lyricFiles.putIfAbsent(childName.substring(0, childName.length() - extension.length()), child);
+                            }
+                        }
+                    }
+                    for (DocumentFile file : children) {
+                        String name = file.getName() == null ? "" : file.getName();
+                        if (file.isDirectory()) { directories.add(file); paths.add(relative + name + "/"); continue; }
+                        String mime = file.getType();
+                        if (!isAudio(mime, name)) continue;
+                        JSObject song = readSong(file, relative + name, mime);
+                        String stem = name.replaceFirst("\\.[^.]+$", "").toLowerCase(Locale.ROOT);
+                        DocumentFile lyricFile = lyricFiles.get(stem);
+                        if (lyricFile != null) readLyric(song, lyricFile);
+                        songs.put(song);
+                        batch.put(song);
+                        if (batch.length() >= 50) { scanBatch(batch, false); batch = new JSArray(); }
+                    }
+                }
+                // 某些 DocumentsProvider 拔盘后 listFiles 返回空，最后再次验证根目录避免伪造空成功。
+                if (!root.exists() || !root.canRead()) throw new IllegalStateException("目录已断开");
+                scanBatch(batch, true);
+                JSObject response = new JSObject();
+                response.put("songs", songs);
+                response.put("rootName", root.getName() == null ? "" : root.getName());
+                call.resolve(response);
+                Log.i(FoliaPlaybackService.TAG, String.format(Locale.ROOT, "目录扫描完成 songs=%d", songs.length()));
+            } catch (Exception exception) {
+                Log.e(FoliaPlaybackService.TAG, String.format(Locale.ROOT, "目录扫描失败 type=%s", exception.getClass().getSimpleName()));
+                call.reject("目录无法读取，请检查 U 盘连接并重新授权", "DIRECTORY_UNAVAILABLE");
+            }
+        });
+    }
+
+    private JSObject readSong(DocumentFile file, String relativePath, String mimeType) throws Exception {
+        if (!file.exists() || !file.canRead()) throw new IllegalStateException("歌曲不可访问");
+        JSObject song = new JSObject();
+        String name = file.getName() == null ? "" : file.getName();
+        song.put("uri", file.getUri().toString());
+        song.put("name", name);
+        song.put("title", name.replaceFirst("\\.[^.]+$", ""));
+        song.put("artist", "");
+        song.put("album", "");
+        song.put("duration", 0);
+        song.put("size", file.length());
+        song.put("mimeType", mimeType == null ? "application/octet-stream" : mimeType);
+        song.put("lastModified", file.lastModified());
+        song.put("relativePath", relativePath);
+        MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+        try {
+            retriever.setDataSource(getContext(), file.getUri());
+            putMetadata(song, "title", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE));
+            putMetadata(song, "artist", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST));
+            putMetadata(song, "album", retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM));
+            String duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+            if (duration != null) song.put("duration", Long.parseLong(duration));
+        } catch (RuntimeException exception) {
+            // 无标签/格式损坏仍可导入文件名；文件已断开则必须让整通扫描失败。
+            if (!file.exists() || !file.canRead()) throw exception;
+            song.put("metadataError", "无法读取音频标签");
+            Log.w(FoliaPlaybackService.TAG, String.format(Locale.ROOT, "读取歌曲标签失败 type=%s", exception.getClass().getSimpleName()));
+        } finally { retriever.release(); }
+        return song;
+    }
+
+    private static boolean isAudio(String mime, String name) {
+        return (mime != null && mime.startsWith("audio/")) || name.toLowerCase(Locale.ROOT)
+                .matches(".*\\.(mp3|flac|m4a|aac|ogg|opus|wav|wma|ape|alac|aiff)$");
+    }
+
+    private void readLyric(JSObject song, DocumentFile file) {
+        try {
+            if (file.length() > 1024 * 1024) throw new java.io.IOException("歌词超过 1MiB 上限");
+            try (InputStream input = getContext().getContentResolver().openInputStream(file.getUri());
+                    ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                if (input == null) throw new java.io.IOException("歌词不可读取");
+                byte[] buffer = new byte[8192];
+                int read;
+                int size = 0;
+                while ((read = input.read(buffer)) != -1) {
+                    size += read;
+                    if (size > 1024 * 1024) throw new java.io.IOException("歌词超过 1MiB 上限");
+                    output.write(buffer, 0, read);
+                }
+                byte[] bytes = output.toByteArray();
+                String text;
+                if (bytes.length >= 2 && ((bytes[0] == (byte) 0xff && bytes[1] == (byte) 0xfe)
+                        || (bytes[0] == (byte) 0xfe && bytes[1] == (byte) 0xff))) {
+                    text = new String(bytes, StandardCharsets.UTF_16);
+                } else text = new String(bytes, StandardCharsets.UTF_8).replaceFirst("^\\uFEFF", "");
+                String name = file.getName() == null ? "" : file.getName().toLowerCase(Locale.ROOT);
+                song.put("lyricText", text);
+                song.put("lyricFormat", name.endsWith(".ttml") ? "ttml" : name.endsWith(".vtt") ? "vtt" : "lrc");
+            }
+        } catch (Exception exception) {
+            // 单个旁挂歌词失败不影响歌曲导入；外层仍再次检查根目录授权和设备连接。
+            Log.w(FoliaPlaybackService.TAG, String.format(Locale.ROOT, "旁挂歌词不可读取 type=%s", exception.getClass().getSimpleName()));
+        }
+    }
+
+    private static void putMetadata(JSObject target, String key, String value) {
+        if (value != null && !value.trim().isEmpty()) target.put(key, value);
+    }
+
+    private void scanBatch(JSArray songs, boolean done) {
+        JSObject event = new JSObject();
+        event.put("songs", songs);
+        event.put("done", done);
+        notifyListeners("directoryScan", event);
+    }
+
+    private JSObject preferences() {
+        SharedPreferences preferences = getContext().getSharedPreferences(FoliaPlaybackService.PREFS, Context.MODE_PRIVATE);
+        JSObject result = new JSObject();
+        for (String key : new String[]{"autoStart", "showOnStart", "autoResume"}) result.put(key, preferences.getBoolean(key, false));
+        return result;
+    }
+
+    private void requireDeck(PluginCall call, FoliaPlaybackService service) {
+        String requested = call.getData().optString("deckId", "");
+        if (!requested.isEmpty() && !requested.equals(service.state().optString("deckId"))) {
+            throw new IllegalArgumentException("当前音轨已切换，请重新读取播放状态");
+        }
+    }
+
+    private interface ServiceOperation { JSObject run(FoliaPlaybackService service) throws Exception; }
+
+    private void withService(PluginCall call, ServiceOperation operation) {
+        handler.post(() -> {
+            Runnable execute = () -> {
+                if (destroyed || playbackService == null) { call.reject("原生播放服务不可用", "SERVICE_UNAVAILABLE"); return; }
+                try { call.resolve(operation.run(playbackService)); }
+                catch (Exception exception) {
+                    Log.e(FoliaPlaybackService.TAG, String.format(Locale.ROOT, "原生操作失败 method=%s type=%s", call.getMethodName(), exception.getClass().getSimpleName()));
+                    call.reject(exception.getMessage() == null ? "原生操作失败" : exception.getMessage(), "NATIVE_OPERATION_FAILED");
+                }
+            };
+            if (playbackService != null) execute.run();
+            else if (bound) {
+                waiting.add(execute);
+                handler.postDelayed(() -> { if (waiting.remove(execute)) call.reject("连接原生播放服务超时", "SERVICE_TIMEOUT"); }, 10000);
+            } else call.reject("无法连接原生播放服务", "SERVICE_UNAVAILABLE");
+        });
+    }
+
+    @Override protected void handleOnDestroy() {
+        destroyed = true;
+        handler.post(() -> {
+            if (playbackService != null) playbackService.removeListener(listener);
+            if (bound) getContext().unbindService(connection);
+            bound = false;
+            playbackService = null;
+            for (Runnable pending : waiting) pending.run();
+            waiting.clear();
+            handler.removeCallbacksAndMessages(null);
+        });
+        directoryExecutor.shutdownNow();
+        musicHttpExecutor.shutdownNow();
+        super.handleOnDestroy();
+    }
+}

@@ -1,3 +1,5 @@
+import { isAndroidMusicRuntime, androidFetch } from '../../../android/online/nativeHttp';
+import { requestAndroidQq } from '../../../android/online/qq/requests';
 import { OnlineProviderError } from '../../../types/onlineMusic';
 import { readProviderSessionValue, removeProviderSessionValue, writeProviderSessionValue } from '../providerStorage';
 import { withLoginRequestLimit } from '../login/loginRequestLimit';
@@ -329,10 +331,10 @@ const persistConfirmedSession = (operation: QqOperation, body: any): void => {
 };
 
 /** 网页版配置的远端 API 地址（自检与诊断报告用）；桌面版走内嵌后端，返回 null。 */
-export const getQqRemoteApiBase = (): string | null => (getElectronQqPortReader() ? null : getWebApiBase() || null);
+export const getQqRemoteApiBase = (): string | null => (isAndroidMusicRuntime() || getElectronQqPortReader() ? null : getWebApiBase() || null);
 
 export const getQqTransportAvailability = () => {
-    if (getElectronQqPortReader()) return { configured: true } as const;
+    if (isAndroidMusicRuntime() || getElectronQqPortReader()) return { configured: true } as const;
     return getWebApiBase()
         ? { configured: true } as const
         : { configured: false, reason: 'not-configured' as const };
@@ -410,7 +412,8 @@ export const requestQq = async <T = unknown>(
         );
     }
     const stored = getWebSessionCookie();
-    const base = await resolveApiBase();
+    const android = isAndroidMusicRuntime();
+    const base = android ? '/android-music' : await resolveApiBase();
     // The session parked for this run is not sent (isQqSessionParked). The status is read once the backend has a port.
     const cookie = stored && await isQqSessionStoreUnreadable() ? '' : stored;
 
@@ -440,7 +443,7 @@ export const requestQq = async <T = unknown>(
         : { credentials, headers };
     // The answer and its body, read together: the time limit covers both.
     const send = async (signal?: AbortSignal) => {
-        const answer = await fetch(`${base}${endpoint.path}?${query}`, { ...init, ...(signal ? { signal } : {}) });
+        const answer = android ? await requestAndroidQq(endpoint.path, query, init) : await fetch(`${base}${endpoint.path}?${query}`, { ...init, ...(signal ? { signal } : {}) });
         return { response: answer, body: await readJsonBody(answer) };
     };
     const { response, body } = await (LOGIN_REQUESTS.has(operation) ? withLoginRequestLimit(send)
@@ -522,7 +525,7 @@ const readMusicuCode = (value: unknown): number | undefined => {
 export const requestQqMusicu = async (
     requests: Readonly<Record<string, QqMusicuRequest>>,
 ): Promise<Record<string, QqMusicuAnswer>> => {
-    const direct = typeof window !== 'undefined' && Boolean(window.electron);
+    const direct = isAndroidMusicRuntime() || (typeof window !== 'undefined' && Boolean(window.electron));
     const url = direct ? QQ_MUSICU_URL : lyricProxyWebUrl(QQ_MUSICU_URL);
     const init: RequestInit = {
         method: 'POST',
@@ -533,7 +536,7 @@ export const requestQqMusicu = async (
     };
     // The answer and its body, read together: the time limit covers both. A refused answer's body is not read.
     const send = async (signal: AbortSignal) => {
-        const response = await fetch(url, { ...init, signal });
+        const response = await (isAndroidMusicRuntime() ? androidFetch : fetch)(url, { ...init, signal });
         return { response, text: response.ok ? await response.text() : '' };
     };
 

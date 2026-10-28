@@ -1,6 +1,29 @@
 
 
 export default {
+  "car": {
+      "settings": "Car and tablet",
+      "autoStart": "Start after boot",
+      "autoStartHint": "Restore the background playback service when the system permits.",
+      "showOnStart": "Show after automatic startup",
+      "showOnStartHint": "Keep this off to leave navigation and other foreground apps visible.",
+      "autoResume": "Resume playback automatically",
+      "autoResumeHint": "Shares the existing auto-play on launch setting. Resume only if the previous session was playing; a paused session stays paused.",
+      "cache": "Native audio cache",
+      "cacheHint": "Clear unused audio only; the currently playing cache is protected.",
+      "cacheUsage": "{{used}} / {{limit}}",
+      "clearCache": "Clear audio cache",
+      "clearCacheConfirm": "Clear audio that is not in use? Future playback may need to download it again. Currently playing audio will be kept.",
+      "diagnostics": "Device diagnostics",
+      "diagnosticsHint": "Android, WebView, CPU ABI, window and density information. Nothing is sent automatically.",
+      "copyDiagnostics": "Copy diagnostics",
+      "refresh": "Refresh",
+      "unavailable": "Unavailable",
+      "preferencesError": "Could not read or save startup preferences. Refresh to try again.",
+      "cacheError": "Could not read or clear the cache. Refresh to try again.",
+      "deviceError": "Could not read device diagnostics. Refresh to try again.",
+      "systemLimitHint": "Android and vehicle permissions limit startup, background playback and showing the app. You may need to grant access in system settings."
+  },
   "libraryBravais": {
     "suiteName": "Bravais wall",
     "homeTitle": "Library",
@@ -593,6 +616,11 @@ export default {
       }
     },
     "commands": {
+      "car-settings": {"title":"Car settings","description":"Open Android startup, cache and diagnostics settings"},
+      "car-auto-start-toggle": {"title":"Start after boot","description":"Toggle Android startup when the system permits"},
+      "car-show-on-start-toggle": {"title":"Show after startup","description":"Toggle showing the app after an automatic start"},
+      "car-cache": {"title":"Car audio cache","description":"View cache use and confirm clearing unused audio"},
+      "car-diagnostics-copy": {"title":"Copy car diagnostics","description":"Copy Android and WebView device information without sending it"},
       "settings-ponder-hints": { "title": "Ponder tutorial hints", "description": "Choose when the hold-G tutorial hint appears" },
       "ponder-hints-always": { "title": "Ponder hints: always show", "description": "Show the hold-G hint on every teachable control" },
       "ponder-hints-unseen": { "title": "Ponder hints: only where I have not looked", "description": "Stop hinting a control once its tutorial has been watched" },

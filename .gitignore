@@ -96,3 +96,10 @@ __pycache__/
 
 # Built by build/buildPythonRuntime.mjs - binary artifacts that live on the mirrors, not in git.
 dist-runtime/
+
+# Android 网页产物、本机 SDK 路径与签名材料不进入仓库。
+dist-android/
+android/local.properties
+android/keystore.properties
+*.jks
+*.keystore

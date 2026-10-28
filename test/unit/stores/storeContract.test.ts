@@ -171,6 +171,8 @@ describe('store contract', () => {
             // so the settings store drives the position store. Same shape as the edge above, and
             // the reverse edge is likewise absent: the position store imports no store at all.
             useHomeLayoutSettingsStore: ['useHomeCardPositionStore'],
+            // 车机原生续播与官方自动播放必须共用一个设置；此单向边负责初始化和订阅，音频仓库不反向依赖原生。
+            useCarSettingsStore: ['useAudioSettingsStore'],
         };
         const INFRASTRUCTURE = new Set([
             'storagePrimitives', 'useStatusMessageStore', 'visualizerSettingsPersistence', 'motionSignals',

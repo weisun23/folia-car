@@ -7,6 +7,7 @@ import { traditionalLocalePlugin } from './dev/i18n/traditionalLocalePlugin.mjs'
 import { icuFoliaDataPlugin } from './dev/icuFolia/icuFoliaDataPlugin.mjs';
 import { normalizeBuildCommit, resolveBuildKind, resolveBuildRepo, resolveDevBuildKindOverride } from './dev/build/buildIdentity.mjs';
 import { VitePWA } from 'vite-plugin-pwa';
+import { androidMusicApiPlugin } from './dev/android/buildMusicApi.mjs';
 import { execSync } from 'child_process';
 import { createHash } from 'crypto';
 import fs from 'fs';
@@ -132,6 +133,7 @@ function devLyricProxyPlugin() {
 }
 
 export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig> {
+  const isAndroid = process.env.FOLIA_ANDROID === 'true';
   let commitHash = '';
   if (process.env.VERCEL_GIT_COMMIT_SHA) {
     commitHash = process.env.VERCEL_GIT_COMMIT_SHA.substring(0, 7);
@@ -214,8 +216,9 @@ export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig
       include: ['music-metadata'],
     },
     build: {
+      outDir: isAndroid ? 'dist-android' : 'dist',
       rollupOptions: {
-        input: {
+        input: isAndroid ? { main: 'index.html' } : {
           main: 'index.html',
           stageClient: 'stage-client.html',
           modExport: 'mod-export.html',
@@ -265,12 +268,14 @@ export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig
       },
     },
     plugins: [
+      androidMusicApiPlugin(),
       devLyricProxyPlugin(),
       commandPinyinPlugin(),
       traditionalLocalePlugin(),
       icuFoliaDataPlugin(),
       react(),
       VitePWA({
+        disable: isAndroid,
         registerType: 'autoUpdate',
         includeAssets: ['icon.svg'],
         devOptions: {

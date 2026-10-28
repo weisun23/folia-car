@@ -9,6 +9,8 @@ import { getPlatformLyricSource } from '../utils/lyrics/lyricSources';
 import { createSafeObjectUrl } from '../utils/blobGuards';
 import type { AudioQualityPreference, MediaId, ProviderAudioSource } from '../types/onlineMusic';
 import { omni } from './onlineMusic/omni';
+import { isAndroidCar } from '../android/nativeBridge';
+import { getAndroidCachedSongSource, takeNativePlaybackSource } from '../android/cache';
 import { autoRetryDelaysMs, logOnlineFailure, onlineFailureOf, type OnlineFailure } from './onlineMusic/failure/onlineFailureCase';
 import { noteOnlineRequestCooldown, onlineRequestCooldown } from './onlineMusic/failure/onlineRequestCooldown';
 import { getSongResourceCacheKey } from './onlineMusic/resourceKeys';
@@ -59,6 +61,12 @@ export async function loadOnlineSongAudioSource(
     // over for a URL of the level asked for: the option decides what plays, cached or not.
     const providerId = getOnlineProviderIdForSong(song) ?? undefined;
     const level = providerId ? omni.resolveAudioQuality(providerId, audioQuality) : undefined;
+    if (isAndroidCar() && !options.bypassMediaCache && !isCachedSongAudioDistrusted(song)) {
+        try {
+            const cachedSource = takeNativePlaybackSource(song, level) ?? await getAndroidCachedSongSource(song, level);
+            if (cachedSource) return { kind: 'ok', audioSrc: cachedSource, replayGain: song.replayGain };
+        } catch (error) { console.warn('[AndroidCache] 原生音频暂不可读，继续官方来源解析', error); }
+    }
     // A copy that failed to decode earlier in this session, or that the caller passes over, is not
     // read; a copy that cannot be read is logged and passed over: the platform is asked instead.
     const readCopy = async (atLevel?: AudioQualityPreference): Promise<Blob | null> => {

@@ -1,3 +1,5 @@
+import { isAndroidMusicRuntime, androidFetch } from '../../../android/online/nativeHttp';
+import { requestAndroidKugou } from '../../../android/online/kugou/requests';
 import md5 from 'blueimp-md5';
 import { OnlineProviderError } from '../../../types/onlineMusic';
 import { readProviderSessionValue, removeProviderSessionValue, writeProviderSessionValue } from '../providerStorage';
@@ -280,10 +282,10 @@ export const requestKugouAnonymousSearch = async (
 
     const targetUrl = new URL('http://complexsearch.kugou.com/v2/search/song');
     Object.entries(params).forEach(([key, value]) => targetUrl.searchParams.set(key, String(value)));
-    const requestUrl = typeof window !== 'undefined' && window.electron
+    const requestUrl = isAndroidMusicRuntime() || (typeof window !== 'undefined' && Boolean(window.electron))
         ? targetUrl.toString()
         : lyricProxyWebUrl(targetUrl.toString());
-    const response = await fetch(requestUrl, {
+    const response = await (isAndroidMusicRuntime() ? androidFetch : fetch)(requestUrl, {
         method: 'GET',
         credentials: 'omit',
         headers: {
@@ -365,10 +367,10 @@ export const requestKugouLegacyPlayInfo = async (hash: string): Promise<any> => 
         }
     }
 
-    const requestUrl = typeof window !== 'undefined' && window.electron
+    const requestUrl = isAndroidMusicRuntime() || (typeof window !== 'undefined' && Boolean(window.electron))
         ? targetUrlString
         : lyricProxyWebUrl(targetUrlString);
-    const response = await fetch(requestUrl, {
+    const response = await (isAndroidMusicRuntime() ? androidFetch : fetch)(requestUrl, {
         method: 'GET',
         credentials: 'omit',
         headers: {
@@ -430,6 +432,7 @@ const persistElectronAccountHint = (operation: KugouOperation, response: any): v
 };
 
 export const getKugouTransportAvailability = () => {
+    if (isAndroidMusicRuntime()) return { configured: true } as const;
     if (typeof window !== 'undefined' && window.electron?.kugouRequest) return { configured: true } as const;
     return getWebApiBase()
         ? { configured: true } as const
@@ -439,6 +442,16 @@ export const getKugouTransportAvailability = () => {
 // Routes one provider request through Electron IPC or an explicitly configured Web backend.
 export const requestKugou = async <T = unknown>(operation: KugouOperation, params: KugouParams = {}): Promise<T> => {
     const limited = LOGIN_REQUESTS.has(operation);
+    if (isAndroidMusicRuntime()) {
+        const send = () => requestAndroidKugou(operation, params);
+        let body = await (limited ? withLoginRequestLimit(send) : send());
+        if (operation !== 'register_dev' && isDeviceVerificationRequired(body)) {
+            clearWebDeviceIdentity();
+            await requestAndroidKugou('register_dev', {});
+            body = await requestAndroidKugou(operation, params);
+        }
+        return body as T;
+    }
     if (typeof window !== 'undefined' && window.electron?.kugouRequest) {
         // Account credentials are injected by the main-process bridge. Drop legacy renderer values
         // at the IPC boundary so an old localStorage token cannot keep circulating after migration.

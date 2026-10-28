@@ -1,3 +1,5 @@
+import { isAndroidMusicRuntime } from '../../../android/online/nativeHttp';
+import { requestAndroidNetease } from '../../../android/online/netease/requests';
 import { NoCopyrightRecommendation, SongPrivilege, SongResult } from "../../../types";
 import { readProviderSessionValue, removeProviderSessionValue, writeProviderSessionValue } from '../providerStorage';
 import { OnlineProviderError } from '../../../types/onlineMusic';
@@ -41,7 +43,7 @@ const getConfiguredApiBase = () => {
 };
 
 /** 网页版配置的远端 API 地址（自检与诊断报告用）；桌面版走内嵌后端，返回 null。 */
-export const getNeteaseRemoteApiBase = (): string | null => (isElectronRuntime() ? null : getConfiguredApiBase());
+export const getNeteaseRemoteApiBase = (): string | null => (isAndroidMusicRuntime() || isElectronRuntime() ? null : getConfiguredApiBase());
 
 // Thrown (as the error's `code`, and at the start of its message) when the Electron backend is not
 // listening, so it stays distinguishable from an ordinary request failure. The message carries the
@@ -183,7 +185,8 @@ const eitherSignal = (caller: AbortSignal | null | undefined, limit: AbortSignal
 // the sign-in's limit; an HTTP error answer to it throws NeteaseLoginHttpError instead of being read as
 // an answer. 'online': a song's address or a collection's tracks, with the limit of online requests.
 const fetchWithCreds = async (endpoint: string, options: RequestInit = {}, limit?: 'sign-in' | 'online') => {
-  const base = await getApiBase();
+  const android = isAndroidMusicRuntime();
+  const base = android ? '' : await getApiBase();
   const url = `${base}${endpoint}`;
   // Ensure we send credentials to persist session (cookies)
   const defaultOptions: RequestInit = {
@@ -222,7 +225,7 @@ const fetchWithCreds = async (endpoint: string, options: RequestInit = {}, limit
       if (!anonCookie && !endpoint.startsWith('/register/anonimous')) {
         try {
           // The registration is part of the request it is made for: it gets the same limit.
-          const register = (signal?: AbortSignal) => fetch(`${base}/register/anonimous?timestamp=${Date.now()}`, signal ? { signal } : undefined).then(r => r.json());
+          const register = (signal?: AbortSignal) => (android ? requestAndroidNetease(`/register/anonimous?timestamp=${Date.now()}`) : fetch(`${base}/register/anonimous?timestamp=${Date.now()}`, signal ? { signal } : undefined)).then(r => r.json());
           const anonRes = await (limit === 'online' ? withOnlineRequestLimit(register, NETEASE_ONLINE_REQUEST_LIMIT_MS) : register());
           if (anonRes && typeof anonRes.cookie === 'string' && anonRes.cookie) {
             anonCookie = anonRes.cookie;
@@ -246,7 +249,7 @@ const fetchWithCreds = async (endpoint: string, options: RequestInit = {}, limit
   const send = async (signal?: AbortSignal) => {
     let res: Response;
     try {
-      res = await fetch(finalUrl, { ...defaultOptions, credentials: 'include', ...(signal ? { signal: eitherSignal(options.signal, signal) } : {}) });
+      res = android ? await requestAndroidNetease(finalUrl) : await fetch(finalUrl, { ...defaultOptions, credentials: 'include', ...(signal ? { signal: eitherSignal(options.signal, signal) } : {}) });
     } catch (error) {
       // The API itself could not be reached (the local backend has exited, a remote API is down): not a
       // failure of NetEase's. The error names the route, keeps the fetch's own error as its cause, and

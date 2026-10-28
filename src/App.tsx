@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback, useMemo, lazy, Suspense } fro
 import { AnimatePresence, motion, useMotionValueEvent } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft } from 'lucide-react';
+import { isAndroidCar } from './android/nativeBridge';
 import { loadCachedOrFetchCover } from './services/coverCache';
 import VisualizerRenderer from './components/visualizer/VisualizerRenderer';
 import CommandPalette from './components/command-palette/CommandPalette';
@@ -2643,7 +2644,7 @@ export default function App() {
                     return;
                 }
 
-                currentTime.set(0); // Ensure currentTime is reset when new audio loads
+                currentTime.set(isAndroidCar() ? audioElement.currentTime : 0); // Ensure currentTime is reset when new audio loads
             }}
             onError={(e) => {
                 if (isHifiRoute()) return;

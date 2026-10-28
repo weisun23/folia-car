@@ -53,6 +53,9 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
 
     // pages/GeneralPage (start-up and window)
     labWindowAndTools: { section: 'general' },
+    // Android 原生设置及需确认清理的缓存行，普通 Web 不显示这些设置。
+    carSettings: { section: 'general' },
+    carCache: { section: 'general' },
 
     // pages/InteractionPage
     gridActionButton: { section: 'interaction' },

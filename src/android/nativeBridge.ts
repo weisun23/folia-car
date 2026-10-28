@@ -1,0 +1,93 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import type { PluginListenerHandle } from '@capacitor/core';
+
+// Android 专用设备边界；普通 Web 和 Electron 不安装任何原生行为。
+export const isAndroidCar = (): boolean => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+let resumeEligible = false;
+export const setAndroidResumeEligibility = (eligible: boolean): void => { resumeEligible = eligible; };
+export const canResumeAndroidOnLaunch = (): boolean => !isAndroidCar() || resumeEligible;
+
+export interface NativePlaybackState {
+    deckId: string;
+    requestId: string;
+    source: string;
+    position: number;
+    duration: number;
+    buffered: number;
+    playing: boolean;
+    ended: boolean;
+    playWhenReady?: boolean;
+    buffering?: boolean;
+    stateSequence?: number;
+    resumeEligible?: boolean;
+    error?: { code?: string | number; message?: string } | string | null;
+    context?: Record<string, unknown>;
+}
+
+export interface CarPreferences { autoStart: boolean; showOnStart: boolean; autoResume: boolean }
+export interface CarCacheInfo { bytes: number; limitBytes: number }
+export interface CarDeviceInfo {
+    sdkInt: number;
+    webViewVersion: string;
+    versionName: string;
+    manufacturer: string;
+    model: string;
+    abis: string[];
+    width: number;
+    height: number;
+    density: number;
+}
+
+export interface NativeLocalTrack {
+    uri: string;
+    name: string;
+    title: string;
+    artist?: string;
+    album?: string;
+    duration: number;
+    size: number;
+    mimeType: string;
+    lastModified: number;
+    relativePath: string;
+    lyricText?: string;
+    lyricFormat?: 'lrc' | 'vtt' | 'ttml';
+}
+
+export interface NativeLoadRequest {
+    deckId: string;
+    requestId: string;
+    source: string;
+    position: number;
+    playWhenReady: boolean;
+    loop: boolean;
+    context?: Record<string, unknown>;
+}
+
+/** 只暴露车机实际需要的原生能力，不模拟 Electron 的桌面接口。 */
+export interface FoliaCarPlugin {
+    rawMusicRequest(options: { url: string; method?: string; headers?: Record<string, string>; data?: unknown; dataType?: string; file?: unknown; disableRedirects?: boolean; connectTimeout?: number; readTimeout?: number }): Promise<{ status: number; headers: Record<string, string | string[]>; data: string; url: string }>;
+    load(request: NativeLoadRequest): Promise<NativePlaybackState>;
+    play(options: { deckId: string }): Promise<unknown>;
+    pause(options: { deckId: string; requestId?: string }): Promise<unknown>;
+    seek(options: { deckId: string; position: number }): Promise<unknown>;
+    setVolume(options: { volume: number; muted: boolean }): Promise<unknown>;
+    setLoop(options: { loop: boolean }): Promise<unknown>;
+    getState(): Promise<NativePlaybackState>;
+    setNext(options: { source: string; requestId: string; deckId?: string; title?: string; artist?: string; album?: string; artwork?: string; context?: Record<string, unknown> }): Promise<unknown>;
+    setMetadata(options: { title: string; artist: string; album: string; artwork?: string }): Promise<unknown>;
+    getPreferences(): Promise<CarPreferences>;
+    setPreferences(options: Partial<CarPreferences>): Promise<CarPreferences>;
+    getDeviceInfo(): Promise<CarDeviceInfo>;
+    pickDirectory(): Promise<{ uri: string; name?: string }>;
+    scanDirectory(options: { uri: string }): Promise<{ rootName: string; songs: NativeLocalTrack[] }>;
+    getCacheInfo(): Promise<CarCacheInfo>;
+    clearCache(): Promise<CarCacheInfo>;
+    writeAudioChunk(options: { id: string; data: string; append: boolean; complete: boolean }): Promise<{ source: string }>;
+    removeAudioFile(options: { source: string }): Promise<unknown>;
+    getCachedSource(options: { cacheKey: string }): Promise<{ source: string | null; complete: boolean }>;
+    addListener(event: 'playbackState', listener: (state: NativePlaybackState) => void): Promise<PluginListenerHandle>;
+    addListener(event: 'mediaAction', listener: (event: { action: string }) => void): Promise<PluginListenerHandle>;
+    addListener(event: 'directoryScan', listener: (event: { scanned: number; songs?: NativeLocalTrack[] }) => void): Promise<PluginListenerHandle>;
+}
+
+export const FoliaCar = registerPlugin<FoliaCarPlugin>('FoliaCar');
