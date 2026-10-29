@@ -1,6 +1,6 @@
 # Android 模拟器端到端测试计划
 
-日期：2026-10-29。目标为 `io.github.weisun23.foliacar`，当前源码分支 `feat/android-car`。
+日期：2026-10-29。目标为 `io.github.weisun23.foliacar`，测试时源码分支为 `feat/android-car`，现已统一归入 `main` 主分支。
 
 使用独立的 Android 10（API 29、x86_64）虚拟设备，先按 1280×720 横屏验证真实 Android 运行链路，再补竖屏与分屏。此设备不代表比亚迪的实际 WebView、音频路由、方向盘或休眠策略。
 
