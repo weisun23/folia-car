@@ -17,9 +17,11 @@
 
 ## 当前状态
 
-已接入官方完整提交历史，完成首版 Android 代码，并通过网页构建、Android 编译、23 项原生单元测试和 Android lint。安装包采用独立包名 `io.github.weisun23.foliacar`，当前版本为 `0.7.23-car.1`。
+已接入官方完整提交历史，完成首版 Android 代码，并通过网页构建、Android 编译、23 项原生单元测试和 Android lint。安装包采用独立包名 `io.github.weisun23.foliacar`，当前版本为 `0.7.23-car.2`。该版本修复了 Android WebView 没有浏览器媒体会话 API 时卡在启动页的问题，76 项 Android 专项前端测试通过。
 
 实现与验证边界见 [首版实现状态](docs/car/implementation-status.md)。车机实测、真实账号登录和会员播放仍待验收；实时 AI 生成等待确定服务及额度，当前可使用预置和已保存主题。
+
+模拟器实测与失败证据见 [Android 端到端测试记录](docs/car/android-e2e-results-2026-10-29.md)：Android 14 / WebView 113 已进入主界面，并从界面导入、播放本地歌曲；Android 10 镜像内的 WebView 74 无法执行当前前端脚本。旧引擎兼容问题尚未解决，不能据此承诺所有车机安装后即用。
 
 ## 安装与使用
 
@@ -27,7 +29,7 @@
 
 车机启动、自动续播、音频缓存和设备信息位于“设置 → 通用”的车机设置组。自启与后台权限由系统决定，开机和休眠唤醒分别验收。音频缓存预算为 1GiB，封面、歌词与主题沿用官方缓存体系。
 
-最低构建声明为 Android 7.0（API 24）；实际可用性还取决于系统 WebView、设备解码和厂商后台策略。源码中的普通 Web 和 Electron 路径保留。
+最低构建声明为 Android 7.0（API 24）；它不代表支持每种系统 WebView。当前构建沿用 Vite 8 的 Chrome 111 编译目标，已实测 WebView 113，未通过 WebView 74。实际车机必须确认引擎版本、设备解码和厂商后台策略；源码中的普通 Web 和 Electron 路径保留。
 
 ## 本地构建
 
