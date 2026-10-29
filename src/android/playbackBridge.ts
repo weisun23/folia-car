@@ -88,8 +88,24 @@ export function installAndroidNextTrack(): () => void {
 
 /** 复用官方媒体动作回调，把原生通知／方向盘的操作交回同一条业务路径。 */
 export async function installAndroidMediaSession(): Promise<void> {
-    const session = navigator.mediaSession;
-    if (!session) throw new Error('This WebView does not support MediaSession');
+    // Android WebView 通常不暴露浏览器媒体 API；这里只补官方回调契约，系统会话仍由 Media3 提供。
+    const session = navigator.mediaSession ?? ({} as MediaSession);
+    if (!navigator.mediaSession) Object.defineProperty(navigator, 'mediaSession', { configurable: true, value: session });
+    if (typeof globalThis.MediaMetadata !== 'function') {
+        globalThis.MediaMetadata = class {
+            title: string;
+            artist: string;
+            album: string;
+            artwork: readonly MediaImage[];
+            constructor(init: MediaMetadataInit = {}) {
+                this.title = init.title ?? '';
+                this.artist = init.artist ?? '';
+                this.album = init.album ?? '';
+                this.artwork = init.artwork ?? [];
+            }
+        };
+    }
+    console.info('[AndroidPlayback] 已接入原生媒体会话动作');
     const handlers = new Map<MediaSessionAction, MediaSessionActionHandler>();
     session.setActionHandler = (action, handler) => { if (handler) handlers.set(action, handler); else handlers.delete(action); };
     // Android 原生会话提供系统通知，浏览器会话仅作为官方动作契约，不再创建第二套通知。
