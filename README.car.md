@@ -53,4 +53,5 @@ npm run android:apk
 - Android 适配集中维护，尽量复用官方组件、业务和歌词实现，避免无关重构。
 - 导入源码时保留官方许可证与来源说明，不修改或移除上游版权信息。
 - 不提交 Cookie、Token、AI 密钥、用户数据或正式签名密钥。
-- 初始化阶段关闭 GitHub Actions；后续按本项目需要配置构建流程。
+- 当前使用本地构建，车机分支不保留上游桌面发布、Docker 发布、自动分诊等 GitHub Actions 配置。本地构建和测试脚本保留；官方提交历史与 `upstream` 保留。
+- 仓库 Actions 保持关闭；代码地图可按需运行 `npm run codemap`。后续需要 GitHub 自动构建 APK 时，再单独配置 Android 工作流。
