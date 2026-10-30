@@ -1,6 +1,6 @@
 import type { SongResult } from '@/types';
 import { usePlaybackStore, selectDisplaySong } from '@/stores/usePlaybackStore';
-import { getPlaybackSongKey, isStagePlaybackSong } from '@/utils/appPlaybackGuards';
+import { getPlaybackSongKey } from '@/utils/appPlaybackGuards';
 import type { FoliumQueueItem, FoliumQueueSnapshot } from '../folium/contract';
 import { resolveFoliumSongRef, toFoliumSong } from '../folium/dto';
 import { readFoliumQueueVersion } from './queue/queueVersion';
@@ -17,7 +17,6 @@ export type FoliumQueueKind = FoliumQueueSnapshot['kind'];
 
 /** Stage wins over FM: during external Stage playback the store queue has nothing to do with what plays. */
 export const resolveFoliumQueueKind = (state: PlaybackStoreState): FoliumQueueKind => {
-    if (state.activePlaybackContext === 'stage' || isStagePlaybackSong(selectDisplaySong(state))) return 'stage';
     return state.isFmMode ? 'fm' : 'queue';
 };
 
@@ -88,7 +87,6 @@ export const resolveFoliumQueuePlayRequest = (
     index: number,
     expectedRef: unknown,
 ): FoliumQueuePlayRequest | null => {
-    if (resolveFoliumQueueKind(state) === 'stage') return null;
     const queue = state.playQueue;
     if (index < 0 || index >= queue.length) return null;
     const song = queue[index];

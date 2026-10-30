@@ -31,6 +31,5 @@ const onIllustration = (rect: PonderRelativeRect, labelKey: string): PonderAncho
 export const ONBOARDING_ILLUSTRATION: Record<string, PonderAnchorSource> = {
     ...onboardingSurface('ponder.anchors.onboarding.page', 'ponder-onboarding'),
     component: onIllustration(O.cardC, 'ponder.anchors.onboarding.component'),
-    capsule: onIllustration(O.capsule, 'ponder.anchors.onboarding.capsule'),
     touchBulb: onIllustration(O.touchBulb, 'ponder.anchors.onboarding.touchBulb'),
 };

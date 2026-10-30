@@ -8,7 +8,6 @@ import {
     onProbePopCollectionTo,
     useLibraryProbeHarness,
 } from './libraryBehavior/useLibraryProbeHarness';
-import { usePaletteTypingStandIn } from './paletteTypingStandIn';
 // dev/probes/libraryBehavior.probe.tsx
 
 /**
@@ -23,8 +22,6 @@ import { usePaletteTypingStandIn } from './paletteTypingStandIn';
  */
 const LibraryBehaviorProbe: React.FC = () => {
     const harness = useLibraryProbeHarness();
-    // 墙上打字交给 bravais 缝里的过滤输入位（命令面板那一支的替身，见 paletteTypingStandIn）。
-    usePaletteTypingStandIn();
 
     // 手动点检的直达：?suite=bravais&artist=artist-main 在就绪后切 suite、打开那个歌手页（与 window.__libraryProbe 同一条路）。
     const ready = harness.ready;

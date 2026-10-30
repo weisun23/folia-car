@@ -113,21 +113,19 @@ export const bravaisWallTileRect = (
 const homeTab = (index: number): PonderRelativeRect => ({ left: 0.3, width: 0.4, top: 0.118 + index * 0.07, height: 0.062 });
 
 /** 工具格（搜索、设置 / 队列、⋯）与它上面的账户入口。舞台开着时工具格顶上多一整行，账户入口跟着上移。 */
-const homeDock = (stage: boolean) => {
-    const toolsTop = stage ? 0.80 : 0.868;
+const homeDock = () => {
+    const toolsTop = 0.868;
     return {
-        stageRow: { left: 0.14, right: 0.14, top: 0.80, height: 0.055 },
         tools: { left: 0.1, right: 0.1, top: toolsTop - 0.008, bottom: 0.008 },
-        search: { left: 0.14, top: stage ? 0.868 : toolsTop, width: 0.32, square: true },
-        settings: { left: 0.54, top: stage ? 0.868 : toolsTop, width: 0.32, square: true },
-        queue: { left: 0.14, top: stage ? 0.93 : toolsTop + 0.062, width: 0.32, square: true },
-        more: { left: 0.54, top: stage ? 0.93 : toolsTop + 0.062, width: 0.32, square: true },
-        account: { left: 0.1, right: 0.1, top: stage ? 0.715 : 0.782, height: 0.072 },
+        search: { left: 0.14, top: toolsTop, width: 0.32, square: true },
+        settings: { left: 0.54, top: toolsTop, width: 0.32, square: true },
+        queue: { left: 0.14, top: toolsTop + 0.062, width: 0.32, square: true },
+        more: { left: 0.54, top: toolsTop + 0.062, width: 0.32, square: true },
+        account: { left: 0.1, right: 0.1, top: 0.782, height: 0.072 },
     } satisfies Record<string, PonderRelativeRect>;
 };
 
-export const BRAVAIS_HOME_DOCK = homeDock(false);
-export const BRAVAIS_HOME_DOCK_STAGE = homeDock(true);
+export const BRAVAIS_HOME_DOCK = homeDock();
 
 export const BRAVAIS_HOME_SEAM_GEOMETRY = {
     title: { left: 0.3, width: 0.4, top: 0.028, height: 0.022 },

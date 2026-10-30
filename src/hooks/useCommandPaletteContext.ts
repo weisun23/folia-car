@@ -105,12 +105,11 @@ export const useCommandPaletteContext = (
         subtitleContentMode: state.subtitleContentMode,
     })));
     const chromeSignals = usePlayerChromeSettingsStore(useShallow(state => ({
-        transparentPlayerBackground: state.transparentPlayerBackground,
+
         hidePlayerProgressBar: state.hidePlayerProgressBar,
     })));
     const desktopSignals = useDesktopSettingsStore(useShallow(state => ({
         modSystemEnabled: state.modSystemEnabled,
-        wallpaperMode: state.wallpaperMode,
     })));
     const automixSignals = useAutomixSettingsStore(useShallow(state => ({
         automixEnabled: state.automixEnabled,

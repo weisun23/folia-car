@@ -16,7 +16,7 @@ export type LatticePlaybackActions = {
     loopMode: PlayerControlSlotContext['loopMode'];
     invokeCommandById: PlayerControlSlotContext['invokeCommandById'];
     canInvokeCommandById: PlayerControlSlotContext['canInvokeCommandById'];
-    isStageActive?: boolean;
+
     disabled?: boolean;
 };
 const PlaybackContext = createContext<PlayerControlSlotContext | null>(null);
@@ -53,7 +53,7 @@ export default function LatticePlaybackProvider({ actions, currentSong, queue, l
     };
     const context = useMemo<PlayerControlSlotContext>(() => {
         const neighbors = resolvePlaybackNeighbors({ playQueue: queue, currentSong, loopMode: actions.loopMode,
-            isFmMode: actions.playback.isFmMode, isStageActive: Boolean(actions.isStageActive) });
+            isFmMode: actions.playback.isFmMode });
         return {
             loopMode: actions.loopMode,
             onToggleLoop: actions.playback.toggleLoop,
@@ -62,10 +62,10 @@ export default function LatticePlaybackProvider({ actions, currentSong, queue, l
             canPrev: neighbors.prev.canGo && !actions.disabled,
             canNext: neighbors.next.canGo && !actions.disabled,
             onShuffle: actions.playback.shuffleQueue,
-            canShuffle: canShuffleQueue(queue.length, actions.playback.isFmMode, Boolean(actions.isStageActive)),
+            canShuffle: canShuffleQueue(queue.length, actions.playback.isFmMode),
             onLike: () => { void actions.playback.toggleSongLike(); },
             isLiked: actions.playback.isSongLiked,
-            likeDisabled: resolveLikeAvailability(currentSong, Boolean(actions.disabled), Boolean(actions.isStageActive)).disabled,
+            likeDisabled: resolveLikeAvailability(currentSong).disabled,
             hasLyrics: Boolean(lyrics?.lines.length),
             onToggleTimeline: () => setTimelineOpen(value => !value),
             invokeCommandById: actions.invokeCommandById,

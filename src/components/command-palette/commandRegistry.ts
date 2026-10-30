@@ -1,6 +1,5 @@
 import { ALL_COMMAND_PALETTE_COMMANDS } from './commands';
 import { matchesCommandPlatform, matchesCommandScope } from './availability';
-import { assertExecuteShortcutsArePrefixFree } from './executeShortcuts';
 import { getQueueSongMatches, getQueueSongMatchesFromEvaluation } from './queueSongMatches';
 import type { CommandPaletteCommand, CommandPaletteContext } from './types';
 
@@ -24,8 +23,7 @@ let installedSuiteChromeCommands: readonly CommandPaletteCommand[] = [];
  * They cannot be part of the static list: the manifests live behind the library registry, which this
  * module must not import. The app installs them once at startup (library/app/installLibrarySuiteChromeCommands),
  * before anything renders. The static list's invariants are re-checked over the combined list here, the
- * same way commands/index.ts checks them at module load: a duplicate id or an execute shortcut that is
- * not prefix-free against everything it can be offered with throws, and the list is left as it was.
+ * same way commands/index.ts checks them at module load: a duplicate id throws, and the list is left as it was.
  *
  * Mutated in place rather than reassigned, because every consumer imported the array itself (mod
  * commands are mirrored in the same way, see mods/folium/commandPaletteSync.ts).
@@ -39,7 +37,6 @@ export const setSuiteChromeCommands = (commands: readonly CommandPaletteCommand[
         }
         taken.add(command.id);
     });
-    assertExecuteShortcutsArePrefixFree([...rest, ...commands]);
 
     COMMAND_PALETTE_COMMANDS.splice(0, COMMAND_PALETTE_COMMANDS.length, ...rest, ...commands);
     installedSuiteChromeCommands = [...commands];
@@ -47,8 +44,7 @@ export const setSuiteChromeCommands = (commands: readonly CommandPaletteCommand[
 
 // Availability is declared on each command: `platform` gates the environment, `scope` gates the
 // surroundings, `isAvailable` gates the current state, and `hidden` keeps mode-carrier commands out
-// of every listing. `hidden` is about listing only, so key-driven entry points check enablement
-// without it — execute mode's `:` carrier is hidden yet must still answer its key.
+// of every listing. Touch entry points still check each command's declared availability.
 export const isCommandPaletteCommandEnabled = (
     command: CommandPaletteCommand,
     context?: CommandPaletteContext,

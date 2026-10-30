@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PlayerState, type Theme, type VisualizerBackgroundMode, type VisualizerMode } from '../../../types';
 import { getVisualizerModeLabel, getVisualizerRegistryEntry, VISUALIZER_REGISTRY } from '../../visualizer/registry';
@@ -31,8 +31,7 @@ import { useTypographySettingsStore } from '../../../stores/useTypographySetting
 import { useVisualizerSettingsStore } from '../../../stores/useVisualizerSettingsStore';
 import { useSettingsModalStore } from '../../../stores/useSettingsModalStore';
 import { selectDisplayPlayerState, usePlaybackStore } from '../../../stores/usePlaybackStore';
-import { usePonderStore } from '../../../stores/usePonderStore';
-import { Toggle, type PictureState } from '../../modal/settings/kit';
+import { type PictureState } from '../../modal/settings/kit';
 
 // src/components/panelTab/controls/AppearanceSection.tsx
 // 外观区：歌词样式、背景、播放页透明背景三件事放在一起。
@@ -53,8 +52,7 @@ interface AppearanceSectionProps {
     onVisualizerModeChange: (mode: VisualizerMode) => void;
     useCoverColorBg: boolean;
     onToggleCoverColorBg: (enable: boolean) => void;
-    transparentPlayerBackground: boolean;
-    onToggleTransparentPlayerBackground: (enable: boolean) => void;
+
     onClosePanel?: () => void;
 }
 
@@ -73,12 +71,10 @@ const AppearanceSection: React.FC<AppearanceSectionProps> = ({
     onVisualizerModeChange,
     useCoverColorBg,
     onToggleCoverColorBg,
-    transparentPlayerBackground,
-    onToggleTransparentPlayerBackground,
+
     onClosePanel,
 }) => {
     const { t } = useTranslation();
-    const transparentLabelId = useId();
     const openSettings = useSettingsModalStore(state => state.openSettings);
     // Only the modes whose typography is built from word segmentation get the chip; the registry
     // says which, so adding such a mode does not mean editing a list here.
@@ -129,10 +125,6 @@ const AppearanceSection: React.FC<AppearanceSectionProps> = ({
         setOpenPicker(next);
         if (next === 'style' || next === 'background') {
             setPictureTheme(held => panelPictureTheme(held, pageTheme, { playing: isPlaying, pickerOpens: true }));
-        }
-        if (next !== null) {
-            // The rows' Ponder hint, if it is showing, would lie over the picker (lyricStyle.target.ts keeps it away while one is open).
-            usePonderStore.getState().setHoveredTargetId(null);
         }
     };
     const previewClock = usePreviewClock({ mode: visualizerMode, paused: !picturesOpen });
@@ -294,11 +286,6 @@ const AppearanceSection: React.FC<AppearanceSectionProps> = ({
                 </LyricPreviewProvider>
             </div>
 
-            {/* Only the switch turns it; the text names it for a screen reader. */}
-            <div className="flex min-h-11 items-center gap-3 py-1.5">
-                <span id={transparentLabelId} className="min-w-0 flex-1 text-sm leading-5">{t('options.transparentPlayerBackground')}</span>
-                <Toggle checked={transparentPlayerBackground} onChange={onToggleTransparentPlayerBackground} labelledBy={transparentLabelId} />
-            </div>
         </div>
     );
 };

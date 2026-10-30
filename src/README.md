@@ -11,17 +11,10 @@ src/index.tsx
   -> 安装 Buffer 与 visualizer frame-rate limiter
   -> src/bootstrap.tsx
        -> index.css / i18n
-       -> /obs、?remote=1 等特殊入口
        -> App.tsx
 ```
 
-`src/bootstrap.tsx` 根据 URL 选择：
-
-- 普通应用：`src/App.tsx`
-- OBS 歌词：`components/obs/ObsBrowserSourceApp.tsx`
-- OBS Now Playing：`components/obs/ObsNowPlayingSourceApp.tsx`
-- OBS PlayerCap：`components/obs/ObsPlayerCapSourceApp.tsx`
-- Remote：`components/remote/RemoteControlApp.tsx`
+`src/bootstrap.tsx` 直接挂载 `src/App.tsx`。car.6 已删除 OBS、远控、外部舞台和电脑快捷键的独占入口与实现。
 
 普通应用的主要装配关系：
 
@@ -65,14 +58,12 @@ App.tsx
 - 命令面板：`src/components/command-palette/*`。
 - 设置和业务弹窗：`src/components/modal/*`、`src/components/modal/settings/*`。
 - 右侧 panel tabs：`src/components/panelTab/*`。
-- 复用对话框、列表、选择器和 OBS URL 控件：`src/components/shared/*`。
-- 外部显示/控制：`src/components/obs/*`、`src/components/remote/*`。
+- 复用对话框、列表和选择器：`src/components/shared/*`。
 
 ### Hooks and stores
 
 - 播放桥接：`usePlaybackAudioBridge`、`usePlaybackTransportController`、`usePlaybackQueueController`、`usePlaybackInteractionBridge`、`usePlaybackUiEffects`、`usePlaybackVisualizerBridge`。
 - 本地和在线库：`useLocalLibraryCatalog`、`useNeteaseLibrary`、`useAccountReads`、`useOnlineProviderPlatform`；在线账户的扫码登录、选平台、切换确认与登出在 Library Core 的账户 controller（`library/app/useLibraryAccountController`、`library/core/account/providerAccountController.service`），登录窗口在 `components/login/`（`LoginHost` 挂在 `App.tsx`，各处经 `loginWindowStore.ts` 的 `openLoginWindow` 打开）。
-- 外部 surface：`useStagePlaybackController`、`useNowPlayingSource`、`usePlayerCapSource`、`useObsBrowserSourcePublisher`。
 - 恢复、主题和窗口：`useSessionRestoreController`、`useThemeController`、`useAppPreferences`、Electron bridge hooks。
 - 导航/搜索/集合：`useAppNavigation.ts`、`useSearchNavigationStore.ts`、`useCollectionNavigationStore.ts`。
 - 设置按领域拆分：`useThemeSettingsStore.ts`、`useTypographySettingsStore.ts`、`useLyricSettingsStore.ts`、`useVisualizerSettingsStore.ts`、`useVisualizerAssetStore.ts`、`usePlayerChromeSettingsStore.ts`、`useHomeLayoutSettingsStore.ts`、`useAutomixSettingsStore.ts`、`useAudioSettingsStore.ts`、`useDesktopSettingsStore.ts`、`useStageSettingsStore.ts`、`useSleepTimerStore.ts`、`useSettingsModalStore.ts`。
@@ -84,7 +75,7 @@ App.tsx
 - 本地库：`localLibraryCatalogService.ts`、`localLibraryCatalogInternals.ts`、`localLibraryImportCatalog.ts`、`localMusicService.ts`、`localPlaylistService.ts`。
 - 本地实体：`localLibraryEntityMutations.ts`、`localLibraryEntityRepository.ts`。
 - Navidrome：`navidromeService.ts`；它是独立 Subsonic 服务，不是 Omni provider。
-- 播放：`onlinePlayback.ts`、`playbackAdapters.ts`、`prefetchService.ts`、`nowPlayingProvider.ts`、`playerCapProvider.ts`。
+- 播放：`onlinePlayback.ts`、`playbackAdapters.ts`、`prefetchService.ts`。
 - 缓存/数据库：`db.ts`、`appDatabase.ts`、`repositories/*`、`coverCache.ts`、`audioCache.ts`、`binaryAssetStore.ts`。
 - 主题：`themeCache.ts`、`themePreferences.ts`、`themeSanitizer.ts`、`visualizerImageAsset.ts`、Monet image services。
 - 同步：`services/sync/*`；编排从 `syncCoordinator.ts` 开始，配置快照在 `settingsSnapshot.ts`。
@@ -105,16 +96,16 @@ App.tsx
 
 ## Settings, i18n and types
 
-- 设置总入口：`components/modal/SettingsModal.tsx`；十三个类别各一页，在 `components/modal/settings/pages/<Name>Page.tsx`（`Appearance`、`Player`、`Home`、`Playback`、`Lyrics`、`General`、`Interaction`、`Integration`、`Storage`、`Desktop`、`Graphics`、`Mods`、`Developer`，由 `pages/index.ts` 登记），帮助页是 `pages/HelpPage.tsx`；类别的分组和顺序在 `navigation/settingsNavModel.ts`，控件在 `kit/`，页面从窗口拿的东西在 `pages/settingsPageContext.ts`。
+- 设置总入口：`components/modal/SettingsModal.tsx`；各类别在 `components/modal/settings/pages/<Name>Page.tsx`，以 `pages/index.ts` 的登记为准，帮助页是 `pages/HelpPage.tsx`；类别的分组和顺序在 `navigation/settingsNavModel.ts`，控件在 `kit/`，页面从窗口拿的东西在 `pages/settingsPageContext.ts`。电脑专用 Desktop 页已移除。
 - 视觉配置 import/export：`components/modal/settings/pages/storage/visualConfigTransfer.ts` 的 `buildCurrentConfig`、`planConfigImport`、`applyImportedConfig`，画它的行在同目录的 `ConfigTransferRows.tsx`；编码在 `utils/appearanceCodec.ts` 的 `compressConfig`、`decompressConfig`。
 - 命令注册：`components/command-palette/commandRegistry.ts`；上下文和命令类型在 `types.ts`。
 - 本地化：`i18n/locales/en.ts`、`zh-CN.ts`、`in.ts`，配置在 `i18n/config.ts`。
-- 共享产品类型：`types.ts`；领域类型在 `types/appPlayback.ts`、`localLibrary.ts`、`navidrome.ts`、`obsBrowserSource.ts`、`onlineMusic.ts`、`playerCap.ts`、`remoteControl.ts`、`videoExport.ts`、`webLyricSource.ts`。
+- 共享产品类型：`types.ts`；音乐领域类型在 `types/appPlayback.ts`、`localLibrary.ts`、`navidrome.ts`、`onlineMusic.ts`。
 
 ## External and server boundaries
 
-- Stage：`components/app/playback/useStagePlaybackController.ts`、`utils/appStageHelpers.ts`、`utils/stageClientDemo.ts`、`utils/stagePlayerSnapshot.ts`、`electron/stageApi.cjs`。
-- Electron：`electron/main.cjs`、`preload.cjs`、`kugou/kugouApiBridge.cjs`、`updateChannels.cjs`、`windowPlaybackHandoff.cjs`。
+- Electron 基础宿主与音乐协议：`electron/main.cjs`、`preload.cjs`、`kugou/kugouApiBridge.cjs`；桌面更新、透明窗口重建与播放接管已移除。
+- 外观导入导出仍复用 `services/obs/` 下必要的配置辅助；目录名不代表 OBS 外部功能仍保留。
 - Web API handlers：`api/`（部署入口）与 `api-ts/`（TypeScript 源码）；主题/代理公共代码在 `shared/`。
 - Sync Server：`sync-server/src/app.ts`（路由与协议）、`src/node.ts`、`src/cloudflare.ts`、`src/d1-emulator.ts`；Worker 包装在根 `worker/index.ts`。
 

@@ -22,7 +22,7 @@ const resolve = (overrides: Partial<Parameters<typeof resolveNextUpTrack>[0]> = 
         song: queue[1],
         loopMode: 'off',
         isFmMode: false,
-        isStageActive: false,
+
         ...overrides,
     });
 
@@ -41,10 +41,6 @@ describe('resolveNextUpTrack', () => {
 
     it('returns null for loopMode one — the same track repeats, there is no next up', () => {
         expect(resolve({ loopMode: 'one' })).toBeNull();
-    });
-
-    it('returns null while the stage is active — it does not advance the main queue', () => {
-        expect(resolve({ isStageActive: true })).toBeNull();
     });
 
     it('returns null without a base song or with an empty queue', () => {

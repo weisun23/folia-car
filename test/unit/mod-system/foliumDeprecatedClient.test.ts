@@ -441,12 +441,10 @@ describe('the samples as Folium 1.5 had them', () => {
         expect(onlyWarnings(mod.id)).toEqual(['tunings.register({ params })']);
     });
 
-    it('sample-rickroll and sample-transparent-mov-export: register what they did, without a warning', async () => {
+    it('sample-rickroll: registers its stage layer without a warning', async () => {
         const rickroll = await runSample('sample-rickroll');
         expect(rickroll.mod.permissions).toEqual(['stageLayers', 'net.embed']);
         expect(stageLayersRegistry.get(`${rickroll.mod.id}:video-window`)).not.toBeNull();
-        const exporter = await runSample('sample-transparent-mov-export');
         expect(onlyWarnings(rickroll.mod.id)).toEqual([]);
-        expect(onlyWarnings(exporter.mod.id)).toEqual([]);
     });
 });

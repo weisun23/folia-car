@@ -61,7 +61,6 @@ export type CommandFilterAnchor = {
          * when the surface took it; it calls preventDefault itself only when the keystroke must not land anywhere.
          * Returning false leaves the key alone (Space, a key the surface reserves for something else).
          */
-        takeKey: (event: KeyboardEvent) => boolean;
         /** Put the input up and focus it. */
         open: () => void;
     };

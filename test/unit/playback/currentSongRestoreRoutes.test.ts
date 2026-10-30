@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayerState, type LocalSong, type SongResult } from '@/types';
-import type { PlaybackSnapshot, WindowPlaybackHandoff } from '@/types/appPlayback';
+import type { PlaybackSnapshot } from '@/types/appPlayback';
 import type { OnlineFailureCaseId } from '@/types/onlineMusic';
 
 // test/unit/playback/currentSongRestoreRoutes.test.ts
@@ -157,7 +157,6 @@ vi.mock('@/services/prefetchService', () => ({ prefetchNearbySongs: vi.fn() }));
 const { restorePlaybackSourceForSong } = await import('@/components/app/playback/restore/restorePlaybackSource');
 const { createOnlineRecoveryController } = await import('@/components/app/playback/restore/createOnlineRecoveryController');
 const { useSessionRestoreController } = await import('@/components/app/playback/restore/useSessionRestoreController');
-const { useElectronWindowPlaybackHandoff } = await import('@/components/app/playback/restore/useElectronWindowPlaybackHandoff');
 const { usePlaybackRuntimeRefs } = await import('@/components/app/playback/usePlaybackRuntimeRefs');
 const { usePlaybackStore } = await import('@/stores/usePlaybackStore');
 const { askedSongKeyRef, askForSong, dropPlaysInFlight, makeSongCurrent, startRestore } = await import('@/components/app/playback/currentSong');
@@ -408,7 +407,7 @@ describe('restoring the last session and the current song', () => {
             setLyrics,
             restoreCachedThemeForSong: vi.fn(async () => 'none'),
             persistLastPlaybackCache: vi.fn(async () => undefined),
-            clearPersistedStagePlaybackCache: vi.fn(async () => undefined),
+
             loadLocalSongs: vi.fn(async () => undefined),
             loadLocalPlaylists: vi.fn(async () => undefined),
             shouldAutoPlayRef: refs.shouldAutoPlay,
@@ -510,144 +509,6 @@ describe('restoring the last session and the current song', () => {
             'wait audio source x1 | song=X key=online:bodian:x1',
             'audio=https://audio.test/x1 key=online:bodian:x1',
         ]);
-    });
-});
-
-describe('the handoff to a rebuilt window and the current song', () => {
-    const snapshotOf = (song: SongResult | null): PlaybackSnapshot => ({
-        currentSong: song, lyrics: null, cachedCoverUrl: null, audioSrc: song ? 'https://audio.test/old' : null,
-        playQueue: song ? [song, otherSong] : [], isFmMode: false, playerState: PlayerState.PAUSED,
-        currentTime: 12, duration: 100, currentLineIndex: -1,
-    });
-    const handoffOf = (snapshot: PlaybackSnapshot | null) => ({
-        version: 1, capturedAt: 0, activePlaybackContext: 'main', mainPlayback: snapshot, activePlayback: snapshot,
-        stage: { status: null, source: null, playback: null, lyricsClock: { startTimeSec: 0, endTimeSec: 0, baseTimeSec: 0, startedAtMs: null } },
-        nowPlaying: { track: null, lyricPayload: null, paused: true, progressMs: 0, progressQuality: 'coarse', displayTimeSec: 0 },
-        ui: { currentView: 'home', playerChromeHidden: false, mainWindowBorderVisible: false, transparentModeEnabled: false },
-    } as unknown as WindowPlaybackHandoff);
-    const restoreFrom = async (snapshot: PlaybackSnapshot | null, askedMeanwhile: SongResult | null = null, duringTheRead?: () => void) => {
-        const { refs, watch, setLyrics } = watchWithRefs();
-        const persistLastPlaybackCache = vi.fn(async (_song: SongResult | null, _queue: SongResult[]) => undefined);
-        askForSong(null);
-        vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
-        vi.stubGlobal('window', { electron: { consumeWindowPlaybackHandoff: async () => {
-            // Asked for while the main process answers, not before the restore starts: a check
-            // made before this wait would not see it.
-            if (askedMeanwhile) askForSong(askedMeanwhile);
-            duringTheRead?.();
-            return handoffOf(snapshot);
-        } } });
-        useElectronWindowPlaybackHandoff({
-            isElectronWindow: true,
-            navigateToPlayer: vi.fn(),
-            audioRef: refs.audioRef,
-            mainPlaybackSnapshotRef: { current: null },
-            stageStatus: null,
-            stageSource: null,
-            stageLyricsClockRef: { current: {} },
-            nowPlayingTrack: null,
-            nowPlayingLyricPayload: null,
-            nowPlayingPaused: true,
-            nowPlayingProgressMs: 0,
-            nowPlayingProgressQuality: 'coarse',
-            getNowPlayingDisplayTime: () => 0,
-            restoreStagePlaybackHandoff: vi.fn(async () => undefined),
-            setLyrics,
-            setIsLyricsLoading: vi.fn(),
-            blobUrlRef: refs.blobUrlRef,
-            shouldAutoPlayRef: refs.shouldAutoPlay,
-            pendingResumeTimeRef: refs.pendingResumeTimeRef,
-            lastAudioRecoverySourceRef: refs.lastAudioRecoverySourceRef,
-            currentOnlineAudioUrlFetchedAtRef: refs.currentOnlineAudioUrlFetchedAtRef,
-            applyTransparentPlayerBackground: vi.fn(),
-            restoreCachedThemeForSong: vi.fn(async () => 'none'),
-            persistLastPlaybackCache,
-        } as never);
-        // The effect that asks the main process for the handoff: the only one that makes this call.
-        effectNaming('consumeWindowPlaybackHandoff()')();
-        await settle();
-        return { refs, watch, persistLastPlaybackCache };
-    };
-
-    it('makes the handed-over song current, the store and the key together', async () => {
-        const { refs, watch } = await restoreFrom(snapshotOf(onlineSong));
-
-        expect(watch.take()).toEqual([
-            'song=X key=online:bodian:x1',
-            'lyrics=null | song=X key=online:bodian:x1',
-            'cover=null key=online:bodian:x1',
-            'audio=null key=online:bodian:x1',
-            'queue=[X,Y] key=online:bodian:x1',
-            'cover=null key=online:bodian:x1',
-            'wait lyrics state x1 | song=X key=online:bodian:x1',
-            'song~X key=online:bodian:x1',
-            'wait audio source x1 | song=X key=online:bodian:x1',
-            'audio=https://audio.test/x1 key=online:bodian:x1',
-            'wait lyrics x1 | song=X key=online:bodian:x1',
-            'song~X key=online:bodian:x1',
-            'lyrics=null | song=X key=online:bodian:x1',
-        ]);
-        expect(refs.currentSongRef.current).toBe('online:bodian:x1');
-    });
-
-    it('restores nothing over a song that was asked for in the new window meanwhile', async () => {
-        const withSong = await restoreFrom(snapshotOf(onlineSong), otherSong);
-        expect(withSong.watch.take()).toEqual([]);
-        expect(withSong.refs.currentSongRef.current).toBe('online:bodian:y1');
-
-        const withNone = await restoreFrom(snapshotOf(null), otherSong);
-        expect(withNone.watch.take()).toEqual([]);
-        expect(withNone.refs.currentSongRef.current).toBe('online:bodian:y1');
-    });
-
-    it('leaves a queue a mod replaced whole while the handoff was read, and the FM it ended, and hands the song over all the same', async () => {
-        const modQueue = [otherSong];
-        const { refs } = await restoreFrom({ ...snapshotOf(onlineSong), isFmMode: true }, null, () => {
-            noteWholeQueueWrite();
-            replacePlayQueue(modQueue, false);
-        });
-
-        expect(usePlaybackStore.getState().playQueue).toBe(modQueue);
-        expect(usePlaybackStore.getState().isFmMode).toBe(false);
-        expect(refs.currentSongRef.current).toBe('online:bodian:x1');
-        expect(usePlaybackStore.getState().audioSrc).toBe('https://audio.test/x1');
-    });
-
-    it('saves the mod\'s queue once the handed-over song is current: the replacement found no song to save it with', async () => {
-        // An online song without replay gain: the source's restore saves nothing of its own.
-        const modQueue = [otherSong];
-        const { persistLastPlaybackCache } = await restoreFrom(snapshotOf(onlineSong), null, () => {
-            noteWholeQueueWrite();
-            replacePlayQueue(modQueue, false);
-        });
-
-        expect(persistLastPlaybackCache).toHaveBeenLastCalledWith(onlineSong, modQueue);
-    });
-
-    it('the undo of a replacement made while the handoff was read puts back the handed-over queue and its FM, not the new window\'s empty queue', async () => {
-        const handedOver = { ...snapshotOf(onlineSong), isFmMode: true };
-        const saved: SongResult[][] = [];
-        await restoreFrom(handedOver, null, () => replaceAsAMod([otherSong], saved));
-        expect(usePlaybackStore.getState().playQueue.map(song => song.id)).toEqual(['y1']);
-
-        expect(undoFoliumQueueReplace()).toBe(true);
-
-        expect(usePlaybackStore.getState().playQueue).toBe(handedOver.playQueue);
-        expect(usePlaybackStore.getState().isFmMode).toBe(true);
-        expect(saved.at(-1)).toBe(handedOver.playQueue);
-    });
-
-    it('leaves no song current when none was handed over', async () => {
-        const { refs, watch } = await restoreFrom(snapshotOf(null));
-
-        expect(watch.take()).toEqual([
-            'song=null key=null',
-            'lyrics=null | song=null key=null',
-            'cover=null key=null',
-            'audio=null key=null',
-            'queue=[] key=null',
-        ]);
-        expect(refs.currentSongRef.current).toBeNull();
     });
 });
 
@@ -1036,47 +897,6 @@ describe('a restore that is overtaken', () => {
     });
 });
 
-describe('the handoff to a rebuilt window when the song cannot be fetched again', () => {
-    const handoffWith = (snapshot: PlaybackSnapshot) => ({
-        version: 1, capturedAt: 0, activePlaybackContext: 'main', mainPlayback: snapshot, activePlayback: snapshot,
-        stage: { status: null, source: null, playback: null, lyricsClock: { startTimeSec: 0, endTimeSec: 0, baseTimeSec: 0, startedAtMs: null } },
-        nowPlaying: { track: null, lyricPayload: null, paused: true, progressMs: 0, progressQuality: 'coarse', displayTimeSec: 0 },
-        ui: { currentView: 'home', playerChromeHidden: false, mainWindowBorderVisible: false, transparentModeEnabled: false },
-    } as unknown as WindowPlaybackHandoff);
-    const handOver = async (askedMeanwhile: SongResult | null) => {
-        // A new window: nothing is asked for yet.
-        resetPlaybackStore();
-        const { refs, watch, setLyrics } = watchWithRefs();
-        env.audioResultFor.set('x1', unavailable());
-        if (askedMeanwhile) {
-            env.reached = wait => { if (wait.startsWith('wait audio source')) askForSong(askedMeanwhile); };
-        }
-        vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
-        vi.stubGlobal('window', { electron: { consumeWindowPlaybackHandoff: async () => handoffWith({
-            currentSong: onlineSong, lyrics: null, cachedCoverUrl: null, audioSrc: 'https://audio.test/old', playQueue: [onlineSong],
-            isFmMode: false, playerState: PlayerState.PAUSED, currentTime: 12, duration: 100, currentLineIndex: -1,
-        }) } });
-        useElectronWindowPlaybackHandoff({
-            isElectronWindow: true, navigateToPlayer: vi.fn(), audioRef: refs.audioRef, mainPlaybackSnapshotRef: { current: null },
-            stageStatus: null, stageSource: null, stageLyricsClockRef: { current: {} }, nowPlayingTrack: null, nowPlayingLyricPayload: null,
-            nowPlayingPaused: true, nowPlayingProgressMs: 0, nowPlayingProgressQuality: 'coarse', getNowPlayingDisplayTime: () => 0,
-            restoreStagePlaybackHandoff: vi.fn(async () => undefined), setLyrics, setIsLyricsLoading: vi.fn(),
-            blobUrlRef: refs.blobUrlRef, shouldAutoPlayRef: refs.shouldAutoPlay, pendingResumeTimeRef: refs.pendingResumeTimeRef,
-            lastAudioRecoverySourceRef: refs.lastAudioRecoverySourceRef, currentOnlineAudioUrlFetchedAtRef: refs.currentOnlineAudioUrlFetchedAtRef,
-            applyTransparentPlayerBackground: vi.fn(), restoreCachedThemeForSong: vi.fn(async () => 'none'), persistLastPlaybackCache: vi.fn(async () => undefined),
-        } as never);
-        effectNaming('consumeWindowPlaybackHandoff()')();
-        await settle();
-        return watch.take().filter(line => line.startsWith('audio=h'));
-    };
-
-    it('falls back to the old window\'s address for the handed-over song, and not when a song was asked for meanwhile, another or the same', async () => {
-        expect(await handOver(null)).toEqual(['audio=https://audio.test/old key=online:bodian:x1']);
-        expect(await handOver(otherSong)).toEqual([]);
-        expect(await handOver(onlineSong)).toEqual([]);
-    });
-});
-
 describe('a whole-queue write while the last session is read', () => {
     /**
      * Restores `song` and `queue` from the cache; a mod replaces the queue whole while `last_song` is read
@@ -1102,7 +922,7 @@ describe('a whole-queue write while the last session is read', () => {
             setLyrics,
             restoreCachedThemeForSong: vi.fn(async () => 'none'),
             persistLastPlaybackCache,
-            clearPersistedStagePlaybackCache: vi.fn(async () => undefined),
+
             loadLocalSongs: vi.fn(async () => undefined),
             loadLocalPlaylists: vi.fn(async () => undefined),
             shouldAutoPlayRef: refs.shouldAutoPlay,
@@ -1159,7 +979,7 @@ describe('a whole-queue write while the last session is read', () => {
             setLyrics,
             restoreCachedThemeForSong: vi.fn(async () => 'none'),
             persistLastPlaybackCache: vi.fn(async () => undefined),
-            clearPersistedStagePlaybackCache: vi.fn(async () => undefined),
+
             loadLocalSongs: vi.fn(async () => undefined),
             loadLocalPlaylists: vi.fn(async () => undefined),
             shouldAutoPlayRef: refs.shouldAutoPlay,
@@ -1188,7 +1008,7 @@ describe('a whole-queue write while the last session is read', () => {
             setLyrics,
             restoreCachedThemeForSong: vi.fn(async () => 'none'),
             persistLastPlaybackCache: vi.fn(async () => undefined),
-            clearPersistedStagePlaybackCache: vi.fn(async () => undefined),
+
             loadLocalSongs: vi.fn(async () => undefined),
             loadLocalPlaylists: vi.fn(async () => undefined),
             shouldAutoPlayRef: refs.shouldAutoPlay,
@@ -1395,67 +1215,6 @@ describe('a local or Navidrome restore on the HiFi route', () => {
         expect(env.routesAsked).toEqual(['navidrome navidrome:n1']);
     });
 
-    describe('the handoff to a rebuilt window', () => {
-        const snapshotOf = (song: SongResult, playerState = PlayerState.PLAYING): PlaybackSnapshot => ({
-            currentSong: song, lyrics: null, cachedCoverUrl: null, audioSrc: null,
-            playQueue: [song], isFmMode: false, playerState, currentTime: 12, duration: 100, currentLineIndex: -1,
-        });
-        const handoffOf = (snapshot: PlaybackSnapshot) => ({
-            version: 1, capturedAt: 0, activePlaybackContext: 'main', mainPlayback: snapshot, activePlayback: snapshot,
-            stage: { status: null, source: null, playback: null, lyricsClock: { startTimeSec: 0, endTimeSec: 0, baseTimeSec: 0, startedAtMs: null } },
-            nowPlaying: { track: null, lyricPayload: null, paused: true, progressMs: 0, progressQuality: 'coarse', displayTimeSec: 0 },
-            ui: { currentView: 'home', playerChromeHidden: false, mainWindowBorderVisible: false, transparentModeEnabled: false },
-        } as unknown as WindowPlaybackHandoff);
-        /** Mounts the hand-off as App does; with a snapshot, the new window consumes it. */
-        const mountHandoff = (snapshot: PlaybackSnapshot | null, audioTime = 0) => {
-            const { refs, watch, setLyrics } = watchWithRefs();
-            vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
-            vi.stubGlobal('window', { electron: { consumeWindowPlaybackHandoff: async () => (snapshot ? handoffOf(snapshot) : null) } });
-            const handoff = useElectronWindowPlaybackHandoff({
-                isElectronWindow: true, navigateToPlayer: vi.fn(), audioRef: { current: { currentTime: audioTime } }, mainPlaybackSnapshotRef: { current: null },
-                stageStatus: null, stageSource: null, stageLyricsClockRef: { current: {} }, nowPlayingTrack: null, nowPlayingLyricPayload: null,
-                nowPlayingPaused: true, nowPlayingProgressMs: 0, nowPlayingProgressQuality: 'coarse', getNowPlayingDisplayTime: () => 0,
-                restoreStagePlaybackHandoff: vi.fn(async () => undefined), setLyrics, setIsLyricsLoading: vi.fn(),
-                blobUrlRef: refs.blobUrlRef, shouldAutoPlayRef: refs.shouldAutoPlay, pendingResumeTimeRef: refs.pendingResumeTimeRef,
-                lastAudioRecoverySourceRef: refs.lastAudioRecoverySourceRef, currentOnlineAudioUrlFetchedAtRef: refs.currentOnlineAudioUrlFetchedAtRef,
-                applyTransparentPlayerBackground: vi.fn(), restoreCachedThemeForSong: vi.fn(async () => 'none'), persistLastPlaybackCache: vi.fn(async () => undefined),
-            } as never) as { captureWindowPlaybackHandoff: () => WindowPlaybackHandoff };
-            return { refs, watch, handoff };
-        };
-
-        it('the handed-over local file is taken over or loaded at the position it had, and that position is spent', async () => {
-            env.route = 'hifi';
-            const { refs, watch } = mountHandoff(snapshotOf(localSong));
-            effectNaming('consumeWindowPlaybackHandoff()')();
-            await settle();
-
-            expect(env.hifiStarts).toEqual([expect.objectContaining({ startSec: 12, adoptRunning: true })]);
-            expect(refs.pendingResumeTimeRef.current).toBeNull();
-            expect(refs.shouldAutoPlay.current).toBe(true);
-            expect(watch.take().filter(line => line.startsWith('audio='))).toEqual(['audio=null key=local:l1']);
-        });
-
-        it('on the web route the position is left for <audio> to spend', async () => {
-            const { refs, watch } = mountHandoff(snapshotOf(localSong));
-            effectNaming('consumeWindowPlaybackHandoff()')();
-            await settle();
-
-            expect(env.hifiStarts).toEqual([]);
-            expect(refs.pendingResumeTimeRef.current).toBe(12);
-            expect(watch.take().filter(line => line.startsWith('audio='))).toEqual(['audio=null key=local:l1', 'audio=blob:l1 key=local:l1']);
-        });
-
-        it('the capture takes the position from mpv\'s clock on the HiFi route, and from <audio> on the web route', () => {
-            makeSongCurrent(localSong);
-            const { handoff } = mountHandoff(null, 33);
-
-            expect(handoff.captureWindowPlaybackHandoff().mainPlayback?.currentTime).toBe(33);
-
-            env.onHifiRoute = true;
-            env.hifiPosition = 71.5;
-            expect(handoff.captureWindowPlaybackHandoff().mainPlayback?.currentTime).toBe(71.5);
-        });
-    });
 });
 
 describe('a new window with nothing to restore stops what an earlier window left playing in mpv', () => {
@@ -1475,7 +1234,7 @@ describe('a new window with nothing to restore stops what an earlier window left
                 setLyrics,
                 restoreCachedThemeForSong: vi.fn(async () => 'none'),
                 persistLastPlaybackCache: vi.fn(async () => undefined),
-                clearPersistedStagePlaybackCache: vi.fn(async () => undefined),
+
                 loadLocalSongs: vi.fn(async () => undefined),
                 loadLocalPlaylists: vi.fn(async () => undefined),
                 shouldAutoPlayRef: refs.shouldAutoPlay,
@@ -1514,98 +1273,4 @@ describe('a new window with nothing to restore stops what an earlier window left
         });
     });
 
-    describe('the handoff to a rebuilt window', () => {
-        const snapshotOf = (song: SongResult | null): PlaybackSnapshot => ({
-            currentSong: song, lyrics: null, cachedCoverUrl: null, audioSrc: null,
-            playQueue: song ? [song] : [], isFmMode: false, playerState: PlayerState.PAUSED,
-            currentTime: 12, duration: 100, currentLineIndex: -1,
-        });
-        const handoffOf = (snapshot: PlaybackSnapshot | null, activePlaybackContext: 'main' | 'stage' = 'main') => ({
-            version: 1, capturedAt: 0, activePlaybackContext, mainPlayback: snapshot, activePlayback: snapshot,
-            stage: { status: null, source: null, playback: null, lyricsClock: { startTimeSec: 0, endTimeSec: 0, baseTimeSec: 0, startedAtMs: null } },
-            nowPlaying: { track: null, lyricPayload: null, paused: true, progressMs: 0, progressQuality: 'coarse', displayTimeSec: 0 },
-            ui: { currentView: 'home', playerChromeHidden: false, mainWindowBorderVisible: false, transparentModeEnabled: false },
-        } as unknown as WindowPlaybackHandoff);
-        /**
-         * The new window consumes `handoff`; `askedMeanwhile` is asked for while the main process answers, and
-         * `hifiSnapshot` is the main process's answer to a look at mpv (none: a build without HiFi).
-         */
-        const restoreHandoff = async (
-            handoff: WindowPlaybackHandoff,
-            askedMeanwhile: SongResult | null = null,
-            hifiSnapshot?: () => Promise<null>,
-        ) => {
-            const { refs, setLyrics } = watchWithRefs();
-            askForSong(null);
-            // What had been stopped when the Stage began to restore.
-            let releasedBeforeStage: string[] | null = null;
-            vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
-            vi.stubGlobal('window', { electron: {
-                consumeWindowPlaybackHandoff: async () => {
-                    if (askedMeanwhile) askForSong(askedMeanwhile);
-                    return handoff;
-                },
-                ...(hifiSnapshot ? { hifi: { getSnapshot: hifiSnapshot } } : {}),
-            } });
-            useElectronWindowPlaybackHandoff({
-                isElectronWindow: true, navigateToPlayer: vi.fn(), audioRef: refs.audioRef, mainPlaybackSnapshotRef: { current: null },
-                stageStatus: null, stageSource: null, stageLyricsClockRef: { current: {} }, nowPlayingTrack: null, nowPlayingLyricPayload: null,
-                nowPlayingPaused: true, nowPlayingProgressMs: 0, nowPlayingProgressQuality: 'coarse', getNowPlayingDisplayTime: () => 0,
-                restoreStagePlaybackHandoff: vi.fn(async () => { releasedBeforeStage = [...env.released]; }),
-                setLyrics, setIsLyricsLoading: vi.fn(),
-                blobUrlRef: refs.blobUrlRef, shouldAutoPlayRef: refs.shouldAutoPlay, pendingResumeTimeRef: refs.pendingResumeTimeRef,
-                lastAudioRecoverySourceRef: refs.lastAudioRecoverySourceRef, currentOnlineAudioUrlFetchedAtRef: refs.currentOnlineAudioUrlFetchedAtRef,
-                applyTransparentPlayerBackground: vi.fn(), restoreCachedThemeForSong: vi.fn(async () => 'none'), persistLastPlaybackCache: vi.fn(async () => undefined),
-            } as never);
-            effectNaming('consumeWindowPlaybackHandoff()')();
-            await settle();
-            return { releasedBeforeStage: releasedBeforeStage as string[] | null };
-        };
-
-        it('no song handed over', async () => {
-            await restoreHandoff(handoffOf(snapshotOf(null)));
-            expect(env.released).toEqual(['nothing to restore']);
-        });
-
-        it('the stop waits for this window\'s first look at mpv, which is asked for after the hand-off', async () => {
-            let answer!: () => void;
-            const asked: number[] = [];
-            await restoreHandoff(handoffOf(snapshotOf(null)), null, () => {
-                // How often the HiFi service had been installed (and taken its first look) when this look was asked for.
-                asked.push(env.hifiInstalls);
-                return new Promise<null>(resolve => { answer = () => resolve(null); });
-            });
-            expect(asked).toEqual([1]);
-            // Until the main process answers, the track the old window left is not known yet: nothing is stopped.
-            expect(env.released).toEqual([]);
-
-            answer();
-            await settle();
-            expect(env.released).toEqual(['nothing to restore']);
-        });
-
-        it('a song asked for in the new window while the handoff was read', async () => {
-            await restoreHandoff(handoffOf(snapshotOf(localSong)), otherSong);
-            expect(env.hifiStarts).toEqual([]);
-            expect(env.released).toEqual(['nothing to restore']);
-        });
-
-        it('the old window was on the Stage: stopped before the Stage plays', async () => {
-            const { releasedBeforeStage } = await restoreHandoff(handoffOf(snapshotOf(localSong), 'stage'));
-            expect(releasedBeforeStage).toEqual(['nothing to restore']);
-            expect(env.released).toEqual(['nothing to restore']);
-        });
-
-        it('the handed-over song is a Stage song', async () => {
-            await restoreHandoff(handoffOf(snapshotOf(stageSong)));
-            expect(env.released).toEqual(['nothing to restore']);
-        });
-
-        it('a song that is handed over leaves it to the source\'s restore', async () => {
-            env.route = 'hifi';
-            await restoreHandoff(handoffOf(snapshotOf(localSong)));
-            expect(env.hifiStarts).toEqual([expect.objectContaining({ startSec: 12, adoptRunning: true })]);
-            expect(env.released).toEqual([]);
-        });
-    });
 });

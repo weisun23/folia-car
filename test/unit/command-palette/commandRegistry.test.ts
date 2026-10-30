@@ -4,7 +4,6 @@ import { COMMAND_PALETTE_COMMANDS, getAvailableCommandPaletteCommands, getComman
 import { sleepTimerSurface } from '../../../src/components/command-palette/surfaces/sleepTimerSurface';
 import { latticePosterTintSurface } from '../../../src/components/command-palette/surfaces/latticePosterTintSurface';
 import type { CommandPaletteContext } from '../../../src/components/command-palette/types';
-import { buildExecuteShortcutIndex, resolveExecuteShortcut } from '../../../src/components/command-palette/executeShortcuts';
 
 type CommandPaletteContextOverrides = {
     [Namespace in keyof CommandPaletteContext]?: Partial<CommandPaletteContext[Namespace]>;
@@ -78,10 +77,6 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             locatePlayingSong: vi.fn(),
             selectHomeViewTab: vi.fn(),
             toggleBrowserFullscreen: vi.fn(async () => true),
-            toggleRemoteControlWindow: vi.fn(async () => true),
-            toggleMainWindowAlwaysOnTop: vi.fn(async () => true),
-            isWallpaperMode: false,
-            isWindowAlwaysOnTopSupported: true,
         },
         panel: {
             setPanelTab: vi.fn(),
@@ -95,7 +90,6 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             lyricStaffAbsorbMode: 'off' as const,
             cycleLyricStaffAbsorbMode: vi.fn(),
             setAppLanguagePreference: vi.fn(async () => undefined),
-            toggleTransparentBackground: vi.fn(),
             toggleDaylightMode: vi.fn(),
             toggleBottomSubtitleOverlay: vi.fn(),
             subtitleContentMode: 'translation',
@@ -158,21 +152,7 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             toggleLocalLibraryAutoScan: vi.fn(),
             canReportPlayback: vi.fn(() => false),
             togglePlaybackReport: vi.fn(),
-            voiceInputPauseSupported: false,
             modSystemEnabled: false,
-            toggleVoiceInputPause: vi.fn(),
-            togglePreventDisplaySleepDuringPlayback: vi.fn(),
-            toggleBackgroundThrottling: vi.fn(),
-            toggleWallpaperMode: vi.fn(),
-            toggleCloseToTray: vi.fn(),
-            toggleHideRemoteControlTitlebar: vi.fn(),
-            toggleRemoteControlExpandCover: vi.fn(),
-            toggleRemoteControlTextShade: vi.fn(),
-            unlockRemoteControl: vi.fn(),
-            toggleObsKeepMainWindowAnimation: vi.fn(),
-            toggleWallpaperMacAutohideDock: vi.fn(),
-            gpuPreference: () => 'auto',
-            setGpuPreference: vi.fn(),
             sleepTimerEnabled: false,
             setSleepTimerEnabled: vi.fn(),
             sleepTimerHours: 0,
@@ -519,13 +499,9 @@ describe('command palette registry', () => {
         expect(getCommandPaletteMatches('xinxiang')[0].command.id).toBe('visualizer-cadenza');
     });
 
-    it('executes transparent player background and daylight theme toggle commands', () => {
+    it('executes daylight theme toggle commands', () => {
         const context = createContext();
 
-        const [matchTransparent] = getCommandPaletteMatches('透明化');
-        expect(matchTransparent.command.id).toBe('settings-toggle-transparent');
-        matchTransparent.command.execute(matchTransparent.input, context);
-        expect(context.settings.toggleTransparentBackground).toHaveBeenCalled();
 
         const [matchDaylight] = getCommandPaletteMatches('切换明暗');
         expect(matchDaylight.command.id).toBe('settings-toggle-daylight');
@@ -712,17 +688,6 @@ describe('command palette registry', () => {
         }
     });
 
-    it('retains settings-desktop command in desktop app environment', () => {
-        vi.stubGlobal('window', { electron: {} });
-
-        try {
-            const matches = getCommandPaletteMatches('desktop');
-            const hasDesktopCommand = matches.some(m => m.command.id === 'settings-desktop');
-            expect(hasDesktopCommand).toBe(true);
-        } finally {
-            vi.unstubAllGlobals();
-        }
-    });
 
     it('limits suggestions to ten commands', () => {
         expect(getCommandPaletteMatches('')).toHaveLength(10);
@@ -835,81 +800,7 @@ describe('command palette registry', () => {
         expect(context.visualizer.setVisualizerMode).toHaveBeenCalledWith('diorama');
     });
 
-    it('matches and executes desktop window toggle commands', async () => {
-        vi.stubGlobal('window', { electron: {} });
 
-        try {
-            const context = createContext();
-            const [remoteMatch] = getCommandPaletteMatches('切换遥控窗口', context);
-            expect(remoteMatch.command.id).toBe('desktop-toggle-remote-control');
-            await remoteMatch.command.execute('', context);
-            expect(context.navigation.toggleRemoteControlWindow).toHaveBeenCalled();
-
-            const [topMatch] = getCommandPaletteMatches('主窗口置顶', context);
-            expect(topMatch.command.id).toBe('desktop-toggle-main-window-always-on-top');
-            await topMatch.command.execute('', context);
-            expect(context.navigation.toggleMainWindowAlwaysOnTop).toHaveBeenCalled();
-        } finally {
-            vi.unstubAllGlobals();
-        }
-    });
-
-    it('hides the always-on-top command where the window cannot stay on top (native Wayland)', () => {
-        vi.stubGlobal('window', { electron: {} });
-
-        try {
-            const context = createContext();
-            context.navigation.isWindowAlwaysOnTopSupported = false;
-
-            const matches = getCommandPaletteMatches('主窗口置顶', context);
-            expect(matches.map(match => match.command.id)).not.toContain('desktop-toggle-main-window-always-on-top');
-        } finally {
-            vi.unstubAllGlobals();
-        }
-    });
-
-    it('toggles the desktop-local lyrics API', async () => {
-        const getLyricApiStatus = vi.fn().mockResolvedValue({ enabled: false, running: false });
-        const setLyricApiEnabled = vi.fn().mockResolvedValue({ enabled: true, running: true });
-        vi.stubGlobal('window', { electron: { getLyricApiStatus, setLyricApiEnabled } });
-
-        try {
-            const context = createContext();
-            const [match] = getCommandPaletteMatches('歌词接口', context);
-            expect(match.command.id).toBe('desktop-toggle-lyric-api');
-            await match.command.execute('', context);
-            expect(setLyricApiEnabled).toHaveBeenCalledWith(true);
-            expect(context.shared.setStatusMsg).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }));
-        } finally {
-            vi.unstubAllGlobals();
-        }
-    });
-
-    it('matches and executes the desktop display sleep toggle', async () => {
-        vi.stubGlobal('window', { electron: {} });
-        try {
-            const context = createContext();
-            const [match] = getCommandPaletteMatches('播放时阻止休眠', context);
-            expect(match.command.id).toBe('desktop-toggle-prevent-display-sleep');
-            await match.command.execute('', context);
-            expect(context.settings.togglePreventDisplaySleepDuringPlayback).toHaveBeenCalled();
-        } finally {
-            vi.unstubAllGlobals();
-        }
-    });
-
-    it('matches and executes the desktop background throttling toggle', async () => {
-        vi.stubGlobal('window', { electron: {} });
-        try {
-            const context = createContext();
-            const [match] = getCommandPaletteMatches('后台节流', context);
-            expect(match.command.id).toBe('desktop-toggle-background-throttling');
-            await match.command.execute('', context);
-            expect(context.settings.toggleBackgroundThrottling).toHaveBeenCalled();
-        } finally {
-            vi.unstubAllGlobals();
-        }
-    });
 
     it('toggles random visualizer mode for each song', () => {
         const context = createContext();
@@ -1157,17 +1048,7 @@ describe('lattice focus command', () => {
         const ids = getAvailableCommandPaletteCommands(context).map(command => command.id);
         expect(ids.includes('lattice-focus-current')).toBe(view === 'lattice');
     });
-    it('uses c in execute mode only on lattice', () => {
-        const resolveInView = (view: 'player' | 'lattice') => resolveExecuteShortcut(
-            buildExecuteShortcutIndex(getAvailableCommandPaletteCommands(createContext({ scope: { view, filter: null }, shared: playing }))),
-            'c',
-        );
-        const playerResolution = resolveInView('player');
-        const latticeResolution = resolveInView('lattice');
 
-        expect(playerResolution.status === 'exact' && playerResolution.command.id).toBe('panel-cover');
-        expect(latticeResolution.status === 'exact' && latticeResolution.command.id).toBe('lattice-focus-current');
-    });
     it('presses the locate of the wall and is unavailable while no song plays', async () => {
         const locatePlayingSongOnWall = vi.fn();
         const context = createContext({ scope: { view: 'lattice', filter: null }, shared: playing, navigation: { locatePlayingSongOnWall } });

@@ -80,63 +80,14 @@ contextBridge.exposeInMainWorld('electron', {
     isLinuxX11: process.platform === 'linux' && !process.env.WAYLAND_DISPLAY,
     getSettings: () => ipcRenderer.invoke('get-settings'),
     saveSettings: (key, value) => ipcRenderer.invoke('save-settings', key, value),
-    onWallpaperModeChanged: (callback) => {
-        const listener = (_event, settings) => callback(settings);
-        ipcRenderer.on('wallpaper-mode-changed', listener);
-        return () => ipcRenderer.removeListener('wallpaper-mode-changed', listener);
-    },
-    onWallpaperTransparentRefused: (callback) => {
-        const listener = (_event, settings) => callback(settings);
-        ipcRenderer.on('wallpaper-transparent-refused', listener);
-        return () => ipcRenderer.removeListener('wallpaper-transparent-refused', listener);
-    },
-    onWallpaperEntryRequested: (callback) => {
-        const listener = () => callback();
-        ipcRenderer.on('wallpaper-entry-requested', listener);
-        return () => ipcRenderer.removeListener('wallpaper-entry-requested', listener);
-    },
-    onWallpaperInputMonitorRequested: (callback) => {
-        const listener = () => callback();
-        ipcRenderer.on('wallpaper-input-monitor-requested', listener);
-        return () => ipcRenderer.removeListener('wallpaper-input-monitor-requested', listener);
-    },
-    onWallpaperAccessibilitySuggested: (callback) => {
-        const listener = () => callback();
-        ipcRenderer.on('wallpaper-accessibility-suggested', listener);
-        return () => ipcRenderer.removeListener('wallpaper-accessibility-suggested', listener);
-    },
-    getGpuPreferenceState: () => ipcRenderer.invoke('gpu-preference-state'),
-    getWallpaperDisplays: () => ipcRenderer.invoke('wallpaper-displays-get'),
-    setWallpaperDisplay: (displayId) => ipcRenderer.invoke('wallpaper-display-set', displayId),
-    onWallpaperDisplaysChanged: (callback) => {
-        const listener = (_event, state) => callback(state);
-        ipcRenderer.on('wallpaper-displays-changed', listener);
-        return () => ipcRenderer.removeListener('wallpaper-displays-changed', listener);
-    },
-    setWallpaperHitRegions: (rects) => ipcRenderer.send('wallpaper-hit-regions', rects),
-    setPlaybackDisplaySleepBlockingActive: (active) => ipcRenderer.invoke('playback-display-sleep-set-active', active),
-    getBackgroundThrottlingState: () => ipcRenderer.invoke('background-throttling-get'),
-    onBackgroundThrottlingChanged: (callback) => {
-        const listener = (_event, state) => callback(state);
-        ipcRenderer.on('background-throttling-changed', listener);
-        return () => ipcRenderer.removeListener('background-throttling-changed', listener);
-    },
+
     setAppLocale: (localeKey) => ipcRenderer.invoke('set-app-locale', localeKey),
     getCacheDirectory: () => ipcRenderer.invoke('get-cache-directory'),
     chooseCacheDirectory: () => ipcRenderer.invoke('choose-cache-directory'),
     resetCacheDirectory: () => ipcRenderer.invoke('reset-cache-directory'),
-    getUpdateStatus: () => ipcRenderer.invoke('updates-get-status'),
-    checkForUpdates: () => ipcRenderer.invoke('updates-check'),
-    markUpdateSeen: (version) => ipcRenderer.invoke('updates-mark-seen', version),
-    openUpdateReleasePage: (version) => ipcRenderer.invoke('updates-open-release-page', version),
+
     openExternalUrl: (url) => ipcRenderer.invoke('open-external-url', url),
-    downloadUpdate: () => ipcRenderer.invoke('updates-download'),
-    quitAndInstallUpdate: () => ipcRenderer.invoke('updates-quit-and-install'),
-    onUpdateStatusChanged: (callback) => {
-        const listener = (_event, status) => callback(status);
-        ipcRenderer.on('update-status-changed', listener);
-        return () => ipcRenderer.removeListener('update-status-changed', listener);
-    },
+
     getAudioCache: (cacheKey) => ipcRenderer.invoke('get-audio-cache', cacheKey),
     hasAudioCache: (cacheKey) => ipcRenderer.invoke('has-audio-cache', cacheKey),
     saveAudioCache: (cacheKey, data, mimeType, limitBytes) => ipcRenderer.invoke('save-audio-cache', cacheKey, data, mimeType, limitBytes),
@@ -196,148 +147,21 @@ contextBridge.exposeInMainWorld('electron', {
         ipcRenderer.on('window-fullscreen-changed', listener);
         return () => ipcRenderer.removeListener('window-fullscreen-changed', listener);
     },
-    getWindowTransparentMode: () => ipcRenderer.invoke('window-get-transparent-mode'),
-    setWindowTransparentMode: (enabled, handoff) => ipcRenderer.invoke('window-set-transparent-mode', enabled, handoff),
-    consumeWindowPlaybackHandoff: () => ipcRenderer.invoke('window-playback-handoff-consume'),
-    submitWindowPlaybackHandoff: (requestId, handoff) => ipcRenderer.invoke('window-playback-handoff-submit', requestId, handoff),
-    onWindowPlaybackHandoffRequested: (callback) => {
-        const listener = (_event, payload) => callback(payload);
-        ipcRenderer.on('window-playback-handoff-requested', listener);
-        return () => ipcRenderer.removeListener('window-playback-handoff-requested', listener);
-    },
+
+
+
+
     setNativeTheme: (themeSource) => ipcRenderer.invoke('window-set-native-theme', themeSource),
-    getMainWindowClickThroughEnabled: () => ipcRenderer.invoke('window-get-click-through'),
-    setMainWindowClickThroughEnabled: (enabled) => ipcRenderer.invoke('window-set-click-through', enabled),
-    setMainWindowClickThroughUnlockHover: (active) => ipcRenderer.invoke('window-set-click-through-unlock-hover', active),
-    getMainWindowAlwaysOnTop: () => ipcRenderer.invoke('window-get-always-on-top'),
-    setMainWindowAlwaysOnTop: (enabled) => ipcRenderer.invoke('window-set-always-on-top', enabled),
-    onMainWindowClickThroughChanged: (callback) => {
-        const listener = (_event, state) => callback(state);
-        ipcRenderer.on('main-window-click-through-changed', listener);
-        return () => ipcRenderer.removeListener('main-window-click-through-changed', listener);
-    },
-    getObsBrowserSourceStatus: () => ipcRenderer.invoke('obs-browser-source-get-status'),
-    setObsBrowserSourceEnabled: (enabled) => ipcRenderer.invoke('obs-browser-source-set-enabled', enabled),
-    regenerateObsBrowserSourceToken: () => ipcRenderer.invoke('obs-browser-source-regenerate-token'),
-    publishObsBrowserSourceConfig: (config) => ipcRenderer.invoke('obs-browser-source-publish-config', config),
-    publishObsBrowserSourceClock: (clock) => ipcRenderer.invoke('obs-browser-source-publish-clock', clock),
-    publishObsBrowserSourceAudio: (audio) => ipcRenderer.invoke('obs-browser-source-publish-audio', audio),
-    getLyricApiStatus: () => ipcRenderer.invoke('lyric-api-get-status'),
-    setLyricApiEnabled: (enabled) => ipcRenderer.invoke('lyric-api-set-enabled', enabled),
-    publishLyricApiData: (lyrics, offset, clipStartMs) => ipcRenderer.invoke('lyric-api-publish', lyrics, offset, clipStartMs),
-    onLyricApiStatusChanged: (callback) => {
-        const listener = (_event, status) => callback(status);
-        ipcRenderer.on('lyric-api-status-changed', listener);
-        return () => ipcRenderer.removeListener('lyric-api-status-changed', listener);
-    },
-    getDiscordPresenceStatus: () => ipcRenderer.invoke('discord-presence-get-status'),
-    publishDiscordPresenceSnapshot: (snapshot) => ipcRenderer.invoke('discord-presence-publish-snapshot', snapshot),
-    getPlaybackSyncBridgeStatus: () => ipcRenderer.invoke('playback-sync-bridge-get-status'),
-    getVoiceInputPauseStatus: () => ipcRenderer.invoke('voice-input-pause-get-status'),
-    onVoiceInputStateChanged: (callback) => {
-        const listener = (_event, state) => callback(state);
-        ipcRenderer.on('voice-input-state-changed', listener);
-        return () => ipcRenderer.removeListener('voice-input-state-changed', listener);
-    },
-    onPlaybackSyncBridgeStatusChanged: (callback) => {
-        const listener = (_event, status) => callback(status);
-        ipcRenderer.on('playback-sync-bridge-status-changed', listener);
-        return () => ipcRenderer.removeListener('playback-sync-bridge-status-changed', listener);
-    },
-    onDiscordPresenceStatusChanged: (callback) => {
-        const listener = (_event, status) => callback(status);
-        ipcRenderer.on('discord-presence-status-changed', listener);
-        return () => ipcRenderer.removeListener('discord-presence-status-changed', listener);
-    },
-    onObsBrowserSourceStatusChanged: (callback) => {
-        const listener = (_event, status) => callback(status);
-        ipcRenderer.on('obs-browser-source-status-changed', listener);
-        return () => ipcRenderer.removeListener('obs-browser-source-status-changed', listener);
-    },
-    getGlobalShortcutBackend: () => ipcRenderer.invoke('global-shortcuts-backend'),
-    setGlobalShortcuts: (accelerators) => ipcRenderer.invoke('global-shortcuts-set', accelerators),
-    onGlobalShortcut: (callback) => {
-        const listener = (_event, accelerator) => callback(accelerator);
-        ipcRenderer.on('global-shortcut-triggered', listener);
-        return () => ipcRenderer.removeListener('global-shortcut-triggered', listener);
-    },
-    updateTaskbarControls: (state) => ipcRenderer.invoke('thumbar-update-buttons', state),
-    onTaskbarControl: (callback) => {
-        const listener = (_event, action) => callback(action);
-        ipcRenderer.on('thumbar-action', listener);
-        return () => ipcRenderer.removeListener('thumbar-action', listener);
-    },
-    openRemoteControl: () => ipcRenderer.invoke('remote-control-open'),
-    toggleRemoteControl: () => ipcRenderer.invoke('remote-control-toggle'),
-    closeRemoteControl: () => ipcRenderer.invoke('remote-control-close'),
-    getRemoteControlAlwaysOnTop: () => ipcRenderer.invoke('remote-control-get-always-on-top'),
-    setRemoteControlAlwaysOnTop: (alwaysOnTop) => ipcRenderer.invoke('remote-control-set-always-on-top', alwaysOnTop),
-    getRemoteControlWindowSettings: () => ipcRenderer.invoke('remote-control-get-window-settings'),
-    onRemoteControlWindowSettingsChanged: (callback) => {
-        const listener = (_event, settings) => callback(settings);
-        ipcRenderer.on('remote-control-window-settings-changed', listener);
-        return () => ipcRenderer.removeListener('remote-control-window-settings-changed', listener);
-    },
-    getRemoteControlPointerInside: () => ipcRenderer.invoke('remote-control-get-pointer-inside'),
-    onRemoteControlPointerInside: (callback) => {
-        const listener = (_event, inside) => callback(Boolean(inside));
-        ipcRenderer.on('remote-control-pointer-inside', listener);
-        return () => ipcRenderer.removeListener('remote-control-pointer-inside', listener);
-    },
-    publishRemoteControlSnapshot: (snapshot) => ipcRenderer.invoke('remote-control-publish-snapshot', snapshot),
-    getRemoteControlSnapshot: () => ipcRenderer.invoke('remote-control-get-snapshot'),
-    sendRemoteControlCommand: (command) => ipcRenderer.invoke('remote-control-send-command', command),
-    onRemoteControlCommand: (callback) => {
-        const listener = (_event, command) => callback(command);
-        ipcRenderer.on('remote-control-command', listener);
-        return () => ipcRenderer.removeListener('remote-control-command', listener);
-    },
-    onRemoteControlSnapshot: (callback) => {
-        const listener = (_event, snapshot) => callback(snapshot);
-        ipcRenderer.on('remote-control-snapshot', listener);
-        return () => ipcRenderer.removeListener('remote-control-snapshot', listener);
-    },
-    chooseVideoExportPath: (defaultName, extension, displayName) => ipcRenderer.invoke('video-export-choose-path', defaultName, extension, displayName),
-    reportDevicePixelRatio: (ratio) => ipcRenderer.invoke('report-device-pixel-ratio', ratio),
-    prepareVideoExportWindow: (size) => ipcRenderer.invoke('video-export-prepare-window', size),
-    restoreVideoExportWindow: () => ipcRenderer.invoke('video-export-restore-window'),
-    openVideoExportFile: (filePath) => ipcRenderer.invoke('video-export-open-file', filePath),
-    appendVideoExportChunk: (sessionId, data) => ipcRenderer.invoke('video-export-append-chunk', sessionId, data),
-    finishVideoExportFile: (sessionId) => ipcRenderer.invoke('video-export-finish-file', sessionId),
-    abortVideoExportFile: (sessionId) => ipcRenderer.invoke('video-export-abort-file', sessionId),
-    getStageStatus: () => ipcRenderer.invoke('stage-get-status'),
-    setStageEnabled: (enabled) => ipcRenderer.invoke('stage-set-enabled', enabled),
-    regenerateStageToken: () => ipcRenderer.invoke('stage-regenerate-token'),
-    clearStageState: () => ipcRenderer.invoke('stage-clear-state'),
-    completeStageExternalPlayRequest: (result) => ipcRenderer.invoke('stage-complete-external-play', result),
-    publishStagePlayerSnapshot: (snapshot, options) => ipcRenderer.invoke('stage-publish-player-snapshot', snapshot, options),
-    completeStagePlayerControlRequest: (result) => ipcRenderer.invoke('stage-complete-player-control', result),
-    completeStagePlayerQueueRequest: (result) => ipcRenderer.invoke('stage-complete-player-queue', result),
-    onStageSessionUpdated: (callback) => {
-        const listener = (_event, status) => callback(status);
-        ipcRenderer.on('stage-session-updated', listener);
-        return () => ipcRenderer.removeListener('stage-session-updated', listener);
-    },
-    onStageSessionCleared: (callback) => {
-        const listener = (_event, status) => callback(status);
-        ipcRenderer.on('stage-session-cleared', listener);
-        return () => ipcRenderer.removeListener('stage-session-cleared', listener);
-    },
-    onStageExternalPlayRequest: (callback) => {
-        const listener = (_event, request) => callback(request);
-        ipcRenderer.on('stage-external-play-request', listener);
-        return () => ipcRenderer.removeListener('stage-external-play-request', listener);
-    },
-    onStagePlayerControlRequest: (callback) => {
-        const listener = (_event, request) => callback(request);
-        ipcRenderer.on('stage-player-control-request', listener);
-        return () => ipcRenderer.removeListener('stage-player-control-request', listener);
-    },
-    onStagePlayerQueueRequest: (callback) => {
-        const listener = (_event, request) => callback(request);
-        ipcRenderer.on('stage-player-queue-request', listener);
-        return () => ipcRenderer.removeListener('stage-player-queue-request', listener);
-    },
+
+
+
+
+
+
+
+
+
+
     debugGetRenderedFonts: (selector) => ipcRenderer.invoke('debug-get-rendered-fonts', selector),
     mods: {
         listMods: () => ipcRenderer.invoke('folia-mods:list'),
@@ -350,7 +174,7 @@ contextBridge.exposeInMainWorld('electron', {
         invokeModPickFile: (modId, accept, persist) => ipcRenderer.invoke('folia-mods:pick-file', modId, accept, persist),
         invokeModRestoreFile: (modId, grantId) => ipcRenderer.invoke('folia-mods:restore-file', modId, grantId),
         invokeModReleaseFile: (modId, grantId) => ipcRenderer.invoke('folia-mods:release-file', modId, grantId),
-        cancelExport: () => ipcRenderer.invoke('folia-mods:export-cancel'),
+
         pushRuntimeSnapshot: (snapshot) => ipcRenderer.invoke('folia-mods:push-runtime-snapshot', snapshot),
         getFfmpegStatus: () => ipcRenderer.invoke('folia-mods:ffmpeg-status'),
         openModsDirectory: () => ipcRenderer.invoke('folia-mods:open-directory'),
@@ -365,11 +189,7 @@ contextBridge.exposeInMainWorld('electron', {
             ipcRenderer.on('folia-mods:state-changed', listener);
             return () => ipcRenderer.removeListener('folia-mods:state-changed', listener);
         },
-        onExportProgress: (callback) => {
-            const listener = (_event, progress) => callback(progress);
-            ipcRenderer.on('folia-mods:export-progress', listener);
-            return () => ipcRenderer.removeListener('folia-mods:export-progress', listener);
-        },
+
         onModLog: (callback) => {
             const listener = (_event, entry) => callback(entry);
             ipcRenderer.on('folia-mods:log', listener);

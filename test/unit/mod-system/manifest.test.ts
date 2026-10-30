@@ -24,7 +24,7 @@ const validManifest = {
     version: '1.0.0',
     main: 'index.cjs',
     depends: [],
-    permissions: ['render.export'],
+    permissions: ['filesystem.data'],
 };
 
 describe('validateManifest', () => {
@@ -90,7 +90,7 @@ describe('validateManifest', () => {
     });
 
     it('rejects duplicate permissions', () => {
-        const result = validateManifest({ ...validManifest, permissions: ['render.export', 'render.export'] });
+        const result = validateManifest({ ...validManifest, permissions: ['filesystem.data', 'filesystem.data'] });
         expect(result.ok).toBe(false);
     });
 });

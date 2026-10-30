@@ -151,26 +151,6 @@ const touchEdgeHotspot: PonderSceneScript = {
     ],
 };
 
-const keyboardShortcut: PonderSceneScript = {
-    id: 'panel-slide-keyboard',
-    titleKey: 'ponder.scenes.panelSlideKeyboard',
-    anchors: SLIDE_ANCHORS,
-    steps: [
-        { kind: 'caption', id: 'intro', textKey: 'ponder.captions.panelSlide.keyboardIntro', durationMs: 2400 },
-        { kind: 'pause', id: 'readIntro' },
-        { kind: 'keypress', id: 'pressS', keys: ['Mod K'], at: 'bottom', durationMs: 1400, keyframe: true },
-        { kind: 'reveal', id: 'paletteOpens', anchor: 'palette', transition: 'zoom', durationMs: 460 },
-        {
-            kind: 'caption',
-            id: 'outcome',
-            textKey: 'ponder.captions.panelSlide.keyboardOutcome',
-            pointTo: { anchor: 'palette' },
-            durationMs: 3000,
-            withPrevious: true,
-        },
-        { kind: 'pause', id: 'settle' },
-    ],
-};
 
 export default {
     id: 'panel-slide',
@@ -181,5 +161,5 @@ export default {
     // canSlideOpenCommandPalette = !isOpen && ...（UnifiedPanel.tsx:300）。
     // 面板展开时这条手势本身是关的，此时教它等于教一个按不动的东西。
     isAvailable: () => !useAppViewStore.getState().isPanelOpen,
-    scenes: [slideToPalette, touchEdgeHotspot, keyboardShortcut],
+    scenes: [slideToPalette, touchEdgeHotspot],
 } satisfies PonderTargetDefinition;

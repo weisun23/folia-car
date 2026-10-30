@@ -1,7 +1,6 @@
 import { PINNED_COMMANDS_GEOMETRY as P } from '../../surfaces/settings/commandSettings.geometry';
 import { SIDE_PANEL_QUEUE_PAGE as Q } from '../../surfaces/panel/sidePanel.geometry';
 import { BAR_ANCHORS } from './playerBar.target';
-import { PLAYER_PAGE_ANCHORS } from './playerPage.target';
 import { SIDE_PANEL_ANCHORS, sidePanelTabCenterX } from '../panel/sidePanelShared';
 import { settingsPanel, settingsRegion } from '../settings/settingsSectionShared';
 import type { PonderSceneScript, PonderTargetDefinition } from '../../../../types/ponder';
@@ -59,22 +58,6 @@ const noShuffleMode: PonderSceneScript = {
 };
 
 /** 第二章：命令。执行模式里一个 r，或者在命令窗口里搜。 */
-const byCommand: PonderSceneScript = {
-    id: 'queue-shuffle-command',
-    titleKey: 'ponder.scenes.queueShuffleCommand',
-    anchors: PLAYER_PAGE_ANCHORS,
-    steps: [
-        // 冒号是命令窗口关着时按的那一下，窗口开着时只会打进输入框。见 playerPage 第四章。
-        { kind: 'keypress', id: 'colonR', keys: [':', 'r'], at: { anchor: 'bar', y: 0, offset: { y: -18 } }, durationMs: 1400, keyframe: true },
-        { kind: 'surfaceState', id: 'executeMode', anchor: 'page', state: 'execute-mode', durationMs: 460, withPrevious: true },
-        {
-            kind: 'caption', id: 'command',
-            textKey: 'ponder.captions.queueShuffle.command',
-            pointTo: { anchor: 'palette' }, durationMs: 6000, withPrevious: true,
-        },
-        { kind: 'pause', id: 'readCommand' },
-    ],
-};
 
 /** 第三章：放进控制条右边的按钮位。 */
 const bySlot: PonderSceneScript = {
@@ -162,5 +145,5 @@ export default {
     // 没有一颗按钮叫「随机」可以悬停：入口是导航页、命令面板，和连点循环按钮时弹出的那条提示。
     hoverSelector: null,
     relatedTargetIds: ['player-bar', 'panel-queue-tab', 'pinned-commands', 'command-palette'],
-    scenes: [noShuffleMode, byCommand, bySlot, byQueuePanel, byPinnedCommand],
+    scenes: [noShuffleMode, bySlot, byQueuePanel, byPinnedCommand],
 } satisfies PonderTargetDefinition;

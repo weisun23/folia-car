@@ -12,7 +12,7 @@ import { getLocalSong } from '../../../../services/db';
 import { retireBlobUrl } from '../../../../services/playbackBlobUrls';
 import type { ThemeCacheSongKey } from '../../../../services/themeCache';
 import { loadOnlineLyricsState } from '../../../../utils/onlineLyricsState';
-import { PlayerState, type StagePlayerQueueDiffOp, type StagePlayerQueueRequest, type StagePlayerSnapshot } from '../../../../types';
+import { PlayerState } from '../../../../types';
 import type { LocalSong, QueueAddBehavior, SongResult, StatusMessage, UnifiedSong } from '../../../../types';
 import type { AudioQualityPreference, MediaId } from '../../../../types/onlineMusic';
 import type { NextTrackOptions, PlaybackNavigationOptions, UnavailableReplacementRequest } from '../../../../types/appPlayback';
@@ -44,7 +44,6 @@ import {
 import { freshFmSongs } from '../../../../utils/fmQueue';
 import { applyQueueAddBehavior } from '../../../../utils/queueAddBehavior';
 import { moveQueueItem } from '../../../../utils/queueReorder';
-import { buildStagePlayerSnapshot, resolveStagePlayerQueueItemIndex } from '../../../../utils/stagePlayerSnapshot';
 import type { LocalLibraryDisplayCatalog } from '../../../../services/playbackAdapters';
 import type { SearchReturnView, SearchSource } from '../../../../stores/useSearchNavigationStore';
 import { dispatchSearchTrackAction } from '../../search/searchTrackActions';
@@ -96,7 +95,6 @@ type SearchDeps = {
 
 type UsePlaybackQueueControllerParams = {
 
-    isNowPlayingStageActive: boolean;
     shouldNavigateToPlayerOnTrackChange: boolean;
     localSongs: LocalSong[];
     localLibraryCatalog: LocalLibraryDisplayCatalog;
@@ -115,7 +113,7 @@ type UsePlaybackQueueControllerParams = {
         allowLastUsedFallback?: boolean;
         preserveCurrentOnMiss?: boolean;
     }) => Promise<unknown>;
-    interruptStagePlaybackForMainTransition: () => unknown;
+
     onPlayLocalSong: (localSong: LocalSong, queue?: LocalSong[], options?: PlaybackNavigationOptions) => Promise<void>;
     onPlayNavidromeSong: (
         navidromeSong: NavidromeSong,
@@ -128,18 +126,6 @@ type UsePlaybackQueueControllerParams = {
     audioRef: MutableRefObject<HTMLAudioElement | null>;
     blobUrlRef: MutableRefObject<string | null>;
     shouldAutoPlayRef: MutableRefObject<boolean>;
-    mainPlaybackSnapshotRef: MutableRefObject<{
-        currentSong: SongResult | null;
-        lyrics: any;
-        cachedCoverUrl: string | null;
-        audioSrc: string | null;
-        playQueue: SongResult[];
-        isFmMode: boolean;
-        playerState: PlayerState;
-        currentTime: number;
-        duration: number;
-        currentLineIndex: number;
-    } | null>;
     playbackAutoSkipCountRef: MutableRefObject<number>;
     pendingResumeTimeRef: MutableRefObject<number | null>;
     currentOnlineAudioUrlFetchedAtRef: MutableRefObject<number | null>;
@@ -209,18 +195,9 @@ export type PlaybackFailureSkipOptions = {
     retry?: () => void;
 };
 
-const getStageSnapshotSongDurationMs = (song: SongResult | null, fallbackSec = 0): number => {
-    return Math.max(0, Math.floor(getProviderSongMetadata(song).durationMs || fallbackSec * 1000 || 0));
-};
-
-type StagePlayerQueueDiffDraft = {
-    ops: StagePlayerQueueDiffOp[];
-    requiresReload?: true;
-};
-
 // Owns queue navigation, online playback loading, and search-triggered playback.
 export function usePlaybackQueueController({
-    isNowPlayingStageActive,
+
     shouldNavigateToPlayerOnTrackChange,
     localSongs,
     localLibraryCatalog,
@@ -231,7 +208,7 @@ export function usePlaybackQueueController({
     navigateToSearch,
     persistLastPlaybackCache,
     restoreCachedThemeForSong,
-    interruptStagePlaybackForMainTransition,
+
     onPlayLocalSong,
     onPlayNavidromeSong,
     onAddLocalSongToQueue,
@@ -240,7 +217,7 @@ export function usePlaybackQueueController({
     audioRef,
     blobUrlRef,
     shouldAutoPlayRef,
-    mainPlaybackSnapshotRef,
+
     playbackAutoSkipCountRef,
     pendingResumeTimeRef,
     currentOnlineAudioUrlFetchedAtRef,
@@ -259,26 +236,11 @@ export function usePlaybackQueueController({
     const pendingUnavailableSkipTimerRef = useRef<number | null>(null);
     const pendingUnavailableSkipIntervalRef = useRef<number | null>(null);
 
-    // The stage takes the same audio element and drops the plays in flight (`dropPlaysInFlight`): a dropped
-    // play never puts back the FM state it wrote, and openStagePlayer has just kept that state in the main
-    // snapshot. It goes back to what it was before that play.
-    useEffect(() => usePlaybackStore.subscribe((state, previous) => {
-        if (state.activePlaybackContext !== 'stage' || previous.activePlaybackContext === 'stage') return;
-        const kept = fmModeBeforePendingPlayRef.current;
-        const fmModeBeforeRequest = kept && kept.queueWrites === wholeQueueWritesSoFar() ? kept.isFm : null;
-        fmModeBeforePendingPlayRef.current = null;
-        const mainSnapshot = mainPlaybackSnapshotRef.current;
-        if (fmModeBeforeRequest !== null && mainSnapshot && mainSnapshot.isFmMode !== fmModeBeforeRequest) {
-            mainPlaybackSnapshotRef.current = { ...mainSnapshot, isFmMode: fmModeBeforeRequest };
-        }
-    }), [mainPlaybackSnapshotRef]);
-
     // Read here rather than passed in: every one of these lives in a store, a module-level setter or
     // i18n, and App.tsx was naming 15 of them purely to hand them straight back.
     const { t } = useTranslation();
     const audioQuality = useAudioSettingsStore(state => state.audioQuality);
     const loopMode = useAudioSettingsStore(state => state.loopMode);
-    const activePlaybackContext = usePlaybackStore(state => state.activePlaybackContext);
     const currentSong = usePlaybackStore(state => state.currentSong);
     const playQueue = usePlaybackStore(state => state.playQueue);
     const playerState = usePlaybackStore(state => state.playerState);
@@ -296,14 +258,12 @@ export function usePlaybackQueueController({
         // queue and the last one winning.
         const live = usePlaybackStore.getState();
         const addBehavior = useAudioSettingsStore.getState().queueAddBehavior;
-        const context = live.activePlaybackContext;
         if (songs.length === 0) {
             return { changed: false, deduplicated: false, affectedCount: 0, baseQueue: [], affectedSongs: [], addBehavior };
         }
 
-        const mainSnapshot = context === 'stage' ? mainPlaybackSnapshotRef.current : null;
-        const queueAnchorSong = mainSnapshot?.currentSong ?? (context === 'main' ? live.currentSong : null);
-        const existingQueue = mainSnapshot?.playQueue ?? (context === 'main' ? live.playQueue : []);
+        const queueAnchorSong = live.currentSong;
+        const existingQueue = live.playQueue;
         const baseQueue = existingQueue.length > 0 ? existingQueue : (queueAnchorSong ? [queueAnchorSong] : []);
         const queueableSongs = songs.filter(song => !isSongUnavailable(song));
         const { nextQueue, affectedSongs, changed } = applyQueueAddBehavior({
@@ -313,24 +273,7 @@ export function usePlaybackQueueController({
             behavior: addBehavior,
         });
 
-        if (context === 'stage') {
-            mainPlaybackSnapshotRef.current = mainSnapshot
-                ? { ...mainSnapshot, playQueue: nextQueue }
-                : {
-                    currentSong: queueAnchorSong,
-                    lyrics: null,
-                    cachedCoverUrl: null,
-                    audioSrc: null,
-                    playQueue: nextQueue,
-                    isFmMode: false,
-                    playerState: PlayerState.IDLE,
-                    currentTime: 0,
-                    duration: 0,
-                    currentLineIndex: -1,
-                };
-        } else {
-            setPlayQueue(nextQueue);
-        }
+        setPlayQueue(nextQueue);
 
         if (changed && affectedSongs.length > 0) {
             void persistLastPlaybackCache(queueAnchorSong, nextQueue);
@@ -354,7 +297,7 @@ export function usePlaybackQueueController({
             affectedSongs,
             addBehavior,
         };
-    }, [mainPlaybackSnapshotRef, persistLastPlaybackCache, setPlayQueue, setStatusMsg, t]);
+    }, [ persistLastPlaybackCache, setPlayQueue, setStatusMsg, t]);
 
     const addOnlineSongToQueue = useCallback((song: SongResult) => {
         if (isSongUnavailable(song)) {
@@ -549,7 +492,6 @@ export function usePlaybackQueueController({
         if (!options.isAutomixAdvance) {
             playbackFade.flush();
         }
-        interruptStagePlaybackForMainTransition();
 
         console.log('[App] playSong initiated:', song.name, song.id, 'isFm:', isFmCall);
         // A new play takes the place of the previous song's dialog of another version.
@@ -633,7 +575,7 @@ export function usePlaybackQueueController({
         // queue as it is then (the stage keeps it in mainPlaybackSnapshotRef while it plays).
         const readLiveQueue = (): SongResult[] | null => {
             const live = usePlaybackStore.getState();
-            const liveQueue = live.activePlaybackContext === 'stage' ? mainPlaybackSnapshotRef.current?.playQueue ?? [] : live.playQueue;
+            const liveQueue = live.playQueue;
             return liveQueue.length > 0 ? liveQueue : null;
         };
         const readClickTimeQueue = (): SongResult[] | null => (queueFollowsStore ? readLiveQueue() : null);
@@ -1035,11 +977,11 @@ export function usePlaybackQueueController({
         currentTime,
         getNextPlayableQueueSong,
         getPlayableOnlineQueue,
-        interruptStagePlaybackForMainTransition,
+
         isFmMode,
         lastAudioRecoverySourceRef,
         localSongs,
-        mainPlaybackSnapshotRef,
+
         navigateToPlaybackView,
         onPlayLocalSong,
         onPlayNavidromeSong,
@@ -1199,7 +1141,6 @@ export function usePlaybackQueueController({
     ]);
 
     const handleNextTrack = useCallback(async (options?: NextTrackOptions) => {
-        if (isNowPlayingStageActive) return;
         // The FM top-up below waits for the radio: a whole-queue write during that wait has ended FM.
         const queueWritesAtStart = wholeQueueWritesSoFar();
 
@@ -1302,10 +1243,9 @@ export function usePlaybackQueueController({
         } else if (options?.allowStopOnMissing) {
             stopAtQueueEnd();
         }
-    }, [audioRef, currentSong, endHeldTransition, getDisplaySong, isFmMode, isNowPlayingStageActive, loopMode, playQueue, playSong, setPlayQueue, setPlayerState, shouldNavigateToPlayerOnTrackChange]);
+    }, [audioRef, currentSong, endHeldTransition, getDisplaySong, isFmMode, loopMode, playQueue, playSong, setPlayQueue, setPlayerState, shouldNavigateToPlayerOnTrackChange]);
 
     const handlePrevTrack = useCallback(() => {
-        if (isNowPlayingStageActive) return;
         if (!currentSong || playQueue.length === 0) return;
 
         // Same as handleNextTrack, and more visibly wrong without it: stepping back from the track
@@ -1322,7 +1262,7 @@ export function usePlaybackQueueController({
                 shouldNavigateToPlayer: shouldNavigateToPlayerOnTrackChange,
             });
         }
-    }, [currentSong, endHeldTransition, getDisplaySong, isFmMode, isNowPlayingStageActive, loopMode, playQueue, playSong, shouldNavigateToPlayerOnTrackChange]);
+    }, [currentSong, endHeldTransition, getDisplaySong, isFmMode, loopMode, playQueue, playSong, shouldNavigateToPlayerOnTrackChange]);
 
     // A failure's buttons may be pressed long after: they call the newest handleNextTrack / playSong, with
     // the queue of that moment. The failures of playSong use it too; their closures read `.current` only
@@ -1403,299 +1343,8 @@ export function usePlaybackQueueController({
         tell(true);
     }, [audioRef, clearPendingUnavailableSkip, currentSong, isFmMode, loopMode, playQueue, playbackAutoSkipCountRef, setPlayerState, shouldAutoPlayRef, showTimedSkipPrompt, t]);
 
-    const buildStageQueueOperationSnapshot = useCallback((
-        nextCurrentSong: SongResult | null,
-        nextQueue: SongResult[],
-    ): StagePlayerSnapshot => {
-        const neighbors = resolvePlaybackNeighbors({
-            playQueue: nextQueue,
-            currentSong: nextCurrentSong,
-            loopMode,
-            isFmMode,
-            isStageActive: isNowPlayingStageActive,
-        });
-        const audioElement = audioRef.current;
-        const audioCurrentTimeSec = Number.isFinite(audioElement?.currentTime) ? audioElement?.currentTime ?? 0 : currentTime.get();
-        const audioDurationSec = Number.isFinite(audioElement?.duration) && (audioElement?.duration ?? 0) > 0
-            ? audioElement?.duration ?? 0
-            : 0;
-        const fallbackDurationMs = getStageSnapshotSongDurationMs(nextCurrentSong, audioDurationSec);
-
-        return buildStagePlayerSnapshot({
-            activePlaybackContext,
-            isExternalPlaybackSourceActive: isNowPlayingStageActive,
-            currentSong: nextCurrentSong,
-            playQueue: nextQueue,
-            playerState,
-            positionMs: Math.max(0, Math.floor(audioCurrentTimeSec * 1000)),
-            durationMs: fallbackDurationMs,
-            canGoPrevious: neighbors.prev.canGo,
-            canGoNext: neighbors.next.canGo,
-            coverUrl: getProviderSongMetadata(nextCurrentSong).coverUrl || null,
-        });
-    }, [activePlaybackContext, audioRef, currentTime, isFmMode, isNowPlayingStageActive, loopMode, playerState]);
-
-    const buildReloadQueueDiffDraft = useCallback((): StagePlayerQueueDiffDraft => ({
-        ops: [],
-        requiresReload: true,
-    }), []);
-
-    const buildStageQueueAddDiffDraft = useCallback((
-        action: 'append' | 'insert-next',
-        baseQueue: SongResult[],
-        nextQueue: SongResult[],
-        affectedSongs: SongResult[],
-        snapshot: StagePlayerSnapshot,
-    ): StagePlayerQueueDiffDraft => {
-        const workingQueue = [...baseQueue];
-        const ops: StagePlayerQueueDiffOp[] = [];
-        const orderedAffectedSongs = action === 'append' ? [...affectedSongs].reverse() : affectedSongs;
-
-        for (const song of orderedAffectedSongs) {
-            const targetIndex = queueIndexOf(nextQueue, song);
-            if (targetIndex < 0 || targetIndex > workingQueue.length) {
-                return buildReloadQueueDiffDraft();
-            }
-
-            const currentIndex = queueIndexOf(workingQueue, song);
-            if (currentIndex < 0) {
-                const item = snapshot.queue.items[targetIndex];
-                if (!item) {
-                    return buildReloadQueueDiffDraft();
-                }
-                ops.push({ op: 'insert', index: targetIndex, item });
-                workingQueue.splice(targetIndex, 0, song);
-                continue;
-            }
-
-            if (currentIndex !== targetIndex) {
-                const [movedSong] = workingQueue.splice(currentIndex, 1);
-                workingQueue.splice(targetIndex, 0, movedSong);
-                ops.push({ op: 'move', from: currentIndex, to: targetIndex });
-            }
-        }
-
-        const matchesNextQueue = workingQueue.length === nextQueue.length
-            && workingQueue.every((song, index) => (
-                Boolean(nextQueue[index])
-                && getPlaybackSongKey(song) === getPlaybackSongKey(nextQueue[index])
-            ));
-        return matchesNextQueue ? { ops } : buildReloadQueueDiffDraft();
-    }, [buildReloadQueueDiffDraft]);
-
-    const handleStageExternalPlayRequest = useCallback(async (request: { requestId: string; songId: number; appendToQueue?: boolean; }) => {
-        try {
-            const song = await omni.getSongDetail('netease', request.songId);
-            if (!song) {
-                throw new Error(`Song ${request.songId} was not found.`);
-            }
-
-            let actionData: any = undefined;
-            let baseSnapshot: StagePlayerSnapshot | undefined;
-            let snapshot: StagePlayerSnapshot | undefined;
-            if (request.appendToQueue) {
-                actionData = appendOnlineSongsToMainQueue([song], { suppressToast: true });
-                baseSnapshot = buildStageQueueOperationSnapshot(actionData.currentSong ?? currentSong, actionData.baseQueue ?? playQueue);
-                snapshot = buildStageQueueOperationSnapshot(actionData.currentSong ?? currentSong, actionData.queue ?? playQueue);
-                actionData = {
-                    ...actionData,
-                    diff: buildStageQueueAddDiffDraft(
-                        actionData.addBehavior === 'next' ? 'insert-next' : 'append',
-                        actionData.baseQueue ?? [],
-                        actionData.queue ?? [],
-                        actionData.affectedSongs ?? [],
-                        snapshot,
-                    ),
-                };
-            } else {
-                await playSong(song, [song], false, { shouldNavigateToPlayer: true });
-            }
-            await window.electron?.completeStageExternalPlayRequest?.({
-                requestId: request.requestId,
-                ok: true,
-                result: actionData,
-                baseSnapshot,
-                snapshot,
-            });
-        } catch (error) {
-            console.warn('[Stage] Failed to handle external play request', error);
-            await window.electron?.completeStageExternalPlayRequest?.({
-                requestId: request.requestId,
-                ok: false,
-                error: errorMessage(error),
-            });
-        }
-    }, [appendOnlineSongsToMainQueue, buildStageQueueAddDiffDraft, buildStageQueueOperationSnapshot, currentSong, playQueue, playSong]);
-
-    const resolveStageQueueIndex = useCallback((queue: SongResult[], request: StagePlayerQueueRequest): number => {
-        const requestedIndex = typeof request.index === 'number' && Number.isInteger(request.index)
-            ? request.index
-            : request.fromIndex;
-        if (typeof requestedIndex === 'number' && Number.isInteger(requestedIndex) && requestedIndex >= 0 && requestedIndex < queue.length) {
-            return requestedIndex;
-        }
-
-        return resolveStagePlayerQueueItemIndex(queue, request.queueItemId || request.fromQueueItemId);
-    }, []);
-
-    const loadStageQueueSongs = useCallback(async (request: StagePlayerQueueRequest) => {
-        const singleSongId = typeof request.songId === 'number' && Number.isInteger(request.songId) && request.songId > 0
-            ? request.songId
-            : null;
-        const songIds = Array.isArray(request.songIds) && request.songIds.length > 0
-            ? request.songIds
-            : singleSongId !== null
-                ? [singleSongId]
-                : [];
-
-        if (songIds.length === 0) {
-            throw new Error('Queue append requires songId or songIds.');
-        }
-
-        const songs: SongResult[] = [];
-        for (const songId of songIds) {
-            const song = await omni.getSongDetail('netease', songId);
-            if (song && !isSongUnavailable(song)) {
-                songs.push(song);
-            }
-        }
-
-        if (songs.length === 0) {
-            throw new Error('No queueable songs were found.');
-        }
-
-        return songs;
-    }, []);
-
-    const handleStagePlayerQueueRequest = useCallback(async (request: StagePlayerQueueRequest) => {
-        const complete = async (ok: boolean, error?: unknown, result?: any, snapshot?: StagePlayerSnapshot) => {
-            await window.electron?.completeStagePlayerQueueRequest?.({
-                requestId: request.requestId,
-                ok,
-                error: ok ? null : errorMessage(error),
-                result,
-                snapshot,
-            });
-        };
-
-        // The adds below wait for the songs' details: a whole-queue write during that wait is not undone.
-        const queueWritesAtStart = wholeQueueWritesSoFar();
-        try {
-            if (activePlaybackContext !== 'main' || isNowPlayingStageActive) {
-                throw new Error('Queue editing is not supported in the current playback context.');
-            }
-
-            const baseQueue = playQueue.length > 0 ? [...playQueue] : (currentSong ? [currentSong] : []);
-            let nextQueue = baseQueue;
-
-            let actionData: any = undefined;
-            let diffDraft: StagePlayerQueueDiffDraft | undefined;
-
-            if (request.action === 'append' || request.action === 'insert-next') {
-                const songs = await loadStageQueueSongs(request);
-                // Its diff is reckoned against `baseQueue`, so it fails rather than add to the queue of now.
-                if (wholeQueueWritesSoFar() !== queueWritesAtStart) {
-                    throw new Error('The queue changed while the request was loading.');
-                }
-                const { nextQueue: newQueue, affectedSongs, changed } = applyQueueAddBehavior({
-                    queue: baseQueue,
-                    songs,
-                    currentSong,
-                    behavior: request.action === 'append' ? 'append' : 'next',
-                });
-                nextQueue = newQueue;
-                actionData = {
-                    changed,
-                    affectedCount: affectedSongs.length,
-                    deduplicated: nextQueue.length - baseQueue.length < songs.length,
-                };
-                const nextSnapshot = buildStageQueueOperationSnapshot(currentSong, nextQueue);
-                diffDraft = buildStageQueueAddDiffDraft(request.action, baseQueue, nextQueue, affectedSongs, nextSnapshot);
-            } else if (request.action === 'remove') {
-                const removeIndex = resolveStageQueueIndex(baseQueue, request);
-                if (removeIndex < 0) {
-                    throw new Error('Queue item was not found.');
-                }
-                if (
-                    currentSong
-                    && baseQueue[removeIndex]
-                    && getPlaybackSongKey(baseQueue[removeIndex]) === getPlaybackSongKey(currentSong)
-                ) {
-                    throw new Error('Removing the current track is not supported.');
-                }
-                nextQueue = baseQueue.filter((_, index) => index !== removeIndex);
-                diffDraft = { ops: [{ op: 'remove', index: removeIndex }] };
-            } else if (request.action === 'move') {
-                const fromIndex = resolveStageQueueIndex(baseQueue, request);
-                const toIndex = typeof request.toIndex === 'number' && Number.isInteger(request.toIndex)
-                    ? request.toIndex
-                    : -1;
-                if (fromIndex < 0 || toIndex < 0 || toIndex >= baseQueue.length) {
-                    throw new Error('Queue move requires valid from and to indexes.');
-                }
-                if (!baseQueue[fromIndex]) {
-                    throw new Error('Queue item was not found.');
-                }
-                nextQueue = moveQueueItem(baseQueue, fromIndex, toIndex);
-                diffDraft = fromIndex === toIndex ? { ops: [] } : { ops: [{ op: 'move', from: fromIndex, to: toIndex }] };
-            } else if (request.action === 'select') {
-                const selectIndex = resolveStageQueueIndex(baseQueue, request);
-                if (selectIndex < 0) {
-                    throw new Error('Queue select requires a valid queueItemId or index.');
-                }
-                const selectedSong = baseQueue[selectIndex];
-                if (!selectedSong) {
-                    throw new Error('Queue item was not found.');
-                }
-                await playSong(selectedSong, baseQueue, isFmMode, { shouldNavigateToPlayer: true });
-                await complete(
-                    true,
-                    null,
-                    { diff: { ops: [{ op: 'select', index: selectIndex }] } },
-                    buildStageQueueOperationSnapshot(selectedSong, baseQueue),
-                );
-                return;
-            } else if (request.action === 'clear') {
-                nextQueue = currentSong ? [currentSong] : [];
-                diffDraft = currentSong ? buildReloadQueueDiffDraft() : { ops: [{ op: 'clear' }] };
-            } else {
-                throw new Error(`Unsupported queue action: ${request.action}`);
-            }
-
-            setPlayQueue(nextQueue);
-            void persistLastPlaybackCache(currentSong, nextQueue);
-            // An edit in place on the stage (move / remove), as one in the app (createQueueMutations): where
-            // the songs around the one playing changed, they are fetched ahead again.
-            if (request.action === 'move' || request.action === 'remove') {
-                refreshPrefetchAfterQueueEdit(currentSong, baseQueue, nextQueue, audioQuality, userId);
-            }
-            await complete(
-                true,
-                null,
-                {
-                    ...actionData,
-                    ...(diffDraft ? { diff: diffDraft } : {}),
-                },
-                buildStageQueueOperationSnapshot(currentSong, nextQueue),
-            );
-        } catch (error) {
-            console.warn('[Stage] Failed to handle player queue request', error);
-            await complete(false, error);
-        }
-    }, [activePlaybackContext, audioQuality, buildStageQueueOperationSnapshot, currentSong, isFmMode, isNowPlayingStageActive, loadStageQueueSongs, persistLastPlaybackCache, playQueue, playSong, resolveStageQueueIndex, setPlayQueue, setStatusMsg, t, userId]);
-
-    useEffect(() => {
-        if (!window.electron?.onStagePlayerQueueRequest) {
-            return;
-        }
-
-        return window.electron.onStagePlayerQueueRequest((request) => {
-            void handleStagePlayerQueueRequest(request);
-        });
-    }, [handleStagePlayerQueueRequest]);
-
     const shuffleQueue = useCallback(() => {
-        if (!playQueue || !canShuffleQueue(playQueue.length, isFmMode, isNowPlayingStageActive)) return;
+        if (!playQueue || !canShuffleQueue(playQueue.length, isFmMode)) return;
 
         const currentSongKey = currentSong ? getPlaybackSongKey(currentSong) : null;
         let songsToShuffle: SongResult[] = [];
@@ -1721,16 +1370,15 @@ export function usePlaybackQueueController({
         if (currentSong && nextQueue.length > 1) {
             invalidateAndRefetch(currentSong, nextQueue, audioQuality, userId);
         }
-    }, [audioQuality, currentSong, isFmMode, isNowPlayingStageActive, playQueue, setPlayQueue, setStatusMsg, t, userId]);
+    }, [audioQuality, currentSong, isFmMode, playQueue, setPlayQueue, setStatusMsg, t, userId]);
 
     const clearQueue = useCallback(() => {
-        if (isNowPlayingStageActive) return;
         if (!playQueue || playQueue.length === 0) return;
 
         setPlayQueue([]);
         void persistLastPlaybackCache(currentSong, []);
         setStatusMsg({ type: 'success', text: t('status.queueCleared') || 'Queue cleared', nonce: Date.now(), durationMs: 1200 });
-    }, [currentSong, isNowPlayingStageActive, persistLastPlaybackCache, playQueue, setPlayQueue, setStatusMsg, t]);
+    }, [currentSong, persistLastPlaybackCache, playQueue, setPlayQueue, setStatusMsg, t]);
 
     // Wrapped so the callbacks this hook hands back keep one identity for the app's lifetime. They
     // are all invoked from events or effects, and their churn was what kept every build*Model memo
@@ -1752,7 +1400,7 @@ export function usePlaybackQueueController({
         handleNextTrack,
         handlePrevTrack,
         skipAfterPlaybackFailure,
-        handleStageExternalPlayRequest,
+
         shuffleQueue,
         clearQueue,
     });

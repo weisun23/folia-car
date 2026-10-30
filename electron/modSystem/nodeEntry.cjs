@@ -44,7 +44,7 @@ const purgeModuleCache = (dirPath) => {
  * `getRuntimeSnapshot()` (the window pushes a new snapshot as the app runs).
  */
 const createNodeEntryRuntime = ({
-    app, guard, RETHROW, emitLog, hostInfo, getPublicSnapshot, sendToRenderer, secrets, getExportService, getRuntimeSnapshot,
+    app, guard, RETHROW, emitLog, hostInfo, getPublicSnapshot, sendToRenderer, secrets,
 }) => {
     const buildModRuntime = (manifest, entries) => {
         // mods-data/<id> (with files/ for api.storage.paths.data) and mods-cache/<id>.
@@ -117,14 +117,6 @@ const createNodeEntryRuntime = ({
                 }
                 sendToRenderer(IPC.fRpcMessage, { modId: manifest.id, name, json });
             },
-            requestExport: (spec) => getExportService().runExport({
-                modId: manifest.id,
-                spec,
-                hostState: getRuntimeSnapshot()?.internal ?? null,
-                onProgress: (progress) => {
-                    sendToRenderer(IPC.fExportProgress, { modId: manifest.id, ...progress });
-                },
-            }),
         };
 
         const modApi = createModApi(context);

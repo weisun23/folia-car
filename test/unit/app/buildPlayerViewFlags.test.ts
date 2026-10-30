@@ -13,9 +13,7 @@ const input = (overrides: Partial<FlagInput> = {}): FlagInput => ({
     hidePlayerProgressBar: false,
     hidePlayerTranslationSubtitle: false,
     hidePlayerRightPanelButton: false,
-    isNowPlayingControlDisabled: false,
-    activePlaybackContext: 'main',
-    stageActiveEntryKind: null,
+
     audioSrc: null,
     duration: 0,
     playbackRoute: 'web',
@@ -40,13 +38,4 @@ describe('canToggleCurrentPlayback', () => {
         expect(canToggle({ playbackRoute: 'web', hasHifiTrack: true })).toBe(false);
     });
 
-    it('stays off while a Now Playing stage owns the controls, HiFi or not', () => {
-        expect(canToggle({ isNowPlayingControlDisabled: true, playbackRoute: 'hifi', hasHifiTrack: true })).toBe(false);
-        expect(canToggle({ isNowPlayingControlDisabled: true, audioSrc: 'blob:song' })).toBe(false);
-    });
-
-    it('keeps the stage lyrics case', () => {
-        expect(canToggle({ activePlaybackContext: 'stage', stageActiveEntryKind: 'lyrics', duration: 30 })).toBe(true);
-        expect(canToggle({ activePlaybackContext: 'stage', stageActiveEntryKind: 'lyrics', duration: 0 })).toBe(false);
-    });
 });

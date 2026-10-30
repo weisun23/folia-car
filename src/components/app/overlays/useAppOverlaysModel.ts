@@ -51,7 +51,6 @@ export const useAppOverlaysModel = (deps: AppOverlaysDeps): AppOverlaysModel => 
     const audioSrc = usePlaybackStore(state => state.audioSrc);
     const playQueue = usePlaybackStore(state => state.playQueue);
     const isFmMode = usePlaybackStore(state => state.isFmMode);
-    const activePlaybackContext = usePlaybackStore(state => state.activePlaybackContext);
     // The held picture, not the live one: a blend keeps song, lyrics, duration and cover describing
     // the same track for its whole length. See the note on `coverUrl` above.
     const displaySong = usePlaybackStore(selectDisplaySong);
@@ -61,24 +60,18 @@ export const useAppOverlaysModel = (deps: AppOverlaysDeps): AppOverlaysModel => 
     const displayPlayerState = usePlaybackStore(selectDisplayPlayerState);
     const playerControlSlotContext = useMemo(() => ({
         onShuffle: deps.shuffleQueue,
-        canShuffle: canShuffleQueue(playQueue.length, isFmMode, deps.isNowPlayingStageActive),
+        canShuffle: canShuffleQueue(playQueue.length, isFmMode),
         onLike: deps.handleLike,
         isLiked: deps.isDisplaySongLiked,
-        likeDisabled: resolveLikeAvailability(
-            displaySong,
-            deps.isNowPlayingControlDisabled,
-            activePlaybackContext === 'stage',
-        ).disabled,
+        likeDisabled: resolveLikeAvailability(displaySong).disabled,
         invokeCommandById: deps.invokeCommandById,
         canInvokeCommandById: deps.canInvokeCommandById,
     }), [
-        activePlaybackContext,
+
         deps.canInvokeCommandById,
         deps.handleLike,
         deps.invokeCommandById,
         deps.isDisplaySongLiked,
-        deps.isNowPlayingControlDisabled,
-        deps.isNowPlayingStageActive,
         deps.shuffleQueue,
         displaySong,
         isFmMode,
@@ -100,7 +93,7 @@ export const useAppOverlaysModel = (deps: AppOverlaysDeps): AppOverlaysModel => 
         duration: displayDuration,
         audioSrc,
         lyrics: displayLyrics,
-        activePlaybackContext,
+
         isPlayerChromeHidden,
         playQueue,
         isFmMode,
@@ -135,7 +128,7 @@ export const useAppOverlaysModel = (deps: AppOverlaysDeps): AppOverlaysModel => 
         displayDuration,
         audioSrc,
         displayLyrics,
-        activePlaybackContext,
+
         isPlayerChromeHidden,
         playQueue,
         isFmMode,

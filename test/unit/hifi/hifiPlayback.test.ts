@@ -462,19 +462,11 @@ describe('route guard', () => {
         expect(api.stop).toHaveBeenCalledTimes(1);
     });
 
-    it('leaves the route when Stage takes over, or when someone sets the route back to web', async () => {
+    it('leaves the route when the host switches back to web', async () => {
         const { playback, playbackStore, api, track } = await setup();
         await playback.beginHifiTrack({ song: localPlaybackSong(), source: localSource(), startSec: 0 });
-
-        playbackStore.getState().setActivePlaybackContext('stage');
-        expect(api.stop).toHaveBeenCalledTimes(1);
-        expect(playbackStore.getState().playbackRoute).toBe('web');
-        expect(track().current).toBeNull();
-
-        playbackStore.setState({ activePlaybackContext: 'main' });
-        await playback.beginHifiTrack({ song: localPlaybackSong(), source: localSource(), startSec: 0 });
         playbackStore.getState().setPlaybackRoute('web');
-        expect(api.stop).toHaveBeenCalledTimes(2);
+        expect(api.stop).toHaveBeenCalledTimes(1);
         expect(track().current).toBeNull();
     });
 

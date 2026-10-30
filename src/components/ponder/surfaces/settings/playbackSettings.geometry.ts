@@ -59,17 +59,6 @@ export const LYRICS_SOURCE_GEOMETRY = {
 } satisfies Record<string, PonderRelativeRect>;
 
 /**
- * 设置 · 快捷操作里「海报墙」那一组：向左滑动打开（两段），海报墙上用 S 键打开命令窗口（开关）。
- * 教程讲的是第二行。
- */
-export const GRID_HOTKEY_GEOMETRY = {
-    heading: { left: 0.04, top: 0.04, width: 0.14, height: 0.12 },
-    card: { left: 0.03, right: 0.03, top: 0.19, bottom: 0.05 },
-    slideRow: { left: 0.06, right: 0.06, top: 0.22, height: 0.32 },
-    toggle: { left: 0.06, right: 0.06, top: 0.58, height: 0.34 },
-} satisfies Record<string, PonderRelativeRect>;
-
-/**
  * 设置 · 播放控制 · 声音与设备里 ReplayGain 那一行，坐标系是那块面板。
  *
  * 结果层画的是控制面板来源页上那一小块同名控件：同一个值的另一处开关。两处并排画出来

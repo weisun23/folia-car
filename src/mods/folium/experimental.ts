@@ -8,8 +8,6 @@ import type {
     FoliumOmniAudioEvent,
     FoliumOmniLyricsEvent,
     FoliumOmniProviderDef,
-    FoliumRemoteActionsDef,
-    FoliumRemoteActionsHandle,
     FoliumSong,
 } from './contract';
 import { fromFoliumLines, toFoliumLines, toFoliumSong } from './dto';
@@ -17,7 +15,6 @@ import { addFoliumEventHandler, dispatchFoliumHookAsync, hasFoliumEventHandlers 
 import { createFoliumRegistry } from '../runtime/registry';
 import { gateFoliumCallback } from '../runtime/guard';
 import { omniProvidersRegistry } from './registries/omniProviders';
-import { registerRemoteActions, remoteActionsRegistry } from './registries/remoteActions';
 import { addPonderText, localizePonderTarget, ponderTextNamespace, removePonderText } from './ponderText';
 import { inertFoliumHandle, type FoliumStoppedCheck } from './api';
 import { FOLIUM_EXPERIMENTAL } from './shared';
@@ -28,7 +25,6 @@ import { createFoliumPlatformService } from './platformRaw';
 //   - omni.providers: register an online music source (registries/omniProviders);
 //   - omni.hooks:     rewrite lyrics / swap audio URLs Omni resolved;
 //   - ponder.targets: add Ponder (in-app tutorial) targets for the mod's own UI.
-//   - remote.actions: append host-rendered buttons in the remote window.
 //   - platform.raw:   call a platform's own backend endpoints through Omni (platformRaw.ts, Folium 1.7).
 // player.layout opts into FoliumStageContext.getLayout(), not a separate service.
 // Loaded lazily and only in the main window, so the export bundle never pulls
@@ -94,7 +90,7 @@ export const ponderTargetsRegistry = createFoliumRegistry<PonderTargetInput, Sto
 });
 
 /** Registries owned by this module, for teardown alongside the stable ones. */
-export const EXPERIMENTAL_REGISTRIES = [omniProvidersRegistry, ponderTargetsRegistry, remoteActionsRegistry];
+export const EXPERIMENTAL_REGISTRIES = [omniProvidersRegistry, ponderTargetsRegistry];
 
 // ---- omni.hooks: installed once, active only while some mod listens
 
@@ -156,13 +152,6 @@ export const createFoliumExperimental = (
             stopped('experimental ponder.targets.register')
                 ? inertFoliumHandle(mod.id, def?.id)
                 : ponderTargetsRegistry.register(mod.id, def)
-        ),
-    }),
-    [FOLIUM_EXPERIMENTAL.remoteActions]: Object.freeze({
-        register: (def: FoliumRemoteActionsDef): FoliumRemoteActionsHandle => (
-            stopped('experimental remote.actions.register')
-                ? Object.freeze({ ...inertFoliumHandle(mod.id, def?.id), invalidate: () => {} })
-                : registerRemoteActions(mod.id, def)
         ),
     }),
     [FOLIUM_EXPERIMENTAL.platformRaw]: createFoliumPlatformService(mod, stopped, onRelease),

@@ -1,7 +1,6 @@
 import {
     BRAVAIS_EDGE_TAB,
     BRAVAIS_HOME_DOCK as D,
-    BRAVAIS_HOME_DOCK_STAGE,
     BRAVAIS_HOME_SEAM_GEOMETRY as H,
     BRAVAIS_PANEL_GEOMETRY as P,
     BRAVAIS_PANEL_LINKED_TILE,
@@ -83,7 +82,6 @@ const homeAnchors = {
     searchTool: region('homeSeam', D.search, label('searchTool')),
     homeMore: region('homeSeam', D.more, label('homeMore')),
     menuPopup: region('homeSeam', H.menuPopup, label('menuPopup')),
-    stageRow: region('homeSeam', BRAVAIS_HOME_DOCK_STAGE.stageRow, label('stageRow')),
     filter: region('homeSeam', H.filter, label('filter')),
     /** 缝右边那半面墙（打字落在墙上）。 */
     wall: region('page', { left: 0.5 + BRAVAIS_SEAM_WIDTHS.home / 2 + BRAVAIS_WALL_GAP_X, right: 0, top: 0, bottom: 0 }, label('wall')),
@@ -174,7 +172,6 @@ const homeNavigation: PonderSceneScript = {
         { kind: 'highlight', id: 'dimTabs', anchor: 'tabs', intensity: [0.7, 0], durationMs: 300, keyframe: true },
         { kind: 'cursor', id: 'tapLocal', to: { anchor: 'tabLocal' }, press: 'tap', durationMs: 700, withPrevious: true },
         { kind: 'surfaceState', id: 'localShown', anchor: 'page', state: 'home-local', transition: 'zoom', durationMs: 620 },
-        { kind: 'keypress', id: 'cycleKeys', keys: ['F6', 'Shift F6'], at: { anchor: 'wall', y: 0.14 }, durationMs: 1200, withPrevious: true },
         { kind: 'caption', id: 'flip', textKey: caption('homeFlip'), pointTo: { anchor: 'tabLocal' }, durationMs: 4800, withPrevious: true },
         { kind: 'pause', id: 'readFlip' },
 
@@ -210,9 +207,7 @@ const homeDock: PonderSceneScript = {
         { kind: 'caption', id: 'menu', textKey: caption('dockMenu'), pointTo: { anchor: 'menuPopup' }, durationMs: 5800, withPrevious: true },
         { kind: 'pause', id: 'readMenu' },
 
-        { kind: 'surfaceState', id: 'stageShown', anchor: 'page', state: 'stage-on', durationMs: 560, keyframe: true },
-        { kind: 'caption', id: 'stage', textKey: caption('dockStage'), pointTo: { anchor: 'stageRow' }, durationMs: 4800, withPrevious: true },
-        { kind: 'pause', id: 'readStage' },
+
     ],
 };
 
@@ -222,12 +217,13 @@ const filterAndSearch: PonderSceneScript = {
     titleKey: 'ponder.scenes.bravaisSeamFilter',
     anchors: homeAnchors,
     steps: [
-        { kind: 'keypress', id: 'typeOnWall', keys: ['L', 'O', 'V', 'E'], at: { anchor: 'wall', y: 0.18 }, durationMs: 1200, keyframe: true },
+        { kind: 'cursor', id: 'tapFilter', to: { anchor: 'filter' }, press: 'tap', durationMs: 700, keyframe: true },
+        { kind: 'keypress', id: 'typeInFilter', keys: ['L', 'O', 'V', 'E'], at: { anchor: 'filter' }, durationMs: 1200 },
         { kind: 'surfaceState', id: 'filtering', anchor: 'page', state: 'filtering', durationMs: 600 },
         { kind: 'caption', id: 'type', textKey: caption('filterType'), pointTo: { anchor: 'filter' }, durationMs: 5800, withPrevious: true },
         { kind: 'pause', id: 'readType' },
 
-        { kind: 'keypress', id: 'filterKeys', keys: ['Esc', '↓', 'Enter'], at: { anchor: 'wall', y: 0.18 }, durationMs: 1200, keyframe: true },
+        { kind: 'keypress', id: 'filterKeys', keys: ['Esc', '↓', 'Enter'], at: { anchor: 'filter' }, durationMs: 1200, keyframe: true },
         { kind: 'caption', id: 'keys', textKey: caption('filterKeys'), pointTo: { anchor: 'filter' }, durationMs: 5400, withPrevious: true },
         { kind: 'pause', id: 'readKeys' },
 

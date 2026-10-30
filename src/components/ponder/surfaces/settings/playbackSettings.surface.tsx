@@ -10,7 +10,6 @@ import {
     type PonderSettingsSurfaceProps as SurfaceProps,
 } from './ponderSettingsParts';
 import {
-    GRID_HOTKEY_GEOMETRY as H,
     LIBRARY_WATCH_GEOMETRY as W,
     LYRICS_SOURCE_GEOMETRY as L,
     QUEUE_SETTINGS_GEOMETRY as Q,
@@ -180,27 +179,6 @@ const PonderLyricsSourceSurface: React.FC<SurfaceProps> = ({ accent, line, outli
     </div>
 );
 
-/** 快捷操作 · 海报墙：向左滑动打开（两段），下面是 S 归谁的那一行开关。 */
-const PonderGridHotkeySurface: React.FC<SurfaceProps> = ({ accent, line, outline, registerStateNode }) => (
-    <div className="absolute inset-0 overflow-hidden" data-ponder-grid-hotkey-structure>
-        <PonderSurfaceBase registerStateNode={registerStateNode}>
-            <Heading rect={H.heading} line={line} />
-            <div className="rounded-xl border" style={{ ...relativeRectStyle(H.card), borderColor: outline }}>
-                <span className="absolute inset-x-[4%] top-[48%] h-px" style={{ backgroundColor: line }} />
-            </div>
-            <LabelRow rect={H.slideRow} line={line}>
-                <Segments count={2} active={0} className="h-[46%] w-[42%]" line={line} outline={outline} accent={accent} />
-            </LabelRow>
-            <ToggleRow marker="data-ponder-grid-hotkey-toggle" rect={H.toggle} line={line} accent={accent} />
-        </PonderSurfaceBase>
-
-        {/* 打开之后 S 改归命令窗口；其余字符还是进筛选框。 */}
-        <PonderSurfaceStateLayer state="hotkey-on" registerStateNode={registerStateNode}>
-            <ToggleRow marker="data-ponder-grid-hotkey-toggle-on" rect={H.toggle} line={line} accent={accent} on />
-        </PonderSurfaceStateLayer>
-    </div>
-);
-
 /**
  * 音频增益（ReplayGain）：一行，左边名字，右端关闭、单曲、专辑三段。
  *
@@ -262,6 +240,5 @@ export default {
     'library-watch-settings': PonderLibraryWatchSurface,
     'queue-settings': PonderQueueSettingsSurface,
     'lyrics-source-settings': PonderLyricsSourceSurface,
-    'grid-hotkey-settings': PonderGridHotkeySurface,
     'replay-gain-settings': PonderReplayGainSurface,
 } satisfies PonderSurfaceDeclarations;

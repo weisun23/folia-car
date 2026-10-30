@@ -19,8 +19,6 @@ import './Lattice.css';
 import LatticeLyricsProvider from './lyrics/LatticeLyricsProvider';
 import type { LatticeLyricSource } from './lyrics/types';
 import { getPlaybackSongKey } from '../../../utils/appPlaybackGuards';
-import { isPrimaryModifierPressed, isSecondaryModifierPressed } from '../../../utils/platform';
-import { isTextEntryTarget } from '../../../utils/keyboardTargets';
 import { resolveWallHandoffRole, useWallHandoffStore } from '../../../stores/useWallHandoffStore';
 import { useExploreWall } from './useExploreWall';
 import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
@@ -129,27 +127,6 @@ export default function Lattice({
     // 只有下面是透光档（没有颗粒）时颗粒在开翻后淡掉。
     const overlaysOff = handoffFlip && handoffRole === 'in' && handoffPhase === 'closing';
     const grainOff = overlaysOff || (handoffFlip && handoffRole === 'out' && handoffPhase !== 'waiting' && handoffSession?.seeThrough === true);
-
-    useEffect(() => {
-        const handleKeyDown = (event: KeyboardEvent) => {
-            // 别处已经用掉的按键（defaultPrevented）与正在打字的输入框（例如工具面板队列浮岛的歌单名输入）里不接 Ctrl+B。
-            if (event.defaultPrevented
-                || isTextEntryTarget(event.target)
-                || event.repeat
-                || event.key.toLowerCase() !== 'b'
-                || !isPrimaryModifierPressed(event)
-                || isSecondaryModifierPressed(event)
-                || event.altKey
-                || event.shiftKey
-            ) return;
-
-            event.preventDefault();
-            onBack();
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [onBack]);
 
     // App rebuilds these on every render of its own, and the wall hands them to every poster on
     // screen. Given a permanent identity here they stop being a reason for those posters to render.

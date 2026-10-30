@@ -10,7 +10,7 @@ export const navigationCommands: CommandPaletteCommand[] = [
         id: 'lattice-focus-current', group: 'navigation', scope: 'lattice',
         title: 'Lattice locate playing song', description: 'Centre the poster of the playing song on the collage',
         keywords: ['lattice', 'lattice focus', 'lattice locate', 'queue collage', 'recenter', 'now playing', '队列拼贴', '定位', '聚焦当前歌曲', '回到当前歌曲'],
-        executeShortcut: 'c',
+
         // The wall's locate button, from the keyboard: there whenever that button is (a song plays).
         isAvailable: context => !context || Boolean(context.shared.currentSong),
         execute: (_input, context) => {
@@ -30,14 +30,13 @@ export const navigationCommands: CommandPaletteCommand[] = [
         // The stroke stays off the primary modifier keys macOS reserves: `ctrl` here resolves to
         // Cmd, and Electron's default app menu answers Cmd+Q with Quit before the renderer ever
         // sees the keydown. Same for W/M/R/H. Lattice.tsx matches this key to close the wall.
-        { isAvailable: context => !context || context.scope.view !== 'lattice', openHotkey: { key: 'b', ctrl: true }, executeShortcut: 'w' }),
+        { isAvailable: context => !context || context.scope.view !== 'lattice', }),
     {
         id: 'browser-fullscreen',
         group: 'navigation',
         title: 'Fullscreen',
         description: 'Toggle browser fullscreen',
         keywords: ['full screen', 'f11', 'browser fullscreen', '全屏', '浏览器全屏'],
-        isAvailable: (context) => !context?.navigation.isWallpaperMode,
         execute: (_input, context) => context.navigation.toggleBrowserFullscreen(),
     },
     createHomeTabCommand('playlist', 'Open playlists', 'Open playlist home tab', ['playlist', 'playlists', '歌单']),
@@ -50,24 +49,5 @@ export const navigationCommands: CommandPaletteCommand[] = [
         // Only a provider with a recommendation page of its own has the tab.
         isAvailable: () => omni.getActiveCapabilities().explore === true,
     },
-    {
-        id: 'desktop-toggle-remote-control',
-        platform: ['electron'],
-        group: 'navigation',
-        title: 'Toggle remote control window',
-        description: 'Open or close the remote control window',
-        keywords: ['remote control', 'remote window', 'toggle remote', '遥控窗口', '切换遥控窗口', '打开遥控'],
-        execute: (_input, context) => context.navigation.toggleRemoteControlWindow(),
-    },
-    {
-        id: 'desktop-toggle-main-window-always-on-top',
-        platform: ['electron'],
-        group: 'navigation',
-        title: 'Toggle main window always on top',
-        description: 'Pin or unpin the main window above other windows',
-        keywords: ['always on top', 'main window on top', 'pin main window', '主窗口置顶', '切换主窗口置顶', '取消主窗口置顶'],
-        isAvailable: (context) => !context?.navigation.isWallpaperMode
-            && context?.navigation.isWindowAlwaysOnTopSupported !== false,
-        execute: (_input, context) => context.navigation.toggleMainWindowAlwaysOnTop(),
-    }
-];
+
+    ];

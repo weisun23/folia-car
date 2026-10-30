@@ -5,7 +5,6 @@ import {
     setSuiteChromeCommands,
 } from '../../../src/components/command-palette/commandRegistry';
 import { buildSuiteChromeCommands, type SuiteChromeDeclaration } from '../../../src/components/command-palette/commands/suiteChromeCommands';
-import { assertExecuteShortcutsArePrefixFree, buildExecuteShortcutIndex, resolveExecuteShortcut } from '../../../src/components/command-palette/executeShortcuts';
 import type { CommandPaletteCommand, CommandPaletteContext } from '../../../src/components/command-palette/types';
 import type { AppView } from '../../../src/stores/useAppViewStore';
 import type { LibrarySuiteChromeHandle } from '../../../src/library/core/suite/suiteChrome.contract';
@@ -18,7 +17,7 @@ import { findKeywordOffenders, findUntranslatedCommands, withCommandText, type C
 // test/unit/command-palette/suiteChromeCommands.test.ts
 // suite 外观动作的命令（B2）。生产 registry 里还没有 suite 声明 chromeActions，所以这里用测试夹具里的假 suite：
 // 命令按 manifest 生成（id 为 `<suiteId>-<动作 id>`）；只在所属 suite 注册着、首页视图、handler 说能做时可用；
-// 装进命令列表时检查 id 唯一与执行键无前缀冲突（冲突抛错、列表不变）；契约检查能枚举到这些动作。
+// 装进命令列表时检查id唯一（冲突抛错、列表不变）；契约检查能枚举到这些动作。
 
 const WALL: SuiteChromeDeclaration = {
     id: 'fixture-wall',
@@ -34,15 +33,13 @@ const WALL: SuiteChromeDeclaration = {
             title: 'Locate now playing',
             description: 'Bring the playing song into view',
             keywords: ['locate', 'now playing', '定位正在播放'],
-            // 与 Lattice 的「聚焦当前歌曲」、播放页的「封面」同键：作用范围互斥。
-            executeShortcut: 'c',
         },
     ],
 };
 const TILES: SuiteChromeDeclaration = {
     id: 'fixture-tiles',
     chromeActions: [
-        { id: 'locate-playing', title: 'Locate', description: 'Locate the playing tile', keywords: ['locate tile'], executeShortcut: 'c' },
+        { id: 'locate-playing', title: 'Locate', description: 'Locate the playing tile', keywords: ['locate tile'] },
     ],
 };
 
@@ -82,8 +79,6 @@ describe('suite chrome commands', () => {
             description: 'Collapse the info strip to its narrow spine',
             keywords: ['seam spine', 'collapse seam', '书脊'],
         });
-        expect(commandOf(commands, 'fixture-wall-seam-spine').executeShortcut).toBeUndefined();
-        expect(commandOf(commands, 'fixture-wall-locate-playing').executeShortcut).toBe('c');
     });
 
     it('is available only while its own suite is registered on home, and its handler says so', () => {
@@ -115,21 +110,7 @@ describe('suite chrome commands', () => {
         expect(await spine.execute('', contextWith(null))).toBe(false);
     });
 
-    it('resolves a shared execute key to the chrome command on home and to Lattice on the wall', () => {
-        setSuiteChromeCommands(buildSuiteChromeCommands([WALL, TILES]));
-        const keyed = COMMAND_PALETTE_COMMANDS.filter(command => (
-            command.scope === 'suite-chrome' || command.id === 'lattice-focus-current'
-        ));
-        const resolveC = (context: CommandPaletteContext) => {
-            const resolution = resolveExecuteShortcut(buildExecuteShortcutIndex(keyed.filter(command => isCommandPaletteCommandEnabled(command, context))), 'c');
-            return resolution.status === 'exact' ? resolution.command.id : resolution.status;
-        };
 
-        const wall = handle('fixture-wall', { 'locate-playing': true });
-        expect(resolveC(contextWith(wall))).toBe('fixture-wall-locate-playing');
-        expect(resolveC(contextWith(handle('fixture-tiles', { 'locate-playing': true })))).toBe('fixture-tiles-locate-playing');
-        expect(resolveC(contextWith(wall, 'lattice'))).toBe('lattice-focus-current');
-    });
 });
 
 describe('installing suite chrome commands', () => {
@@ -149,37 +130,7 @@ describe('installing suite chrome commands', () => {
         expect(COMMAND_PALETTE_COMMANDS.map(command => command.id)).toEqual(before);
     });
 
-    it('lets suites share a key with each other and with the lattice / player commands, but not with anything else', () => {
-        // 两套 suite 都用 c，且与 lattice-focus-current（lattice）、panel-cover（player-surface）同键：互斥，允许。
-        expect(() => setSuiteChromeCommands(buildSuiteChromeCommands([WALL, TILES]))).not.toThrow();
-    });
 
-    it('throws on an execute key clash and leaves the list as it was', () => {
-        const before = COMMAND_PALETTE_COMMANDS.map(command => command.id);
-        const clash = (executeShortcut: string, suiteId = 'fixture-clash'): SuiteChromeDeclaration => ({
-            id: suiteId,
-            chromeActions: [{ id: 'act', title: 'Act', description: 'Act now', keywords: ['act'], executeShortcut }],
-        });
-
-        // 与全局的「下一首」n 同键 / 互为前缀：首页上同时可用，冲突。
-        expect(() => setSuiteChromeCommands(buildSuiteChromeCommands([clash('n')]))).toThrow(/both use execute shortcut "n"/);
-        expect(() => setSuiteChromeCommands(buildSuiteChromeCommands([clash('nx')]))).toThrow(/is a prefix of/);
-        // 同一套 suite 里的两条外观动作同时可用，同键冲突。
-        expect(() => setSuiteChromeCommands(buildSuiteChromeCommands([{
-            id: 'fixture-twice',
-            chromeActions: [
-                { id: 'one', title: 'One', description: 'First', keywords: ['one'], executeShortcut: 'zz' },
-                { id: 'two', title: 'Two', description: 'Second', keywords: ['two'], executeShortcut: 'zz' },
-            ],
-        }]))).toThrow(/both use execute shortcut "zz"/);
-        expect(COMMAND_PALETTE_COMMANDS.map(command => command.id)).toEqual(before);
-
-        // 已经装着一批时失败，原来那批也保持不变。
-        setSuiteChromeCommands(buildSuiteChromeCommands([WALL]));
-        const installed = COMMAND_PALETTE_COMMANDS.map(command => command.id);
-        expect(() => setSuiteChromeCommands(buildSuiteChromeCommands([WALL, clash('q')]))).toThrow(/both use execute shortcut "q"/);
-        expect(COMMAND_PALETTE_COMMANDS.map(command => command.id)).toEqual(installed);
-    });
 
     it('throws when a generated id collides with an existing command', () => {
         // `artist` + `reload` 拼出来正是歌手页的 artist-reload。
@@ -254,8 +205,5 @@ describe('command contract over a fixture suite\'s chrome actions', () => {
         ]);
     });
 
-    it('keeps the fixture keys prefix-free against the shipped static commands', () => {
-        const shipped = COMMAND_PALETTE_COMMANDS.filter(command => command.scope !== 'suite-chrome');
-        expect(() => assertExecuteShortcutsArePrefixFree([...shipped, ...commands])).not.toThrow();
-    });
+
 });

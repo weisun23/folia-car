@@ -164,7 +164,7 @@ const open: PonderSceneScript = {
         { kind: 'pause', id: 'readOpenSeam', dwellMs: 3000 },
 
         { kind: 'highlight', id: 'dimSeam', anchor: 'seam', intensity: [0.6, 0], durationMs: 300, keyframe: true },
-        { kind: 'keypress', id: 'escape', keys: ['Esc'], at: { anchor: 'wall', x: 0.5, y: 0.08 }, durationMs: 900, withPrevious: true },
+        { kind: 'cursor', id: 'tapBack', to: { anchor: 'seam', x: 0.1, y: 0.04 }, press: 'tap', durationMs: 900, withPrevious: true },
         { kind: 'surfaceState', id: 'seamBack', anchor: 'page', state: 'back-seam', durationMs: 340 },
         { kind: 'surfaceState', id: 'backOne', anchor: 'page', state: 'back-ring-0', durationMs: 340, withPrevious: true },
         { kind: 'caption', id: 'back', textKey: caption('back'), pointTo: { anchor: 'origin' }, durationMs: 6400, withPrevious: true },
@@ -205,9 +205,7 @@ const focus: PonderSceneScript = {
         { kind: 'caption', id: 'keep', textKey: caption('keep'), pointTo: { anchor: 'focusCard' }, durationMs: 6200, withPrevious: true },
         { kind: 'pause', id: 'readKeep', dwellMs: 5900 },
 
-        { kind: 'keypress', id: 'keys', keys: ['←', '↑', '↓', '→', 'Enter', 'Esc'], at: { anchor: 'focusCard', y: 0.2 }, durationMs: 1400, keyframe: true },
-        { kind: 'caption', id: 'keyboard', textKey: caption('keyboard'), pointTo: { anchor: 'focusCard' }, durationMs: 6000, withPrevious: true },
-        { kind: 'pause', id: 'readKeyboard', dwellMs: 4600 },
+
     ],
 };
 

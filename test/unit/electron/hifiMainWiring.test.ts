@@ -32,11 +32,8 @@ const RENDER_GONE_NAMES = [
     'mainWindow',
     'noteWindowNotStuck',
     'modSystem',
-    'wallpaperWatchdog',
     'shouldReloadMainRenderer',
-    'useWindowsWallpaper',
     'process',
-    'isMacWallpaperMode',
     'hifiSession',
 ];
 
@@ -45,15 +42,8 @@ const CLOSED_NAMES = [
     'mainWindow',
     'process',
     'modSystem',
-    'isMacWallpaperActive',
-    'exitMacWallpaperMode',
-    'displaySleepBlocker',
     'hifiSession',
-    'mainWindowClickThroughUnlockHover',
-    'stopMainWindowClickThroughUnlockHoverMonitor',
-    'remoteControlWindow',
     'ytmSandbox',
-    'refreshTrayMenu',
 ];
 
 const createWin = () => ({
@@ -77,11 +67,8 @@ describe('main.cjs: mpv stops when the page driving it is gone for good', () => 
             mainWindow: win,
             noteWindowNotStuck: () => {},
             modSystem: null,
-            wallpaperWatchdog: { handleRendererGone: () => false },
             shouldReloadMainRenderer: () => false,
-            useWindowsWallpaper: false,
             process: { platform: 'linux' },
-            isMacWallpaperMode: () => false,
             hifiSession,
             ...overrides,
         };
@@ -104,11 +91,6 @@ describe('main.cjs: mpv stops when the page driving it is gone for good', () => 
         expect(reloaded.win.webContents.reload).toHaveBeenCalledTimes(1);
         expect(reloaded.hifiSession.stop).not.toHaveBeenCalled();
 
-        const windowsWallpaper = renderGone({ useWindowsWallpaper: true });
-        windowsWallpaper.run({ reason: 'crashed' });
-        expect(windowsWallpaper.win.webContents.reload).toHaveBeenCalledTimes(1);
-        expect(windowsWallpaper.hifiSession.stop).not.toHaveBeenCalled();
-
         const reopening = renderGone();
         reopening.win.__reopeningWithoutMods = true;
         reopening.run({ reason: 'killed' });
@@ -127,15 +109,8 @@ describe('main.cjs: mpv stops when the page driving it is gone for good', () => 
             mainWindow: win,
             process: { platform: 'darwin' },
             modSystem: null,
-            isMacWallpaperActive: false,
-            exitMacWallpaperMode: () => {},
-            displaySleepBlocker: { stop: () => {} },
             hifiSession,
-            mainWindowClickThroughUnlockHover: false,
-            stopMainWindowClickThroughUnlockHoverMonitor: () => {},
-            remoteControlWindow: null,
             ytmSandbox: { destroy: () => {} },
-            refreshTrayMenu: () => {},
             ...overrides,
         };
         const handler = compileHandler(closedBody, CLOSED_NAMES, '');
@@ -148,19 +123,12 @@ describe('main.cjs: mpv stops when the page driving it is gone for good', () => 
         expect(hifiSession.stop).toHaveBeenCalledTimes(1);
     });
 
-    it('closed: the old window of a rebuild does not stop mpv, since mainWindow already points at the new one', () => {
+    it('closed: a different window closing does not stop the main window playback', () => {
         const { run, hifiSession } = closed({ mainWindow: createWin() });
         run();
         expect(hifiSession.stop).not.toHaveBeenCalled();
 
-        // That holds because every rebuild replaces mainWindow before the old window is destroyed.
-        const rebuild = mainCjs.match(/function recreateMainWindowWithTransparencyMode\([\s\S]*?\n\}\n/)?.[0] ?? '';
-        expect(rebuild).not.toBe('');
-        const cleared = rebuild.indexOf('mainWindow = null;');
-        const destroys = [...rebuild.matchAll(/previousWindow\.destroy\(\)/g)].map(match => match.index ?? -1);
-        expect(cleared).toBeGreaterThan(-1);
-        expect(destroys.length).toBeGreaterThan(0);
-        for (const at of destroys) expect(at).toBeGreaterThan(cleared);
+        // 透明窗口重建已移除；保留其他窗口关闭不能终止当前播放的保护。
     });
 });
 
@@ -178,11 +146,8 @@ describe('main.cjs: leftover mpv downloads', () => {
     it('only the instance holding the single-instance lock sweeps: a second launch on its way out must not delete a running download', () => {
         const sweepAt = readyHandler.indexOf('hifiInstaller.pruneLeftovers()');
         const duplicateAt = readyHandler.search(/if \(startupResult === 'duplicate'\) \{\n\s*app\.quit\(\);\n\s*return;\n\s*\}/);
-        const spawnedAt = readyHandler.search(/if \(startupResult === 'spawned'\) \{\n\s*return;\n\s*\}/);
         expect(duplicateAt).toBeGreaterThan(-1);
-        expect(spawnedAt).toBeGreaterThan(-1);
         expect(sweepAt).toBeGreaterThan(duplicateAt);
-        expect(sweepAt).toBeGreaterThan(spawnedAt);
         // 不在 ready 之外另挂一次（那一次重复启动的实例也会跑）。
         expect(mainCjs).not.toMatch(/app\.whenReady\(\)\s*\.then\(\(\) => hifiInstaller\.pruneLeftovers/);
     });

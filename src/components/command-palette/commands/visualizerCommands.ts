@@ -61,7 +61,6 @@ export const visualizerCommands: CommandPaletteCommand[] = [
     lyricSegmentationCommand,
     defineCommand({
         id: 'visualizer-picker',
-        executeShortcut: 'm',
         group: 'visualizer',
         title: 'Pick a visualizer',
         description: 'Browse lyric animation modes and click one to switch',
@@ -74,7 +73,6 @@ export const visualizerCommands: CommandPaletteCommand[] = [
     }),
     defineCommand({
         id: 'background-picker',
-        executeShortcut: 'g',
         group: 'visualizer',
         title: 'Pick a background',
         description: 'Browse background layouts and click one to switch',

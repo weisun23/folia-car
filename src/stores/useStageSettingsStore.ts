@@ -1,26 +1,9 @@
-// src/stores/useStageSettingsStore.ts
-// Stage / OBS / PlayerCap outputs: which external surfaces are enabled, how PlayerCap is
-// addressed, and the now-playing pill's presentation.
-//
-// Split out of useSettingsUiStore.
+// 歌词页曲目卡片的显示偏好，保留既有存储键以兼容已保存的配置。
 
 import { create } from 'zustand';
-import { getStoredBoolean, getStoredString, setStoredBoolean, setStoredString } from './storagePrimitives';
+import { getStoredBoolean, getStoredString, setStoredString } from './storagePrimitives';
 import { normalizeNowPlayingCardPosition, type NowPlayingCardPosition } from '../utils/nowPlayingCardPosition';
-import { setStatusMessage } from './useStatusMessageStore';
-import i18n from '../i18n/config';
-
 export type StageTrackPillMode = 'auto' | 'always' | 'never';
-
-// OBS overlay theme mode for the copied web OBS URL (default 'builtin' — per-song follow):
-//   'static'  – bake the current theme into cfg (the original behavior; frozen in OBS).
-//   'builtin' – bake no theme; the overlay derives a per-song builtin palette from the cover.
-//   'ai'      – like 'builtin', plus the overlay regenerates an AI theme per song (opt-in).
-const readStoredWebObsThemeMode = (): 'static' | 'builtin' | 'ai' => {
-    if (typeof window === 'undefined') return 'builtin';
-    const value = localStorage.getItem('web_obs_theme_mode') || 'builtin';
-    return value === 'static' || value === 'ai' ? value : 'builtin';
-};
 
 const readStoredStageTrackPillMode = (): StageTrackPillMode => {
     if (typeof window === 'undefined') {
@@ -48,15 +31,6 @@ const readStoredCardPosition = () => {
 };
 
 export type StageSettingsState = {
-    enableNowPlayingStage: boolean;
-    // PlayerCap lyrics source (third stage source) config. enablePlayerCapStage is Web-only (Electron uses stageStatus.source).
-    enablePlayerCapStage: boolean;
-    playerCapHost: string;
-    playerCapPlayer: string;
-    playerCapTimeBasis: 'timestamp' | 'play_time';
-    playerCapSticky: boolean;
-    // Theme mode baked into the copied web OBS URL (static burn-in vs per-song dynamic; see readStoredWebObsThemeMode).
-    webObsThemeMode: 'static' | 'builtin' | 'ai';
     /** 歌词页左下角曲目卡片显示模式：auto=显示一段时间后隐藏，always=常驻，never=不显示 */
     stageTrackPillMode: StageTrackPillMode;
     /** auto 模式下的显示时长（秒），3-60 */
@@ -65,29 +39,12 @@ export type StageSettingsState = {
     /** null keeps the original bottom-bar alignment; otherwise coordinates are relative to the available viewport. */
     stageTrackPillPosition: NowPlayingCardPosition | null;
     handleSetStageTrackPillPosition: (position: NowPlayingCardPosition | null) => void;
-    /** OBS 浏览器源有客户端连接时，主窗口是否继续渲染重动画（默认 false = 主窗口切到 still） */
-    obsKeepMainWindowAnimation: boolean;
-    // Web stage-source tri-state mutually-exclusive selection: null disables, else one of 'now-playing' or 'playercap'. Electron uses stageStatus.source.
-    setWebStageSource: (source: 'now-playing' | 'playercap' | null) => void;
-    setPlayerCapHost: (host: string) => void;
-    setPlayerCapPlayer: (player: string) => void;
-    setPlayerCapTimeBasis: (basis: 'timestamp' | 'play_time') => void;
-    setPlayerCapSticky: (sticky: boolean) => void;
-    setWebObsThemeMode: (mode: 'static' | 'builtin' | 'ai') => void;
     handleSetStageTrackPillMode: (mode: StageTrackPillMode) => void;
     handleSetStageTrackPillTimeoutSec: (sec: number) => void;
     handleToggleStageTrackPillOnHome: (enable: boolean) => void;
-    handleToggleObsKeepMainWindowAnimation: (enable: boolean) => void;
 };
 
-export const useStageSettingsStore = create<StageSettingsState>((set, get) => ({
-    enableNowPlayingStage: getStoredBoolean('enable_now_playing_stage', false),
-    enablePlayerCapStage: getStoredBoolean('enable_playercap_stage', false),
-    playerCapHost: getStoredString('playercap_host', 'localhost:8765'),
-    playerCapPlayer: getStoredString('playercap_player', ''),
-    playerCapTimeBasis: getStoredString('playercap_time_basis', 'play_time') === 'timestamp' ? 'timestamp' : 'play_time',
-    playerCapSticky: getStoredBoolean('playercap_sticky', true),
-    webObsThemeMode: readStoredWebObsThemeMode(),
+export const useStageSettingsStore = create<StageSettingsState>((set) => ({
     stageTrackPillMode: readStoredStageTrackPillMode(),
     stageTrackPillTimeoutSec: readStoredStageTrackPillTimeoutSec(),
     stageTrackPillOnHome: getStoredBoolean('stage_track_pill_on_home', false),
@@ -96,43 +53,6 @@ export const useStageSettingsStore = create<StageSettingsState>((set, get) => ({
         const next = normalizeNowPlayingCardPosition(position);
         setStoredString(STAGE_TRACK_PILL_POSITION_KEY, JSON.stringify(next));
         set({ stageTrackPillPosition: next });
-    },
-    obsKeepMainWindowAnimation: getStoredBoolean('obs_keep_main_window_animation', false),
-    setWebStageSource: (source) => {
-        const wasEnabled = get().enableNowPlayingStage || get().enablePlayerCapStage;
-        const enableNowPlaying = source === 'now-playing';
-        const enablePlayerCap = source === 'playercap';
-        setStoredBoolean('enable_now_playing_stage', enableNowPlaying);
-        setStoredBoolean('enable_playercap_stage', enablePlayerCap);
-        set({ enableNowPlayingStage: enableNowPlaying, enablePlayerCapStage: enablePlayerCap });
-        const nowEnabled = enableNowPlaying || enablePlayerCap;
-        // Only notify on the enable/disable transition; switching between the two sources is silent. On disable, the controller's stageSource→null reactive effect handles teardown automatically.
-        if (wasEnabled !== nowEnabled) {
-            setStatusMessage({
-                type: 'info',
-                text: i18n.t('notifications.' + (nowEnabled ? 'stageModeOn' : 'stageModeOff')),
-            });
-        }
-    },
-    setPlayerCapHost: (host) => {
-        localStorage.setItem('playercap_host', host);
-        set({ playerCapHost: host });
-    },
-    setPlayerCapPlayer: (player) => {
-        localStorage.setItem('playercap_player', player);
-        set({ playerCapPlayer: player });
-    },
-    setPlayerCapTimeBasis: (basis) => {
-        localStorage.setItem('playercap_time_basis', basis);
-        set({ playerCapTimeBasis: basis });
-    },
-    setPlayerCapSticky: (sticky) => {
-        setStoredBoolean('playercap_sticky', sticky);
-        set({ playerCapSticky: sticky });
-    },
-    setWebObsThemeMode: (mode) => {
-        if (typeof window !== 'undefined') localStorage.setItem('web_obs_theme_mode', mode);
-        set({ webObsThemeMode: mode });
     },
     handleSetStageTrackPillMode: (mode) => {
         if (typeof window !== 'undefined') {
@@ -153,10 +73,6 @@ export const useStageSettingsStore = create<StageSettingsState>((set, get) => ({
         }
         set({ stageTrackPillOnHome: enable });
     },
-    handleToggleObsKeepMainWindowAnimation: (enable) => {
-        setStoredBoolean('obs_keep_main_window_animation', enable);
-        set({ obsKeepMainWindowAnimation: enable });
-    },
 }));
 
 /**
@@ -164,27 +80,12 @@ export const useStageSettingsStore = create<StageSettingsState>((set, get) => ({
  * legitimately edit this whole domain at once. Ordinary consumers select one field instead.
  */
 export const selectStageSettingsSnapshot = (state: StageSettingsState) => ({
-    enableNowPlayingStage: state.enableNowPlayingStage,
-    enablePlayerCapStage: state.enablePlayerCapStage,
-    playerCapHost: state.playerCapHost,
-    playerCapPlayer: state.playerCapPlayer,
-    playerCapTimeBasis: state.playerCapTimeBasis,
-    playerCapSticky: state.playerCapSticky,
-    webObsThemeMode: state.webObsThemeMode,
     stageTrackPillMode: state.stageTrackPillMode,
     stageTrackPillTimeoutSec: state.stageTrackPillTimeoutSec,
     stageTrackPillOnHome: state.stageTrackPillOnHome,
     stageTrackPillPosition: state.stageTrackPillPosition,
     handleSetStageTrackPillPosition: state.handleSetStageTrackPillPosition,
-    obsKeepMainWindowAnimation: state.obsKeepMainWindowAnimation,
-    setWebStageSource: state.setWebStageSource,
-    setPlayerCapHost: state.setPlayerCapHost,
-    setPlayerCapPlayer: state.setPlayerCapPlayer,
-    setPlayerCapTimeBasis: state.setPlayerCapTimeBasis,
-    setPlayerCapSticky: state.setPlayerCapSticky,
-    setWebObsThemeMode: state.setWebObsThemeMode,
     handleSetStageTrackPillMode: state.handleSetStageTrackPillMode,
     handleSetStageTrackPillTimeoutSec: state.handleSetStageTrackPillTimeoutSec,
     handleToggleStageTrackPillOnHome: state.handleToggleStageTrackPillOnHome,
-    handleToggleObsKeepMainWindowAnimation: state.handleToggleObsKeepMainWindowAnimation,
 });

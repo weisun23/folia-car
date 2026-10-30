@@ -66,13 +66,6 @@ describe('ponder store', () => {
         expect(values.get('folia_ponder_seen')).toBe('panel-slide');
     });
 
-    it('开启教程会清掉悬停态，避免胶囊留在教程层底下', async () => {
-        const store = await load();
-        store.getState().setHoveredTargetId('player-bar');
-        store.getState().openPonder('player-bar');
-
-        expect(store.getState().hoveredTargetId).toBeNull();
-    });
 
     it('stepScene 在场景之间循环，两个方向都绕回', async () => {
         const store = await load();

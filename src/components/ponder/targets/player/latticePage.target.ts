@@ -90,17 +90,6 @@ export default {
                 { kind: 'pause', id: 'lightsRead' },
             ],
         },
-        {
-            id: 'lattice-page-keyboard', titleKey: 'ponder.scenes.latticePageKeyboard', anchors,
-            steps: [
-                { kind: 'keypress', id: 'posterKeys', keys: ['Enter', 'Space', 'Esc'], at: { anchor: 'poster', y: 0.15 }, durationMs: 1200, keyframe: true },
-                { kind: 'caption', id: 'posterKeysCaption', textKey: 'ponder.captions.pages.latticePosterKeys', pointTo: { anchor: 'poster' }, durationMs: 4300, withPrevious: true },
-                { kind: 'pause', id: 'posterKeysRead' },
-                { kind: 'keypress', id: 'latticeKeys', keys: [': C', 'Mod P', 'Mod B', 'Mod K'], at: 'bottom', durationMs: 1300, keyframe: true },
-                { kind: 'surfaceState', id: 'commandResult', anchor: 'page', state: 'command-open', transition: 'zoom', durationMs: 520, withPrevious: true },
-                { kind: 'caption', id: 'latticeKeysCaption', textKey: 'ponder.captions.pages.latticePageKeys', pointTo: { anchor: 'page' }, durationMs: 4800, withPrevious: true },
-                { kind: 'pause', id: 'latticeKeysRead' },
-            ],
-        },
+
     ],
 } satisfies PonderTargetDefinition;

@@ -29,8 +29,7 @@ interface ControlsTabProps {
     onVisualizerModeChange: (mode: VisualizerMode) => void;
     useCoverColorBg: boolean;
     onToggleCoverColorBg: (enable: boolean) => void;
-    transparentPlayerBackground: boolean;
-    onToggleTransparentPlayerBackground: (enable: boolean) => void;
+
     isDaylight: boolean;
     onToggleDaylight: () => void;
     volume: number;
@@ -59,8 +58,7 @@ const ControlsTab: React.FC<ControlsTabProps> = ({
     onVisualizerModeChange,
     useCoverColorBg,
     onToggleCoverColorBg,
-    transparentPlayerBackground,
-    onToggleTransparentPlayerBackground,
+
     isDaylight,
     onToggleDaylight,
     volume,
@@ -95,8 +93,7 @@ const ControlsTab: React.FC<ControlsTabProps> = ({
             onVisualizerModeChange={onVisualizerModeChange}
             useCoverColorBg={useCoverColorBg}
             onToggleCoverColorBg={onToggleCoverColorBg}
-            transparentPlayerBackground={transparentPlayerBackground}
-            onToggleTransparentPlayerBackground={onToggleTransparentPlayerBackground}
+
             onClosePanel={onClosePanel}
         />
 

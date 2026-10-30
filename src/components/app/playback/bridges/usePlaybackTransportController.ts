@@ -17,23 +17,15 @@ import { resumeHifiPlayback } from '../../../hifi/hifiRouteTransport';
 // src/components/app/playback/bridges/usePlaybackTransportController.ts
 
 type UsePlaybackTransportControllerParams = {
-    stageActiveEntryKind: string | null;
-    isNowPlayingStageActive: boolean;
     audioRef: RefObject<HTMLAudioElement | null>;
     audioContextRef: MutableRefObject<AudioContext | null>;
-    stageLyricsClockRef: MutableRefObject<{
-        startTimeSec: number;
-        endTimeSec: number;
-        baseTimeSec: number;
-        startedAtMs: number | null;
-    }>;
+
     setupAudioAnalyzer: () => void;
     syncOutputGain: (targetVolume: number, smoothing?: number) => void;
     getTargetPlaybackVolume: () => number;
     shouldRefreshCurrentOnlineAudioSource: () => boolean;
     recoverOnlinePlaybackSource: (options: OnlineRecoveryOptions) => Promise<OnlineRecovery>;
-    getSyntheticStageLyricsTime: () => number;
-    syncStageLyricsClock: (timeSec: number, endTimeSec: number, nextPlayerState: PlayerState, startTimeSec?: number) => void;
+
     /**
      * Handles a pause that lands during an automix blend, returning true when it did.
      *
@@ -48,26 +40,20 @@ type UsePlaybackTransportControllerParams = {
     isTransitionAudible?: () => boolean;
 };
 
-// Owns play and pause transport behavior across main playback and Stage lyric-only playback.
+// 普通音源的播放与暂停，包括混音过渡中的传输控制。
 export function usePlaybackTransportController({
-    stageActiveEntryKind,
-    isNowPlayingStageActive,
     audioRef,
     audioContextRef,
-    stageLyricsClockRef,
     setupAudioAnalyzer,
     syncOutputGain,
     getTargetPlaybackVolume,
     shouldRefreshCurrentOnlineAudioSource,
     recoverOnlinePlaybackSource,
-    getSyntheticStageLyricsTime,
-    syncStageLyricsClock,
     pauseDuringTransition,
     isTransitionAudible,
 }: UsePlaybackTransportControllerParams) {
     // Read here rather than passed in: store fields, a module-level motion signal, or i18n.
     const { t } = useTranslation();
-    const activePlaybackContext = usePlaybackStore(state => state.activePlaybackContext);
     const audioSrc = usePlaybackStore(state => state.audioSrc);
     const duration = usePlaybackStore(state => state.duration);
     const transportRevision = useRef(0);
@@ -78,9 +64,6 @@ export function usePlaybackTransportController({
     }, []);
 
     const resumePlayback = useCallback(async () => {
-        if (isNowPlayingStageActive) {
-            return;
-        }
         const revision = ++transportRevision.current;
         wantsPlayback.current = true;
 
@@ -88,14 +71,6 @@ export function usePlaybackTransportController({
         // queue ended (mpv was stopped) goes through playSong, which writes the state itself.
         if (isHifiRoute()) {
             if (resumeHifiPlayback()) setPlayerState(PlayerState.PLAYING);
-            return;
-        }
-
-        if (activePlaybackContext === 'stage' && stageActiveEntryKind === 'lyrics' && !audioSrc) {
-            const currentSyntheticTime = getSyntheticStageLyricsTime();
-            syncStageLyricsClock(currentSyntheticTime, duration, PlayerState.PLAYING, stageLyricsClockRef.current.startTimeSec);
-            currentTime.set(currentSyntheticTime);
-            setPlayerState(PlayerState.PLAYING);
             return;
         }
 
@@ -200,26 +175,15 @@ export function usePlaybackTransportController({
             setPlayerState(PlayerState.PAUSED);
             throw error;
         }
-    }, [activePlaybackContext, audioContextRef, audioRef, audioSrc, currentTime, duration, getSyntheticStageLyricsTime, getTargetPlaybackVolume, isNowPlayingStageActive, isTransitionAudible, recoverOnlinePlaybackSource, setPlayerState, setStatusMsg, setupAudioAnalyzer, shouldRefreshCurrentOnlineAudioSource, stageActiveEntryKind, stageLyricsClockRef, syncOutputGain, syncStageLyricsClock, t]);
+    }, [ audioContextRef, audioRef, audioSrc, currentTime, duration,  getTargetPlaybackVolume,  isTransitionAudible, recoverOnlinePlaybackSource, setPlayerState, setStatusMsg, setupAudioAnalyzer, shouldRefreshCurrentOnlineAudioSource,   syncOutputGain,  t]);
 
     const pausePlayback = useCallback(() => {
-        if (isNowPlayingStageActive) {
-            return;
-        }
         transportRevision.current++;
         wantsPlayback.current = false;
 
         // Before the fade logic: the fade graph belongs to the Web Audio route, and mpv pauses at once.
         if (isHifiRoute()) {
             void hifiTransport.pause();
-            setPlayerState(PlayerState.PAUSED);
-            return;
-        }
-
-        if (activePlaybackContext === 'stage' && stageActiveEntryKind === 'lyrics' && !audioSrc) {
-            const currentSyntheticTime = getSyntheticStageLyricsTime();
-            syncStageLyricsClock(currentSyntheticTime, duration, PlayerState.PAUSED, stageLyricsClockRef.current.startTimeSec);
-            currentTime.set(currentSyntheticTime);
             setPlayerState(PlayerState.PAUSED);
             return;
         }
@@ -283,7 +247,7 @@ export function usePlaybackTransportController({
         if (settlePause()) {
             setPlayerState(PlayerState.PAUSED);
         }
-    }, [activePlaybackContext, audioRef, audioSrc, currentTime, duration, getSyntheticStageLyricsTime, getTargetPlaybackVolume, isNowPlayingStageActive, isTransitionAudible, pauseDuringTransition, setPlayerState, stageActiveEntryKind, stageLyricsClockRef, syncOutputGain, syncStageLyricsClock]);
+    }, [ audioRef, audioSrc, currentTime, duration,  getTargetPlaybackVolume,  isTransitionAudible, pauseDuringTransition, setPlayerState,   syncOutputGain]);
 
     return {
         resumePlayback,

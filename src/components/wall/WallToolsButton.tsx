@@ -46,7 +46,7 @@ export type WallToolsButtonProps = {
     /** 音量下面那几行（墙自己的条目）；给函数时只在面板打开着渲染时求值（条目的可用性随时变）。 */
     entries: readonly WallToolsEntry[] | (() => readonly WallToolsEntry[]);
     /** 帮助列表的内容（若干 `<li>`）。 */
-    help: ReactNode;
+    help?: ReactNode;
     /**
      * 按钮正上方、面板之下的一样东西（Lattice 的定位按钮，与集合页的同一个）：与按钮排成一列，面板与浮岛整体上移让开。
      * Lattice 与 bravais 都给（有歌在放时）。
@@ -193,6 +193,7 @@ export function WallToolsSurface({ idPrefix, label, isDaylight, destination, ent
                                     <span className={lightsOn ? 'is-active' : ''}>{t('home.latticeLightsOn')}</span>
                                     <span className={lightsOn ? '' : 'is-active'}>{t('home.latticeLightsOff')}</span>
                                 </button>
+                                {help && (
                                 <button
                                     type="button"
                                     role="menuitem"
@@ -205,8 +206,9 @@ export function WallToolsSurface({ idPrefix, label, isDaylight, destination, ent
                                 >
                                     <CircleHelp aria-hidden="true" />
                                 </button>
+                                )}
                                 <AnimatePresence initial={false}>
-                                    {showHelp && (
+                                    {help && showHelp && (
                                         <motion.div
                                             id={helpId}
                                             role="note"

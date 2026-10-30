@@ -139,8 +139,8 @@ export const nextTransitionSong = (
  * isStageActive 是调用方知道的那个「舞台在播」：handler、播放条和 lattice 给的是 now playing 舞台，
  * Folium 给的是任何舞台，命令面板的上下文里没有这一项，给的是 false。
  */
-export const canShuffleQueue = (queueLength: number, isFmMode: boolean, isStageActive: boolean): boolean => (
-    !isFmMode && !isStageActive && queueLength > 1
+export const canShuffleQueue = (queueLength: number, isFmMode: boolean): boolean => (
+    !isFmMode && queueLength > 1
 );
 
 export type PlaybackNeighbor = {
@@ -170,7 +170,7 @@ type ResolvePlaybackNeighborsParams = {
     currentSong: SongResult | null;
     loopMode: 'off' | 'all' | 'one';
     isFmMode: boolean;
-    isStageActive: boolean;
+
     /**
      * 是否连艺术家与封面一起解析。这两项要走 provider 元数据（注册表查找 + 新建元数据对象），
      * 只有需要预读下一首的遥控窗口用得上；浮动播放条只读 canGo 与 title，默认不付这份开销。
@@ -193,11 +193,11 @@ export const resolvePlaybackNeighbors = ({
     currentSong,
     loopMode,
     isFmMode,
-    isStageActive,
+
     withMetadata = false,
 }: ResolvePlaybackNeighborsParams): PlaybackNeighbors => {
     // 舞台播放时两个 handler 都会直接 return，这里必须同步禁用，否则箭头点了没反应
-    if (isStageActive || !currentSong || playQueue.length === 0) {
+    if (!currentSong || playQueue.length === 0) {
         return { prev: blockedNeighbor(), next: blockedNeighbor() };
     }
 

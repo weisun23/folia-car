@@ -331,7 +331,7 @@ test('卡片滚出视口，底栏顶上来并把卡片带走', async ({ page }) 
     await expect(stage.locator('[data-ponder-surface-state="base"]')).toHaveCSS('opacity', '0');
 });
 
-test('右侧面板：Tab 循环换页，四页各是一个独立目标', async ({ page }) => {
+test('右侧面板：触摸标签换页，四页各是一个独立目标', async ({ page }) => {
     await page.locator('[data-probe-open="side-panel-tabs"]').click();
     const stage = page.locator('[data-testid="ponder-stage"]');
     await expect(stage).toBeVisible();
@@ -441,75 +441,6 @@ test('设置里的歌词动画与主题两组各自能单独思索', async ({ pa
     await expectAligned(stage, 'presetCustom', '[data-ponder-theme-custom]');
     await expectAligned(stage, 'source', '[data-ponder-theme-source]');
     await expect(stage.locator('[data-ponder-theme-park-open]')).toHaveCount(1);
-});
-
-test('设置里剩下那四组：骨架锚点和合成界面里的真实元素对齐', async ({ page }) => {
-    // 这四组共同点是「屏幕上没写出来的那件事」，而那件事全靠指着某个具体元素讲 ——
-    // 锚点错位就等于指着旁边的空白说话。
-    await page.locator('[data-probe-open="custom-shortcut-key"]').click();
-    let stage = page.locator('[data-testid="ponder-stage"]');
-    await expect(stage).toBeVisible();
-    await settled(stage);
-    await expectAligned(stage, 'capAlt', '[data-ponder-shortcut-alt]');
-    await expectAligned(stage, 'capKey', '[data-ponder-shortcut-key]');
-    await expectAligned(stage, 'command', '[data-ponder-shortcut-command]');
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
-
-    await page.locator('[data-probe-open="pinned-commands-slots"]').click();
-    stage = page.locator('[data-testid="ponder-stage"]');
-    await expect(stage).toBeVisible();
-    await settled(stage);
-    await expectAligned(stage, 'slotFirst', '[data-ponder-pinned-slot-first]');
-    await expectAligned(stage, 'slotThird', '[data-ponder-pinned-slot-third]');
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
-
-    await page.locator('[data-probe-open="replay-gain-modes"]').click();
-    stage = page.locator('[data-testid="ponder-stage"]');
-    await expect(stage).toBeVisible();
-    await settled(stage);
-    await expectAligned(stage, 'modeOff', '[data-ponder-replay-gain-off]');
-    await expectAligned(stage, 'modeAlbum', '[data-ponder-replay-gain-album]');
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
-
-    await page.locator('[data-probe-open="import-export-scope"]').click();
-    stage = page.locator('[data-testid="ponder-stage"]');
-    await expect(stage).toBeVisible();
-    await settled(stage);
-    await expectAligned(stage, 'textarea', '[data-ponder-import-textarea]');
-    await expectAligned(stage, 'importButton', '[data-ponder-import-button]');
-});
-
-test('那四组各自的结果层真的演出来了', async ({ page }) => {
-    // 「自定义快捷键的命令列表更短」「固定命令长在窗口下面」「增益在来源页有第二处」
-    // 「导入会先弹对照框」—— 这四句都只在结果层上成立，结果层不起来就成了纯旁白。
-    await page.locator('[data-probe-open="custom-shortcut-command"]').click();
-    let stage = page.locator('[data-testid="ponder-stage"]');
-    await expect(stage.locator('[data-ponder-surface-state="command-list"]')).toHaveCSS('opacity', '1', { timeout: 8000 });
-    await expect(stage.locator('[data-ponder-shortcut-command-row]')).toHaveCount(4);
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
-
-    await page.locator('[data-probe-open="pinned-commands-palette"]').click();
-    stage = page.locator('[data-testid="ponder-stage"]');
-    await expect(stage.locator('[data-ponder-surface-state="palette-preview"]')).toHaveCSS('opacity', '1', { timeout: 8000 });
-    await expect(stage.locator('[data-ponder-pinned-chip]')).toHaveCount(3);
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
-
-    await page.locator('[data-probe-open="replay-gain-mirror"]').click();
-    stage = page.locator('[data-testid="ponder-stage"]');
-    await expect(stage.locator('[data-ponder-surface-state="panel-mirror"]')).toHaveCSS('opacity', '1', { timeout: 8000 });
-    await expect(stage.locator('[data-ponder-replay-gain-summary]')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(500);
-
-    await page.locator('[data-probe-open="import-export-confirm"]').click();
-    stage = page.locator('[data-testid="ponder-stage"]');
-    await expect(stage.locator('[data-ponder-surface-state="import-plan"]')).toHaveCSS('opacity', '1', { timeout: 8000 });
-    await expect(stage.locator('[data-ponder-import-derived-block]')).toBeVisible();
 });
 
 test('对话框与两块整屏编辑器：锚点落在合成界面的真实元素上', async ({ page }) => {

@@ -8,7 +8,6 @@ import { setStatusMessage } from '../../../stores/useStatusMessageStore';
 import { useAudioSettingsStore } from '../../../stores/useAudioSettingsStore';
 import { useOnlineProviderAccountStore } from '../../../stores/useOnlineProviderAccountStore';
 import { getPersonalFmSelection, usePersonalFmModeStore } from '../../../stores/usePersonalFmModeStore';
-import { useDesktopSettingsStore } from '../../../stores/useDesktopSettingsStore';
 import { openAddToPlaylist, useAddToPlaylistStore } from '../../../stores/useAddToPlaylistStore';
 import { useInteractionSettingsStore } from '../../../stores/useInteractionSettingsStore';
 import { usePlaybackStore } from '../../../stores/usePlaybackStore';
@@ -42,7 +41,6 @@ export type PlaybackCommandContextDeps = Pick<
 export type NavigationCommandContextDeps = Pick<
     CommandPaletteContext['navigation'],
     | 'navigateToHome' | 'navigateToPlayer' | 'navigateToLattice' | 'selectHomeViewTab' | 'toggleBrowserFullscreen'
-    | 'toggleRemoteControlWindow' | 'toggleMainWindowAlwaysOnTop'
 >;
 
 export type PanelCommandContextDeps = CommandPaletteContext['panel'];
@@ -109,8 +107,6 @@ export const buildNavigationCommandContext = (
     ...deps,
     locatePlayingSongOnWall,
     locatePlayingSong,
-    isWallpaperMode: useDesktopSettingsStore.getState().wallpaperMode,
-    isWindowAlwaysOnTopSupported: useDesktopSettingsStore.getState().windowAlwaysOnTopSupported,
 });
 
 export const buildPanelCommandContext = (

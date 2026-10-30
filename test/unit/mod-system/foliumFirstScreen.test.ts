@@ -20,7 +20,6 @@ vi.hoisted(() => {
     });
 });
 import type { ModRuntimeInfo } from '@/mods/types';
-import { exportModeProblem } from '@/mods/export/exportStart';
 import { FOLIUM_START_LIMIT_MS, reconcileFoliumClients } from '@/mods/runtime/clientLoader';
 import { noteFoliumFirstScreenMounted, startFoliumForMainWindow } from '@/mods/runtime/mainWindowStart';
 import { useVisualizerSettingsStore } from '@/stores/useVisualizerSettingsStore';
@@ -155,18 +154,4 @@ describe('the wait for mods before the first screen', () => {
         expect(reportModsStartAlive).toHaveBeenCalledTimes(said);
     });
 
-    it('finds a mod\'s style missing in the export window until that mod has registered it (the wait for a slow mod is in foliumStartLimit.test.ts)', async () => {
-        const queue = { done: false };
-        void reconcileFoliumClients([mod('first-export')], 'export').then(() => { queue.done = true; });
-        await settle();
-        vi.advanceTimersByTime(FOLIUM_START_LIMIT_MS);
-        await settle();
-        expect(queue.done).toBe(true);
-        expect(exportModeProblem('mod:first-export:glow')).toBe('export-mod-style-not-started');
-        expect(exportModeProblem('classic')).toBeNull();
-
-        probes()['first-export'].finish!();
-        await settle();
-        expect(exportModeProblem('mod:first-export:glow')).toBeNull();
-    });
 });

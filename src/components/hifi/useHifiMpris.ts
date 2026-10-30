@@ -19,13 +19,12 @@ type UseHifiMprisOptions = Pick<UseMediaSessionBridgeOptions,
     | 'currentSong'
     | 'cachedCoverUrl'
     | 'playerState'
-    | 'isNowPlayingStageActive'
     | 'unknownArtistLabel'
     | 'mediaSessionPlayRef'
     | 'mediaSessionPauseRef'
     | 'mediaSessionPrevRef'
     | 'mediaSessionNextRef'
-    | 'isNowPlayingControlDisabledRef'>;
+>;
 
 type HifiMprisApi = {
     setMprisState: (state: HifiMprisState) => Promise<void>;
@@ -60,8 +59,7 @@ export const hasMainProcessMediaControls = (registered = useHifiMprisStatusStore
 /** hasMainProcessMediaControls 的 hook 版：主进程报来新的登记结果时重新算。 */
 export const useMainProcessMediaControls = (): boolean => hasMainProcessMediaControls(useHifiMprisStatusStore(state => state.registered));
 
-export const mprisStatusOf = (playerState: PlayerState, isNowPlayingStageActive: boolean): 'Playing' | 'Paused' | 'Stopped' => {
-    if (isNowPlayingStageActive) return 'Stopped';
+export const mprisStatusOf = (playerState: PlayerState): 'Playing' | 'Paused' | 'Stopped' => {
     return playerState === PlayerState.PLAYING ? 'Playing' : 'Paused';
 };
 
@@ -114,13 +112,11 @@ export function useHifiMpris({
     currentSong,
     cachedCoverUrl,
     playerState,
-    isNowPlayingStageActive,
     unknownArtistLabel,
     mediaSessionPlayRef,
     mediaSessionPauseRef,
     mediaSessionPrevRef,
     mediaSessionNextRef,
-    isNowPlayingControlDisabledRef,
 }: UseHifiMprisOptions) {
     const route = usePlaybackStore(state => state.playbackRoute);
     const hifiTrack = useHifiTrackStore(state => state.current);
@@ -130,7 +126,7 @@ export function useHifiMpris({
     const song = displayIsTrack ? currentSong : hifiTrack?.song ?? null;
     const api = useMemo(getHifiMprisApi, []);
     const active = api !== null && route === 'hifi' && song !== null && trackKey !== null;
-    const status = mprisStatusOf(playerState, isNowPlayingStageActive);
+    const status = mprisStatusOf(playerState);
     const playerStateRef = useRef(playerState);
     playerStateRef.current = playerState;
     // 推过活动状态之后才需要推一次不活动：Web 路线上换歌、播放暂停时不用每次都告诉主进程。
@@ -186,7 +182,7 @@ export function useHifiMpris({
         if (!api) return;
         // 和页面的 Media Session 处理一样：被禁用（Stage 接管）时不动。
         return api.onMprisCommand(command => {
-            if (usePlaybackStore.getState().playbackRoute !== 'hifi' || isNowPlayingControlDisabledRef.current) return;
+            if (usePlaybackStore.getState().playbackRoute !== 'hifi') return;
             console.info('[MPRIS] system media control', { command });
             const play = () => {
                 mediaSessionPlayRef.current().catch(error => console.error('[MPRIS] play failed', error));
@@ -203,7 +199,7 @@ export function useHifiMpris({
                 default: break;
             }
         });
-    }, [api, isNowPlayingControlDisabledRef, mediaSessionNextRef, mediaSessionPauseRef, mediaSessionPlayRef, mediaSessionPrevRef]);
+    }, [api, mediaSessionNextRef, mediaSessionPauseRef, mediaSessionPlayRef, mediaSessionPrevRef]);
 
     useEffect(() => {
         if (!api?.onMprisStatus) return;

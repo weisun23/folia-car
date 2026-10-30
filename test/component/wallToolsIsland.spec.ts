@@ -376,32 +376,6 @@ test.describe('wall tools queue island', () => {
         await expect(island(page)).toBeVisible();
     });
 
-    test('an external Stage leaves the island read-only: songs play, nothing edits', async ({ mount, page }) => {
-        await mountProbe(mount, page);
-        await watchDelete(page);
-        await probe(page, api => api.setStage(true));
-        await openPanel(page);
-        await expect(island(page)).toHaveAttribute('data-queue-readonly', 'true');
-        await expect(island(page).locator('.lattice-tools-island-handle')).toHaveCount(0);
-        await expect(island(page).locator('[data-queue-island-action="clear"]')).toHaveCount(0);
-        await row(page, 2).hover();
-        await expect(row(page, 2).locator('[data-queue-row-action]')).toHaveCount(0);
-        await song(page, 2).click();
-        expect(await calls(page, 'playQueueSong')).toEqual([{ kind: 'playQueueSong', id: 'island-2' }]);
-        await song(page, 2).focus();
-        await page.keyboard.press('Alt+ArrowDown');
-        await page.keyboard.press('Delete');
-        expect(await calls(page, 'moveQueueSong')).toEqual([]);
-        expect(await calls(page, 'removeQueueSong')).toEqual([]);
-        // 只读时 Delete 也被浮岛消费，不漏到墙的批量移除。
-        expect(await lastDeletePrevented(page)).toBe(true);
-        // 洗牌格写的是舞台的原因，不是「至少两首」。
-        await expect(panel(page).locator('[data-wall-tools-quick="shuffle-queue"]')).toHaveAttribute(
-            'aria-description',
-            "An external Stage is playing: the queue can't be shuffled",
-        );
-    });
-
     test('the clear confirmation stays legible when the accent is the text colour', async ({ mount, page }) => {
         await mountProbe(mount, page);
         await probe(page, api => api.setAccentMatchesText(true));

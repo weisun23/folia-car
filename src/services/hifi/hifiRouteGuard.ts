@@ -87,7 +87,6 @@ export const installHifiRouteGuard = () => usePlaybackStore.subscribe((state, pr
     if (ownWriteDepth > 0) return;
     if (state.playbackRoute === 'hifi') {
         if (state.audioSrc !== null) leaveHifiRoute('web source');
-        else if (state.activePlaybackContext === 'stage') leaveHifiRoute('stage');
         return;
     }
     // 别处直接把路线改回了 web：曲目、shim 和 mpv 跟着收拾。

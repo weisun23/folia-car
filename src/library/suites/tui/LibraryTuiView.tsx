@@ -23,7 +23,6 @@ import LibraryTuiHeader from './LibraryTuiHeader';
 import LibraryTuiRow, { LIBRARY_TUI_COLUMNS, LIBRARY_TUI_ROW_HEIGHT, type LibraryTuiRowProps } from './LibraryTuiRow';
 import LibraryTuiPrompt, { type LibraryTuiPromptRequest } from './LibraryTuiPrompt';
 import { useLibraryTuiFocus } from './useLibraryTuiFocus';
-import { useLibraryTuiKeyboard } from './useLibraryTuiKeyboard';
 
 // src/library/suites/tui/LibraryTuiView.tsx
 // 集合详情的第二个 renderer：终端风格的等宽列表。它只做展示和按键映射——曲目、筛选、排序、
@@ -227,23 +226,6 @@ const LibraryTuiView: React.FC<LibraryCollectionSurfaceProps> = ({
         if (track) actions.enqueueTrack(track);
     };
 
-    useLibraryTuiKeyboard({
-        isActive,
-        isFiltering,
-        rowCount: focus.rowDisplayIndexes.length,
-        pageSize: Math.max(1, Math.floor((listRegionRef.current?.clientHeight ?? 560) / LIBRARY_TUI_ROW_HEIGHT) - 1),
-        moveFocus: focus.moveFocus,
-        onPlayFocused: () => playRow(focus.focusedRow),
-        onEnqueueFocused: () => enqueueRow(focus.focusedRow),
-        onPlayScope: actions.playScope,
-        onEnqueueScope: actions.enqueueScope,
-        onDeleteFocused: () => void removeFocused(),
-        onOpenAlbumFocused: () => openAlbumAt(focus.focusedRow),
-        onOpenArtistFocused: () => openArtistAt(focus.focusedRow),
-        isPromptOpen: prompt !== null,
-        // 先收起行内提示；与网格一致：再撤掉筛选，最后离开。
-        onEscape: () => (prompt ? setPrompt(null) : query ? setQuery('') : onBack()),
-    });
 
     // 等 react-window 量好视口再定位：刚挂载（例如从网格切过来）时列表还没有高度。
     useEffect(() => {

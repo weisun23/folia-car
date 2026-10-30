@@ -63,10 +63,9 @@ const PlayerLayoutProbe: React.FC = () => {
     useEffect(() => () => playerBottomBarLiveOffset.set(32), []);
     return <>
         <AppShell appStyle={{ background: '#171321' }} theme={DEFAULT_THEME} isElectronWindow={false}
-            hideFullscreenButton={false} usesCustomWindowChrome={customChrome} useCustomWindowRadius={false}
-            showTransparentWindowBorder={false} isPlayerView={active} isTitlebarRevealed
-            alwaysShowMainWindowTitlebar={false} isMainWindowClickThroughEnabled={false}
-            showMainWindowClickThroughToggle={false} onToggleMainWindowClickThrough={noop}
+            hideFullscreenButton={false} usesCustomWindowChrome={customChrome} isPlayerView={active} isTitlebarRevealed
+            alwaysShowMainWindowTitlebar={false}
+
             isDaylight={false} audioElement={null}>
             <div data-probe-layout data-back-hits={backHits} data-card-hits={cardHits} className="absolute inset-0">
                 <PlayerBottomBarLayoutContext.Provider value={active}>

@@ -756,35 +756,3 @@ describe('a play that starts a queue of its own', () => {
         expect(store().currentSong).toMatchObject({ id: 'y' });
     });
 });
-
-describe('a Stage API add', () => {
-    it('fails, and adds nothing, when the queue was replaced whole while its songs loaded', async () => {
-        playerWith([a, b], a);
-        const complete = vi.fn(async () => undefined);
-        let onRequest: ((request: unknown) => void) | null = null;
-        vi.stubGlobal('window', {
-            setTimeout: vi.fn(() => 1), setInterval: vi.fn(() => 2), clearTimeout: vi.fn(), clearInterval: vi.fn(),
-            electron: {
-                onStagePlayerQueueRequest: (handler: (request: unknown) => void) => { onRequest = handler; return () => {}; },
-                completeStagePlayerQueueRequest: complete,
-            },
-        });
-        vi.spyOn(console, 'warn').mockImplementation(() => {});
-        mount();
-        env.self.effects.find(effect => String(effect).includes('onStagePlayerQueueRequest'))?.();
-        const details = deferred();
-        env.self.detailGate = details.promise;
-
-        onRequest!({ requestId: 'r1', action: 'append', songId: 7 });
-        await settle();
-        const replaced = [x, y];
-        replaceWhole(replaced);
-        details.resolve();
-        await vi.waitFor(() => expect(complete).toHaveBeenCalled());
-
-        expect(complete).toHaveBeenCalledWith(expect.objectContaining({
-            requestId: 'r1', ok: false, error: 'The queue changed while the request was loading.',
-        }));
-        expect(store().playQueue).toBe(replaced);
-    });
-});

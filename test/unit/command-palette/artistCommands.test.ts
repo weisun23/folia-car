@@ -54,6 +54,5 @@ describe('artist commands', () => {
         const enqueue = COMMAND_PALETTE_COMMANDS.find(command => command.id === 'artist-enqueue-top-songs')!;
         expect(await enqueue.execute('', contextWith(artist))).toBe(true);
         expect(artist.run).toHaveBeenCalledWith('enqueue-top-songs');
-        expect(artistCommandIds.every(id => !COMMAND_PALETTE_COMMANDS.find(command => command.id === id)!.executeShortcut)).toBe(true);
     });
 });

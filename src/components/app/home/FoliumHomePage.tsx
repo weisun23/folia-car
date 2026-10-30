@@ -13,8 +13,6 @@ import { toFoliumTheme } from '../../../mods/folium/dto';
 import { closeFoliumHomeTab } from '../../../mods/folium/registries/homeTabs';
 import { useFoliumPanelContext } from '../../../mods/folium/registries/useFoliumPanelContext';
 import { resolveFoliumLabel } from '../../../mods/params/params';
-import { isCommandPaletteShortcut, isTextEntryTarget } from '../../../utils/keyboardTargets';
-import { useLibraryHomeSurfaceStore } from '../../../library/core/home/useLibraryHomeSurfaceStore';
 import { selectNativeHomeTabFromPage } from './useFoliumHomeNavigation';
 import {
     claimHomePageFocus,
@@ -34,13 +32,6 @@ import {
 // 关闭时还给打开它的那个元素。
 // 打开时不从设置、命令面板这些接管键盘的窗口里抢焦点（claimHomePageFocus）；bravais 的 F6 在页面里经首页 surface 的
 // 页签句柄接着循环。显式打开集合、首页 surface 不在时命令面板选原生页签，都会从外面关掉页面（foliumHomePageDismissal）。
-
-/** 页面里的 F6 / Shift+F6（不带 Ctrl、Alt、Meta，不是按住重复，不在输入框里）：往后 / 往前切首页页签，与 bravais 墙上同一对键。 */
-const resolveHomePageCycleKey = (event: KeyboardEvent): 1 | -1 | null => {
-    if (event.key !== 'F6' || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return null;
-    if (isTextEntryTarget(event.composedPath()[0] ?? event.target)) return null;
-    return event.shiftKey ? -1 : 1;
-};
 
 type FoliumHomePageProps = {
     entry: FoliumRegistryEntry<FoliumHomeTabDef>;
@@ -93,16 +84,7 @@ export function FoliumHomePage({ entry, extraTabs, account, surfaceProps }: Foli
     return <section ref={sectionRef} data-folium-home-page={entry.id} data-folia-keyboard-window="true"
         aria-label={label} className="absolute inset-0 z-[60] flex min-h-0 flex-col overflow-hidden pt-8 pointer-events-auto"
         style={{ backgroundColor: theme.backgroundColor, color: theme.primaryColor }}
-        onKeyDown={event => {
-            // Keep the host's explicit global palette entry reachable, including from a ShadowRoot input.
-            if (isCommandPaletteShortcut(event.nativeEvent)) return;
-            event.stopPropagation();
-            // 首页自己的页签循环键（bravais 的 F6）：页面开着时墙的按键监听让出，这里经首页 surface 的页签句柄接着循环——
-            // 切到下一个模组页面，或绕回原生页签（随之关掉页面）。模组自己 preventDefault 的、在输入框里按的不接，
-            // 没有这个循环的 suite（网格、TUI）不接。
-            const delta = resolveHomePageCycleKey(event.nativeEvent);
-            if (delta && !event.defaultPrevented && useLibraryHomeSurfaceStore.getState().tabs?.cycleTab?.(delta)) event.preventDefault();
-        }}>
+        onKeyDown={event => event.stopPropagation()}>
         {focusGuard('start')}
         <header className="flex shrink-0 items-center gap-4 px-4 py-3 md:px-8 border-b border-current/10">
             <button type="button" onClick={closeFoliumHomeTab} title={t('mods.homeBackToLibrary')}

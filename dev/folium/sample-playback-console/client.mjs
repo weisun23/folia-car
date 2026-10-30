@@ -32,7 +32,6 @@ const TEXT = {
     queue: '播放队列',
     kinds: {
       fm: '私人 FM：队列是当前这一批歌',
-      stage: '外部 Stage 播放中：队列与正在播放的内容无关，不能点播',
     },
     current: (index) => (index >= 0 ? `正在播放第 ${index + 1} 首` : '正在播放的歌不在队列里'),
     range: (from, to, total) => `第 ${from}–${to} 首，共 ${total} 首`,
@@ -64,7 +63,6 @@ const TEXT = {
     staleRef: '有的歌已经认不出了，没有倒过来。',
     notQueueable: '队列里有放不进播放队列的歌，没有倒过来。',
     waiting: {
-      stage: '外部 Stage 正在播放，等 Stage 结束、队列回来后自动再试。',
       transition: '正在过渡（automix），过渡结束后自动再试。',
       other: '宿主这次没有替换，队列再变化时自动再试。',
     },
@@ -78,7 +76,6 @@ const TEXT = {
     queue: 'Play queue',
     kinds: {
       fm: 'Personal FM: the queue is the current batch',
-      stage: 'External Stage playback: the queue has nothing to do with what plays, so entries cannot be played',
     },
     current: (index) => (index >= 0 ? `Playing #${index + 1}` : 'The playing song is not in the queue'),
     range: (from, to, total) => `${from}–${to} of ${total}`,
@@ -110,7 +107,6 @@ const TEXT = {
     staleRef: 'Some songs can no longer be found; the queue was not reversed.',
     notQueueable: 'The queue holds a song that cannot be in the play queue; it was not reversed.',
     waiting: {
-      stage: 'External Stage playback holds the player; trying again once the queue is back.',
       transition: 'A blend (automix) is under way; trying again when it ends.',
       other: 'The host did not replace the queue this time; trying again once the queue changes.',
     },
@@ -379,7 +375,6 @@ const mountConsole = (folium, failures, container, ctx) => {
       const entry = el('li');
       const node = button('', () => { void playEntry(item); }, 'track');
       node.dataset.index = String(item.index);
-      node.disabled = page.kind === 'stage';
       if (item.index === page.currentIndex) node.setAttribute('aria-current', 'true');
       node.append(el('span', 'index', String(item.index + 1)), el('span', '', item.song.title), el('span', 'artist', item.song.artist));
       entry.append(node);
@@ -502,7 +497,7 @@ const mountConsole = (folium, failures, container, ctx) => {
       queueOwner.textContent = event.byThisMod ? t.ownReplacement : '';
       const retry = retryOnChange;
       // Still the Stage's queue: the contract says to try once `kind` is no longer `stage`.
-      if (!retry || (retry.reason === 'stage' && playback.getQueue({ limit: 1 }).kind === 'stage')) return;
+      if (!retry) return;
       retryOnChange = null;
       void retry.run();
     }),

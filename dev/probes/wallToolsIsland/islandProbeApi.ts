@@ -37,8 +37,6 @@ export type IslandProbeApi = {
     /** 切歌（不经宿主，模拟自然播完）。 */
     setCurrent: (index: number) => void;
     setFmMode: (on: boolean) => void;
-    /** 外部舞台播放（activePlaybackContext = 'stage'）。 */
-    setStage: (on: boolean) => void;
     setDaylight: (on: boolean) => void;
     /** 强调色换成正文色（缺省暗色主题的样子）：画在强调色上的前景要靠 --text-on-accent 才看得见。 */
     setAccentMatchesText: (on: boolean) => void;

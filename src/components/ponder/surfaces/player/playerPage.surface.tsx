@@ -127,27 +127,6 @@ const PonderPlayerPageSurface: React.FC<PonderPlayerPageSurfaceProps> = ({
             {null}
         </PonderSurfaceStateLayer>
 
-        {/* 执行模式：输入行变成一个冒号提示，下面列的是「一个键一条命令」。 */}
-        <PonderSurfaceStateLayer state="execute-mode" registerStateNode={registerStateNode} replaces="palette-open" className="bg-zinc-950/55">
-            <PaletteFrame line={line} outline={outline}>
-                <div data-ponder-player-execute-mode className="flex flex-1 flex-col justify-evenly pt-[3%]">
-                    {['r', 'v', 'o'].map((key, index) => (
-                        <div key={key} className="flex h-[22%] items-center gap-[3%] px-[2%]">
-                            <span
-                                data-ponder-player-execute-key
-                                className="flex aspect-square h-[70%] items-center justify-center rounded-md border font-mono text-[9px]"
-                                style={{ borderColor: index === 0 ? accent : outline, color: index === 0 ? accent : undefined }}
-                            >
-                                {key}
-                            </span>
-                            {index === 0 ? <Shuffle className="h-3 w-3" style={{ color: accent }} /> : null}
-                            <span className="h-1.5 rounded-full" style={{ width: `${58 - index * 10}%`, backgroundColor: line }} />
-                        </div>
-                    ))}
-                </div>
-            </PaletteFrame>
-        </PonderSurfaceStateLayer>
-
         {/* 右侧面板展开：手柄退场，面板从它上方长出来。打开时是封面页：大封面、歌名歌手专辑、一行动作，最底下一排标签。 */}
         <PonderSurfaceStateLayer state="panel-open" registerStateNode={registerStateNode}>
             <div

@@ -11,7 +11,6 @@ import LocalTab from './panelTab/LocalTab';
 import FmTab from './panelTab/FmTab';
 import NaviTab from './panelTab/NaviTab';
 import OnlineLyricsTab from './panelTab/OnlineLyricsTab';
-import { EmptyState } from './panelTab/shell/EmptyState';
 import PanelHandle from './panelTab/shell/PanelHandle';
 import PanelShell from './panelTab/shell/PanelShell';
 import SongActions from './panelTab/shell/SongActions';
@@ -25,7 +24,6 @@ import type { ThemeSourceModel } from '../hooks/themeControllerState';
 import { getPlaybackSourceRef } from '../utils/appPlaybackGuards';
 import { canSaveQueueAsLocalPlaylist } from '../utils/queueReorder';
 import { canDislikeCurrentSong, resolveLikeAvailability } from '../utils/playerLikeAvailability';
-import { usePlayerPanelTabShortcut } from '../hooks/usePlayerPanelTabShortcut';
 import { FOLIUM_PANEL_TAB_PREFIX, FoliumPanelTabBody, useFoliumPanelTabs } from '../mods/folium/registries/playerPanelTabs';
 import { countRender } from '../dev/renderCount';
 import { useAppViewStore } from '../stores/useAppViewStore';
@@ -95,13 +93,9 @@ type UnifiedPanelPlaybackProps = {
     showOpenPanelCloseButton: boolean;
     isPanelGuideHotspotActive?: boolean;
     hideToggleButton?: boolean;
-    isStageContext?: boolean;
-    playbackControlsDisabled?: boolean;
     onOpenSettings?: () => void;
     onOpenCommandPalette?: () => void;
     isCommandPaletteOpen?: boolean;
-    transparentPlayerBackground: boolean;
-    onToggleTransparentPlayerBackground: (enable: boolean) => void;
 };
 
 type UnifiedPanelQueueProps = {
@@ -208,13 +202,9 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
         showOpenPanelCloseButton,
         isPanelGuideHotspotActive = false,
         hideToggleButton = false,
-        isStageContext = false,
-        playbackControlsDisabled = false,
         onOpenSettings,
         onOpenCommandPalette,
         isCommandPaletteOpen = false,
-        transparentPlayerBackground,
-        onToggleTransparentPlayerBackground,
     } = playback;
     const { playQueue, onPlaySong, queueScrollRef, onShuffle, onRemoveSong, onMoveSongToEnd, onMoveSongToNext } = queue;
     const {
@@ -237,12 +227,11 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
         onToggleDaylight,
     } = account;
 
-    const isStage = isStageContext || Boolean(currentSong && (currentSong as any).isStage === true);
     const isNavidrome = currentSong && (currentSong as any).isNavidrome === true;
     const isLocal = currentSong && !isNavidrome && (((currentSong as any).isLocal === true) || Boolean((currentSong as any).localRef?.songId));
     const playbackSourceRef = currentSong ? getPlaybackSourceRef(currentSong) : null;
     const isOnline = playbackSourceRef?.kind === 'online';
-    const likeAvailability = resolveLikeAvailability(currentSong, playbackControlsDisabled, isStage);
+    const likeAvailability = resolveLikeAvailability(currentSong);
     const likeDisabledReason = likeAvailability.reason
         ? t(likeAvailability.reason.key, likeAvailability.reason.params)
         : undefined;
@@ -252,7 +241,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
     const tabs: { id: PanelTab; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
         { id: 'cover' as PanelTab, label: t('panel.cover'), icon: Disc },
         { id: 'controls' as PanelTab, label: t('panel.controls'), icon: SlidersHorizontal },
-        isFmMode 
+        isFmMode
             ? { id: 'queue' as PanelTab, label: t('home.radio'), icon: Radio }
             : { id: 'queue' as PanelTab, label: t('panel.playlist'), icon: ListMusic },
         { id: 'account' as PanelTab, label: t('panel.account'), icon: AudioLines },
@@ -275,13 +264,6 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
             onTabChange('cover');
         }
     }, [currentTabExists, currentTab, onTabChange]);
-
-    usePlayerPanelTabShortcut({
-        isOpen,
-        currentTab,
-        availableTabs: tabs.map(tab => tab.id),
-        onTabChange,
-    });
 
     // Theme Helper
     // const isDaylight = theme.name === 'Daylight Default'; // Deprecated
@@ -387,8 +369,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                     onVisualizerModeChange={onVisualizerModeChange}
                     useCoverColorBg={useCoverColorBg}
                     onToggleCoverColorBg={onToggleCoverColorBg}
-                    transparentPlayerBackground={transparentPlayerBackground}
-                    onToggleTransparentPlayerBackground={onToggleTransparentPlayerBackground}
+
                     isDaylight={isDaylight}
                     onToggleDaylight={onToggleDaylight}
                     volume={volume}
@@ -396,7 +377,6 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                     onVolumePreview={onVolumePreview}
                     onVolumeChange={onVolumeChange}
                     onToggleMute={onToggleMute}
-                    loopToggleDisabled={playbackControlsDisabled}
                     onClosePanel={onToggle}
                 />
             )}
@@ -410,18 +390,12 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                         onNextTrack={onNextTrack}
                         onPrevTrack={onPrevTrack}
                         onTrash={onFmTrash}
-                        trashDisabled={playbackControlsDisabled || !canDislikeCurrentSong(currentSong)}
+                        trashDisabled={!canDislikeCurrentSong(currentSong)}
                         onLike={onLike}
                         isLiked={isLiked}
                         likeDisabled={likeDisabled}
                         likeDisabledReason={likeDisabledReason}
                     />
-                ) : isStage ? (
-                    <EmptyState icon={<Radio size={28} />}>
-                        {playbackControlsDisabled
-                            ? t('unifiedPanel.nowPlayingStageDescription')
-                            : t('unifiedPanel.stageLocalInputDescription')}
-                    </EmptyState>
                 ) : (
                     <QueueTab
                         playQueue={playQueue}

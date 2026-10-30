@@ -250,10 +250,9 @@ export interface FoliumQueueSnapshot {
      */
     readonly currentIndex: number;
     /**
-     * `queue`: the play queue. `fm`: Personal FM, whose queue is the current FM batch. `stage`: external
-     * Stage playback; the queue has nothing to do with what is playing, and playQueueItem refuses.
+     * `queue`: the play queue. `fm`: Personal FM, whose queue is the current FM batch.
      */
-    readonly kind: 'queue' | 'fm' | 'stage';
+    readonly kind: 'queue' | 'fm';
     /**
      * Folium 1.7: the queue's version. Equal strings mean the same songs in the same order and the same
      * `kind`; it does not change when only the displayed song moves. Opaque and valid for this session:
@@ -287,8 +286,6 @@ export interface FoliumQueueChange {
 
 /**
  * Folium 1.7: why `replaceQueue` left the queue as it was.
- * `stage`: external Stage playback holds the player; try again after a `playback.queueChanged` whose
- * snapshot `kind` is no longer `stage`.
  * `transition`: an automix blend is under way (a few seconds, rarely more than half a minute); try again
  * after a `playback.queueChanged`. One is also fired when the blend ends, and one that comes during the
  * blend (the arriving song landing in the queue, say) may be refused `transition` again: keep waiting.
@@ -297,12 +294,11 @@ export interface FoliumQueueChange {
  * `stale-ref`: the song DTO at `index` has a `ref` that no longer resolves; read that song again.
  * `not-queueable`: the song at `index` cannot be in the play queue (a song of external Stage playback).
  * `rate-limited`: this mod replaced the queue a moment ago; try again after `retryAfterMs`.
- * Checked in this order: stage, transition, stale-version, then the songs from first to last (stale-ref or
+ * Checked in this order: transition, stale-version, then the songs from first to last (stale-ref or
  * not-queueable for the first song that fails, with its index), then rate-limited. Later minors may add
  * reasons: treat one you do not know like `transition`.
  */
 export type FoliumQueueReplaceRefusal =
-    | 'stage'
     | 'transition'
     | 'stale-version'
     | 'stale-ref'
@@ -819,18 +815,6 @@ export interface FoliumCommandDef {
      * palette, which opens the form for a command that has any).
      */
     params?: FoliumSetting[];
-    /**
-     * Folium 1.7: offer this command in Settings → Global shortcuts (desktop app), listed after the host's
-     * playback commands under the mod's name. The user picks the key there (the host's fixed modifiers plus
-     * a letter or digit); the mod never sees or chooses one. Only for commands without `params`, since a key
-     * press cannot fill a form: the host ignores the flag on a command that has any. A press runs `run` with
-     * an empty `values` object and shows no result, so use `folium.ui.toast` when the press needs feedback;
-     * a throw is recorded against the mod like any failed command. While the mod is stopped or disabled the
-     * binding is kept but its key is not registered, and it comes back when the command is registered
-     * again. Not offered on native Wayland, where the desktop's shortcut portal takes a fixed list of the
-     * host's playback commands. Needs no permission: binding a key in Settings is the user's consent.
-     */
-    globalShortcut?: boolean;
     /** Runs the command; the result is shown as a summary (a string, `{ outputPath }` or `{ message }`). */
     run(ctx: FoliumCommandContext): unknown | Promise<unknown>;
 }
@@ -1134,7 +1118,7 @@ export interface FoliumNotificationEvents {
     'account.changed': FoliumAccountState;
     /**
      * Folium 1.7: the equalizer changed: anything `folium.equalizer.getState()` reports (the switch, the
-     * mode, the gains, `hostPlaysAudio`, `writable`). One event for all the changes of one task; its origin is
+     * mode, the gains, `writable`). One event for all the changes of one task; its origin is
      * the last of them that was not `host`, or `host` when all of them were. Changes that end where they began
      * fire none. Not emitted in the export window.
      */
@@ -1849,12 +1833,6 @@ export interface FoliumEqualizerState {
     /** The highest gain of a band in dB: 12 in Folium 1.7. */
     readonly maxGain: number;
     /**
-     * Whether what plays goes through the host's own audio, where the equalizer sits. False during external
-     * Stage playback (another player's now-playing, a Stage source with lyrics and no audio): the equalizer
-     * has nothing to act on then. Its settings still apply once the host plays again.
-     */
-    readonly hostPlaysAudio: boolean;
-    /**
      * False while the audio effects window is open: a write that would change something is refused
      * `panel-open` then, and `equalizer.changed` fires when the window closes. Later minors may add other
      * times it is false. The permission and the rate limit are not part of it.
@@ -1979,52 +1957,6 @@ export interface FoliumPlayerLayout {
     readonly insets: Readonly<{ top: number; right: number; bottom: number; left: number }>;
     /** Regions to avoid; not guaranteed complete. Count, order and roles are not compatibility promises; native ids stay private. */
     readonly obstacles: readonly FoliumPlayerObstacle[];
-}
-
-/** EXPERIMENTAL (`remote.actions`). Append-only buttons; native remote controls stay unchanged. */
-export interface FoliumRemoteActionDef {
-    /** Local action id; the host adds the owning mod and registration prefix. */
-    id: string;
-    /** Localized button label and accessible name. */
-    label: FoliumLabel;
-    /** Lucide icon name in kebab-case. */
-    icon: string;
-    /** Prevents invocation while true. */
-    disabled?: boolean;
-    /** Toggle state exposed through aria-pressed. */
-    pressed?: boolean;
-    /** Optional nonnegative finite count. */
-    count?: number;
-    /** Host-defined visual emphasis. */
-    tone?: 'normal' | 'alert';
-    /** `track` (default) expires when the displayed song changes; `session` survives a song change. */
-    scope?: 'track' | 'session';
-    /** Runs in the main window through the host's remote bridge. */
-    run(): void | Promise<void>;
-}
-
-/** EXPERIMENTAL (`remote.actions`). Current playback context for additional buttons. */
-export interface FoliumRemoteActionsContext {
-    /** Currently displayed song, or null when no song is displayed. */
-    readonly song: FoliumSong | null;
-    /** Playback state of the displayed song. */
-    readonly state: FoliumPlaybackState;
-}
-
-/** EXPERIMENTAL (`remote.actions`). A group of buttons appended after native remote controls. */
-export interface FoliumRemoteActionsDef {
-    /** Local registration id; the host adds the owning mod prefix. */
-    id: string;
-    /** Order among mod groups only; native buttons cannot be reordered. */
-    order?: number;
-    /** Buttons for the current context. The per-mod limit is not yet finalized. */
-    actions(context: FoliumRemoteActionsContext): readonly FoliumRemoteActionDef[];
-}
-
-/** EXPERIMENTAL (`remote.actions`). Owns one additional remote-button registration. */
-export interface FoliumRemoteActionsHandle extends FoliumRegistryHandle {
-    /** Re-evaluates actions and refreshes the remote window without changing native buttons. */
-    invalidate(): void;
 }
 
 /** EXPERIMENTAL (`omni.providers`): a song as a mod provider describes it. */

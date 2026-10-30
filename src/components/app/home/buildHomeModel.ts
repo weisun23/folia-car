@@ -1,4 +1,4 @@
-import type { SongResult, StageSource } from '../../../types';
+import type { SongResult } from '../../../types';
 import type { GridViewCollectionDescriptor } from './gridViewCollectionAdapters';
 import type { HomeSurfaceProps } from './homeSurfaceTypes';
 import { resolveSearchSource, type SearchSource } from '../../../stores/useSearchNavigationStore';
@@ -23,7 +23,7 @@ export type HomeViewModel = {
 // What this file can read for itself, so the caller never names it. See useHomeModel below.
 type HomeModelAmbient = {
     currentSong: HomeSurfaceProps['currentTrack'];
-    activePlaybackContext: 'main' | 'stage';
+
     navidromeEnabled: HomeSurfaceProps['navidromeEnabled'];
 };
 
@@ -56,8 +56,7 @@ export type HomeModelDeps = {
     onAddNavidromeSongsToQueue?: HomeSurfaceProps['onAddNavidromeSongsToQueue'];
     navidromeFocusedAlbumIndex?: HomeSurfaceProps['navidromeFocusedAlbumIndex'];
     setNavidromeFocusedAlbumIndex?: HomeSurfaceProps['setNavidromeFocusedAlbumIndex'];
-    stageSource?: StageSource | null;
-    openStagePlayer: () => Promise<void>;
+
     theme: HomeSurfaceProps['theme'];
     playAll: (songs: SongResult[]) => void;
     addAllToQueue: (songs: SongResult[], options?: { suppressToast?: boolean }) => number | void;
@@ -98,9 +97,7 @@ export const buildHomeModel = ({
     onAddNavidromeSongsToQueue,
     navidromeFocusedAlbumIndex,
     setNavidromeFocusedAlbumIndex,
-    stageSource,
-    activePlaybackContext,
-    openStagePlayer,
+
     theme,
     navidromeEnabled,
     playAll,
@@ -160,11 +157,6 @@ export const buildHomeModel = ({
             onAddNavidromeSongsToQueue,
             navidromeFocusedAlbumIndex,
             setNavidromeFocusedAlbumIndex,
-            stageEnabled: Boolean(stageSource),
-            stageIsActive: activePlaybackContext === 'stage',
-            onOpenStagePlayer: () => {
-                void openStagePlayer();
-            },
             theme,
             navidromeEnabled,
         },

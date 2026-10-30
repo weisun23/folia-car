@@ -2,10 +2,10 @@
 
 需要 Folium 1.7（桌面版）。在模组设置里加一个密钥字段，在首页加一个「账号与消息」页面：显示密钥有没有填（client 和
 main 入口各读一次，不显示值）、main 入口推来的消息、当前音源的登录状态，以及用实验接口 `platform.raw` 读到的网易云听歌排行。
-另有一条可以绑到系统级全局快捷键的命令「让 main 入口回一声」（`globalShortcut`）。
+另有一条通过RPC调用main入口并显示回复的命令「让 main 入口回一声」。
 
 权限：`platform.netease.read`（`platform.raw` 读网易云的只读接口）。实验接口：`platform.raw`（清单里不选用它就声明
-`platform.*` 权限，清单校验不通过）。密钥字段、`rpc.send` / `rpc.on`、`folium.account`、命令的 `globalShortcut` 都不需要权限。
+`platform.*` 权限，清单校验不通过）。密钥字段、`rpc.send` / `rpc.on`、`folium.account` 都不需要权限。
 
 听歌排行要在 Folia 里登录网易云；不登录也能看其余三张卡片，听歌排行那张会显示「没有登录这个平台」（`not-signed-in`）。
 
@@ -71,7 +71,7 @@ main 入口各读一次，不显示值）、main 入口推来的消息、当前�
 | `folium.account.getState()` | 「登录状态」卡片，每次重画都读（宿主换了选中的音源不发事件） |
 | `account.changed` | `createDesk`：重画，换号时丢掉旧账号的排行 |
 | `experimental['platform.raw']` 的 `describe` / `request` | 「听歌排行」卡片；`signal` 在换号、改范围、再次读取和模组停止时中止旧请求 |
-| 命令的 `globalShortcut: true` | `client.mjs` 的 `activate`：`ping` 命令，没有参数，`run` 里 `rpc.call('ping')` 后 `folium.ui.toast` |
+| 调用main入口的命令 | `client.mjs` 的 `activate`：`ping` 命令，没有参数，`run` 里 `rpc.call('ping')` 后 `folium.ui.toast` |
 
 `test/unit/mod-system/devFoliumSamples.test.ts` 校验清单，用真实的 `createModApi`（替身密钥存储）跑 main 入口，
 并在 jsdom 里用一个替身 `folium` 跑 client 页面。

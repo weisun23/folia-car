@@ -146,7 +146,7 @@ describe('getState', () => {
         const state = eqMod().getState();
         expect(state.enabled).toBe(false);
         expect(state.gains).toEqual(ownSound().gains);
-        expect(Object.keys(state).sort()).toEqual(['bands', 'enabled', 'gains', 'hostPlaysAudio', 'maxGain', 'minGain', 'mode', 'writable']);
+        expect(Object.keys(state).sort()).toEqual(['bands', 'enabled', 'gains', 'maxGain', 'minGain', 'mode', 'writable']);
     });
 
     it('is writable while the audio effects window is closed', () => {
@@ -155,16 +155,6 @@ describe('getState', () => {
         expect(eqMod().getState().writable).toBe(false);
         audio().closeAudioEqualizer();
         expect(eqMod().getState().writable).toBe(true);
-    });
-
-    it('says whether the host\'s own audio plays: not during external Stage playback', () => {
-        expect(eqMod().getState().hostPlaysAudio).toBe(true);
-        usePlaybackStore.setState({ activePlaybackContext: 'stage', audioSrc: null });
-        expect(eqMod().getState().hostPlaysAudio).toBe(false);
-        usePlaybackStore.setState({ activePlaybackContext: 'stage', audioSrc: 'blob:stage-media' });
-        expect(eqMod().getState().hostPlaysAudio).toBe(true);
-        usePlaybackStore.setState({ activePlaybackContext: 'main', audioSrc: null });
-        expect(eqMod().getState().hostPlaysAudio).toBe(true);
     });
 
     it('needs no permission', () => {
@@ -427,18 +417,15 @@ describe('equalizer.changed', () => {
         expect(seen).toHaveLength(1);
     });
 
-    it('comes from the host when the window opens and when it closes, and when the sound leaves for Stage', async () => {
+    it('comes from the host when the audio effects window opens and closes', async () => {
         listen();
         audio().openAudioEqualizer();
         await flush();
         audio().closeAudioEqualizer();
         await flush();
-        usePlaybackStore.setState({ activePlaybackContext: 'stage', audioSrc: null });
-        await flush();
-        expect(seen.map((event) => [event.origin.kind, event.state.writable, event.state.hostPlaysAudio])).toEqual([
-            ['host', false, true],
-            ['host', true, true],
-            ['host', true, false],
+        expect(seen.map((event) => [event.origin.kind, event.state.writable])).toEqual([
+            ['host', false],
+            ['host', true],
         ]);
     });
 

@@ -138,13 +138,11 @@ describe('Media Session on the HiFi route', () => {
                 currentSong: navidromeSong,
                 cachedCoverUrl: null,
                 playerState: PlayerState.PLAYING,
-                isNowPlayingStageActive: false,
                 unknownArtistLabel: 'Unknown',
                 mediaSessionPlayRef: ref(async () => undefined) as never,
                 mediaSessionPauseRef: ref(() => undefined) as never,
                 mediaSessionPrevRef: ref(() => undefined) as never,
                 mediaSessionNextRef: ref(() => undefined) as never,
-                isNowPlayingControlDisabledRef: { current: false },
             });
             return null;
         }

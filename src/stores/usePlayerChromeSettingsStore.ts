@@ -1,6 +1,6 @@
 // src/stores/usePlayerChromeSettingsStore.ts
 // What the player page shows around the lyrics: the progress bar, the back and track-switch
-// buttons, the titlebar, the transparent background and the auto-hide behaviour.
+// buttons, the titlebar and the auto-hide behaviour.
 //
 // Split out of useSettingsUiStore.
 
@@ -59,14 +59,12 @@ export type PlayerChromeSettingsState = {
     playerHeaderBlur: boolean;
     hideFullscreenButton: boolean;
     useNativeMacFullscreenButton: boolean;
-    transparentPlayerBackground: boolean;
-    enablePlayerPageNativeBlur: boolean;
+
     autoHidePlayerChrome: boolean;
     autoHideCursorWithPlayerChrome: boolean;
     hideCursorWhenIdle: boolean;
     showOpenPanelCloseButton: boolean;
-    setTransparentPlayerBackgroundFromSystem: (enabled: boolean) => void;
-    handleTogglePlayerPageNativeBlur: (enable: boolean) => void;
+
     handleToggleHidePlayerProgressBar: (enable: boolean) => void;
     handleSetPlayerBottomBarOffset: (offsetPx: number) => void;
     handleSetPlayerControlSlot: (slot: 'primary' | 'secondary', actionId: PlayerControlSlotActionId) => void;
@@ -77,15 +75,14 @@ export type PlayerChromeSettingsState = {
     handleTogglePlayerHeaderBlur: (enable: boolean) => void;
     handleToggleHideFullscreenButton: (enable: boolean) => void;
     handleToggleNativeMacFullscreenButton: (enable: boolean) => void;
-    handleToggleTransparentPlayerBackground: (enable: boolean) => void;
-    handleWallpaperTransparentRefused: () => void;
+
     handleToggleAutoHidePlayerChrome: (enable: boolean) => void;
     handleToggleAutoHideCursorWithPlayerChrome: (enable: boolean) => void;
     handleToggleHideCursorWhenIdle: (enable: boolean) => void;
     handleToggleOpenPanelCloseButton: (enable: boolean) => void;
 };
 
-export const usePlayerChromeSettingsStore = create<PlayerChromeSettingsState>((set, get) => ({
+export const usePlayerChromeSettingsStore = create<PlayerChromeSettingsState>((set) => ({
     hidePlayerProgressBar: getStoredBoolean('hide_player_progress_bar', false),
     playerBottomBarOffset: readStoredPlayerBottomBarOffset(),
     playerControlSlotPrimary: readStoredPlayerControlSlot(
@@ -103,25 +100,14 @@ export const usePlayerChromeSettingsStore = create<PlayerChromeSettingsState>((s
     playerHeaderBlur: getStoredBoolean('player_header_blur', false),
     hideFullscreenButton: getStoredBoolean('hide_fullscreen_button', false),
     useNativeMacFullscreenButton: getStoredBoolean('use_native_mac_fullscreen_button', false),
-    transparentPlayerBackground: getStoredBoolean('transparent_player_background', false),
-    enablePlayerPageNativeBlur: getStoredBoolean('enable_player_page_native_blur', false),
+
     autoHidePlayerChrome: getStoredBoolean('auto_hide_player_chrome', false),
     // Rides the chrome auto-hide clock rather than owning one: the cursor goes away with the
     // controls it would have clicked. Opt-out, so auto-hide can keep the pointer if wanted.
     autoHideCursorWithPlayerChrome: getStoredBoolean('auto_hide_cursor_with_player_chrome', true),
     hideCursorWhenIdle: getStoredBoolean('hide_cursor_when_idle', false),
     showOpenPanelCloseButton: getStoredBoolean('show_open_panel_close_button', true),
-    setTransparentPlayerBackgroundFromSystem: (enabled) => {
-        setStoredBoolean('transparent_player_background', enabled);
-        set({ transparentPlayerBackground: enabled });
-    },
-    handleTogglePlayerPageNativeBlur: (enable) => {
-        setStoredBoolean('enable_player_page_native_blur', enable);
-        set({ enablePlayerPageNativeBlur: enable });
-        if (window.electron?.saveSettings) {
-            void window.electron.saveSettings('enable_player_page_native_blur', enable);
-        }
-    },
+
     handleToggleAutoHidePlayerChrome: (enabled: boolean) => {
         localStorage.setItem('auto_hide_player_chrome', enabled ? 'true' : 'false');
         set({ autoHidePlayerChrome: enabled });
@@ -221,22 +207,7 @@ export const usePlayerChromeSettingsStore = create<PlayerChromeSettingsState>((s
             text: i18n.t('notifications.' + (enable ? 'rightBtnHidden' : 'rightBtnShown')),
         });
     },
-    handleToggleTransparentPlayerBackground: (enable) => {
-        setStoredBoolean('transparent_player_background', enable);
-        set({ transparentPlayerBackground: enable });
-        setStatusMessage({
-            type: 'info',
-            text: i18n.t('notifications.' + (enable ? 'transparentBgOn' : 'transparentBgOff')),
-        });
-    },
-    // Main-process guard fired the refusal (classic Windows wallpaper mode cannot present a
-    // transparent wallpaper window): surface why the toggle did not take effect.
-    handleWallpaperTransparentRefused: () => {
-        setStatusMessage({
-            type: 'info',
-            text: i18n.t('notifications.transparentBgWallpaperUnsupported'),
-        });
-    },
+
     handleToggleOpenPanelCloseButton: (enable) => {
         setStoredBoolean('show_open_panel_close_button', enable);
         set({ showOpenPanelCloseButton: enable });
@@ -263,8 +234,7 @@ export const selectPlayerChromeSettingsSnapshot = (state: PlayerChromeSettingsSt
     playerHeaderBlur: state.playerHeaderBlur,
     hideFullscreenButton: state.hideFullscreenButton,
     useNativeMacFullscreenButton: state.useNativeMacFullscreenButton,
-    transparentPlayerBackground: state.transparentPlayerBackground,
-    enablePlayerPageNativeBlur: state.enablePlayerPageNativeBlur,
+
     autoHidePlayerChrome: state.autoHidePlayerChrome,
     autoHideCursorWithPlayerChrome: state.autoHideCursorWithPlayerChrome,
     hideCursorWhenIdle: state.hideCursorWhenIdle,
@@ -279,12 +249,9 @@ export const selectPlayerChromeSettingsSnapshot = (state: PlayerChromeSettingsSt
     handleTogglePlayerHeaderBlur: state.handleTogglePlayerHeaderBlur,
     handleToggleHideFullscreenButton: state.handleToggleHideFullscreenButton,
     handleToggleNativeMacFullscreenButton: state.handleToggleNativeMacFullscreenButton,
-    handleToggleTransparentPlayerBackground: state.handleToggleTransparentPlayerBackground,
-    setTransparentPlayerBackgroundFromSystem: state.setTransparentPlayerBackgroundFromSystem,
-    handleTogglePlayerPageNativeBlur: state.handleTogglePlayerPageNativeBlur,
+
     handleToggleAutoHidePlayerChrome: state.handleToggleAutoHidePlayerChrome,
     handleToggleAutoHideCursorWithPlayerChrome: state.handleToggleAutoHideCursorWithPlayerChrome,
     handleToggleHideCursorWhenIdle: state.handleToggleHideCursorWhenIdle,
     handleToggleOpenPanelCloseButton: state.handleToggleOpenPanelCloseButton,
-    handleWallpaperTransparentRefused: state.handleWallpaperTransparentRefused,
 });

@@ -28,7 +28,6 @@ export const lyricSegmentationCommand: CommandPaletteCommand = defineCommand({
     // palette parses `--ai` / `--copy-prompt` / `--copy-seg` and offers them as completions.
     syntax: LYRIC_SEGMENTATION_SYNTAX_SPEC,
     requiresInput: true,
-    // No executeShortcut: the AI action costs money, so this must not be one keystroke away.
     // Deliberately not gated on lyrics being loaded: they arrive a beat after the song, and a
     // command that appears and disappears while a track settles is worse than one that opens onto
     // "no lyrics to segment". The mode gate is the one that matters, since the saved split would

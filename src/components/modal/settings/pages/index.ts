@@ -2,7 +2,6 @@ import type React from 'react';
 import type { SettingsOptionDef } from '../kit';
 import type { SettingsSectionId } from '../navigation/settingsNavModel';
 import * as appearance from './AppearancePage';
-import * as desktop from './DesktopPage';
 import * as developer from './DeveloperPage';
 import * as general from './GeneralPage';
 import * as graphics from './GraphicsPage';
@@ -32,7 +31,6 @@ const PAGE_MODULES: Record<SettingsSectionId, PageModule> = {
     interaction,
     integration,
     storage,
-    desktop,
     graphics,
     mods,
     developer,

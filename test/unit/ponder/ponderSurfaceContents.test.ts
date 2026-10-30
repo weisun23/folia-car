@@ -59,14 +59,13 @@ describe('PonderSurfaceContents', () => {
         expect(markup).not.toContain('data-ponder-palette-header');
     });
 
-    it('入门教程画的是思索本身：一页界面、提示胶囊、触屏那颗灯泡', () => {
+    it('入门教程保留触摸灯泡与完整教程界面', () => {
         const markup = renderSurface('ponder-onboarding');
         expect(markup).toContain('data-ponder-onboarding-structure');
-        // 被指的那个组件、浮出来的胶囊、右下角的灯泡，三样缺一样这张图就讲不成。
+        // 保留完整页面轮廓、右上角触摸灯泡与教程展开结果。
         expect(markup).toContain('data-ponder-onboarding-card-c');
-        expect(markup).toContain('data-ponder-onboarding-capsule');
         expect(markup).toContain('data-ponder-onboarding-touch-bulb');
-        ['hint-shown', 'hint-holding', 'ponder-open'].forEach(state => {
+        ['ponder-open'].forEach(state => {
             expect(markup).toContain(`data-ponder-surface-state="${state}"`);
         });
     });
@@ -163,17 +162,6 @@ describe('PonderSurfaceContents', () => {
         });
     });
 
-    it('自定义快捷键画的是两颗键帽加一个下拉，Alt 那颗是印死的', () => {
-        const markup = renderSurface('custom-shortcut-settings');
-        expect(markup).toContain('data-ponder-custom-shortcut-structure');
-        expect(markup).toContain('data-ponder-shortcut-alt');
-        expect(markup).toContain('data-ponder-shortcut-key');
-        expect(markup).toContain('data-ponder-shortcut-command');
-        // 被退回的那颗字母、以及筛过的命令列表，是这一组仅有的两件界面上没写的事。
-        ['key-refused', 'command-list'].forEach(state => {
-            expect(markup).toContain(`data-ponder-surface-state="${state}"`);
-        });
-    });
 
     it('固定命令的结果层画的是命令窗口本身，列表和那一排分属两块', () => {
         const markup = renderSurface('pinned-commands-settings');

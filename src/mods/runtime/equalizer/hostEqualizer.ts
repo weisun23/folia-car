@@ -1,6 +1,5 @@
 import i18n from '@/i18n/config';
 import { useAudioSettingsStore } from '@/stores/useAudioSettingsStore';
-import { usePlaybackStore } from '@/stores/usePlaybackStore';
 import { setStatusMessage } from '@/stores/useStatusMessageStore';
 import {
     AUDIO_EQUALIZER_BANDS,
@@ -42,7 +41,6 @@ import { getFoliumModList, onFoliumModListChanged } from '../clientLoader';
 // `activate` that throws, or a start that missed the first screen changes neither the sound nor the state.
 
 type AudioSettingsState = ReturnType<typeof useAudioSettingsStore.getState>;
-type PlaybackState = ReturnType<typeof usePlaybackStore.getState>;
 
 /** The bands as mods see them: made once, the same frozen array on every read. */
 const FOLIUM_EQUALIZER_BANDS: readonly FoliumEqualizerBand[] = Object.freeze(AUDIO_EQUALIZER_BANDS.map((band, index) => (
@@ -54,17 +52,6 @@ const FOLIUM_EQUALIZER_BANDS: readonly FoliumEqualizerBand[] = Object.freeze(AUD
  * every id FoliumEqualizerPresetId promised for 1.x. None retired so far.
  */
 const RETIRED_PRESET_IDS: Readonly<Record<string, AudioSoundPresetId>> = Object.freeze({});
-
-/*
- * Whether what plays goes through the host's own audio element, and so through the equalizer. External Stage
- * playback (another player's now-playing, a Stage source with lyrics and no audio) has none: it is Stage
- * with no audio source of the host's. A Stage media session that hands over an audio source plays through
- * the host's element, equalizer included. Stage is read from `activePlaybackContext`, as hostQueue.ts reads
- * it for the queue kind.
- */
-const hostPlaysAudioNow = (state: PlaybackState = usePlaybackStore.getState()): boolean => (
-    !(state.activePlaybackContext === 'stage' && !state.audioSrc)
-);
 
 /* The host's sound for a mode a mod named, retired ids mapped; null for one the host has not. */
 const modeIdOf = (mode: { kind: string; id: string }): AudioEqualizerModeId | null => {
@@ -94,7 +81,6 @@ export const buildFoliumEqualizerState = (): FoliumEqualizerState => {
         bands: FOLIUM_EQUALIZER_BANDS,
         minGain: AUDIO_EQUALIZER_MIN_GAIN_DB,
         maxGain: AUDIO_EQUALIZER_MAX_GAIN_DB,
-        hostPlaysAudio: hostPlaysAudioNow(),
         writable: !audio.isAudioEqualizerOpen,
     });
 };
@@ -199,10 +185,9 @@ const syncCurveSuspension = () => {
 };
 
 /* What `equalizer.changed` compares: everything the state reports, as one string. */
-const signatureOf = (state: FoliumEqualizerState) => JSON.stringify([state.enabled, state.mode, state.gains, state.hostPlaysAudio, state.writable]);
+const signatureOf = (state: FoliumEqualizerState) => JSON.stringify([state.enabled, state.mode, state.gains, state.writable]);
 
 let lastSignature = '';
-let lastHostPlaysAudio = true;
 // The origins of the changes of this task, in order; emptied when the event of the task is made.
 let pendingOrigins: AudioEqualizerChangeOrigin[] = [];
 
@@ -247,14 +232,6 @@ const onAudioSettingsChange = (state: AudioSettingsState, previous: AudioSetting
     if (state.audioEqualizerModCurve !== previous.audioEqualizerModCurve) syncCurveSuspension();
 };
 
-/* Playback changed: only the sound leaving or coming back to the host's own audio counts (a new song alone does not). */
-const onPlaybackChange = (state: PlaybackState) => {
-    const playsAudio = hostPlaysAudioNow(state);
-    if (playsAudio === lastHostPlaysAudio) return;
-    lastHostPlaysAudio = playsAudio;
-    noteChange({ kind: 'host' });
-};
-
 let installed = false;
 
 /** Installs the equalizer source, the curve's hold by the mod list and `equalizer.changed` (main window only; idempotent). */
@@ -269,9 +246,7 @@ export const installFoliumHostEqualizer = () => {
     }
     syncCurveSuspension();
     // The starting point: what is there before any mod could listen is no change.
-    lastHostPlaysAudio = hostPlaysAudioNow();
     lastSignature = signatureOf(buildFoliumEqualizerState());
     onFoliumModListChanged(syncCurveSuspension);
     useAudioSettingsStore.subscribe(onAudioSettingsChange);
-    usePlaybackStore.subscribe(onPlaybackChange);
 };

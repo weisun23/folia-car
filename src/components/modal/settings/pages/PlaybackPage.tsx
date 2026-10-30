@@ -8,8 +8,6 @@ import { announceTransition, type TransitionRenderer } from '../../../../service
 import { canAnalyseTracks } from '../../../../services/automix/transitionStrategy';
 import { useAudioSettingsStore } from '../../../../stores/useAudioSettingsStore';
 import { useAutomixSettingsStore } from '../../../../stores/useAutomixSettingsStore';
-import { useDesktopSettingsStore } from '../../../../stores/useDesktopSettingsStore';
-import { runsOnWindows } from '../../../../utils/platform';
 import { Button, Chips, Group, Reveal, Row, Segmented, Slider, Status, Toggle, option, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
 import AudioOutputDeviceRow from './AudioOutputDeviceRow';
 import HifiSettings, { HIFI_OPTIONS } from './hifi/HifiSettings';
@@ -38,8 +36,6 @@ const O = {
     transcode: option(SOUND, 'transcodeFallback', 'options.transcodeFallback', { electronOnly: true }),
     queueBehavior: option(BEHAVIOR, 'queueDefaultBehavior', 'options.queueDefaultBehavior'),
     autoSkipUnplayable: option(BEHAVIOR, 'autoSkipUnplayable', 'options.autoSkipUnplayable'),
-    preventSleep: option(BEHAVIOR, 'preventDisplaySleepDuringPlayback', 'options.preventDisplaySleepDuringPlayback', { electronOnly: true }),
-    voiceInputPause: option(BEHAVIOR, 'voiceInputPause', 'options.voiceInputPause', { electronOnly: true, available: () => runsOnWindows() }),
 };
 
 export const OPTIONS: SettingsOptionDef[] = [...HIFI_OPTIONS, ...Object.values(O)];
@@ -56,7 +52,6 @@ const PlaybackPage: React.FC = () => {
     const { t } = useTranslation();
     const { isElectron, viewProps } = useSettingsPage();
     const { replayGainMode, onReplayGainModeChange, onAudioOutputDeviceChange } = viewProps.playback;
-    const { voiceInputPause } = viewProps.lab;
     const automix = useAutomixSettingsStore(useShallow(state => ({
         enabled: state.automixEnabled,
         mode: state.transitionMode,
@@ -83,8 +78,6 @@ const PlaybackPage: React.FC = () => {
         setQueueBehavior: state.handleSetQueueAddBehavior,
         setAutoSkipUnplayable: state.handleToggleAutoSkipUnplayable,
     })));
-    const preventSleep = useDesktopSettingsStore(state => state.preventDisplaySleepDuringPlayback);
-    const setPreventSleep = useDesktopSettingsStore(state => state.handleTogglePreventDisplaySleepDuringPlayback);
 
     // Asked on every render, not kept: whether the models are on disk can change while the page is
     // open, and the subscription below only makes the page render again when it does.
@@ -228,16 +221,7 @@ const PlaybackPage: React.FC = () => {
                 <Row option={O.autoSkipUnplayable} note={t('options.autoSkipUnplayableDesc')}>
                     <Toggle checked={audio.autoSkipUnplayable} onChange={audio.setAutoSkipUnplayable} />
                 </Row>
-                {isElectron && (
-                    <Row option={O.preventSleep} hint={t('options.preventDisplaySleepDuringPlaybackDesc')}>
-                        <Toggle checked={preventSleep} onChange={setPreventSleep} />
-                    </Row>
-                )}
-                {voiceInputPause.supported && (
-                    <Row option={O.voiceInputPause} hint={t('options.voiceInputPauseDesc')}>
-                        <Toggle checked={voiceInputPause.enabled} onChange={voiceInputPause.onToggle} />
-                    </Row>
-                )}
+
             </Group>
         </>
     );

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { Lock, Save, Trash2 } from 'lucide-react';
+import { Save, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { setStatusMessage } from '../../stores/useStatusMessageStore';
 import type { WallToolsHost } from './wallToolsHost';
@@ -21,7 +21,6 @@ const CLEAR_CONFIRM_GUARD_MS = 400;
 type WallToolsQueueIslandHeaderProps = {
     host: WallToolsHost;
     count: number;
-    readOnly: boolean;
     /** 当前队列能不能存成本地歌单（utils/queueReorder 的 canSaveQueueAsLocalPlaylist）。 */
     canSave: boolean;
     /** 经浮岛的 aria-live 播报一句。 */
@@ -30,7 +29,7 @@ type WallToolsQueueIslandHeaderProps = {
     isDragging: () => boolean;
 };
 
-export function WallToolsQueueIslandHeader({ host, count, readOnly, canSave, announce, isDragging }: WallToolsQueueIslandHeaderProps) {
+export function WallToolsQueueIslandHeader({ host, count, canSave, announce, isDragging }: WallToolsQueueIslandHeaderProps) {
     const { t } = useTranslation();
     const saveButtonRef = useRef<HTMLButtonElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -141,13 +140,7 @@ export function WallToolsQueueIslandHeader({ host, count, readOnly, canSave, ann
             ) : (
                 <span className="lattice-tools-island-heading">{t('wallTools.queueCount', { count })}</span>
             )}
-            {readOnly && (
-                <span className="lattice-tools-island-note" title={t('wallTools.queueStageReadOnly')}>
-                    <Lock aria-hidden="true" />
-                    <span className="sr-only">{t('wallTools.queueStageReadOnly')}</span>
-                </span>
-            )}
-            {canSave && !readOnly && !naming && (
+            {canSave && !naming && (
                 <button
                     ref={saveButtonRef}
                     type="button"
@@ -163,7 +156,7 @@ export function WallToolsQueueIslandHeader({ host, count, readOnly, canSave, ann
                     <Save aria-hidden="true" />
                 </button>
             )}
-            {!readOnly && !naming && count > 0 && (
+            {!naming && count > 0 && (
                 <button
                     type="button"
                     className={clearPending ? 'lattice-tools-island-header-action is-confirming' : 'lattice-tools-island-header-action'}

@@ -6,7 +6,6 @@ import { applySyncedVisualSettings, buildSyncedSettingsRecord, readSyncableSetti
 import { parseSyncedSettingsRecord } from '@/services/sync/syncSchema';
 import { compressConfig, decompressConfig } from '@/utils/appearanceCodec';
 import { buildImportPlan } from '@/utils/appearanceImportPlan';
-import { buildObsAppearanceFromShortcode } from '@/utils/obsWebAppearance';
 
 // test/unit/visualizer/tuningBundleTransport.test.ts
 // Pins the rule that a lyric style's settings leave this machine in the visualizerTunings bundle
@@ -140,12 +139,4 @@ describe('lyric style tunings travel in the bundle alone', () => {
         expect(readTunings()).toEqual(exported);
     });
 
-    it('hands the OBS web page every style from a link that has no single fields', () => {
-        const exported = customiseEveryStyle();
-        const cfg = compressConfig(withoutSingleFields(buildVisualSettingsConfig()));
-
-        const appearance = buildObsAppearanceFromShortcode(cfg, { isDaylight: false, transparent: false });
-
-        expect(appearance.visualizerTunings).toEqual(exported);
-    });
 });

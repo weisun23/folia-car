@@ -12,7 +12,6 @@ import {
     ListFilter,
     ListMusic,
     MicVocal,
-    MonitorPlay,
     MoreHorizontal,
     PanelsTopLeft,
     Search,
@@ -27,7 +26,6 @@ import PonderSurfaceStateLayer, { PonderSurfaceBase, type PonderSurfaceStateRegi
 import { relativeRectStyle } from './relativeRectStyle';
 import {
     BRAVAIS_HOME_DOCK,
-    BRAVAIS_HOME_DOCK_STAGE,
     BRAVAIS_HOME_SEAM_GEOMETRY as H,
     BRAVAIS_SEAM_WIDTHS,
     BRAVAIS_SEARCH_SEAM_GEOMETRY as S,
@@ -72,7 +70,6 @@ type HomeSeamOptions = {
     tab: number;
     /** 本地页签：中段多一列二级切换，直达入口换成本地的两张。 */
     local?: boolean;
-    stage?: boolean;
     filtering?: boolean;
     popup?: 'menu';
 };
@@ -90,8 +87,8 @@ const ShortcutColumns: React.FC<{ rect: typeof H.shortcuts; counts: readonly num
 
 const HomeSeam: React.FC<{ colors: BravaisSeamColors; options: HomeSeamOptions }> = ({ colors, options }) => {
     const { accent, line, outline } = colors;
-    const dock = options.stage ? BRAVAIS_HOME_DOCK_STAGE : BRAVAIS_HOME_DOCK;
-    const shortcutsRect = options.stage || options.filtering ? H.shortcutsFiltering : H.shortcuts;
+    const dock = BRAVAIS_HOME_DOCK;
+    const shortcutsRect = options.filtering ? H.shortcutsFiltering : H.shortcuts;
     return (
         <SeamPaper rect={bravaisSeamRect('home')} outline={outline} marker="data-ponder-bravais-home-seam">
             <span className="flex justify-center" style={relativeRectStyle(H.title)}>
@@ -134,17 +131,6 @@ const HomeSeam: React.FC<{ colors: BravaisSeamColors; options: HomeSeamOptions }
                     <HorizontalGlyphs count={4} height="30%" color={BRAVAIS_SEAM_INK} opacity={0.95} />
                     <span className="ml-auto text-[8px] opacity-60">3</span>
                 </div>
-            )}
-
-            {options.stage && (
-                <span
-                    data-ponder-bravais-stage-row
-                    className="flex items-center justify-center gap-[10%] rounded-[10px]"
-                    style={{ ...relativeRectStyle(dock.stageRow), boxShadow: `inset 0 0 0 1px ${outline}` }}
-                >
-                    <MonitorPlay className="h-3.5 w-3.5 opacity-80" />
-                    <HorizontalGlyphs count={2} height="34%" color={BRAVAIS_SEAM_INK} opacity={0.9} />
-                </span>
             )}
 
             <div data-ponder-bravais-account className="flex flex-col items-center justify-center gap-[8%]" style={relativeRectStyle(dock.account)}>
@@ -287,10 +273,6 @@ const PonderBravaisHomeSeamSurface: React.FC<PonderBravaisHomeSeamSurfaceProps> 
 
             <PonderSurfaceStateLayer state="menu-open" registerStateNode={registerStateNode} replaces>
                 <HomeView colors={colors} options={{ tab: ONLINE_TAB, popup: 'menu' }} />
-            </PonderSurfaceStateLayer>
-
-            <PonderSurfaceStateLayer state="stage-on" registerStateNode={registerStateNode} replaces>
-                <HomeView colors={colors} options={{ tab: ONLINE_TAB, stage: true }} />
             </PonderSurfaceStateLayer>
 
             <PonderSurfaceStateLayer state="filtering" registerStateNode={registerStateNode} replaces>

@@ -17,17 +17,9 @@ export type LikeAvailability = {
 
 export const resolveLikeAvailability = (
     currentSong: SongResult | null,
-    /** 播放控制整体不可用（混音过渡中、无音源等）。 */
-    playbackControlsDisabled: boolean,
-    /** 当前由外部 Stage 播放，喜爱状态不归本机管。 */
-    isStage: boolean,
 ): LikeAvailability => {
     if (!currentSong) {
         return { disabled: true, reason: null };
-    }
-
-    if (playbackControlsDisabled || isStage) {
-        return { disabled: true, reason: { key: 'status.stageLikeUnavailable' } };
     }
 
     const sourceRef = getPlaybackSourceRef(currentSong);

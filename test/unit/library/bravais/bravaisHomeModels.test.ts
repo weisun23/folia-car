@@ -14,9 +14,7 @@ import {
     resolveSelectAllState,
     toHomeEntry,
 } from '@/library/suites/bravais/bravaisHomeProjection';
-import { resolveBravaisHomeKey } from '@/library/suites/bravais/bravaisHomeKeys';
 import { resolveSeamTarget } from '@/library/suites/bravais/bravaisSeamTarget';
-import { resolveEscapeStep, type BravaisKeyInput } from '@/library/suites/bravais/bravaisKeyboardModel';
 import {
     planWallWave,
     WALL_WAVE_EXIT_TOTAL_MS,
@@ -295,33 +293,6 @@ describe('select-all and tabs', () => {
     });
 });
 
-describe('home keys', () => {
-    const key = (input: Partial<BravaisKeyInput> & { key: string }): BravaisKeyInput => ({
-        shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, repeat: false, ...input,
-    });
-
-    it('maps F6 and the TUI directory keys, and ignores key repeat', () => {
-        expect(resolveBravaisHomeKey(key({ key: 'F6' }))).toEqual({ type: 'cycle-tab', delta: 1 });
-        expect(resolveBravaisHomeKey(key({ key: 'F6', shiftKey: true }))).toEqual({ type: 'cycle-tab', delta: -1 });
-        expect(resolveBravaisHomeKey(key({ key: 'Insert' }))).toEqual({ type: 'batch-toggle' });
-        expect(resolveBravaisHomeKey(key({ key: 'a', ctrlKey: true }))).toEqual({ type: 'batch-select-all' });
-        expect(resolveBravaisHomeKey(key({ key: 'A', metaKey: true }))).toEqual({ type: 'batch-select-all' });
-        expect(resolveBravaisHomeKey(key({ key: 'Enter', ctrlKey: true }))).toEqual({ type: 'batch-play', enqueue: false });
-        expect(resolveBravaisHomeKey(key({ key: 'Enter', ctrlKey: true, shiftKey: true }))).toEqual({ type: 'batch-play', enqueue: true });
-        expect(resolveBravaisHomeKey(key({ key: 'Delete' }))).toEqual({ type: 'batch-remove' });
-        expect(resolveBravaisHomeKey(key({ key: 'Delete', repeat: true }))).toBeNull();
-        expect(resolveBravaisHomeKey(key({ key: 'a' }))).toBeNull();
-        expect(resolveBravaisHomeKey(key({ key: 'Insert', altKey: true }))).toBeNull();
-    });
-
-    it('leaves the hidden view after the panel and before the query on the Escape ladder', () => {
-        const base = { hasFocusCard: false, hasKeyboardFocus: false, canGoBack: false };
-        expect(resolveEscapeStep({ ...base, hasViewMode: true, hasQuery: true })).toBe('view');
-        expect(resolveEscapeStep({ ...base, hasPanel: true, hasViewMode: true })).toBe('panel');
-        expect(resolveEscapeStep({ ...base, hasKeyboardFocus: true, hasViewMode: true })).toBe('keyboard-focus');
-    });
-});
-
 describe('planWallWave', () => {
     const slots = [getWallSlot(0, 0, 0, metrics), getWallSlot(0, 0, 5, metrics), getWallSlot(3, 2, 0, metrics), getWallSlot(9, 9, 0, metrics)]
         .map(slot => slot!);
@@ -372,9 +343,5 @@ describe('home seam target', () => {
         expect(resolveSeamTarget({ ...base, surface: 'collection', searchOpen: true })).toEqual({ width: 300, variant: 'full' });
     });
 
-    it('opens the search box with a slash', () => {
-        expect(resolveBravaisHomeKey({ key: '/', shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, repeat: false }))
-            .toEqual({ type: 'open-search' });
-        expect(resolveBravaisHomeKey({ key: '/', shiftKey: false, altKey: false, ctrlKey: true, metaKey: false, repeat: false })).toBeNull();
-    });
+
 });

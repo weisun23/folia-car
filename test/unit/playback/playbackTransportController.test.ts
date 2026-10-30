@@ -29,7 +29,7 @@ vi.mock('react-i18next', async importOriginal => ({
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | null = null;
 beforeEach(() => {
-    usePlaybackStore.setState({ activePlaybackContext: 'main', audioSrc: 'fixture.mp3', playerState: PlayerState.PAUSED, playbackRoute: 'web' });
+    usePlaybackStore.setState({  audioSrc: 'fixture.mp3', playerState: PlayerState.PAUSED, playbackRoute: 'web' });
     useStatusMessageStore.setState({ message: null });
 });
 afterEach(() => {
@@ -51,15 +51,15 @@ function mount({ contextResume, audioPlay, refreshSource = false }: {
     };
     const recover = vi.fn<Parameters<typeof usePlaybackTransportController>[0]['recoverOnlinePlaybackSource']>(async () => ({ recovered: false }));
     const params: Parameters<typeof usePlaybackTransportController>[0] = {
-        stageActiveEntryKind: null, isNowPlayingStageActive: false,
+
         audioRef: { current: audio as unknown as HTMLAudioElement },
         audioContextRef: { current: {
             state: contextResume ? 'suspended' : 'running', resume: () => contextResume,
         } as unknown as AudioContext },
-        stageLyricsClockRef: { current: { startTimeSec: 0, endTimeSec: 180, baseTimeSec: 0, startedAtMs: null } },
+
         setupAudioAnalyzer: vi.fn(), syncOutputGain: vi.fn(), getTargetPlaybackVolume: () => 1,
         shouldRefreshCurrentOnlineAudioSource: () => refreshSource, recoverOnlinePlaybackSource: recover,
-        getSyntheticStageLyricsTime: () => 0, syncStageLyricsClock: vi.fn(),
+
     };
     let actions!: ReturnType<typeof usePlaybackTransportController>;
     function Probe() { actions = usePlaybackTransportController(params); return null; }

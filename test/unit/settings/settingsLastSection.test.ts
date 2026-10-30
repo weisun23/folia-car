@@ -81,7 +81,7 @@ describe('settingsLastSection', () => {
         it('returns null for a section the current platform hides', () => {
             const storage = createStorage({ [SETTINGS_LAST_SECTION_STORAGE_KEY]: 'desktop' });
             expect(readLastSettingsSection(WEB, storage)).toBeNull();
-            expect(readLastSettingsSection(DESKTOP, storage)).toBe('desktop');
+            expect(readLastSettingsSection(DESKTOP, storage)).toBeNull();
 
             storage.data[SETTINGS_LAST_SECTION_STORAGE_KEY] = 'mods';
             expect(readLastSettingsSection(WEB, storage)).toBeNull();
@@ -102,7 +102,7 @@ describe('settingsLastSection', () => {
 
         it('does not store a section the platform hides', () => {
             const storage = createStorage();
-            writeLastSettingsSection('desktop', WEB, storage);
+            writeLastSettingsSection('desktop' as Parameters<typeof writeLastSettingsSection>[0], WEB, storage);
             expect(storage.data).toEqual({});
         });
 

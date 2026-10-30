@@ -27,7 +27,7 @@ type PlayerPanelAmbient = {
     defaultTheme: UnifiedPanelProps['playback']['defaultTheme'];
     daylightTheme: UnifiedPanelProps['playback']['daylightTheme'];
     visualizerMode: UnifiedPanelProps['playback']['visualizerMode'];
-    transparentPlayerBackground: UnifiedPanelProps['playback']['transparentPlayerBackground'];
+
     onlineLyricsState: UnifiedPanelProps['playback']['onlineLyricsState'];
     lyricTimelineOffsetMs: number;
     replayGainMode: UnifiedPanelProps['playback']['replayGainMode'];
@@ -38,7 +38,7 @@ type PlayerPanelAmbient = {
     showOpenPanelCloseButton: UnifiedPanelProps['playback']['showOpenPanelCloseButton'];
     isPanelGuideHotspotActive: boolean;
     hideToggleButton: boolean;
-    activePlaybackContext: 'main' | 'stage';
+
     openCurrentLocalAlbum: UnifiedPanelProps['library']['onOpenCurrentLocalAlbum'];
     openCurrentLocalArtist: UnifiedPanelProps['library']['onOpenCurrentLocalArtist'];
     openCurrentNavidromeAlbum: UnifiedPanelProps['library']['onOpenCurrentNavidromeAlbum'];
@@ -69,7 +69,7 @@ export type PlayerPanelDeps = {
     hasCustomTheme: UnifiedPanelProps['playback']['hasCustomTheme'];
     themeSourceModel: UnifiedPanelProps['playback']['themeSourceModel'];
     handleResetTheme: UnifiedPanelProps['playback']['onResetTheme'];
-    toggleTransparentModeWithHandoff: UnifiedPanelProps['playback']['onToggleTransparentPlayerBackground'];
+
     handleManualMatchOnline: UnifiedPanelProps['playback']['onMatchOnline'];
     handleUpdateLocalLyrics: UnifiedPanelProps['playback']['onUpdateLocalLyrics'];
     handleChangeLyricsSource: UnifiedPanelProps['playback']['onChangeLyricsSource'];
@@ -86,7 +86,7 @@ export type PlayerPanelDeps = {
     handlePrevTrack: UnifiedPanelProps['playback']['onPrevTrack'];
     togglePlay: UnifiedPanelProps['playback']['onTogglePlay'];
     handlePreviewVolume: UnifiedPanelProps['playback']['onVolumePreview'];
-    isNowPlayingControlDisabled: boolean;
+
     openCommandPalette?: UnifiedPanelProps['playback']['onOpenCommandPalette'];
     isCommandPaletteOpen?: boolean;
     playQueue: UnifiedPanelProps['queue']['playQueue'];
@@ -132,8 +132,7 @@ export const buildPlayerPanelModel = ({
     defaultTheme,
     daylightTheme,
     visualizerMode,
-    transparentPlayerBackground,
-    toggleTransparentModeWithHandoff,
+
     handleManualMatchOnline,
     handleUpdateLocalLyrics,
     handleChangeLyricsSource,
@@ -160,8 +159,7 @@ export const buildPlayerPanelModel = ({
     showOpenPanelCloseButton,
     isPanelGuideHotspotActive,
     hideToggleButton,
-    activePlaybackContext,
-    isNowPlayingControlDisabled,
+
     openCommandPalette,
     isCommandPaletteOpen,
     playQueue,
@@ -214,8 +212,7 @@ export const buildPlayerPanelModel = ({
             daylightTheme,
             visualizerMode,
             onVisualizerModeChange: handleSetVisualizerMode,
-            transparentPlayerBackground,
-            onToggleTransparentPlayerBackground: toggleTransparentModeWithHandoff,
+
             onMatchOnline: handleManualMatchOnline,
             onUpdateLocalLyrics: handleUpdateLocalLyrics,
             onChangeLyricsSource: handleChangeLyricsSource,
@@ -244,8 +241,6 @@ export const buildPlayerPanelModel = ({
             showOpenPanelCloseButton,
             isPanelGuideHotspotActive,
             hideToggleButton,
-            isStageContext: activePlaybackContext === 'stage',
-            playbackControlsDisabled: isNowPlayingControlDisabled,
             onOpenSettings: () => {
                 openSettings('options');
             },

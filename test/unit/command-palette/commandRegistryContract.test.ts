@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { COMMAND_PALETTE_COMMANDS, getAvailableCommandPaletteCommands, getCommandPaletteMatches } from '../../../src/components/command-palette/commandRegistry';
 import { getCommandPrimaryTerm } from '../../../src/components/command-palette/search/commandSearchIndex';
 import { PINYIN_BY_PHRASE } from 'virtual:folia-command-pinyin';
-import { assertExecuteShortcutsArePrefixFree } from '../../../src/components/command-palette/executeShortcuts';
 import en from '../../../src/i18n/locales/en';
 import zhCN from '../../../src/i18n/locales/zh-CN';
 import zhTW from 'virtual:folia-locale-zh-TW';
@@ -84,32 +83,7 @@ describe('command palette registry contract', () => {
         expect(missing).toEqual([]);
     });
 
-    it('keeps coexisting execute shortcuts unique and prefix-free', () => {
-        expect(() => assertExecuteShortcutsArePrefixFree(CONTRACT_COMMANDS)).not.toThrow();
-    });
 
-    it('withholds execute shortcuts from irreversible commands', () => {
-        // Anything here either cannot be undone, spends money or network, or wants a confirmation
-        // step; a single keystroke must never be enough to trigger them.
-        const guarded = [
-            'playback-clear-queue',
-            'desktop-toggle-wallpaper-mode',
-            'settings-obs-copy-css',
-            'sync-now',
-            'desktop-toggle-lyric-api',
-            'theme-generate-current',
-        ];
-
-        const leaked = COMMAND_PALETTE_COMMANDS
-            .filter(command => guarded.includes(command.id) && command.executeShortcut)
-            .map(command => command.id);
-
-        expect(leaked).toEqual([]);
-    });
-
-    // 旧规则是「每条命令必须写有中文关键词和拉丁关键词」，那是在检索完全依赖手写关键词的年代
-    // 用形状去逼近意图。现在拼音由构建期生成、本地化标题恒定入索引，形状规则既过时又会阻止清理，
-    // 所以换成三条直接检查**结果**的规则。
 
     it('keeps keywords free of generated pinyin and of title restatements', () => {
         // 迁移从此自我保持：谁再往 keywords 里手写一份能被生成出来的拼音，这条就会红。

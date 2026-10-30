@@ -5,7 +5,6 @@ import { formatGridMapFolderTitle } from '../../../../utils/gridMapFolderPath';
 import { getSizedCoverUrl } from '../../../../utils/coverUrl';
 import { useHomeLayoutSettingsStore } from '../../../../stores/useHomeLayoutSettingsStore';
 import { useReducedMotionFor } from '../../../../hooks/useReducedMotionFor';
-import { hasBlockingWindow } from '../../../../utils/keyboardTargets';
 import { CARD_TITLE_ATTR, MORPH_FRAME_ATTR } from '../transitions/gridMorphContract';
 
 // src/library/suites/grid/home/Grid3DSlider.tsx
@@ -242,7 +241,6 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
     const isProgrammaticScrollRef = useRef(false);
     const programmaticTargetLeftRef = useRef<number | null>(null);
     const programmaticScrollTimeoutRef = useRef<any>(null);
-    const lastKeyboardNavTimeRef = useRef(0);
     const wheelIdleTimerRef = useRef<any>(null);
     const momentumVelocityRef = useRef(0);
     const momentumRafRef = useRef<number | null>(null);
@@ -670,42 +668,6 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         startMomentum();
     };
 
-    useEffect(() => {
-        if (!isInteractive) return;
-
-        const handleKeyDown = (event: KeyboardEvent) => {
-            // A window or a dialog over the page has the keyboard.
-            if (hasBlockingWindow()) return;
-            const target = event.target;
-            if (
-                target instanceof HTMLElement
-                && (target.isContentEditable || Boolean(target.closest('button, input, select, textarea, a[href]')))
-            ) {
-                return;
-            }
-
-            if (event.key === 'Enter') {
-                if (event.repeat || items.length === 0) return;
-                event.preventDefault();
-                const focusedItem = items[safeFocusedIndex];
-                if (focusedItem) onSelect(focusedItem, safeFocusedIndex);
-                return;
-            }
-
-            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
-                return;
-            }
-
-            event.preventDefault();
-            const now = performance.now();
-            if (now - lastKeyboardNavTimeRef.current < 200) return;
-            lastKeyboardNavTimeRef.current = now;
-            scrollToIndex(event.key === 'ArrowLeft' ? safeFocusedIndex - 1 : safeFocusedIndex + 1);
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isInteractive, items, onSelect, safeFocusedIndex, scrollToIndex]);
 
     useEffect(() => {
         const container = scrollContainerRef.current;

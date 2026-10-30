@@ -17,10 +17,7 @@
 // The page opens from the Grid / Bravais home navigation, or with the "Open account & messages"
 // command (folium.ui.openHomeTab).
 //
-// A second command, "Ping the main entry", sets `globalShortcut: true` (Folium 1.7): it has no
-// params, so Settings → Global shortcuts lists it after the playback commands and the user can give
-// it a key. A press shows no result, so the command says what happened with folium.ui.toast; the
-// `pong` the main entry pushes also lands in the page's message list.
+// 第二条命令通过RPC触发main入口回复，并用toast展示结果。
 
 const SECRET_KEY = 'apiKey';
 // The platform whose listening records the page reads, as an Omni provider id, and its endpoint.
@@ -466,16 +463,14 @@ export default function activate(folium) {
     keywords: ['account', 'secret', 'rpc', '账号', '密钥', '听歌排行'],
     run: () => { folium.ui.openHomeTab('desk'); },
   });
-  // Offered in Settings → Global shortcuts: no params, and the user picks the key. A throw (the main
-  // entry not running, say) is recorded in this mod's row of the mods panel; nothing pops up.
+  // main入口错误仍由模组命令的统一错误处理记录。
   folium.registries.commands.register({
     id: 'ping',
     label: { 'zh-CN': '让 main 入口回一声', en: 'Ping the main entry' },
-    description: { 'zh-CN': '可以在「设置 → 全局快捷键」里绑一个键，Folia 在后台时也能按', en: 'Bind it to a key in Settings → Global shortcuts; it works while Folia is in the background' },
-    keywords: ['ping', 'pong', 'shortcut', '快捷键'],
-    globalShortcut: true,
+    description: { 'zh-CN': '让main入口回复消息，并在界面显示结果', en: 'Ask the main entry to reply and show the result' },
+    keywords: ['ping', 'pong', '消息'],
     run: async () => {
-      const { sent } = await folium.rpc.call('ping', 'from a global shortcut');
+      const { sent } = await folium.rpc.call('ping', 'from a command');
       const say = PING_TOAST[document.documentElement.lang.startsWith('zh') ? 'zh' : 'en'];
       folium.ui.toast(say(sent), { type: 'success' });
     },

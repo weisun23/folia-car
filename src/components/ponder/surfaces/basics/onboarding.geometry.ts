@@ -20,7 +20,6 @@ export const PONDER_ONBOARDING_GEOMETRY = {
     cardB: { left: 0.37, top: 0.22, width: 0.26, height: 0.34 },
     /** 被指着的那个组件。提示胶囊浮在它下面。 */
     cardC: { right: 0.06, top: 0.22, width: 0.26, height: 0.34 },
-    capsule: { right: 0.05, top: 0.61, width: 0.36, height: 0.11 },
     bottomBar: { left: 0.26, right: 0.26, bottom: 0.07, height: 0.11 },
     /**
      * 触屏上代替 Ctrl+G 的那颗灯泡，贴右上角。

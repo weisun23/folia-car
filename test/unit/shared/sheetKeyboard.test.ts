@@ -117,32 +117,3 @@ describe('a sheet', () => {
         expect(layer.querySelector('[role="dialog"]')).not.toBeNull();
     });
 });
-
-describe('the slider of the home page', () => {
-    const slider = (selected: string[]) => React.createElement(Grid3DSlider, {
-        items: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }],
-        focusedIndex: 0,
-        onFocusedIndexChange: () => {},
-        onSelect: item => selected.push(String(item.id)),
-        isInteractive: true,
-        isDaylight: false,
-    });
-    const pressEnter = () => act(async () => {
-        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-    });
-
-    it('opens the focused card on Enter, and leaves Enter to a dialog that is open over it', async () => {
-        const selected: string[] = [];
-        await render(slider(selected));
-        await pressEnter();
-        expect(selected).toEqual(['a']);
-
-        const { keyboardWindow } = openKeyboardWindow();
-        await pressEnter();
-        expect(selected).toEqual(['a']);
-
-        keyboardWindow.remove();
-        await pressEnter();
-        expect(selected).toEqual(['a', 'a']);
-    });
-});

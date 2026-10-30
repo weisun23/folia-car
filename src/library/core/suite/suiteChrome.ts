@@ -12,8 +12,8 @@ export const libraryChromeCommandId = (suiteId: string, actionId: string): strin
 
 /**
  * 校验一套 suite 声明的外观动作，有问题就抛错（建索引时调用，与未知动作一样在启动时暴露）：
- * id 必须是 kebab-case 且在 suite 内唯一，标题、描述不能为空，执行键给了就不能是空白。
- * 跨 suite、与静态命令之间的 id 唯一与执行键冲突由命令面板装入命令时检查（它才看得到全部命令）。
+ * id 必须是 kebab-case 且在 suite 内唯一，标题、描述不能为空。
+ * 跨 suite、与静态命令之间的 id 唯一性由命令面板装入命令时检查。
  */
 export const assertLibrarySuiteChromeActions = (
     suiteId: string,
@@ -30,9 +30,6 @@ export const assertLibrarySuiteChromeActions = (
         seen.add(action.id);
         if (!action.title.trim() || !action.description.trim()) {
             throw new Error(`[LibrarySuites] Suite "${suiteId}" chrome action "${action.id}" needs a fallback title and description`);
-        }
-        if (action.executeShortcut !== undefined && !action.executeShortcut.trim()) {
-            throw new Error(`[LibrarySuites] Suite "${suiteId}" chrome action "${action.id}" declares an empty executeShortcut`);
         }
     }
 };

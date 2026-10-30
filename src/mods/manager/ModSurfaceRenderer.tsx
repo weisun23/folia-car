@@ -60,8 +60,6 @@ const ModCommandCard: React.FC<{
     isDaylight: boolean;
 }> = ({ modId, entry, theme, isDaylight }) => {
     const { t, i18n } = useTranslation();
-    const exportedProgress = useModsStore((state) => state.exportProgress);
-    const cancelActiveExport = useModsStore((state) => state.cancelActiveExport);
     const runState = useFoliumCommandState((state) => state.byId[entry.id]);
     const params: FoliumSetting[] = entry.def.params;
     const [values, setValues] = useState<Record<string, unknown>>(() => mergeFoliumParamValues(params, undefined));
@@ -71,20 +69,7 @@ const ModCommandCard: React.FC<{
         [entry.def.def.label, i18n.language, entry.name],
     );
     const description = resolveFoliumLabel(entry.def.def.description, i18n.language, '');
-    const showProgress = exportedProgress !== null && exportedProgress.modId === modId;
-    const isRendering = showProgress && exportedProgress?.phase === 'rendering';
-    // No frame yet: the export waits for the mod of its lyric style to start. That can last, so it can be cancelled.
-    const isWaiting = showProgress && exportedProgress?.phase === 'waiting';
-    const isRunning = Boolean(runState?.running) || isRendering || isWaiting;
-    const cancelButton = (
-        <button
-            type="button"
-            onClick={cancelActiveExport}
-            className={`shrink-0 ${isDaylight ? 'text-red-600 hover:text-red-700' : 'text-red-300 hover:text-red-200'}`}
-        >
-            {t('mods.cancelExport')}
-        </button>
-    );
+    const isRunning = Boolean(runState?.running);
 
     const updateParam = (param: FoliumSetting, value: unknown) => {
         setValues((previous) => ({ ...previous, [param.key]: value }));
@@ -130,29 +115,6 @@ const ModCommandCard: React.FC<{
                         isDaylight={isDaylight}
                         onChange={updateParam}
                     />
-                </div>
-            ) : null}
-
-            {isWaiting ? (
-                <div className="flex items-center justify-between gap-3 text-[10px] opacity-70">
-                    <span>{t('mods.exportWaitingForMod', { name: exportedProgress?.waitingFor ?? '' })}</span>
-                    {cancelButton}
-                </div>
-            ) : null}
-
-            {isRendering && exportedProgress ? (
-                <div className="flex flex-col gap-1.5">
-                    <div className={`h-1.5 rounded-full overflow-hidden ${isDaylight ? 'bg-black/10' : 'bg-white/10'}`}>
-                        <motion.div
-                            className={`h-full rounded-full ${isDaylight ? 'bg-zinc-700' : 'bg-white/70'}`}
-                            animate={{ width: `${exportedProgress.percent}%` }}
-                            transition={{ duration: 0.2 }}
-                        />
-                    </div>
-                    <div className="flex items-center justify-between text-[10px] opacity-70">
-                        <span>{exportedProgress.frame} / {exportedProgress.totalFrames} ({exportedProgress.percent}%)</span>
-                        {cancelButton}
-                    </div>
                 </div>
             ) : null}
 

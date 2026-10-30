@@ -1,7 +1,6 @@
 import type { LyricMatchDialogProps } from '../../modal/lyric-match/LyricMatchDialog';
 import type UnavailableReplacementDialog from '../../modal/UnavailableReplacementDialog';
 import type SettingsModal from '../../modal/SettingsModal';
-import type ConfirmDialog from '../../shared/ConfirmDialog';
 import type { StatusMessage, SongResult, LocalSong } from '../../../types';
 import { isLocalPlaybackSong, isNavidromePlaybackSong, isStagePlaybackSong } from '../../../utils/appPlaybackGuards';
 import type React from 'react';
@@ -10,7 +9,6 @@ import type React from 'react';
 
 type UnavailableReplacementDialogProps = React.ComponentProps<typeof UnavailableReplacementDialog>;
 type SettingsDialogProps = React.ComponentProps<typeof SettingsModal>;
-type ConfirmDialogProps = React.ComponentProps<typeof ConfirmDialog>;
 
 export type AppStatusToast = StatusMessage & {
     isDaylight: boolean;
@@ -22,7 +20,6 @@ export type AppDialogsModel = {
     lyricMatchDialog?: LyricMatchDialogProps | null;
     unavailableReplacementDialog?: UnavailableReplacementDialogProps | null;
     settingsDialog?: SettingsDialogProps | null;
-    wallpaperEntryConfirmDialog?: ConfirmDialogProps | null;
 };
 
 // What this file can read for itself, so the caller never names it. See useAppDialogsModel below.
@@ -30,7 +27,6 @@ type AppDialogsAmbient = {
     statusMsg: StatusMessage | null;
     isDaylight: boolean;
     currentSong: SongResult | null;
-    wallpaperEntryConfirmDialog: ConfirmDialogProps;
 };
 
 export type AppDialogsDeps = {
@@ -61,7 +57,6 @@ export const buildAppDialogsModel = ({
     isDaylight,
     isLyricMatchOpen,
     currentSong,
-    wallpaperEntryConfirmDialog,
     localSongs,
     closeLyricMatch,
     handleLyricMatchComplete,
@@ -121,5 +116,4 @@ export const buildAppDialogsModel = ({
         onConfirm: handleUnavailableReplacementConfirm,
     },
     settingsDialog,
-    wallpaperEntryConfirmDialog,
 });

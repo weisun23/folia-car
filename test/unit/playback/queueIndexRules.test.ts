@@ -437,38 +437,15 @@ describe('nextTransitionSong', () => {
 });
 
 describe('canShuffleQueue', () => {
-    it('needs more than one track, no Personal FM and no stage playback', () => {
-        expect(canShuffleQueue(2, false, false)).toBe(true);
-        expect(canShuffleQueue(50, false, false)).toBe(true);
-        expect(canShuffleQueue(1, false, false)).toBe(false);
-        expect(canShuffleQueue(0, false, false)).toBe(false);
-        expect(canShuffleQueue(2, true, false)).toBe(false);
-        expect(canShuffleQueue(2, false, true)).toBe(false);
+    it('needs more than one track, no Personal FM', () => {
+        expect(canShuffleQueue(2, false)).toBe(true);
+        expect(canShuffleQueue(50, false)).toBe(true);
+        expect(canShuffleQueue(1, false)).toBe(false);
+        expect(canShuffleQueue(0, false)).toBe(false);
+        expect(canShuffleQueue(2, true)).toBe(false);
     });
 
     // 换成这一条规则之前各处自己的写法，原样再写一遍：播放条的槽位、lattice 的控制、Folium 的 shuffleQueue、
     // 命令面板的「打乱队列」，还有 shuffleQueue 这个 handler 自己的两个判断。
-    it('answers as each earlier rule did, wherever that rule looked at all three conditions', () => {
-        for (let queueLength = 0; queueLength <= 3; queueLength += 1) {
-            for (const isFmMode of [false, true]) {
-                for (const isStageActive of [false, true]) {
-                    const answer = canShuffleQueue(queueLength, isFmMode, isStageActive);
-                    const barSlot = !isFmMode && queueLength > 1;
-                    const lattice = queueLength > 1 && !isFmMode && !isStageActive;
-                    const folium = !isFmMode && queueLength > 1 && !isStageActive;
-                    const palette = !isFmMode;
-                    const handler = !isStageActive && queueLength > 1;
 
-                    expect(answer).toBe(lattice);
-                    expect(answer).toBe(folium);
-                    // 播放条原来不看舞台，命令面板原来不看舞台也不看队列有几首，handler 原来不看私人 FM。
-                    if (!isStageActive) expect(answer).toBe(barSlot);
-                    if (!isStageActive && queueLength > 1) expect(answer).toBe(palette);
-                    if (!isFmMode) expect(answer).toBe(handler);
-                    // 规则说能打乱的，原来每一处也都说能：没有哪个按钮比原来多亮。
-                    if (answer) expect(barSlot && palette && handler).toBe(true);
-                }
-            }
-        }
-    });
 });

@@ -22,7 +22,6 @@ const DATA_MAX_BYTES = 1024 * 1024;
 // not declare is unreachable rather than merely undocumented.
 const STORAGE_PERMISSION = permissionGuarding('api.storage');
 const PLAYBACK_PERMISSION = permissionGuarding('api.runtime.getPlaybackSnapshot');
-const EXPORT_PERMISSION = permissionGuarding('api.render.exportVideo');
 
 const RPC_NAME_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
 // Cap on one `api.rpc.send` payload, in bytes of its JSON text. A message is pushed to the
@@ -290,14 +289,6 @@ const createModApi = (context) => {
                 }
                 context.sendToClient(name, serializeRpcPayload(payload));
             },
-        },
-        /*
-         * Starts a video export of the *current* song with the host's live mode,
-         * tuning, lyrics, theme and Folium parameter values. The spec only carries
-         * output choices.
-         */
-        render: {
-            exportVideo: guardedAsync(EXPORT_PERMISSION, (spec) => context.requestExport(spec)),
         },
     }, context.manifest);
 };

@@ -19,7 +19,7 @@ vi.mock('react-i18next', async importOriginal => ({
 
 const storeMock = vi.hoisted(() => ({
     state: {
-        activePlaybackContext: 'main',
+
         audioSrc: 'blob:song-a',
         duration: 180,
         currentSong: { id: 1, sourceRef: { kind: 'local', mediaId: 'a' } } as unknown,
@@ -76,18 +76,16 @@ const advance = (seconds: number) => {
 };
 
 const buildTransport = () => usePlaybackTransportController({
-    stageActiveEntryKind: null,
-    isNowPlayingStageActive: false,
+
     audioRef: { current: audio as unknown as HTMLAudioElement },
     audioContextRef: { current: graph.context },
-    stageLyricsClockRef: { current: { startTimeSec: 0, endTimeSec: 0, baseTimeSec: 0, startedAtMs: null } },
+
     setupAudioAnalyzer: vi.fn(),
     syncOutputGain: syncOutputGain as (targetVolume: number, smoothing?: number) => void,
     getTargetPlaybackVolume: () => 0.8,
     shouldRefreshCurrentOnlineAudioSource: () => false,
     recoverOnlinePlaybackSource: vi.fn(async () => ({ recovered: false as const })),
-    getSyntheticStageLyricsTime: () => 0,
-    syncStageLyricsClock: vi.fn(),
+
     pauseDuringTransition: pauseDuringTransition as () => boolean,
     isTransitionAudible: isTransitionAudible as () => boolean,
 });

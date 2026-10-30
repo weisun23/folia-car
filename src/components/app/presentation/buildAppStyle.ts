@@ -22,14 +22,12 @@ export const buildAppStyle = ({
     theme,
     daylightTheme,
     defaultTheme,
-    transparentBackground = false,
 }: {
     bgMode: string;
     isDaylight: boolean;
     theme: Theme;
     daylightTheme: Theme;
     defaultTheme: Theme;
-    transparentBackground?: boolean;
 }) => {
     const backgroundColor = bgMode === 'default' ? (isDaylight ? daylightTheme.backgroundColor : defaultTheme.backgroundColor) : theme.backgroundColor;
     const textOnAccent = resolveTextOnAccent(theme.accentColor, backgroundColor, theme.primaryColor);
@@ -45,7 +43,7 @@ export const buildAppStyle = ({
         '--text-secondary': theme.secondaryColor,
         '--text-accent': theme.accentColor,
         '--text-on-accent': textOnAccent,
-        backgroundColor: transparentBackground ? 'transparent' : 'var(--bg-color)',
+        backgroundColor: 'var(--bg-color)',
         color: 'var(--text-primary)',
     } as CSSProperties;
 };

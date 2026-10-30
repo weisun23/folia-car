@@ -74,14 +74,6 @@ describe('mod api permission gate', () => {
         expect(await api.storage.has('answer')).toBe(false);
     });
 
-    it('rejects a video export without render.export, and hands one over once it is declared', async () => {
-        const requestExport = vi.fn(() => Promise.resolve({ ok: true }));
-        await expect(createApi([], { requestExport }).render.exportVideo({})).rejects.toThrow('permission-denied:render.export');
-        expect(requestExport).not.toHaveBeenCalled();
-        await expect(createApi(['render.export'], { requestExport }).render.exportVideo({ fps: 30 })).resolves.toEqual({ ok: true });
-        expect(requestExport).toHaveBeenCalledWith({ fps: 30 });
-    });
-
     it('never lets a mod widen its own permissions through the frozen manifest', async () => {
         const api = createApi([]);
         try {

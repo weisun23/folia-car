@@ -7,7 +7,6 @@ import { findPonderTarget } from '@/components/ponder/ponderRegistry';
 import PonderSurfaceContents from '@/components/ponder/PonderSurfaceContents';
 import {
     BRAVAIS_HOME_DOCK,
-    BRAVAIS_HOME_DOCK_STAGE,
     BRAVAIS_HOME_SEAM_GEOMETRY as H,
     BRAVAIS_SEAM_WIDTHS,
     BRAVAIS_WALL_LEFT,
@@ -73,8 +72,8 @@ describe('bravais-seam target', () => {
         for (const marker of ['tool-search', 'tool-settings', 'tool-queue', 'tool-more', 'account', 'shortcuts']) {
             expect(markup, marker).toContain(`data-ponder-bravais-${marker}`);
         }
-        // 结果层也预先画好：二级切换、平台列表、「⋯」菜单、舞台那一行、过滤位、搜索态、工具面板。
-        for (const marker of ['sections', 'menu', 'stage-row', 'filter', 'search-seam', 'tools-panel']) {
+        // 结果层也预先画好：二级切换、平台列表、「⋯」菜单、过滤位、搜索态、工具面板。
+        for (const marker of ['sections', 'menu', 'filter', 'search-seam', 'tools-panel']) {
             expect(markup, marker).toContain(`data-ponder-bravais-${marker}`);
         }
     });
@@ -108,9 +107,7 @@ describe('bravais-seam target', () => {
             expect(top, `第 ${index} 段`).toBeGreaterThanOrEqual(previousBottom);
         }
         // 舞台那一行把账户入口往上顶，过滤位插在直达与账户之间，同样不叠。
-        expect(span(BRAVAIS_HOME_DOCK_STAGE.account)[1]).toBeLessThanOrEqual(span(BRAVAIS_HOME_DOCK_STAGE.stageRow)[0]);
         expect(span(H.shortcutsFiltering)[1]).toBeLessThanOrEqual(span(H.filter)[0]);
         expect(span(H.filter)[1]).toBeLessThanOrEqual(span(BRAVAIS_HOME_DOCK.account)[0]);
-        expect(span(H.shortcutsFiltering)[1]).toBeLessThanOrEqual(span(BRAVAIS_HOME_DOCK_STAGE.account)[0]);
     });
 });

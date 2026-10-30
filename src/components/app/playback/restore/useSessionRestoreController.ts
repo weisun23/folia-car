@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { canResumeAndroidOnLaunch } from '../../../../android/nativeBridge';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
-import { getFromCache, getLocalSongs } from '../../../../services/db';
+import { getFromCache, getLocalSongs, removeFromCache } from '../../../../services/db';
 import { getLocalLibraryCatalogSnapshot } from '../../../../services/localLibraryEntityRepository';
 import { buildLocalQueue } from '../../../../services/playbackAdapters';
 import { prefetchNearbySongs } from '../../../../services/prefetchService';
@@ -33,7 +33,7 @@ type UseSessionRestoreControllerParams = {
         preserveCurrentOnMiss?: boolean;
     }) => Promise<'legacy' | 'dual' | 'fallback-dual' | 'restored' | 'none'>;
     persistLastPlaybackCache: (song: SongResult | null, queue: SongResult[]) => Promise<void>;
-    clearPersistedStagePlaybackCache: () => Promise<void>;
+
     loadLocalSongs: () => Promise<void>;
     loadLocalPlaylists: () => Promise<void>;
     canRestoreSession?: boolean;
@@ -52,7 +52,7 @@ export function useSessionRestoreController({
     setLyrics,
     restoreCachedThemeForSong,
     persistLastPlaybackCache,
-    clearPersistedStagePlaybackCache,
+
     loadLocalSongs,
     loadLocalPlaylists,
     canRestoreSession = true,
@@ -104,7 +104,8 @@ export function useSessionRestoreController({
                 if (lastQueue) lastQueue = lastQueue.map(normalizePlaybackSongSource);
 
                 if (isStagePlaybackSong(lastSong) || lastQueue?.some(song => isStagePlaybackSong(song))) {
-                    await clearPersistedStagePlaybackCache();
+                    // 丢弃旧桌面舞台会话，避免车机恢复已移除的外部源。
+                    await Promise.all(['last_song', 'last_queue'].map(key => removeFromCache(key)));
                     return;
                 }
 

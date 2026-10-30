@@ -37,7 +37,6 @@ import LibraryTuiHomeRow, {
     type LibraryTuiHomeRowProps,
 } from './LibraryTuiHomeRow';
 import LibraryTuiPrompt, { type LibraryTuiPromptRequest } from './LibraryTuiPrompt';
-import { useLibraryTuiDirectoryKeys } from './useLibraryTuiHomeKeyboard';
 
 // src/library/suites/tui/LibraryTuiDirectory.tsx
 // TUI 首页的目录列表（网格的 GridMap 在 TUI 里的对应物）：当前页签 / section 的条目排成等宽列表，本地文件夹排成
@@ -331,34 +330,6 @@ const LibraryTuiDirectory: React.FC<LibraryTuiDirectoryProps> = ({
     });
 
     const listHeight = listRegionRef.current?.clientHeight ?? 560;
-    useLibraryTuiDirectoryKeys({
-        isActive: isInteractive,
-        isFiltering,
-        isPromptOpen: prompt !== null,
-        rowCount: rows.length,
-        pageSize: Math.max(1, Math.floor(listHeight / LIBRARY_TUI_HOME_ROW_HEIGHT) - 1),
-        moveFocus,
-        onCollapse: collapseFocused,
-        onExpand: expandFocused,
-        onOpenFocused: () => openRow(focusedRow),
-        onToggleSelect: toggleFocusedSelection,
-        onSelectAll: () => {
-            if (batchConfig) replaceSelection(displayItems.map(item => String(item.id)));
-        },
-        onPlayScope: playScope,
-        // 先收起行内提示，再撤掉筛选词，最后关闭目录（丢掉选择与管理隐藏视图，重新打开一个空会话）。
-        onEscape: () => {
-            if (prompt) {
-                onPromptChange(null);
-            } else if (query) {
-                setQuery('');
-            } else {
-                const store = useLibraryDirectorySessionStore.getState();
-                store.closeDirectory(directoryKey);
-                store.openDirectory(directoryKey);
-            }
-        },
-    });
 
     // 等 react-window 量好视口再定位：刚挂载（例如从网格切过来）时列表还没有高度。
     useEffect(() => {

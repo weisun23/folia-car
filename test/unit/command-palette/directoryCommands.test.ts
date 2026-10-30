@@ -73,6 +73,5 @@ describe('directory commands', () => {
         expect(create.requiresInput).toBe(true);
         await create.execute('Road Trip', context);
         expect(directory.run).toHaveBeenLastCalledWith('create-playlist', 'Road Trip');
-        expect(create.executeShortcut).toBeUndefined();
     });
 });

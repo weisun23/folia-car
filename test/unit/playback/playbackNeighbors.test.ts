@@ -26,7 +26,7 @@ const resolve = (overrides: Partial<Parameters<typeof resolvePlaybackNeighbors>[
         currentSong: queue[1],
         loopMode: 'off',
         isFmMode: false,
-        isStageActive: false,
+
         ...overrides,
     });
 
@@ -63,12 +63,6 @@ describe('resolvePlaybackNeighbors', () => {
     it('still knows the title one before the FM tail', () => {
         expect(resolve({ currentSong: queue[1], isFmMode: true }).next)
             .toEqual({ canGo: true, key: keyOf(queue[2]), title: 'Charlie', artist: null, coverUrl: null });
-    });
-
-    it('blocks both directions while the stage is active', () => {
-        const result = resolve({ isStageActive: true });
-        expect(result.prev.canGo).toBe(false);
-        expect(result.next.canGo).toBe(false);
     });
 
     it('carries the neighbour artist and cover for prefetching', () => {
@@ -167,9 +161,7 @@ describe('canGo against what the handlers do', () => {
         current: SongResult | null,
         loopMode: 'off' | 'all' | 'one',
         isFmMode: boolean,
-        isStageActive: boolean,
     ): boolean => {
-        if (isStageActive) return false;
         if (!current || playQueue.length === 0) return false;
         const index = indexIn(playQueue, current);
         if (isFmMode && index >= playQueue.length - 2) return true;
@@ -182,27 +174,25 @@ describe('canGo against what the handlers do', () => {
         current: SongResult | null,
         loopMode: 'off' | 'all' | 'one',
         isFmMode: boolean,
-        isStageActive: boolean,
     ): boolean => {
-        if (isStageActive) return false;
         if (!current || playQueue.length === 0) return false;
         // 第一首和不在队列里的曲目，只有绕到队尾才有地方去。
         return indexIn(playQueue, current) > 0 || goesRound(loopMode, isFmMode);
     };
 
-    it('agrees on every queue of up to four tracks, current song, repeat mode, FM and stage state', () => {
+    it('agrees on every queue of up to four tracks, current song, repeat mode, and FM state', () => {
         for (let length = 0; length <= tracks.length; length += 1) {
             const playQueue = tracks.slice(0, length);
             for (const currentSong of [null, outsider, ...playQueue]) {
                 for (const loopMode of ['off', 'all', 'one'] as const) {
                     for (const isFmMode of [false, true]) {
-                        for (const isStageActive of [false, true]) {
-                            const label = `${length} tracks, on ${currentSong?.name ?? 'nothing'}, ${loopMode}, fm ${isFmMode}, stage ${isStageActive}`;
-                            const result = resolvePlaybackNeighbors({ playQueue, currentSong, loopMode, isFmMode, isStageActive });
+                        {
+                            const label = `${length} tracks, on ${currentSong?.name ?? 'nothing'}, ${loopMode}, fm ${isFmMode}`;
+                            const result = resolvePlaybackNeighbors({ playQueue, currentSong, loopMode, isFmMode });
                             expect(result.next.canGo, `next: ${label}`)
-                                .toBe(nextDoesSomething(playQueue, currentSong, loopMode, isFmMode, isStageActive));
+                                .toBe(nextDoesSomething(playQueue, currentSong, loopMode, isFmMode));
                             expect(result.prev.canGo, `prev: ${label}`)
-                                .toBe(prevDoesSomething(playQueue, currentSong, loopMode, isFmMode, isStageActive));
+                                .toBe(prevDoesSomething(playQueue, currentSong, loopMode, isFmMode));
                         }
                     }
                 }

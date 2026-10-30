@@ -25,7 +25,6 @@ import { usePonderStore } from '../../../stores/usePonderStore';
 import { useHomeLayoutSettingsStore } from '../../../stores/useHomeLayoutSettingsStore';
 import { usePlayerChromeSettingsStore } from '../../../stores/usePlayerChromeSettingsStore';
 import { useSettingsModalStore } from '../../../stores/useSettingsModalStore';
-import { useStageSettingsStore } from '../../../stores/useStageSettingsStore';
 import { useSleepTimerStore } from '../../../stores/useSleepTimerStore';
 import { useTypographySettingsStore } from '../../../stores/useTypographySettingsStore';
 import { useThemeQuickEditorStore } from '../../../stores/useThemeQuickEditorStore';
@@ -43,8 +42,7 @@ import { cycleSubtitleContentMode } from '../../../utils/lyrics/alternateText';
 /** The few members that genuinely live in App.tsx rather than in a store. */
 export type SettingsCommandContextDeps = {
     currentSong: SongResult | null;
-    /** Wraps the Electron transparent-window handoff, not just the stored boolean. */
-    toggleTransparentBackground: () => void;
+
     toggleDaylightMode: () => void;
     /** Both compose handleSaveLyricFilterPattern; neither is a plain store setter. */
     cycleLyricStaffPolicy: () => void;
@@ -54,7 +52,6 @@ export type SettingsCommandContextDeps = {
     generateAITheme: () => void;
     themeGenerationSource: ThemeGenerationSource;
     setThemeGenerationSource: (source: ThemeGenerationSource) => void;
-    voiceInputPauseSupported: boolean;
     /** A getter: the answer changes when a model download finishes, with nothing re-rendering. */
     canUseTransitionPerformance: () => boolean;
 };
@@ -77,7 +74,7 @@ export const buildSettingsCommandContext = (
     return {
         openSettings: modal.openSettings,
         setAppLanguagePreference: modal.handleSetAppLanguagePreference,
-        toggleTransparentBackground: deps.toggleTransparentBackground,
+
         toggleDaylightMode: deps.toggleDaylightMode,
         toggleBottomSubtitleOverlay: () => typography.handleToggleHidePlayerTranslationSubtitle(
             !useTypographySettingsStore.getState().hidePlayerTranslationSubtitle,
@@ -207,41 +204,7 @@ export const buildSettingsCommandContext = (
         togglePlaybackReport: () => audio.handleToggleNeteaseScrobble(
             !useAudioSettingsStore.getState().neteaseScrobbleEnabled,
         ),
-        voiceInputPauseSupported: deps.voiceInputPauseSupported,
         modSystemEnabled: desktop.modSystemEnabled,
-        toggleVoiceInputPause: () => desktop.handleToggleVoiceInputPause(
-            !useDesktopSettingsStore.getState().voiceInputPauseEnabled,
-        ),
-        togglePreventDisplaySleepDuringPlayback: () => desktop.handleTogglePreventDisplaySleepDuringPlayback(
-            !useDesktopSettingsStore.getState().preventDisplaySleepDuringPlayback,
-        ),
-        toggleBackgroundThrottling: () => desktop.handleToggleBackgroundThrottling(
-            !useDesktopSettingsStore.getState().backgroundThrottling,
-        ),
-        toggleWallpaperMode: () => desktop.handleToggleWallpaperMode(
-            !useDesktopSettingsStore.getState().wallpaperMode,
-        ),
-        toggleCloseToTray: () => desktop.handleToggleCloseToTray(
-            !useDesktopSettingsStore.getState().closeToTray,
-        ),
-        toggleHideRemoteControlTitlebar: () => desktop.handleToggleHideRemoteControlTitlebar(
-            !useDesktopSettingsStore.getState().hideRemoteControlTitlebar,
-        ),
-        toggleRemoteControlExpandCover: () => desktop.handleToggleRemoteControlExpandCover(
-            !useDesktopSettingsStore.getState().remoteControlExpandCover,
-        ),
-        toggleRemoteControlTextShade: () => desktop.handleToggleRemoteControlTextShade(
-            !useDesktopSettingsStore.getState().remoteControlTextShade,
-        ),
-        unlockRemoteControl: () => desktop.handleToggleRemoteControlClickThrough(false),
-        toggleObsKeepMainWindowAnimation: () => useStageSettingsStore.getState().handleToggleObsKeepMainWindowAnimation(
-            !useStageSettingsStore.getState().obsKeepMainWindowAnimation,
-        ),
-        toggleWallpaperMacAutohideDock: () => desktop.handleToggleWallpaperMacAutohideDock(
-            !useDesktopSettingsStore.getState().wallpaperMacAutohideDock,
-        ),
-        gpuPreference: () => useDesktopSettingsStore.getState().gpuPreference,
-        setGpuPreference: desktop.handleSetGpuPreference,
         sleepTimerEnabled: sleepTimer.sleepTimerEnabled,
         setSleepTimerEnabled: sleepTimer.handleToggleSleepTimer,
         sleepTimerHours: sleepTimer.sleepTimerHours,

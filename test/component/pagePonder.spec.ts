@@ -6,16 +6,6 @@ import { test, expect } from './fixtures';
 const target = (page: Page) => page.evaluate(() => window.__pagePonderProbe!.target());
 const session = (page: Page) => page.evaluate(() => window.__pagePonderProbe!.session());
 
-/** 等长按阈值过去后检查入口状态，不依赖教程层下载或动画速度。 */
-const holdPageShortcut = async (page: Page) => {
-    const start = await page.evaluate(() => performance.now());
-    await page.keyboard.down('Control');
-    await page.keyboard.down('g');
-    await expect.poll(() => page.evaluate(() => performance.now())).toBeGreaterThan(start + 450);
-    await page.keyboard.up('g');
-    await page.keyboard.up('Control');
-};
-
 for (const surface of ['home', 'collection', 'artist'] as const) {
     test(`${surface}: TUI has no page tutorial or hold feedback; the rendered grid regains its tutorial`, async ({ mount, page }) => {
         await mount('pagePonder', { home: surface === 'home' });
@@ -37,19 +27,6 @@ for (const surface of ['home', 'collection', 'artist'] as const) {
         expect(await page.evaluate(() => window.__pagePonderProbe!.open())).toBeNull();
         expect(await session(page)).toBeNull();
 
-        const stageRequests: string[] = [];
-        page.on('request', request => {
-            if (request.url().includes('/PonderStage.tsx')) stageRequests.push(request.url());
-        });
-        await page.keyboard.down('Control');
-        await page.keyboard.down('g');
-        await expect(page.getByTestId('page-ponder-hold')).toHaveAttribute('data-holding', 'false');
-        await page.keyboard.up('g');
-        await page.keyboard.up('Control');
-        await holdPageShortcut(page);
-        expect(await session(page)).toBeNull();
-        expect(stageRequests).toEqual([]);
-
         // 即使选择的 suite 不是 grid，registry 实际回退到 grid 时仍有网格教程。
         await page.evaluate(() => window.__pagePonderProbe!.fallback());
         await expect(tui).toHaveCount(0);
@@ -64,8 +41,7 @@ for (const surface of ['home', 'collection', 'artist'] as const) {
         }, surface === 'home');
         await expect(tui).toHaveCount(0);
         await expect.poll(() => target(page)).toBe(expected);
-        await holdPageShortcut(page);
-        await expect.poll(() => session(page)).toBe(expected);
+        expect(await page.evaluate(() => window.__pagePonderProbe!.open())).toBe(expected);
         await page.evaluate(() => window.__pagePonderProbe!.close());
         expect(await page.evaluate(() => window.__pagePonderProbe!.open())).toBe(expected);
     });

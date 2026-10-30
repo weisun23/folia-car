@@ -1,10 +1,7 @@
 import { createContext, useContext } from 'react';
 import type React from 'react';
-import type { NowPlayingConnectionStatus, ReplayGainMode, StageSource, StageStatus, ThemeMode } from '../../../../types';
-import type { LyricApiStatus } from '../../../../types/lyricApi';
+import type { ReplayGainMode, ThemeMode } from '../../../../types';
 import type { NavidromeServerProfile } from '../../../../types/navidrome';
-import type { ObsBrowserSourceStatus } from '../../../../types/obsBrowserSource';
-import type { PlayerCapConnectionStatus } from '../../../../types/playerCap';
 import type { ThemeGenerationSource } from '../../../../services/themePreferences';
 import type { ConfigThemeControls } from './storage/visualConfigTransfer';
 
@@ -32,11 +29,6 @@ export type ElectronSettingsState = {
     OPENAI_API_STREAM: boolean;
     AI_PROVIDER: string;
     USE_SYSTEM_PROXY_FOR_AI: boolean;
-    ENABLE_UPDATE_CHECK: boolean;
-    ENABLE_AUTO_UPDATE: boolean;
-    UPDATE_CHANNEL: 'realeco' | 'limo' | 'cielo' | 'internal';
-    STAGE_MODE_SOURCE: string;
-    DISCORD_RICH_PRESENCE_ENABLED: boolean;
 };
 
 export type SettingsPageContextValue = {
@@ -63,7 +55,7 @@ export type SettingsPageContextValue = {
     onOpenVisPlayground: () => void;
     /** Opens the theme colour editor over the dialog. */
     onOpenThemePark: () => void;
-    onToggleTransparentPlayerBackground: (enabled: boolean) => void;
+
     /**
      * State the dialog itself holds (the desktop app's settings file, the Navidrome form, cache
      * sizes) and what the app shell hands it, grouped by the page that first read it. It holds
@@ -104,29 +96,6 @@ export type SettingsPageContextValue = {
                 setNavidromeUsername: (value: string) => void;
                 testNavidromeConnection: () => Promise<void> | void;
             };
-            discord: {
-                enabled: boolean;
-                onToggle: (enabled: boolean) => Promise<void> | void;
-                status?: ElectronDiscordPresenceStatus | null;
-            };
-            lyricApi: {
-                status?: LyricApiStatus | null;
-                onToggle?: (enabled: boolean) => Promise<void> | void;
-            };
-            /** Stage mode and the OBS browser source, as the app shell reports and switches them. */
-            stage: {
-                nowPlayingConnectionStatus: NowPlayingConnectionStatus;
-                obsBrowserSourceStatus?: ObsBrowserSourceStatus | null;
-                onRegenerateObsBrowserSourceToken?: () => Promise<void> | void;
-                onRegenerateStageToken?: () => Promise<void> | void;
-                onStageSourceChange?: (source: StageSource) => Promise<void> | void;
-                onToggleObsBrowserSource?: (enabled: boolean) => Promise<void> | void;
-                onToggleStageMode?: (enabled: boolean) => Promise<void> | void;
-                playerCapConnectionStatus?: PlayerCapConnectionStatus;
-                playerCapPlayers?: string[];
-                stageSource?: StageSource | null;
-                stageStatus?: StageStatus | null;
-            };
         };
         /** What the app keeps on disk: the sizes the dialog measured, and clearing one kind. */
         storage: {
@@ -141,43 +110,26 @@ export type SettingsPageContextValue = {
             onClear: (category: CacheCategory) => void;
         };
         desktop: {
-            /** The desktop app's settings file and its update state, as the dialog holds them while it is open. */
+            /** AI主题配置及保存状态。 */
             model: {
-                canDownloadUpdate: boolean;
-                canEnableAutoUpdate: boolean;
+
                 electronSaveStatus: 'idle' | 'saving' | 'saved';
                 electronSettings: ElectronSettingsState;
-                onCheckForUpdates: () => Promise<void> | void;
+
                 /** Removes a saved key from the main process at once. */
                 onClearAiApiKey: (key: AiApiKeyName) => Promise<void> | void;
-                onDownloadUpdate: () => Promise<void> | void;
-                onInstallUpdate: () => Promise<void> | void;
-                onOpenBaiduDownload: () => Promise<void> | void;
-                onOpenChinaDownload: () => Promise<void> | void;
-                onUpdateChannelChange: (channel: 'realeco' | 'limo' | 'cielo') => Promise<void> | void;
+
                 onSaveElectronSettings: () => Promise<void> | void;
-                onToggleAutoUpdate: () => Promise<void> | void;
-                onToggleUpdateCheck: () => Promise<void> | void;
+
                 /** Which provider keys the main process has saved. */
                 savedAiApiKeys: Record<AiApiKeyName, boolean>;
                 /** The endpoint the saved OpenAI-compatible key is sent to, and only to. */
                 savedOpenAIKeyEndpoint: string | null;
                 setElectronSettings: React.Dispatch<React.SetStateAction<ElectronSettingsState>>;
-                /** The update state in a few words, for the button that checks again. */
-                updateBadgeLabel: string;
-                updateStatus: ElectronUpdateStatus | null;
             };
             preferences: {
                 openPlayerOnLaunch: boolean;
                 onToggleOpenPlayerOnLaunch: (enabled: boolean) => void;
-            };
-        };
-        lab: {
-            /** Pausing playback while voice input is in use; only the Windows desktop app supports it. */
-            voiceInputPause: {
-                enabled: boolean;
-                supported: boolean;
-                onToggle: () => void;
             };
         };
     };

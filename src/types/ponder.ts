@@ -59,21 +59,18 @@ export type PonderTargetId =
     // 从 help-page 拆出来的详细教程：入门页只留四章概览，细节各自成目标。
     | 'ponder-basics'
     | 'folia-transport'
-    | 'folia-shortcuts'
     | 'folia-desktop'
     | 'queue-command-surface'
     | 'transition-settings'
     | 'local-library-watch'
     | 'queue-settings'
     | 'lyrics-settings'
-    | 'grid-palette-hotkey'
     // 设置里剩下那几处「界面上没写、但改错了会一直别扭」的：修饰键固定成 Alt 的自定义
     // 快捷键、和最近用过分属两套机制的固定命令、与来源页同一个值的音频增益，以及
     // 只备份视觉那一套、却叫「备份与导入」的那一组。
     //
     // 后面三个是藏在对话框和整屏编辑器里的：均衡器拖一根推子就会静默换槽并覆写、
     // 调参台预览上那三块看不见的热区、以及 Theme Park 整屏编辑器本身。
-    | 'custom-shortcut-settings'
     | 'pinned-commands'
     | 'replay-gain-settings'
     | 'import-export-settings'
@@ -106,7 +103,7 @@ export const PONDER_TARGET_CATEGORIES: readonly PonderTargetCategory[] = [
     'basics', 'playback', 'browsing', 'appearance', 'desktop',
 ];
 
-/** 悬停提示的三档可见性。 */
+/** 教学提示偏好。保留旧值兼容已有设置，off关闭触摸操作教学提示。 */
 export type PonderHintVisibility = 'always' | 'unseen' | 'off';
 
 export const PONDER_HINT_VISIBILITY_VALUES: readonly PonderHintVisibility[] = ['always', 'unseen', 'off'];
@@ -227,8 +224,6 @@ export type PonderSurfaceKind =
     | 'library-watch-settings'
     | 'queue-settings'
     | 'lyrics-source-settings'
-    | 'grid-hotkey-settings'
-    | 'custom-shortcut-settings'
     | 'pinned-commands-settings'
     | 'replay-gain-settings'
     | 'import-export-settings'

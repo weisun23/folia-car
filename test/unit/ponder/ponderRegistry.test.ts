@@ -147,10 +147,10 @@ describe('ponder registry', () => {
     });
 
     it('页面教程覆盖完整页面区域，而不是只有一段泛化概述', () => {
-        expect(findPonderTarget('grid-page')?.scenes.length).toBeGreaterThanOrEqual(6);
+        expect(findPonderTarget('grid-page')?.scenes.length).toBeGreaterThanOrEqual(5);
         expect(findPonderTarget('grid-view-page')?.scenes.length).toBeGreaterThanOrEqual(5);
         expect(findPonderTarget('local-grid-map-page')?.scenes.length).toBeGreaterThanOrEqual(3);
-        expect(findPonderTarget('lattice-page')?.scenes.length).toBeGreaterThanOrEqual(5);
+        expect(findPonderTarget('lattice-page')?.scenes.length).toBeGreaterThanOrEqual(4);
         expect(findPonderTarget('bravais-wall')?.scenes.length).toBeGreaterThanOrEqual(6);
     });
 
@@ -160,11 +160,11 @@ describe('ponder registry', () => {
             'grid-view-page': new Set(['card-focused', 'info-open', 'filter-open']),
             'lattice-page': new Set(['wall-panned', 'poster-focused', 'poster-expanded', 'tools-open', 'lights-off', 'command-open']),
             'player-bar': new Set(['title-hovered', 'slots-shuffle', 'slots-volume', 'collapsed']),
-            'player-page': new Set(['palette-open', 'palette-closed', 'execute-mode', 'panel-open']),
+            'player-page': new Set(['palette-open', 'palette-closed', 'panel-open']),
             'side-panel': new Set(['cover-tab', 'source-tab', 'controls-tab', 'queue-tab', 'account-tab', 'controls-mode-list', 'fm-tab', 'source-tab-file-dialog']),
             'lattice-chrome': new Set(['slots-swapped', 'bottom-bar-shown']),
             'bravais-seam-strip': new Set(['spine', 'strip-again', 'strip-more', 'hidden', 'list-panel']),
-            'bravais-seam-home': new Set(['home-local', 'account-open', 'base-again', 'menu-open', 'stage-on', 'filtering', 'search-open', 'tools-open']),
+            'bravais-seam-home': new Set(['home-local', 'account-open', 'base-again', 'menu-open', 'filtering', 'search-open', 'tools-open']),
             'lyrics-animation-settings': new Set(['playground-open']),
             'theme-settings': new Set(['theme-park-open']),
             'grid-view-card-settings': new Set(['full-bleed-on']),
@@ -175,11 +175,8 @@ describe('ponder registry', () => {
             'local-track-list': new Set(['sort-menu-open']),
             'local-grid-map': new Set(['tree-open']),
             'ponder-onboarding': new Set(['hint-shown', 'hint-holding', 'ponder-open']),
-            'desktop-features': new Set(['wallpaper-on', 'tray-menu', 'remote-open']),
             'queue-command': new Set(['facet-suggestions', 'facet-narrowed', 'batch-preview']),
             'library-watch-settings': new Set(['watch-on']),
-            'grid-hotkey-settings': new Set(['hotkey-on']),
-            'custom-shortcut-settings': new Set(['key-refused', 'command-list']),
             'pinned-commands-settings': new Set(['palette-preview']),
             'replay-gain-settings': new Set(['panel-mirror']),
             'import-export-settings': new Set(['import-plan']),

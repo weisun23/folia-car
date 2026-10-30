@@ -100,7 +100,6 @@ const queueOutlineChanged = (state: PlaybackStoreState, previous: PlaybackStoreS
     if (
         state.playQueue !== previous.playQueue
         || state.isFmMode !== previous.isFmMode
-        || state.activePlaybackContext !== previous.activePlaybackContext
         || (previous.transitionDisplay !== null && state.transitionDisplay === null)
     ) {
         return true;

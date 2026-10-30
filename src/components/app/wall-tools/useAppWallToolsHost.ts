@@ -42,7 +42,7 @@ export type WallToolsHostDeps = {
 
 /** 与洗牌本身（usePlaybackQueueController.shuffleQueue）同一个前提：队列至少两首、不是外部 Stage 播放。FM 由命令的可用性管。 */
 export const selectQueueShufflable = (state: ReturnType<typeof usePlaybackStore.getState>) => (
-    state.playQueue.length > 1 && state.activePlaybackContext !== 'stage'
+    state.playQueue.length > 1
 );
 
 export type WallToolsHostStore = {

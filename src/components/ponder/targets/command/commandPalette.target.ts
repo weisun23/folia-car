@@ -4,7 +4,7 @@ import type { PonderAnchorSource, PonderSceneScript, PonderTargetDefinition } fr
 // 命令窗口本身，作为一个可单独思索的组件。
 //
 // 和播放页那一章的分工：播放页讲「它在哪、怎么叫出来」，这里讲「叫出来之后它怎么用」。
-// 三章对应它真正的三种用法 —— 挑一条命令执行、给一条命令带参数、用 `:` 一个键跑完。
+// 两章分别说明挑选命令与输入命令参数。
 //
 // 窗口画成整屏居中的一块，而不是嵌在播放页里：这个组件在哪个页面都是同一个窗口，
 // 摆进某个页面反而暗示它只属于那一页。
@@ -89,37 +89,6 @@ const argumentMode: PonderSceneScript = {
     ],
 };
 
-/**
- * 第三章：`:` 进执行模式，一个键跑完一条命令。
- *
- * `:` 是**窗口关着时**按的：它在 executeModeCommand 里声明成不带修饰键的 openHotkey，
- * 而 useCommandPalette 会把这类裸键在焦点落在输入框时全部让路（isTextEntryTarget）。
- * 所以 keypress 不能落在输入行上 —— 画在那儿读起来就是「在这个框里打一个冒号」，
- * 而那样做只会往查询里插一个冒号。
- */
-const executeMode: PonderSceneScript = {
-    id: 'command-palette-execute-mode',
-    titleKey: 'ponder.scenes.commandPaletteExecuteMode',
-    anchors,
-    steps: [
-        { kind: 'keypress', id: 'colon', keys: [':'], at: { anchor: 'palette', y: 0, offset: { y: -28 } }, durationMs: 1000, keyframe: true },
-        { kind: 'highlight', id: 'markResults', anchor: 'results', intensity: [0, 0.6], durationMs: 420, withPrevious: true },
-        {
-            kind: 'caption', id: 'enter',
-            textKey: 'ponder.captions.commandPalette.executeEnter',
-            pointTo: { anchor: 'input' }, durationMs: 5200, withPrevious: true,
-        },
-        { kind: 'pause', id: 'readEnter' },
-
-        { kind: 'keypress', id: 'shortcutKeys', keys: ['r', 'v', 'o', 'h'], at: { anchor: 'results', y: 1, offset: { y: 16 } }, durationMs: 1400, keyframe: true },
-        {
-            kind: 'caption', id: 'keys',
-            textKey: 'ponder.captions.commandPalette.executeKeys',
-            pointTo: { anchor: 'results' }, durationMs: 5600, withPrevious: true,
-        },
-        { kind: 'pause', id: 'readKeys' },
-    ],
-};
 
 export default {
     id: 'command-palette',
@@ -129,5 +98,5 @@ export default {
     // 窗口开着的时候才指得到它；关着时从别处的「本页可单独思索的组件」进来。
     hoverSelector: '[data-testid="command-palette-panel"]',
     relatedTargetIds: ['panel-slide'],
-    scenes: [searchAndRun, argumentMode, executeMode],
+    scenes: [searchAndRun, argumentMode],
 } satisfies PonderTargetDefinition;

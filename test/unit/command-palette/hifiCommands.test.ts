@@ -202,6 +202,5 @@ describe('hifi commands', () => {
     });
 
     it('carries no execute shortcut', () => {
-        expect(hifiCommands.filter(item => item.executeShortcut)).toEqual([]);
     });
 });

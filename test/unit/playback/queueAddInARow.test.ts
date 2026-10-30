@@ -56,7 +56,7 @@ let behaviorBefore: ReturnType<typeof useAudioSettingsStore.getState>['queueAddB
 beforeEach(() => {
     vi.stubGlobal('window', { setTimeout: vi.fn(() => 1), setInterval: vi.fn(() => 2), clearTimeout: vi.fn(), clearInterval: vi.fn() });
     behaviorBefore = useAudioSettingsStore.getState().queueAddBehavior;
-    usePlaybackStore.setState({ activePlaybackContext: 'main', currentSong: playing, playQueue: [playing], isFmMode: false });
+    usePlaybackStore.setState({  currentSong: playing, playQueue: [playing], isFmMode: false });
     useStatusMessageStore.setState({ message: null });
 });
 afterEach(() => {
@@ -114,14 +114,4 @@ describe('adds to the queue in a row, before the next render', () => {
         expect(useStatusMessageStore.getState().message).toMatchObject({ text: 'status.added_to_next_play' });
     });
 
-    it('adds to the main queue kept aside once the stage took playback after the render', () => {
-        useAudioSettingsStore.setState({ queueAddBehavior: 'append' });
-        const { queue, mainPlaybackSnapshotRef } = mount();
-        mainPlaybackSnapshotRef.current = { currentSong: playing, playQueue: [playing], isFmMode: false };
-        usePlaybackStore.setState({ activePlaybackContext: 'stage', playQueue: [] });
-        queue.addOnlineSongToQueue(a);
-        queue.addOnlineSongToQueue(b);
-        expect(idsOf(mainPlaybackSnapshotRef.current?.playQueue as UnifiedSong[])).toEqual(['now', 'a', 'b']);
-        expect(usePlaybackStore.getState().playQueue).toEqual([]);
-    });
 });

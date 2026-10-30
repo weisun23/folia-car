@@ -19,12 +19,6 @@ export type LibrarySuiteChromeActionMeta = {
      * chromeActions.ts 里的中文字面量），不要手写拼音；也不要照抄标题（命令契约测试都会检查）。
      */
     readonly keywords: readonly string[];
-    /**
-     * 执行模式（`:`）的按键。与同时可用的命令保持无前缀冲突，冲突在命令装入时抛错。suite-chrome 只在首页视图成立，
-     * 与 lattice / player-surface 的命令互斥，可以复用它们的键（例如 Lattice 的 `c`）；不同 suite 的外观动作互斥，
-     * 也可以复用彼此的键。危险、不可撤销或需要确认的动作不给。
-     */
-    readonly executeShortcut?: string;
 };
 
 /** 一条外观动作的运行时实现（suite 每次渲染给最新的闭包，绑定经 latest-ref 读取）。 */

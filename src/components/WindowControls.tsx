@@ -1,17 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, Maximize, Minimize, Minus, Radio, Square, X } from 'lucide-react';
+import { Copy, Maximize, Minimize, Minus, Square, X } from 'lucide-react';
 import { usePlayerChromeSettingsStore } from '../stores/usePlayerChromeSettingsStore';
 
 export default function WindowControls({
     revealed,
     isDaylight = false,
-    isMainWindowClickThroughEnabled = false,
     hideFullscreenButton,
 }: {
     revealed: boolean;
     isDaylight?: boolean;
-    isMainWindowClickThroughEnabled?: boolean;
     hideFullscreenButton: boolean;
 }) {
     const { t } = useTranslation();
@@ -51,15 +49,7 @@ export default function WindowControls({
 
     if (!electron) return null;
 
-    const remoteControlVisible = revealed && !isMainWindowClickThroughEnabled;
-    const standardControlsVisible = revealed && !isMainWindowClickThroughEnabled;
-    const remoteBtnClass = `flex items-center justify-center w-11 h-full transition-all duration-200 ${
-        remoteControlVisible
-            ? isDaylight
-                ? 'pointer-events-auto opacity-85 translate-y-0 hover:opacity-100 hover:bg-black/[0.05]'
-                : 'pointer-events-auto opacity-75 translate-y-0 hover:opacity-100 hover:bg-white/10'
-            : 'pointer-events-none opacity-0 -translate-y-1'
-    }`;
+    const standardControlsVisible = revealed;
     const btnClass = `flex items-center justify-center w-11 h-full transition-all duration-200 ${
         standardControlsVisible
             ? isDaylight
@@ -83,14 +73,6 @@ export default function WindowControls({
                 pointerEvents: 'none',
             } as React.CSSProperties}
         >
-            <button
-                className={remoteBtnClass}
-                title={t('ui.remoteControl')}
-                tabIndex={remoteControlVisible ? 0 : -1}
-                onClick={() => void electron.openRemoteControl?.()}
-            >
-                <Radio size={15} />
-            </button>
             {!hideFullscreenButton && (
                 <button
                     className={btnClass}

@@ -72,7 +72,7 @@ const appActions = (): FoliumAppActions => ({
     next: vi.fn(), previous: vi.fn(), playSong: vi.fn(), playQueueSong: vi.fn(), enqueue: vi.fn(),
     navigateToPlayer: vi.fn(), navigateToHome: vi.fn(),
     shuffleQueue: vi.fn(), toggleLike: vi.fn(), openVolume: vi.fn(),
-    isLiked: false, controlsDisabled: false, isLyricsLoading: false,
+    isLiked: false, isLyricsLoading: false,
     persistQueue: vi.fn(async () => undefined), refreshQueuePrefetch: vi.fn(),
 });
 
@@ -303,16 +303,6 @@ describe('replaceQueue: what it refuses, leaving the queue as it was', () => {
         return result;
     };
 
-    it.each([
-        ['Stage playback', { activePlaybackContext: 'stage' as const }],
-        ['a Stage song on display', { currentSong: stageSong('s') }],
-    ])('stage, during %s', async (_case, state) => {
-        render();
-        usePlaybackStore.setState({ playQueue: [a, b], currentSong: a, ...state });
-        const version = versionNow();
-        expect(await refusedWith([dto(c)], version)).toEqual({ status: 'refused', reason: 'stage', version, index: null, retryAfterMs: null });
-    });
-
     it('transition, while a blend holds the picture', async () => {
         render();
         usePlaybackStore.setState({ playQueue: [a, b], currentSong: b, transitionDisplay: { song: a, lyrics: null, coverUrl: null, duration: 1 } });
@@ -372,9 +362,7 @@ describe('replaceQueue: what it refuses, leaving the queue as it was', () => {
         const reasonOf = async (songs: FoliumSong[], expectedVersion: string) => (await refusedWith(songs, expectedVersion) as Extract<FoliumQueueReplaceResult, { status: 'refused' }>).reason;
 
         // Rate-limited throughout (no time passes), with a stale song and a stale version too.
-        usePlaybackStore.setState({ transitionDisplay: { song: b, lyrics: null, coverUrl: null, duration: 1 }, activePlaybackContext: 'stage' });
-        expect(await reasonOf([goneDto()], stale)).toBe('stage');
-        usePlaybackStore.setState({ activePlaybackContext: 'main' });
+        usePlaybackStore.setState({ transitionDisplay: { song: b, lyrics: null, coverUrl: null, duration: 1 } });
         expect(await reasonOf([goneDto()], stale)).toBe('transition');
         usePlaybackStore.setState({ transitionDisplay: null });
         expect(await reasonOf([goneDto()], stale)).toBe('stale-version');
@@ -628,14 +616,6 @@ describe('replaceQueue: the notice and the undo', () => {
         expect(undoCommand.isAvailable?.()).toBe(false);
         expect(await undoCommand.execute('', {} as never)).toBe(false);
         expect(store().playQueue.map(entry => entry.id)).toEqual(['c']);
-    });
-
-    it('lets go when the Stage takes the player', async () => {
-        render();
-        usePlaybackStore.setState({ playQueue: [a, b], currentSong: a });
-        await playbackA().replaceQueue([dto(c), dto(a)], { expectedVersion: versionNow() });
-        usePlaybackStore.setState({ activePlaybackContext: 'stage' });
-        expect(undoCommand.isAvailable?.()).toBe(false);
     });
 
     it('reaches every mod, the replacing one too, as a change that is not its own, and saves at once', async () => {

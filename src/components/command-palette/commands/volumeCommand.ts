@@ -18,7 +18,6 @@ const parseVolumePercent = (input: string) => {
 
 export const volumeCommand: CommandPaletteCommand = defineCommand({
     id: 'playback-volume',
-    executeShortcut: 'v',
     group: 'playback',
     title: 'Volume',
     description: 'Adjust playback volume',

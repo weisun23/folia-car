@@ -3,18 +3,15 @@ import { ChevronRight, CircleHelp, ExternalLink, Lightbulb, MessageCircle, Spark
 import { useTranslation } from 'react-i18next';
 import { openPonderNavigation } from '../../../../services/ponder/pagePonderTarget';
 import { BUILD_KIND_TAGS, getBuildKind } from '../../../../utils/buildProvenance';
-import { PRIMARY_MODIFIER_LABEL } from '../../../../utils/platform';
 import { openDiscordInvite } from '../../../shared/discordCommunity';
 import { QQ_COMMUNITY_GROUP_NUMBER } from '../../../shared/qqCommunity';
-import { HELP_TAB_PLAYER_CONTROLS, HELP_TAB_PRIMARY_SHORTCUTS } from '../../userGuideContent';
-import { Button, CopyButton, CopyValue, Group, Keys, Row, type SettingsGroupDef } from '../kit';
+import { Button, CopyButton, CopyValue, Group, Row, type SettingsGroupDef } from '../kit';
 import { openOutsideLink } from '../../../../utils/system/outsideLink';
-import { FoundUpdateRow } from './FoundUpdateRow';
 import { iconLabel } from './iconLabel';
 
 // src/components/modal/settings/pages/HelpPage.tsx
 // The 帮助 page, reached from the foot of the side list: two entry cards (the release notes, the
-// Ponder tutorials), the keyboard shortcuts and the player's keys side by side, where to get help
+// Ponder tutorials), where to get help
 // (the help dialog, the Discord server, the QQ group), and the version with a found update and the
 // project link. A build that is not this repository's own says so under its version. It is not a settings category, so it
 // is not in pages/index.ts and the search does not list it; the settings window mounts it itself
@@ -30,8 +27,6 @@ const VERSION_INFO = (__DOCKER_STACK_VERSION__
     // issue says where the build came from.
     + (BUILD_KIND === 'official' ? '' : ` · ${BUILD_KIND_TAGS[BUILD_KIND]}`);
 
-const SHORTCUTS: SettingsGroupDef = { id: 'helpShortcuts', titleKey: 'help.keyboardShortcuts' };
-const PLAYER_KEYS: SettingsGroupDef = { id: 'helpPlayerControls', titleKey: 'help.playerControls' };
 const SUPPORT: SettingsGroupDef = { id: 'helpSupport', titleKey: 'aiHelp.title' };
 const ABOUT: SettingsGroupDef = { id: 'helpAbout', titleKey: 'help.version' };
 
@@ -65,29 +60,6 @@ const Tile: React.FC<TileProps> = ({ testId, icon: Icon, title, line, onClick })
     </button>
 );
 
-type KeyRowProps = {
-    label: string;
-    /** The keys are held with the primary modifier. */
-    withPrimaryModifier?: boolean;
-    /** One key, or two that do a pair of things: shown with a slash between them. */
-    keys: ReadonlyArray<string>;
-};
-
-/** A compact row of a card: what a shortcut does, and its key caps. */
-const KeyRow: React.FC<KeyRowProps> = ({ label, withPrimaryModifier, keys }) => (
-    <div className="relative flex min-h-11 items-center justify-between gap-4 px-4 py-2 text-sm leading-5 text-[color:var(--st-t1)] before:absolute before:left-4 before:right-0 before:top-0 before:h-px before:bg-[var(--st-line)] first:before:hidden">
-        <span className="min-w-0">{label}</span>
-        <span className="inline-flex shrink-0 items-center gap-1">
-            {keys.map((key, index) => (
-                <React.Fragment key={key}>
-                    {index > 0 && <span aria-hidden className="text-[11px] text-[color:var(--st-t3)]">/</span>}
-                    <Keys keys={withPrimaryModifier && index === 0 ? [PRIMARY_MODIFIER_LABEL, key] : [key]} />
-                </React.Fragment>
-            ))}
-        </span>
-    </div>
-);
-
 type HelpPageProps = {
     onOpenReleaseNotes: () => void;
     /** Opens the 遇到问题？ dialog. */
@@ -118,30 +90,6 @@ const HelpPage: React.FC<HelpPageProps> = ({ onOpenReleaseNotes, onOpenAiHelp, o
                 />
             </div>
 
-            {/* Each group is the first in a cell of its own, so the two headings stand level; the
-                cells then sit as far under the cards above as any group does. */}
-            <div className={`${COLUMNS_CLASS} mt-2 gap-y-2`}>
-                <div>
-                    <Group def={SHORTCUTS}>
-                        {HELP_TAB_PRIMARY_SHORTCUTS.map(shortcut => (
-                            <KeyRow key={shortcut.id} label={t(shortcut.titleKey, shortcut.fallback)} withPrimaryModifier keys={[shortcut.key]} />
-                        ))}
-                    </Group>
-                </div>
-                <div>
-                    <Group def={PLAYER_KEYS}>
-                        {HELP_TAB_PLAYER_CONTROLS.map(control => (
-                            <KeyRow
-                                key={control.id}
-                                label={control.titleKeys.map(titleKey => t(titleKey)).join(' / ')}
-                                withPrimaryModifier={control.withPrimaryModifier}
-                                keys={control.keys}
-                            />
-                        ))}
-                    </Group>
-                </div>
-            </div>
-
             <Group def={SUPPORT} bare>
                 <Row label={iconLabel(CircleHelp, t('aiHelp.openButton'))} onClick={onOpenAiHelp} />
                 <Row label={iconLabel(MessageCircle, t('help.joinDiscord'))} onClick={openDiscordInvite} />
@@ -162,7 +110,6 @@ const HelpPage: React.FC<HelpPageProps> = ({ onOpenReleaseNotes, onOpenAiHelp, o
                 {BUILD_KIND !== 'official' && (
                     <Row sub notice={t(BUILD_KIND === 'unofficial' ? 'options.unofficialBuildNotice' : 'options.selfHostedBuildNotice')} />
                 )}
-                <FoundUpdateRow sub />
                 <Row
                     label={(
                         // The settings window counts the clicks and shows the cat at the seventh.

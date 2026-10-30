@@ -10,7 +10,6 @@ import { usePlaybackStore } from '../../../stores/usePlaybackStore';
 import { usePlayingSongLocatorStore } from '../../../stores/usePlayingSongLocatorStore';
 import { PRIMARY_MODIFIER_LABEL } from '../../../utils/platform';
 import type { LibraryWallLook } from '../../../utils/libraryWallLook';
-import { BRAVAIS_HELP_ROWS } from './bravaisHelp';
 import { nextWallLook } from './bravaisLook';
 import type { BravaisBackStep } from './bravaisBack';
 
@@ -117,12 +116,6 @@ const BravaisStageChrome: React.FC<BravaisStageChromeProps> = ({
                 ) : undefined}
                 destination={destination}
                 entries={entries}
-                help={BRAVAIS_HELP_ROWS.map(row => (
-                    <li key={row.id} data-bravais-help={row.id}>
-                        <span>{t(row.labelKey)}</span>
-                        <kbd>{row.kbd(PRIMARY_MODIFIER_LABEL)}</kbd>
-                    </li>
-                ))}
             />
         </>
     );

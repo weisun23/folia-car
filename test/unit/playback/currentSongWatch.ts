@@ -52,7 +52,7 @@ export const resetPlaybackStore = () => {
         playerState: PlayerState.IDLE,
         currentLineIndex: -1,
         playQueue: [],
-        activePlaybackContext: 'main',
+
         isFmMode: false,
     } as never);
 };

@@ -41,7 +41,6 @@ const { verifyModSignature } = require('./modSignature.cjs');
 const { clearDirectoryContents, isBrokenDirectory, measureDirectoryBytes, resolveModStorageDirs } = require('./modFiles.cjs');
 const { createFileGrantStore } = require('./fileGrants.cjs');
 const { resolveFfmpeg, MODS_RUNTIME_DIR } = require('../ffmpeg.cjs');
-const { createExportService } = require('./exportService.cjs');
 const { attachModProtocolHandler } = require('./modProtocol.cjs');
 const { createModGuard } = require('./guard.cjs');
 const { createSafeStart } = require('./safeStart.cjs');
@@ -202,12 +201,8 @@ const createModSystem = ({ app, BrowserWindow, getMainWindow, getLocaleKey, isFe
     });
 
     // One mod's Node entry: what it is given, loading it and releasing it (nodeEntry.cjs).
-    // The export service is made further down and the snapshot changes while the app runs,
-    // so both are asked for at the moment a mod's code needs them.
     const { buildModRuntime } = createNodeEntryRuntime({
         app, guard, RETHROW, emitLog, hostInfo, getPublicSnapshot, sendToRenderer, secrets,
-        getExportService: () => exportService,
-        getRuntimeSnapshot: () => runtimeSnapshot,
     });
 
     // Whether a mod may run: the stored approval, bound to the mod's files, and the native
@@ -668,15 +663,6 @@ const createModSystem = ({ app, BrowserWindow, getMainWindow, getLocaleKey, isFe
         return ffmpegProbePromise;
     };
 
-    const exportService = createExportService({
-        app,
-        BrowserWindow,
-        resolveFfmpeg: probeFfmpeg,
-        // The export window runs without a preload, so it cannot ask for the
-        // mod list itself; client descriptors are injected with the render config.
-        getModClients: () => listClientDescriptors(),
-    });
-
     // folia-mod:// resolves only enabled, successfully loaded mods. Disabled
     // or broken mods disappear from the protocol on the next loadAll pass.
     const resolveModDirectory = (modId) => {
@@ -712,7 +698,6 @@ const createModSystem = ({ app, BrowserWindow, getMainWindow, getLocaleKey, isFe
         ));
         handle(IPC.setEnabled, (_event, modId, enabled) => setModEnabled(modId, enabled));
         handle(IPC.reload, () => ({ mods: loadAll() }));
-        handle(IPC.exportCancel, () => ({ ok: exportService.cancelActiveExport() }));
         handle(IPC.rpc, (_event, modId, name, args) => invokeModRpc(modId, name, args));
         handle(IPC.storage, (_event, modId, operation, key, value) => invokeModStorage(modId, operation, key, value));
         handle(IPC.secrets, (_event, modId, operation, key, value) => invokeModSecrets(modId, operation, key, value));
@@ -832,7 +817,6 @@ const createModSystem = ({ app, BrowserWindow, getMainWindow, getLocaleKey, isFe
         && Array.from(mods.values()).some((runtime) => runtime.status === 'loaded');
 
     const dispose = () => {
-        exportService.cancelActiveExport();
         // Mods get their deactivate pass on the way out too, so anything they
         // hold (timers, handles, child processes) is released before quit.
         unloadAll();

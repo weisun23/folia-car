@@ -115,31 +115,6 @@ export interface ModSetEnabledResult {
     mods: ModRuntimeInfo[];
 }
 
-// 'waiting': the export has not drawn a frame yet because the mod of its lyric style is still starting.
-export type ModExportPhase = 'waiting' | 'rendering' | 'done' | 'error' | 'cancelled';
-
-export interface ModExportProgress {
-    modId: string;
-    phase: ModExportPhase;
-    frame: number;
-    totalFrames: number;
-    percent: number;
-    message?: string;
-    /** With 'waiting': the name of the mod whose start the export waits for. */
-    waitingFor?: string;
-}
-
-export interface ModExportResult {
-    ok: boolean;
-    outputPath?: string;
-    frameCount?: number;
-    sizeBytes?: number;
-    durationSec?: number;
-    warnings?: string[];
-    error?: string;
-    cancelled?: boolean;
-}
-
 export interface ModLogEntry {
     modId: string;
     level: 'info' | 'warn' | 'error';
@@ -220,24 +195,10 @@ export interface ModClearCacheResult {
 
 /*
  * What the renderer pushes to the main process whenever the playing song, its
- * lyrics, the theme or the visualizer settings change. Two halves that never mix:
- *   - `public`: the Folium DTO main-side mods read via runtime.getPlaybackSnapshot;
- *   - `internal`: host-private render state the export service replays verbatim.
+ * lyrics or the theme change. Main-side mods read the public Folium DTO via runtime.getPlaybackSnapshot.
  */
-export interface ModExportHostState {
-    lyricData: LyricData | null;
-    visualizerMode: VisualizerMode | null;
-    visualizerTunings: VisualizerTuningBundle | null;
-    theme: Theme | null;
-    /** `duration`: the song's length in seconds, 0 when unknown; the export window hands it to mod styles. */
-    songMeta: { title: string; artist: string; duration: number };
-    /** Folium parameter values by scope, so exports render with the user's settings and tunings. */
-    foliumParams: Record<string, Record<string, unknown>>;
-}
-
 export interface ModRuntimeSnapshot {
     /** Epoch ms of the push; main extrapolates `public.position` from it while playing. */
     capturedAt: number;
     public: FoliumPlaybackSnapshot;
-    internal: ModExportHostState;
 }

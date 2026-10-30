@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import '../../src/i18n/config';
 import PonderHost from '../../src/components/ponder/PonderHost';
 import { usePonderStore } from '../../src/stores/usePonderStore';
-import type { PonderHintVisibility } from '../../src/types/ponder';
 import type { Theme } from '../../src/types';
 import type { ProbeDefinition } from './definition';
 // dev/probes/ponderHint.probe.tsx
@@ -23,16 +22,12 @@ import type { ProbeDefinition } from './definition';
  * 真实目标（侧栏开关）只在播放页存在，所以这里放一个带同样 data-testid 的替身，
  * 让注册表里的 panel-slide 能命中。
  */
-const VISIBILITIES: PonderHintVisibility[] = ['always', 'unseen', 'off'];
 
 /** 骨架、指向线和高亮都吃强调色，给一个便于在真实主题下核对观感。 */
 const PROBE_THEME = { accentColor: '#f43f5e' } as Theme;
 
 const ProbeBody: React.FC = () => {
-    const visibility = usePonderStore(state => state.ponderHintVisibility);
-    const setVisibility = usePonderStore(state => state.setPonderHintVisibility);
     const openNavigation = usePonderStore(state => state.openNavigation);
-    const hoveredTargetId = usePonderStore(state => state.hoveredTargetId);
     const hasSession = usePonderStore(state => state.session !== null);
     const [clicks, setClicks] = useState(0);
 
@@ -45,21 +40,6 @@ const ProbeBody: React.FC = () => {
             }}
         >
             <div className="flex flex-wrap items-center gap-2">
-                {VISIBILITIES.map(value => (
-                    <button
-                        key={value}
-                        type="button"
-                        data-probe-visibility={value}
-                        onClick={() => setVisibility(value)}
-                        className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-                            visibility === value
-                                ? 'border-emerald-400/40 bg-emerald-400/20 text-emerald-200'
-                                : 'border-white/15 bg-white/5 text-zinc-200 hover:bg-white/10'
-                        }`}
-                    >
-                        {value}
-                    </button>
-                ))}
                 <button
                     type="button"
                     data-probe-clear-seen
@@ -84,12 +64,11 @@ const ProbeBody: React.FC = () => {
             {/* Playwright 读这几个属性，不必去猜内部状态。 */}
             <div
                 data-probe-state
-                data-probe-hovered={hoveredTargetId ?? ''}
                 data-probe-session={hasSession ? 'open' : ''}
                 data-probe-clicks={clicks}
                 className="text-xs text-zinc-400"
             >
-                hovered: {hoveredTargetId ?? '—'} · session: {hasSession ? 'open' : 'closed'} · clicks: {clicks}
+                session: {hasSession ? 'open' : 'closed'} · clicks: {clicks}
             </div>
 
             {/* 侧栏开关的替身：同样的 data-testid，注册表按它命中 panel-slide。

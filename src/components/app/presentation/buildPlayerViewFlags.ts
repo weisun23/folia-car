@@ -9,9 +9,6 @@ export const buildPlayerViewFlags = ({
     hidePlayerProgressBar,
     hidePlayerTranslationSubtitle,
     hidePlayerRightPanelButton,
-    isNowPlayingControlDisabled,
-    activePlaybackContext,
-    stageActiveEntryKind,
     audioSrc,
     duration,
     playbackRoute,
@@ -22,9 +19,7 @@ export const buildPlayerViewFlags = ({
     hidePlayerProgressBar: boolean;
     hidePlayerTranslationSubtitle: boolean;
     hidePlayerRightPanelButton: boolean;
-    isNowPlayingControlDisabled: boolean;
-    activePlaybackContext: 'main' | 'stage';
-    stageActiveEntryKind: string | null;
+
     audioSrc: string | null;
     duration: number;
     /** Which engine sounds the current song. On 'hifi' audioSrc is always null: mpv plays it. */
@@ -39,10 +34,9 @@ export const buildPlayerViewFlags = ({
         shouldHidePlayerProgressBar: isPlayerView && hidePlayerProgressBar,
         shouldHidePlayerTranslationSubtitle: isPlayerView && hidePlayerTranslationSubtitle,
         shouldHidePlayerRightPanelButton: isPlayerView && hidePlayerRightPanelButton,
-        canToggleCurrentPlayback: !isNowPlayingControlDisabled && Boolean(
+        canToggleCurrentPlayback: Boolean(
             audioSrc
-            || (playbackRoute === 'hifi' && hasHifiTrack)
-            || (activePlaybackContext === 'stage' && stageActiveEntryKind === 'lyrics' && duration > 0),
+            || (playbackRoute === 'hifi' && hasHifiTrack),
         ),
     };
 };

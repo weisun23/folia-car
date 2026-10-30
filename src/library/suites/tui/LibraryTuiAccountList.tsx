@@ -8,7 +8,6 @@ import { canSwitchToProviderDirectly } from '../../core/account/onlineProviderAc
 import { translateHomeMessage } from '../../core/home/homeSources';
 import { colorWithAlpha } from '../../../components/visualizer/colorMix';
 import { openLoginWindow } from '../../../components/login/loginWindowStore';
-import { useLibraryTuiAccountListKeys } from './useLibraryTuiHomeKeyboard';
 
 // src/library/suites/tui/LibraryTuiAccountList.tsx
 // TUI 首页在线页签的平台列表（account-select / account-logout）：每个在线平台一行——当前标记、名称、账户状态
@@ -67,18 +66,6 @@ const LibraryTuiAccountList: React.FC<LibraryTuiAccountListProps> = ({ account, 
         void account.logout(provider.providerId);
     };
 
-    useLibraryTuiAccountListKeys({
-        isActive: isInteractive,
-        rowCount: providers.length,
-        moveFocus: resolve => {
-            if (providers.length === 0) return;
-            const next = Math.max(0, Math.min(resolve(focusedIndex), providers.length - 1));
-            setFocusedId(providers[next].providerId);
-        },
-        onSelect: () => select(focused),
-        onLogout: () => runLogout(focused),
-        onEscape: onClose,
-    });
 
     const accentBackground = colorWithAlpha(accentColor, isDaylight ? 0.16 : 0.22);
     const hints = onClose ? t('libraryTui.accountsHints') : t('libraryTui.accountsGuestHints');

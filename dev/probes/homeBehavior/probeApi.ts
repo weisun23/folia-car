@@ -169,8 +169,6 @@ export type HomeProbeApi = {
     switchProvider: (providerId: string) => Promise<boolean>;
     /** 让这个 provider 回到未登录（账户 store 的 clearAccount）：首页在线页签变成 guest。 */
     signOut: (providerId: string) => void;
-    /** fb11：宿主的舞台模式（stageEnabled + onOpenStagePlayer，active 是 stageIsActive）；点舞台入口记一笔 openStagePlayer。 */
-    setStage: (stage: { enabled: boolean; active?: boolean }) => void;
     /** 宿主给不给「前往 Lattice」（onOpenLattice，缺省不给）；给了之后点它记一笔 openLattice。 */
     setLattice: (enabled: boolean) => void;
 

@@ -42,7 +42,7 @@ describe('library suite chrome rules', () => {
     });
 
     it('accepts kebab-case, unique, titled actions', () => {
-        expect(() => assertLibrarySuiteChromeActions('wall', [action('seam-spine'), action('locate-playing', { executeShortcut: 'c' })])).not.toThrow();
+        expect(() => assertLibrarySuiteChromeActions('wall', [action('seam-spine'), action('locate-playing')])).not.toThrow();
         expect(() => assertLibrarySuiteChromeActions('wall', undefined)).not.toThrow();
     });
 
@@ -52,11 +52,10 @@ describe('library suite chrome rules', () => {
         }
     });
 
-    it('rejects a duplicate id, a missing fallback text and a blank execute shortcut', () => {
+    it('rejects a duplicate id and missing fallback text', () => {
         expect(() => assertLibrarySuiteChromeActions('wall', [action('seam'), action('seam')])).toThrow(/twice/);
         expect(() => assertLibrarySuiteChromeActions('wall', [action('seam', { title: ' ' })])).toThrow(/fallback title/);
         expect(() => assertLibrarySuiteChromeActions('wall', [action('seam', { description: '' })])).toThrow(/fallback title/);
-        expect(() => assertLibrarySuiteChromeActions('wall', [action('seam', { executeShortcut: ' ' })])).toThrow(/empty executeShortcut/);
     });
 
     it('checks the declarations when the suite index is built, even for a suite this build drops', () => {

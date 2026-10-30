@@ -27,7 +27,6 @@ import { useBravaisFocus } from './useBravaisFocus';
 import { useBravaisFrame } from './useBravaisFrame';
 import { bravaisSlotFromKey, useBravaisInteractions, type BravaisStagePlayback } from './useBravaisInteractions';
 import { useBravaisPlayingCard } from './useBravaisPlayingCard';
-import { useBravaisKeyboard } from './useBravaisKeyboard';
 import { useBravaisBlockPlates } from './useBravaisBlockPlates';
 import { useBravaisReflowDriver } from './useBravaisReflowDriver';
 import { useBravaisPlayerSafeArea } from './useBravaisPlayerSafeArea';
@@ -309,8 +308,6 @@ const BravaisStage: React.FC<LibrarySuiteStageProps> = ({
         focus,
         slotsRef,
         frameRef,
-        tweenTo: camera.tweenTo,
-        rootRef,
         fieldRef,
         seamRef,
         seamTabRef: tabRef,
@@ -354,7 +351,6 @@ const BravaisStage: React.FC<LibrarySuiteStageProps> = ({
     useBravaisReflowDriver({ reflow: focus.reflow, enabled: !reducedMotion, fieldRef, platesRef, getShape });
 
     const active = isInteractive && owned && Boolean(layer?.isInteractive) && handoff.role === null;
-    useBravaisKeyboard(active, interactions.handleAction);
     // B7 列表面板：打开是一次导航（写 history，面包屑多「列表」），打开时等级拉回 full；单击一行定位到离缝最近的一份并
     // 聚焦（歌曲直接展开聚焦卡），双击播放。
     const openList = useCallback(() => {
@@ -406,20 +402,20 @@ const BravaisStage: React.FC<LibrarySuiteStageProps> = ({
     useEffect(() => () => setBravaisSearchOpen(false), []);
     // 过滤输入位里按 ↓ / Enter（或命令面板浮层过滤框里按 ↓）：结束输入（过滤词保留，缝缩回原等级），键盘焦点交给墙上的
     // 第 1 项（有限拼贴的 rank 0）。
-    const { handleAction, focusWall } = interactions;
+    const { focusFirst: focusFirstResult, focusWall } = interactions;
     useEffect(() => {
         if (!active) return;
         const focusFirst = () => {
             closeCommandFilter();
             setBravaisFilterEditing(false);
             focusWall();
-            return handleAction({ type: 'first' }, null);
+            return focusFirstResult();
         };
         useBravaisUiStore.setState({ focusFirst });
         return () => {
             if (useBravaisUiStore.getState().focusFirst === focusFirst) useBravaisUiStore.setState({ focusFirst: null });
         };
-    }, [active, focusWall, handleAction]);
+    }, [active, focusWall, focusFirstResult]);
 
     const chromeHandlers = useBravaisChromeActions({
         active,

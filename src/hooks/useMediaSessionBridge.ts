@@ -29,13 +29,11 @@ export type UseMediaSessionBridgeOptions = {
     currentSong: SongResult | null;
     cachedCoverUrl: string | null;
     playerState: PlayerState;
-    isNowPlayingStageActive: boolean;
     unknownArtistLabel: string;
     mediaSessionPlayRef: RefObject<() => Promise<void>>;
     mediaSessionPauseRef: RefObject<() => void>;
     mediaSessionPrevRef: RefObject<() => void>;
     mediaSessionNextRef: RefObject<() => Promise<void> | void>;
-    isNowPlayingControlDisabledRef: RefObject<boolean>;
 };
 
 export const useMediaSessionBridge = ({
@@ -45,13 +43,11 @@ export const useMediaSessionBridge = ({
     currentSong,
     cachedCoverUrl,
     playerState,
-    isNowPlayingStageActive,
     unknownArtistLabel,
     mediaSessionPlayRef,
     mediaSessionPauseRef,
     mediaSessionPrevRef,
     mediaSessionNextRef,
-    isNowPlayingControlDisabledRef,
 }: UseMediaSessionBridgeOptions) => {
     // On the HiFi route mpv sounds the song: the position comes off the HiFi media shim, and its
     // source (one per HiFi track) stands in for `audioSrc`, which is null there.
@@ -76,7 +72,7 @@ export const useMediaSessionBridge = ({
         };
 
         setActionHandlerSafely('play', async () => {
-            if (isNowPlayingControlDisabledRef.current || !audioRef.current) {
+            if (!audioRef.current) {
                 return;
             }
 
@@ -87,22 +83,16 @@ export const useMediaSessionBridge = ({
             }
         });
         setActionHandlerSafely('pause', () => {
-            if (isNowPlayingControlDisabledRef.current || !audioRef.current) {
+            if (!audioRef.current) {
                 return;
             }
 
             mediaSessionPauseRef.current();
         });
         setActionHandlerSafely('previoustrack', () => {
-            if (isNowPlayingControlDisabledRef.current) {
-                return;
-            }
             mediaSessionPrevRef.current();
         });
         setActionHandlerSafely('nexttrack', () => {
-            if (isNowPlayingControlDisabledRef.current) {
-                return;
-            }
             void mediaSessionNextRef.current();
         });
 
@@ -112,7 +102,7 @@ export const useMediaSessionBridge = ({
             setActionHandlerSafely('previoustrack', null);
             setActionHandlerSafely('nexttrack', null);
         };
-    }, [audioRef, isNowPlayingControlDisabledRef, mediaSessionNextRef, mediaSessionPauseRef, mediaSessionPlayRef, mediaSessionPrevRef]);
+    }, [audioRef, mediaSessionNextRef, mediaSessionPauseRef, mediaSessionPlayRef, mediaSessionPrevRef]);
 
     useEffect(() => {
         if (!('mediaSession' in navigator)) {
@@ -207,13 +197,11 @@ export const useMediaSessionBridge = ({
         }
 
         try {
-            navigator.mediaSession.playbackState = isNowPlayingStageActive
-                ? 'none'
-                : currentSong
+            navigator.mediaSession.playbackState = currentSong
                     ? (playerState === PlayerState.PLAYING ? 'playing' : 'paused')
                     : 'none';
         } catch (e) {
             console.warn('[MediaSession] Failed to update playback state', e);
         }
-    }, [currentSong, isNowPlayingStageActive, playerState]);
+    }, [currentSong, playerState]);
 };

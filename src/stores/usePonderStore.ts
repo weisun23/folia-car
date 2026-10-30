@@ -55,8 +55,6 @@ const readStoredSeen = (): Set<string> => {
 type PonderSession = { targetId: PonderTargetId; sceneIndex: number };
 
 type PonderState = {
-    /** 悬停满 600ms 之后才会被置上，不是每次 pointermove 都写。 */
-    hoveredTargetId: PonderTargetId | null;
     session: PonderSession | null;
     isPaused: boolean;
     seenTargetIds: ReadonlySet<string>;
@@ -65,7 +63,6 @@ type PonderState = {
     /** 思索导航页开着没有。帮助页那颗按钮开的就是它。 */
     isNavigationOpen: boolean;
 
-    setHoveredTargetId: (targetId: PonderTargetId | null) => void;
     openPonder: (targetId: PonderTargetId, sceneIndex?: number) => void;
     closePonder: () => void;
     /** 在当前目标的场景之间循环切换；sceneCount 由调用方从注册表取。 */
@@ -79,7 +76,6 @@ type PonderState = {
 };
 
 export const usePonderStore = create<PonderState>((set, get) => ({
-    hoveredTargetId: null,
     session: null,
     isPaused: false,
     seenTargetIds: readStoredSeen(),
@@ -87,15 +83,8 @@ export const usePonderStore = create<PonderState>((set, get) => ({
     showPonderTouchButton: readStoredTouchButton(),
     isNavigationOpen: false,
 
-    setHoveredTargetId: targetId => {
-        if (get().hoveredTargetId === targetId) {
-            return;
-        }
-        set({ hoveredTargetId: targetId });
-    },
-
     openPonder: (targetId, sceneIndex = 0) => {
-        set({ session: { targetId, sceneIndex }, isPaused: false, hoveredTargetId: null });
+        set({ session: { targetId, sceneIndex }, isPaused: false });
         get().markPonderSeen(targetId);
     },
 

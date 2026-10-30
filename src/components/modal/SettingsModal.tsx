@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { getCacheUsageByCategory, clearCacheByCategory } from '../../services/db';
 import { forgetSettledDrumHits } from '../../services/analysis/drumHits';
 import { clearBalanceRuntime } from '../../services/volumeBalance/balanceRecords';
-import { DualTheme, StageStatus, StageSource, Theme, ThemeMode, type NowPlayingConnectionStatus, type ReplayGainMode } from '../../types';
+import { DualTheme, Theme, ThemeMode, type ReplayGainMode } from '../../types';
 import { getNavidromeConfig, saveNavidromeConfig, clearNavidromeConfig, hashPassword, navidromeApi, setNavidromeEnabled, getCachedNavidromeServerProfile, refreshNavidromeServerProfile, getNavidromeConfigOrigin, dismissNavidromeServerPreset } from '../../services/navidromeService';
 import { fetchNavidromeServerPreset, markNavidromeConfigAsPresetIfMatching, restoreNavidromeServerPreset } from '../../services/navidromeServerPreset';
 import { NavidromeConfig, NavidromeServerProfile } from '../../types/navidrome';
@@ -15,7 +15,6 @@ import ThemePark from './ThemePark';
 import LyricFilterSettingsModal from './LyricFilterSettingsModal';
 import type { LyricFilterDraft } from './LyricFilterSettingsModal';
 import GlobalLyricOffsetModal from './settings/GlobalLyricOffsetModal';
-import type { PlayerCapConnectionStatus } from '../../types/playerCap';
 import { PageHeader } from './settings/kit';
 import { SettingsKitThemeContext, settingsTokens } from './settings/kit/kitTheme';
 import { kitMotionTokens, useKitReducedMotion } from './settings/kit/motion';
@@ -36,14 +35,10 @@ import { buildSettingsNavGroups, findSettingsNavItem, type SettingsSectionId } f
 import { buildSettingsSearchEntries, searchSettings, type SettingsSearchEntry } from './settings/navigation/settingsNavSearch';
 import { isSettingsSectionSubview, resolveInitialSettingsSection, sectionForSettingsSubview, writeLastSettingsSection } from './settings/navigation/settingsLastSection';
 import { useSettingsLanding, type SettingsLandingTarget } from './settings/navigation/useSettingsLanding';
-import { runsOnWindows } from '../../utils/platform';
-import { openOutsideLink } from '../../utils/system/outsideLink';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useSettingsScrollSpy } from '../../hooks/useSettingsScrollSpy';
 import { useReducedMotionFor } from '../../hooks/useReducedMotionFor';
 import { useShallow } from 'zustand/react/shallow';
-import type { ObsBrowserSourceStatus } from '../../types/obsBrowserSource';
-import type { LyricApiStatus } from '../../types/lyricApi';
 import type { SongResult } from '../../types';
 import type { ThemeCacheSongKey } from '../../services/themeCache';
 import type { ThemeGenerationSource } from '../../services/themePreferences';
@@ -52,7 +47,6 @@ import { backgroundTuningConfig } from '../visualizer/tuningRegistry';
 import { selectVisualizerAssetSnapshot, useVisualizerAssetStore } from '../../stores/useVisualizerAssetStore';
 import { selectLyricSettingsSnapshot, useLyricSettingsStore } from '../../stores/useLyricSettingsStore';
 import { selectTypographySettingsSnapshot, useTypographySettingsStore } from '../../stores/useTypographySettingsStore';
-import { selectPlayerChromeSettingsSnapshot, usePlayerChromeSettingsStore } from '../../stores/usePlayerChromeSettingsStore';
 import { selectThemeSettingsSnapshot, useThemeSettingsStore } from '../../stores/useThemeSettingsStore';
 import { selectDesktopSettingsSnapshot, useDesktopSettingsStore } from '../../stores/useDesktopSettingsStore';
 import { useSettingsModalStore } from '../../stores/useSettingsModalStore';
@@ -89,36 +83,14 @@ interface SettingsModalProps {
     lyricCurrentTime: MotionValue<number>;
     currentSongTitle?: string | null;
     onSaveLyricFilterPattern: (draft: LyricFilterDraft) => Promise<void> | void;
-    stageStatus?: StageStatus | null;
-    stageSource?: StageSource | null;
-    onToggleStageMode?: (enabled: boolean) => Promise<void> | void;
-    onStageSourceChange?: (source: StageSource) => Promise<void> | void;
-    onRegenerateStageToken?: () => Promise<void> | void;
-    nowPlayingConnectionStatus?: NowPlayingConnectionStatus;
-    playerCapConnectionStatus?: PlayerCapConnectionStatus;
-    playerCapPlayers?: string[];
-    obsBrowserSourceStatus?: ObsBrowserSourceStatus | null;
-    onToggleObsBrowserSource?: (enabled: boolean) => Promise<void> | void;
-    onRegenerateObsBrowserSourceToken?: () => Promise<void> | void;
-    lyricApiStatus?: LyricApiStatus | null;
-    onToggleLyricApi?: (enabled: boolean) => Promise<void> | void;
+
     onAudioOutputDeviceChange: (deviceId: string) => Promise<boolean> | boolean;
     replayGainMode: ReplayGainMode;
     onReplayGainModeChange: (mode: ReplayGainMode) => void;
-    onToggleTransparentPlayerBackground?: (enabled: boolean) => Promise<void> | void;
+
     aiTheme?: DualTheme | null;
     customTheme?: DualTheme | null;
 }
-
-const QUARK_DOWNLOAD_URL = 'https://pan.quark.cn/s/6e4c6fa3bc6f';
-const BAIDU_DOWNLOAD_URL = 'https://pan.baidu.com/s/1f0x3g-8PMcNCO-TJ5z1rPw?pwd=flia';
-const DEFAULT_UPDATE_CHANNEL: 'realeco' | 'limo' | 'cielo' | 'internal' = __APP_RELEASE_CHANNEL__ === 'limo'
-    ? 'limo'
-    : __APP_RELEASE_CHANNEL__ === 'cielo'
-        ? 'cielo'
-        : __APP_RELEASE_CHANNEL__ === 'internal'
-            ? 'internal'
-            : 'realeco';
 
 // Synchronous on purpose: the first render has to know which sections exist before the isElectron state below settles.
 const hasElectronBridge = () => typeof window !== 'undefined' && Boolean((window as any).electron);
@@ -151,23 +123,11 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     lyricCurrentTime,
     currentSongTitle,
     onSaveLyricFilterPattern,
-    stageStatus = null,
-    stageSource = null,
-    onToggleStageMode,
-    onStageSourceChange,
-    onRegenerateStageToken,
-    nowPlayingConnectionStatus = 'disabled',
-    playerCapConnectionStatus = 'idle',
-    playerCapPlayers = [],
-    obsBrowserSourceStatus = null,
-    onToggleObsBrowserSource,
-    onRegenerateObsBrowserSourceToken,
-    lyricApiStatus = null,
-    onToggleLyricApi,
+
     onAudioOutputDeviceChange,
     replayGainMode,
     onReplayGainModeChange,
-    onToggleTransparentPlayerBackground,
+
     aiTheme,
     customTheme,
 }) => {
@@ -175,9 +135,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     // Track the press origin per overlay so nested subview backdrops do not overwrite each other.
     const overlayMouseDownTargetsRef = useRef(new WeakSet<HTMLDivElement>());
     const {
-        voiceInputPauseEnabled,
+
         openPlayerOnLaunch,
-        handleToggleVoiceInputPause: onToggleVoiceInputPause,
+
         handleToggleOpenPlayerOnLaunch: onToggleOpenPlayerOnLaunch,
     } = useDesktopSettingsStore(useShallow(selectDesktopSettingsSnapshot));
     const {
@@ -186,10 +146,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         isDaylight,
         handleToggleCoverColorBg: onToggleCoverColorBg,
     } = useThemeSettingsStore(useShallow(selectThemeSettingsSnapshot));
-    const {
-        transparentPlayerBackground,
-        handleToggleTransparentPlayerBackground: onToggleTransparentPlayerBackgroundFromStore,
-    } = usePlayerChromeSettingsStore(useShallow(selectPlayerChromeSettingsSnapshot));
     const {
         lyricsCustomFontFamily,
         lyricsCustomFontLabel,
@@ -275,7 +231,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         isLoadingMonetBackgroundImage,
         monetPortraitImage,
     } = useVisualizerAssetStore(useShallow(selectVisualizerAssetSnapshot));
-    const resolvedToggleTransparentPlayerBackground = onToggleTransparentPlayerBackground ?? onToggleTransparentPlayerBackgroundFromStore;
+
     const setIsSubSettingsViewOpen = useSettingsModalStore(state => state.setIsSubSettingsViewOpen);
     // Help is a page of the same window, reached from the foot of the side list.
     const [activeTab, setActiveTab] = useState<'help' | 'options'>(initialTab);
@@ -397,11 +353,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         OPENAI_API_STREAM: false,
         AI_PROVIDER: 'gemini',
         USE_SYSTEM_PROXY_FOR_AI: false,
-        ENABLE_UPDATE_CHECK: true,
-        ENABLE_AUTO_UPDATE: false,
-        UPDATE_CHANNEL: DEFAULT_UPDATE_CHANNEL,
-        STAGE_MODE_SOURCE: 'stage-api',
-        DISCORD_RICH_PRESENCE_ENABLED: false,
     });
     const [electronSettingsLoaded, setElectronSettingsLoaded] = useState(false);
     // Keys stay in the main process; the renderer only knows which ones are saved, and the endpoint
@@ -414,8 +365,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         OPENAI_API_KEY_ENDPOINT: null as string | null,
     });
     const [electronSaveStatus, setElectronSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
-    const [updateStatus, setUpdateStatus] = useState<ElectronUpdateStatus | null>(null);
-    const [discordPresenceStatus, setDiscordPresenceStatus] = useState<ElectronDiscordPresenceStatus | null>(null);
+
     const [cacheDirectory, setCacheDirectory] = useState<string>('');
     const [cacheDirectoryIsDefault, setCacheDirectoryIsDefault] = useState(true);
     const [cacheDirectoryStatus, setCacheDirectoryStatus] = useState<'idle' | 'choosing'>('idle');
@@ -437,9 +387,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         }
     }, [aiApiKeyStatus, onChangeThemeGenerationSource, themeGenerationSource]);
 
-    // The four answers land while the window is still opening, and each one alone rendered the whole
-    // window again. Read together and applied as one transition, they render it once, between frames.
-    // Together also because the key's status is read from the settings and their "loaded" at once.
+    // 配置和缓存目录一起读取，避免弹窗打开时逐项触发重绘。
     useEffect(() => {
         const electron = (window as any).electron;
         if (!electron) {
@@ -449,9 +397,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         void Promise.allSettled([
             electron.getSettings(),
             electron.getCacheDirectory(),
-            electron.getUpdateStatus?.(),
-            electron.getDiscordPresenceStatus?.(),
-        ]).then(([settingsAnswer, cacheDirectoryAnswer, updateAnswer, discordAnswer]) => {
+        ]).then(([settingsAnswer, cacheDirectoryAnswer]) => {
             const settings = settingsAnswer.status === 'fulfilled' ? settingsAnswer.value : null;
             const cacheDirectoryResult: ElectronCacheDirectoryResult | null = cacheDirectoryAnswer.status === 'fulfilled' ? cacheDirectoryAnswer.value : null;
             startTransition(() => {
@@ -474,45 +420,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                     setCacheDirectory(cacheDirectoryResult.path);
                     setCacheDirectoryIsDefault(cacheDirectoryResult.isDefault);
                 }
-                if (electron.getUpdateStatus && updateAnswer.status === 'fulfilled') {
-                    setUpdateStatus(updateAnswer.value as ElectronUpdateStatus);
-                }
-                if (electron.getDiscordPresenceStatus && discordAnswer.status === 'fulfilled') {
-                    setDiscordPresenceStatus(discordAnswer.value as ElectronDiscordPresenceStatus);
-                }
             });
         });
     }, []);
-
-    useEffect(() => {
-        if (!window.electron?.onUpdateStatusChanged) {
-            return;
-        }
-
-        return window.electron.onUpdateStatusChanged((status) => {
-            setUpdateStatus(status);
-        });
-    }, []);
-
-    useEffect(() => {
-        if (!window.electron?.onDiscordPresenceStatusChanged) {
-            return;
-        }
-
-        return window.electron.onDiscordPresenceStatusChanged((status) => {
-            setDiscordPresenceStatus(status);
-        });
-    }, []);
-
-    useEffect(() => {
-        if (!updateStatus?.availableVersion || updateStatus.updateSeen || !window.electron?.markUpdateSeen) {
-            return;
-        }
-
-        window.electron.markUpdateSeen(updateStatus.availableVersion).then(setUpdateStatus).catch(() => {
-            // Seeing the settings panel should never fail the panel itself.
-        });
-    }, [updateStatus?.availableVersion, updateStatus?.updateSeen]);
 
     const handleAuthorLabelClick = () => {
         setAuthorClickCount((prev) => {
@@ -559,10 +469,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             await (window as any).electron.saveSettings('AI_PROVIDER_PRESET', electronSettings.AI_PROVIDER_PRESET);
             await (window as any).electron.saveSettings('AI_PROVIDER', electronSettings.AI_PROVIDER);
             await (window as any).electron.saveSettings('USE_SYSTEM_PROXY_FOR_AI', electronSettings.USE_SYSTEM_PROXY_FOR_AI);
-            await (window as any).electron.saveSettings('ENABLE_UPDATE_CHECK', electronSettings.ENABLE_UPDATE_CHECK);
-            await (window as any).electron.saveSettings('ENABLE_AUTO_UPDATE', electronSettings.ENABLE_AUTO_UPDATE);
-            await (window as any).electron.saveSettings('UPDATE_CHANNEL', electronSettings.UPDATE_CHANNEL);
-            const savedSettings = await (window as any).electron.saveSettings('DISCORD_RICH_PRESENCE_ENABLED', electronSettings.DISCORD_RICH_PRESENCE_ENABLED);
+
+            const savedSettings = await (window as any).electron.getSettings();
             const configuredKeys = savedSettings?.AI_API_KEYS_CONFIGURED;
             setSavedElectronAiCredentials({
                 AI_PROVIDER: electronSettings.AI_PROVIDER === 'openai' ? 'openai' : 'gemini',
@@ -595,98 +503,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         }));
         setElectronSettings(prev => ({ ...prev, [key]: '' }));
     };
-
-    const handleToggleDiscordPresence = async (enabled: boolean) => {
-        const nextSettings = {
-            ...electronSettings,
-            DISCORD_RICH_PRESENCE_ENABLED: enabled,
-        };
-        setElectronSettings(nextSettings);
-        await window.electron?.saveSettings?.('DISCORD_RICH_PRESENCE_ENABLED', enabled);
-        const status = await window.electron?.getDiscordPresenceStatus?.();
-        if (status) {
-            setDiscordPresenceStatus(status);
-        }
-    };
-
-    const handleToggleUpdateCheck = async () => {
-        if (!window.electron?.saveSettings) {
-            return;
-        }
-
-        const nextEnabled = !electronSettings.ENABLE_UPDATE_CHECK;
-        const nextSettings = {
-            ...electronSettings,
-            ENABLE_UPDATE_CHECK: nextEnabled,
-            ENABLE_AUTO_UPDATE: nextEnabled ? electronSettings.ENABLE_AUTO_UPDATE : false,
-        };
-
-        setElectronSettings(nextSettings);
-        await window.electron.saveSettings('ENABLE_UPDATE_CHECK', nextSettings.ENABLE_UPDATE_CHECK);
-        if (!nextSettings.ENABLE_AUTO_UPDATE) {
-            await window.electron.saveSettings('ENABLE_AUTO_UPDATE', false);
-        }
-
-        const status = await window.electron.getUpdateStatus?.();
-        if (status) {
-            setUpdateStatus(status);
-        }
-    };
-
-    const handleToggleAutoUpdate = async () => {
-        if (!window.electron?.saveSettings || !electronSettings.ENABLE_UPDATE_CHECK || !updateStatus?.autoUpdateSupported) {
-            return;
-        }
-
-        const nextEnabled = !electronSettings.ENABLE_AUTO_UPDATE;
-        setElectronSettings({ ...electronSettings, ENABLE_AUTO_UPDATE: nextEnabled });
-        await window.electron.saveSettings('ENABLE_AUTO_UPDATE', nextEnabled);
-
-        const status = await window.electron.getUpdateStatus?.();
-        if (status) {
-            setUpdateStatus(status);
-        }
-    };
-
-    const handleUpdateChannelChange = async (channel: 'realeco' | 'limo' | 'cielo') => {
-        if (!window.electron?.saveSettings) {
-            return;
-        }
-
-        setElectronSettings((current) => ({ ...current, UPDATE_CHANNEL: channel }));
-        await window.electron.saveSettings('UPDATE_CHANNEL', channel);
-
-        const status = await window.electron.getUpdateStatus?.();
-        if (status) {
-            setUpdateStatus(status);
-        }
-    };
-
-
-    const handleCheckForUpdates = async () => {
-        if (!window.electron?.checkForUpdates) {
-            return;
-        }
-
-        const status = await window.electron.checkForUpdates();
-        setUpdateStatus(status);
-    };
-
-    const handleDownloadUpdate = async () => {
-        if (!window.electron?.downloadUpdate) {
-            return;
-        }
-
-        const status = await window.electron.downloadUpdate();
-        setUpdateStatus(status);
-    };
-
-    const handleInstallUpdate = async () => {
-        await window.electron?.quitAndInstallUpdate?.();
-    };
-
-    const handleOpenChinaDownload = () => openOutsideLink(QUARK_DOWNLOAD_URL);
-    const handleOpenBaiduDownload = () => openOutsideLink(BAIDU_DOWNLOAD_URL);
 
     // Navidrome Settings State
     // One truth: this used to be a second copy kept in step with App.tsx's by hand.
@@ -956,41 +772,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
 
         closeSubview();
     };
-    const updateBadgeLabel = (() => {
-        if (!electronSettings.ENABLE_UPDATE_CHECK || updateStatus?.status === 'disabled') {
-            return t('options.updateCheckDisabled') || 'Disabled';
-        }
-
-        if (updateStatus?.status === 'checking') {
-            return t('options.updateChecking') || 'Checking...';
-        }
-
-        if (updateStatus?.availableVersion) {
-            return `${t('options.updateAvailable') || 'Found'} v${updateStatus.availableVersion}`;
-        }
-
-        if (updateStatus?.status === 'latest') {
-            return t('options.updateLatest') || 'Up to date';
-        }
-
-        if (updateStatus?.status === 'error') {
-            return t('options.updateCheckFailed') || 'Check failed';
-        }
-
-        if (updateStatus?.status === 'unsupported') {
-            return t('options.updateUnsupported') || 'Unavailable';
-        }
-
-        return t('options.updateLatest') || 'Up to date';
-    })();
-    const canDownloadUpdate = Boolean(
-        electronSettings.ENABLE_UPDATE_CHECK &&
-        updateStatus?.autoUpdateSupported &&
-        updateStatus?.availableVersion &&
-        updateStatus.status !== 'downloading' &&
-        updateStatus.status !== 'downloaded'
-    );
-    const canEnableAutoUpdate = Boolean(electronSettings.ENABLE_UPDATE_CHECK && updateStatus?.autoUpdateSupported);
 
     const settingsNavGroups = useMemo(
         () => buildSettingsNavGroups(t, { isElectron }),
@@ -1048,7 +829,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         },
         onOpenVisPlayground: () => setShowVisPlayground(true),
         onOpenThemePark: () => setShowThemePark(true),
-        onToggleTransparentPlayerBackground: resolvedToggleTransparentPlayerBackground,
+
         viewProps: {
             appearance: {
                 bgMode,
@@ -1091,28 +872,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                     setNavidromeUsername,
                     testNavidromeConnection,
                 },
-                discord: {
-                    enabled: electronSettings.DISCORD_RICH_PRESENCE_ENABLED,
-                    onToggle: handleToggleDiscordPresence,
-                    status: discordPresenceStatus,
-                },
-                lyricApi: {
-                    status: lyricApiStatus,
-                    onToggle: onToggleLyricApi,
-                },
-                stage: {
-                    nowPlayingConnectionStatus,
-                    playerCapConnectionStatus,
-                    playerCapPlayers,
-                    obsBrowserSourceStatus,
-                    onRegenerateObsBrowserSourceToken,
-                    onRegenerateStageToken,
-                    onStageSourceChange,
-                    onToggleObsBrowserSource,
-                    onToggleStageMode,
-                    stageSource,
-                    stageStatus,
-                },
             },
             storage: {
                 cacheDirectory,
@@ -1126,44 +885,28 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             },
             desktop: {
                 model: {
-                    canDownloadUpdate,
-                    canEnableAutoUpdate,
+
                     electronSaveStatus,
                     electronSettings,
-                    onCheckForUpdates: handleCheckForUpdates,
+
                     onClearAiApiKey: handleClearAiApiKey,
-                    onDownloadUpdate: handleDownloadUpdate,
-                    onInstallUpdate: handleInstallUpdate,
-                    onOpenBaiduDownload: handleOpenBaiduDownload,
-                    onOpenChinaDownload: handleOpenChinaDownload,
-                    onUpdateChannelChange: handleUpdateChannelChange,
+
                     onSaveElectronSettings: saveElectronSettings,
-                    onToggleAutoUpdate: handleToggleAutoUpdate,
-                    onToggleUpdateCheck: handleToggleUpdateCheck,
+
                     savedAiApiKeys: {
                         GEMINI_API_KEY: savedElectronAiCredentials.GEMINI_API_KEY,
                         OPENAI_API_KEY: savedElectronAiCredentials.OPENAI_API_KEY,
                     },
                     savedOpenAIKeyEndpoint: savedElectronAiCredentials.OPENAI_API_KEY_ENDPOINT,
                     setElectronSettings,
-                    updateBadgeLabel,
-                    updateStatus,
                 },
                 preferences: {
                     onToggleOpenPlayerOnLaunch,
                     openPlayerOnLaunch,
                 },
             },
-            lab: {
-                voiceInputPause: {
-                    enabled: voiceInputPauseEnabled,
-                    supported: isElectron && runsOnWindows(),
-                    onToggle: () => onToggleVoiceInputPause(!voiceInputPauseEnabled),
-                },
-            },
         },
     };
-
 
     return (
         <motion.div
@@ -1277,7 +1020,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                         staticMode={staticMode}
                         backgroundConfig={{
                             mode: visualizerBackgroundMode,
-                            transparent: transparentPlayerBackground,
                             common: {
                                 useCoverColorBg,
                                 opacity: backgroundOpacity,

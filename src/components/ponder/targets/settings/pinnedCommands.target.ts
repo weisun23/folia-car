@@ -93,6 +93,6 @@ export default {
     category: 'basics',
     summaryKey: 'ponder.summaries.pinned_commands',
     hoverSelector: '[data-settings-row="pinnedCommandSlots"]',
-    relatedTargetIds: ['command-palette', 'custom-shortcut-settings'],
+    relatedTargetIds: ['command-palette'],
     scenes: [theSlots, versusRecent],
 } satisfies PonderTargetDefinition;

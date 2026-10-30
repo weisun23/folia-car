@@ -44,9 +44,9 @@ describe('settings that only one library UI reads', () => {
         const underBravais = await searchTargets();
         for (const target of GRID_ONLY_TARGETS) expect(underBravais.has(target), target).toBe(false);
         expect(underBravais.has('stageTrackPillOnHome')).toBe(false);
-        // What every UI reads stays: the home entries, and the S key on a filtering surface.
+        // 首页入口保留；电脑快捷键已移除，不再作为任一界面的设置出现。
         expect(underBravais.has('homeTabsVisibility')).toBe(true);
-        expect(underBravais.has('gridPaletteHotkey')).toBe(true);
+        expect(underBravais.has('gridPaletteHotkey')).toBe(false);
         // The search module loads the whole command registry the first time.
     }, 30000);
 

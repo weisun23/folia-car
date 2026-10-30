@@ -77,14 +77,13 @@ describe('the queue version', () => {
         expect(readFoliumQueueVersion(next, 'queue')).not.toBe(version);
     });
 
-    it('changes going into and out of Personal FM and the Stage, with the same songs', () => {
+    it('changes going into and out of Personal FM, with the same songs', () => {
         const queue = [a, b, c];
         const plain = readFoliumQueueVersion(queue, 'queue');
         const fm = readFoliumQueueVersion(queue, 'fm');
-        const stage = readFoliumQueueVersion(queue, 'stage');
         const back = readFoliumQueueVersion(queue, 'queue');
-        expect(new Set([plain, fm, stage]).size).toBe(3);
-        expect(back).not.toBe(stage);
+        expect(new Set([plain, fm]).size).toBe(2);
+        expect(back).not.toBe(fm);
     });
 
     it('stays when only the displayed song moves', () => {

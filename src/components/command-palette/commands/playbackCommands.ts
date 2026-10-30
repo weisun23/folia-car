@@ -1,6 +1,5 @@
 import { PlayerState } from '../../../types';
 import { Heart, ListX, Pause, Piano, Play, Repeat, Shuffle, SkipBack, SkipForward, Star, Undo2, Volume1, Volume2, VolumeX } from 'lucide-react';
-import { executeModeCommand } from './executeModeCommand';
 import { queueCommand } from './queueCommand';
 import { volumeCommand } from './volumeCommand';
 import { isHifiVolumeFixed, tellHifiVolumeFixed } from '../surfaces/volumeSurface';
@@ -27,7 +26,6 @@ const stepVolumeUnlessFixed = (context: CommandPaletteContext, delta: number) =>
 };
 
 export const playbackCommands: CommandPaletteCommand[] = [
-    executeModeCommand,
     queueCommand,
     createToggleCommand(
         'queue-keep-open',
@@ -47,7 +45,6 @@ export const playbackCommands: CommandPaletteCommand[] = [
         id: 'playback-equalizer',
         // It opens the controls panel tab to reach the equalizer, so it needs the player surface.
         scope: 'player-surface',
-        executeShortcut: 'e',
         group: 'playback',
         title: 'Audio effects',
         description: 'Open the equalizer and effect chain',
@@ -117,9 +114,9 @@ export const playbackCommands: CommandPaletteCommand[] = [
         context => context.playback.togglePlay(),
         { icon: Play },
     ),
-    createToggleCommand('playback-next', 'playback', 'Next track', 'Play the next track', ['next', '下一首'], context => context.playback.next(), { icon: SkipForward, executeShortcut: 'n' }),
-    createToggleCommand('playback-prev', 'playback', 'Previous track', 'Play the previous track', ['prev', 'previous', '上一首'], context => context.playback.prev(), { icon: SkipBack, executeShortcut: 'b' }),
-    createToggleCommand('playback-loop', 'playback', 'Toggle loop', 'Change loop mode', ['loop', '循环'], context => context.playback.toggleLoop(), { icon: Repeat, executeShortcut: 'l' }),
+    createToggleCommand('playback-next', 'playback', 'Next track', 'Play the next track', ['next', '下一首'], context => context.playback.next(), { icon: SkipForward }),
+    createToggleCommand('playback-prev', 'playback', 'Previous track', 'Play the previous track', ['prev', 'previous', '上一首'], context => context.playback.prev(), { icon: SkipBack }),
+    createToggleCommand('playback-loop', 'playback', 'Toggle loop', 'Change loop mode', ['loop', '循环'], context => context.playback.toggleLoop(), { icon: Repeat }),
     createToggleCommand(
         'playback-like',
         'playback',
@@ -174,9 +171,8 @@ export const playbackCommands: CommandPaletteCommand[] = [
     ),
     createToggleCommand('playback-shuffle', 'playback', 'Shuffle queue', 'Shuffle current play queue', ['shuffle', '打乱', '打乱队列'], context => context.playback.shuffleQueue(), {
         icon: Shuffle,
-        executeShortcut: 'r',
         // The palette's context does not say whether the stage is playing, so that part is false.
-        isAvailable: context => (context ? canShuffleQueue(context.playback.queue.length, context.playback.isFmMode, false) : true),
+        isAvailable: context => (context ? canShuffleQueue(context.playback.queue.length, context.playback.isFmMode) : true),
     }),
     {
         id: 'playback-clear-queue',
@@ -207,7 +203,6 @@ export const playbackCommands: CommandPaletteCommand[] = [
     },
     {
         id: 'playback-auto-match-best-lyric',
-        executeShortcut: 'a',
         group: 'playback',
         title: 'Match best lyrics',
         description: 'Run automatic best lyric matching for the current song',

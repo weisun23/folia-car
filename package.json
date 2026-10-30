@@ -39,23 +39,17 @@
     "manual:lyrics": "npx tsx test/manual/netease_lyrics_cli.ts",
     "audit:lyrics-sources": "npx tsx test/manual/lyric-audit/index.ts",
     "probe:netease-xeapi": "node test/manual/netease_xeapi_probe.cjs",
-    "manual:wallpaper-watchdog": "npx tsx test/manual/wallpaper-watchdog-sim.ts",
     "manual:analysis-idle": "node test/manual/analysis_idle_release.mts",
     "manual:visualizer-memory": "node test/manual/visualizer-memory-probe.mjs",
     "manual:lattice-cover-memory": "node test/manual/lattice-cover-memory.mjs",
     "manual:bravais-perf": "node test/manual/bravais-perf-probe.mjs",
-    "stage:client": "vite --open /stage-client.html",
-    "dev:electron": "cross-env ELECTRON_DEV=true FOLIA_WINDOWTOLAYER_PATH=build/windowtolayer FOLIA_WALLPAPER_HELPER_PATH=build/folia-wallpaper-helper.exe concurrently -k \"vite\" \"wait-on tcp:3000 && electron .\"",
-    "dev:electron:update-preview": "cross-env ELECTRON_DEV=true FOLIA_DEV_UPDATE_PREVIEW=true FOLIA_WINDOWTOLAYER_PATH=build/windowtolayer FOLIA_WALLPAPER_HELPER_PATH=build/folia-wallpaper-helper.exe concurrently -k \"vite\" \"wait-on tcp:3000 && electron .\"",
-    "dev:electron:wallpaper": "npm run build:windowtolayer && npm run build:wallpaper-helper && npm run dev:electron",
-    "dev:electron:dist": "cross-env ELECTRON_DEV=false ELECTRON=true ELECTRON_LINUX_PACKAGED_GRAPHICS=true FOLIA_WINDOWTOLAYER_PATH=build/windowtolayer vite build && electron .",
-    "dev:electron:dist:sourcemap": "cross-env-shell ELECTRON_DEV=false ELECTRON=true NODE_OPTIONS=--enable-source-maps FOLIA_WINDOWTOLAYER_PATH=build/windowtolayer \"vite build --sourcemap && electron .\"",
-    "dev:electron:dist:swiftshader": "cross-env ELECTRON_DEV=false ELECTRON=true ELECTRON_LINUX_PACKAGED_GRAPHICS=true FOLIA_LINUX_GRAPHICS_MODE=swiftshader FOLIA_WINDOWTOLAYER_PATH=build/windowtolayer vite build && electron .",
-    "dev:electron:dist:software": "cross-env ELECTRON_DEV=false ELECTRON=true ELECTRON_LINUX_PACKAGED_GRAPHICS=true FOLIA_LINUX_GRAPHICS_MODE=software FOLIA_WINDOWTOLAYER_PATH=build/windowtolayer vite build && electron .",
-    "build:electron:dir": "cross-env ELECTRON_DEV=false ELECTRON=true vite build && npm run build:windowtolayer && npm run build:wallpaper-helper && electron-builder --linux dir",
-    "build:electron": "cross-env ELECTRON_DEV=false ELECTRON=true vite build && npm run build:windowtolayer && npm run build:wallpaper-helper && electron-builder",
-    "build:windowtolayer": "node packaging/linux/build-windowtolayer.mjs",
-    "build:wallpaper-helper": "node packaging/windows/build-wallpaper-helper.mjs",
+    "dev:electron": "cross-env ELECTRON_DEV=true concurrently -k \"vite\" \"wait-on tcp:3000 && electron .\"",
+    "dev:electron:dist": "cross-env ELECTRON_DEV=false ELECTRON=true ELECTRON_LINUX_PACKAGED_GRAPHICS=true vite build && electron .",
+    "dev:electron:dist:sourcemap": "cross-env-shell ELECTRON_DEV=false ELECTRON=true NODE_OPTIONS=--enable-source-maps \"vite build --sourcemap && electron .\"",
+    "dev:electron:dist:swiftshader": "cross-env ELECTRON_DEV=false ELECTRON=true ELECTRON_LINUX_PACKAGED_GRAPHICS=true FOLIA_LINUX_GRAPHICS_MODE=swiftshader vite build && electron .",
+    "dev:electron:dist:software": "cross-env ELECTRON_DEV=false ELECTRON=true ELECTRON_LINUX_PACKAGED_GRAPHICS=true FOLIA_LINUX_GRAPHICS_MODE=software vite build && electron .",
+    "build:electron:dir": "cross-env ELECTRON_DEV=false ELECTRON=true vite build && electron-builder --linux dir",
+    "build:electron": "cross-env ELECTRON_DEV=false ELECTRON=true vite build && electron-builder",
     "build:ffmpeg": "node packaging/ffmpeg/fetch-ffmpeg.mjs",
     "contributors:add": "npx all-contributors-cli add",
     "contributors:generate": "npx all-contributors-cli generate",
@@ -94,8 +88,7 @@
       "shared/**/*",
       "!**/node_modules/youtubei.js/bundle/**",
       "package.json",
-      "build/miao.png",
-      "build/thumbar/*.png"
+      "build/miao.png"
     ],
     "asarUnpack": [
       "node_modules/@koromix/koffi-*/**/*.node",
@@ -130,28 +123,12 @@
         "to": "linux/icon.png"
       },
       {
-        "from": "build/trayTemplate.png",
-        "to": "trayTemplate.png"
-      },
-      {
-        "from": "build/trayTemplate@2x.png",
-        "to": "trayTemplate@2x.png"
-      },
-      {
         "from": "packaging/linux/folia-major.desktop",
         "to": "linux/folia-major.desktop"
       },
       {
         "from": "packaging/linux/README-LINUX.txt",
         "to": "linux/README-LINUX.txt"
-      },
-      {
-        "from": "build",
-        "to": ".",
-        "filter": [
-          "windowtolayer",
-          "windowtolayer-COPYING"
-        ]
       }
     ],
     "mac": {
@@ -197,15 +174,7 @@
         "nsis"
       ],
       "icon": "build/icon.png",
-      "extraResources": [
-        {
-          "from": "build",
-          "to": ".",
-          "filter": [
-            "folia-wallpaper-helper.exe"
-          ]
-        }
-      ]
+      "extraResources": []
     },
     "nsis": {
       "oneClick": false,
@@ -254,7 +223,6 @@
     "@neteasecloudmusicapienhanced/api": "4.41.1",
     "@noble/ciphers": "1.3.0",
     "@noble/curves": "1.9.7",
-    "@xhayper/discord-rpc": "^1.5.1",
     "@yakult-green-tea/qq-music-api": "3.3.3",
     "axios": "^1.20.0",
     "bgutils-js": "4.0.3",
@@ -263,7 +231,6 @@
     "core-js": "3.51.0",
     "crypto-js": "4.2.0",
     "electron-store": "^11.0.2",
-    "electron-updater": "^6.8.9",
     "fflate": "^0.8.3",
     "file-type": "^21.3.4",
     "fzstd": "0.1.1",
@@ -340,9 +307,6 @@
     "@babel/plugin-transform-runtime": "7.29.7",
     "concurrently": {
       "shell-quote": "1.12.0"
-    },
-    "@discordjs/rest": {
-      "undici": "^6.27.0"
     },
     "qs": "6.16.0",
     "three-stdlib": {

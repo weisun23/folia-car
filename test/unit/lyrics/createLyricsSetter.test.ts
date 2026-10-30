@@ -3,7 +3,6 @@ import { createLyricsSetter, reworkShownLyrics } from '@/components/app/playback
 import type { LyricData, SongResult } from '@/types';
 import type { MutableRefObject } from 'react';
 import { lyricsBeforeRules, type LyricLineRule } from '@/utils/lyrics/lyricLineRules';
-import { withUntransformedLyrics } from '@/components/app/playback/restore/useElectronWindowPlaybackHandoff';
 import type { PlaybackSnapshot } from '@/types/appPlayback';
 
 const written = (text: string): LyricLineRule[] => [{ id: 'legacy', on: true, shape: 'written', text }];
@@ -69,22 +68,6 @@ describe('createLyricsSetter', () => {
         expect(shown(1)).toEqual(['第一句', '第二句']);
         expect(shown(2)).toEqual(['作词：A', '第一句', '第二句']);
         expect(lyricsBeforeRules(states.mock.calls[2][0])).toBe(lyrics);
-    });
-
-    it('hands another window the lyrics before the rules, which it lays out once', () => {
-        const states = vi.fn();
-        const rules: LyricLineRule[] = [{ id: 'x', on: true, shape: 'contains', text: 'x', edgesOnly: true }];
-        const lyrics: LyricData = {
-            lines: Array.from({ length: 10 }, (_, index) => ({ fullText: `x${index}`, startTime: index, endTime: index + 1, words: [] })),
-        };
-        createLyricsSetter(states, rules)(lyrics);
-        // What crosses IPC is a copy: the window it reaches knows nothing of this one's objects.
-        const snapshot = { lyrics: states.mock.calls[0][0] } as PlaybackSnapshot;
-        const handedOver = structuredClone(withUntransformedLyrics(snapshot).lyrics);
-        createLyricsSetter(states, rules)(handedOver);
-
-        const shown = (call: number) => (states.mock.calls[call][0] as LyricData).lines.map(line => line.fullText);
-        expect(shown(1)).toEqual(['x3', 'x4', 'x5', 'x6', 'x7', 'x8']);
     });
 
     it('lays out once lyrics that a word split reworked on screen', () => {
@@ -189,7 +172,7 @@ describe('createLyricsSetter', () => {
             isLocal: true,
             localRef: { songId: 'local-999' },
         } as any as SongResult;
-        
+
         const currentSongFullRef: MutableRefObject<SongResult | null> = { current: currentSong };
         const setter = createLyricsSetter(setLyricsStateMock, [], currentSongFullRef);
 
@@ -211,7 +194,7 @@ describe('createLyricsSetter', () => {
         const songA = { id: 101, name: 'Song A', artists: [], album: { id: 201, name: 'A' }, durationMs: 100 } as SongResult;
         const songB = { id: 102, name: 'Song B', artists: [], album: { id: 202, name: 'B' }, durationMs: 100 } as SongResult;
         const currentSongFullRef: MutableRefObject<SongResult | null> = { current: songA };
-        
+
         const setter = createLyricsSetter(setLyricsStateMock, [], currentSongFullRef);
 
         // 1. Set Song A with chorus

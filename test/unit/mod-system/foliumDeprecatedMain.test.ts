@@ -257,7 +257,13 @@ describe('Folium 1.5 main entries in the loader', () => {
     });
 
     it('loads the Folium 1.5 sample with a main entry without a warning', () => {
-        const id = install('sample-transparent-mov-export');
+        // 使用独立的普通main入口验证旧版兼容性，视频导出样例已随桌面功能删除。
+        const id = 'folium15-main';
+        const directory = path.join(root, 'userData/mods', id);
+        fs.mkdirSync(directory, { recursive: true });
+        fs.writeFileSync(path.join(directory, 'mod.json'), JSON.stringify({ folium: 1, id, name: 'Main fixture', version: '1.0.0', main: 'index.cjs', permissions: [] }));
+        fs.writeFileSync(path.join(directory, 'index.cjs'), 'module.exports = () => () => {};');
+        persisted.set(`mods.enabled.${id}`, { enabled: true, digest: computeModDigest(directory) });
         launch();
         expect(stateOf(id)).toMatchObject({ status: 'loaded', error: null, warnings: [] });
     });

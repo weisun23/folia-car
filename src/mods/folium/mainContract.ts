@@ -63,8 +63,6 @@ export interface FoliumMainApi {
     readonly runtime: FoliumMainRuntime;
     /** Answers calls from this mod's client entry, and (Folium 1.7) sends it messages. */
     readonly rpc: FoliumMainRpc;
-    /** Video export. */
-    readonly render: FoliumMainRender;
 }
 
 /** A mod's mod.json as the main entry sees it in `api.manifest`: every field there, missing ones filled in. */
@@ -171,70 +169,4 @@ export interface FoliumMainRpc {
      * `api.host.folium.minor >= 7`.
      */
     send(name: string, payload?: unknown): void;
-}
-
-/** `api.render`. */
-export interface FoliumMainRender {
-    /**
-     * Exports the current song as a video, drawn the way the app shows it now: the lyric animation mode, its
-     * settings and tuning, the lyrics and the theme. `spec` holds only output choices. Needs the
-     * `render.export` permission, and an ffmpeg Folia can find (the mods panel says whether it found one).
-     * Folia shows the progress. The promise resolves when the export ends, whether or not the video was
-     * written: read `ok`.
-     */
-    exportVideo(spec: FoliumExportSpec): Promise<FoliumExportResult>;
-}
-
-/** Output choices for `api.render.exportVideo`. Every field is optional; numbers are clamped to their range. */
-export interface FoliumExportSpec {
-    /** `vp9` (default): WebM, about a tenth of the size. `prores`: ProRes 4444 in a MOV, large, opens almost anywhere. */
-    codec?: 'vp9' | 'prores';
-    /** Width in pixels, 320 to 3840; default 1920. */
-    width?: number;
-    /** Height in pixels, 180 to 2160; default 1080. */
-    height?: number;
-    /** Frames per second, 10 to 60; default 30. */
-    fps?: number;
-    /** Start, seconds into the song; default 0. */
-    startSec?: number;
-    /**
-     * End, seconds into the song. 0, or a time not after `startSec`, means 2 seconds after the lyrics end
-     * (and at least 1 second after `startSec`). The video is at most 15 minutes long.
-     */
-    endSec?: number;
-    /**
-     * `transparent` (default): the lyrics on a transparent background; the alpha channel is kept on Windows,
-     * and may come out black elsewhere. `theme`: on the song theme's background colour, on every system.
-     */
-    background?: 'transparent' | 'theme';
-}
-
-/** What `api.render.exportVideo` resolves to. */
-export interface FoliumExportResult {
-    /** True when the video was written. */
-    ok: boolean;
-    /**
-     * Why not, when `ok` is false: `export-no-lyrics`, `export-invalid-duration`, `export-unsupported-platform`,
-     * `export-already-running`, `export-ffmpeg-not-found`, `export-cancelled`, or another `export-…` code.
-     */
-    error?: string;
-    /** The user cancelled the export. */
-    cancelled?: boolean;
-    /** The video file, in `Folia Exports` under the user's Videos folder. */
-    outputPath?: string;
-    /** Frames written. */
-    frameCount?: number;
-    /** The file's size, bytes. */
-    sizeBytes?: number;
-    /** The video's length, seconds. */
-    durationSec?: number;
-    /** `none` (a transparent background) or `theme`. */
-    backgroundMode?: 'none' | 'theme';
-    /** The video has a transparent background. */
-    transparent?: boolean;
-    /**
-     * What may be off in a written video: `export-alpha-unavailable` (this machine captured no alpha channel),
-     * `export-alpha-not-guaranteed` (not Windows: the alpha channel may be black).
-     */
-    warnings?: string[];
 }

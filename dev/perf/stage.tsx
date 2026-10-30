@@ -277,16 +277,7 @@ const LiveBridge: React.FC<{ audio: HTMLAudioElement; analyser: AnalyserNode }> 
         analyserRef,
         animationFrameRef,
         effectiveLoopMode: 'off',
-        isNowPlayingStageActive: false,
-        isPlayerCapStageActive: false,
-        stageActiveEntryKind: null,
-        stageLyricsSession: null,
-        stageLyricsClockRef,
-        getSyntheticStageLyricsTime: zero,
-        syncStageLyricsClock: noop,
-        getNowPlayingDisplayTime: zero,
-        getPlayerCapDisplayTime: zero,
-        syncNowPlayingClock: noop,
+
         lyricTimelineOffsetMs: 0,
         isTransitionAudible: never,
     });
@@ -309,7 +300,6 @@ const Stage: React.FC<{ bridge: React.ReactNode }> = ({ bridge }) => {
         theme: DEFAULT_THEME,
         daylightTheme: DAYLIGHT_THEME,
         defaultTheme: DEFAULT_THEME,
-        transparentBackground: false,
     }), [isDaylight]);
     const { visualizerTheme, visualizerSubtitleTheme, visualizerGeometrySeed } = useMemo(() => buildVisualizerTheme({
         appStyle,
@@ -330,10 +320,9 @@ const Stage: React.FC<{ bridge: React.ReactNode }> = ({ bridge }) => {
         theme: visualizerTheme,
         subtitleTheme: visualizerSubtitleTheme,
         seed: visualizerGeometrySeed,
-        isObsBrowserSourceRendering: false,
+
         shouldPauseVisualizerBackground: false,
         hideTranslationSubtitle: false,
-        isPlayerPageTransparent: false,
         onLyricLineSeek: noop,
         onBack: noop,
     });
@@ -344,14 +333,10 @@ const Stage: React.FC<{ bridge: React.ReactNode }> = ({ bridge }) => {
             isElectronWindow={false}
             hideFullscreenButton
             usesCustomWindowChrome={false}
-            useCustomWindowRadius={false}
-            showTransparentWindowBorder={false}
             isPlayerView
             isTitlebarRevealed={false}
             alwaysShowMainWindowTitlebar={false}
-            isMainWindowClickThroughEnabled={false}
-            showMainWindowClickThroughToggle={false}
-            onToggleMainWindowClickThrough={noop}
+
             isDaylight={isDaylight}
             theme={DEFAULT_THEME}
             audioElement={bridge}

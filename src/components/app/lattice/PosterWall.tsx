@@ -5,13 +5,13 @@ import {
     toBounds,
     type Bounds,
     type ReflowTile,
+    type QueueInstance,
     type WallMetrics,
 } from '../../wall/layout';
 import { createQueueLayout, type WallSection } from './wallLayout';
 import { createExploreLayout } from './exploreLayout';
 import { useWallCameraPan, type LatticeCamera } from '../../wall/useWallCameraPan';
 import { useLatticePosterSelection } from './useLatticePosterSelection';
-import { useWallKeyboardFocus } from './useWallKeyboardFocus';
 import { useWallPointerPan } from '../../wall/useWallPointerPan';
 import { formatWorldTransform } from '../../wall/wallView';
 import type { LatticeTile } from './latticeModel';
@@ -332,26 +332,21 @@ export default function PosterWall({
         setLatticeCurrentSongPosterVisible(true);
     }, []);
 
-    const { focused, setFocused, handleKeyDown, handleFocusCapture, handleBlurCapture } = useWallKeyboardFocus({
-        activePoster,
-        containerRef,
-        layout: wallLayout,
-        getViewportCenter,
-        instances,
-        metrics: METRICS,
-        panTo,
-        rendered: layout,
-        setActivePoster,
-        tiles,
-        worldRef,
-        onBack,
-    });
-
-    // Permanent identities for the two handlers every poster receives. An arrow per poster is
-    // re-created on each wall render, which alone would defeat LatticePoster's memo and put all
-    // 50+ poster bodies back on the critical path of every unrelated App re-render.
+    // 触摸展开与正在播放定位共用选择状态；列表变化仍由现有选择器保持同一张卡。
+    const [focusSelection, setFocusSelection] = useLatticePosterSelection(tiles, wallLayout);
+    const focused = focusSelection?.instance ?? null;
     const latestWall = useRef({ wallLayout, instances, tiles });
     latestWall.current = { wallLayout, instances, tiles };
+    const setFocused = useCallback((instance: QueueInstance | null) => {
+        const tile = instance ? latestWall.current.tiles[instance.queueIndex] : null;
+        setFocusSelection(selected => selected?.instance === instance ? selected : instance && tile ? { instance, tile } : null);
+    }, [setFocusSelection]);
+    const handleFocusCapture = useCallback((event: React.FocusEvent<HTMLDivElement>) => {
+        const node = event.target.closest<HTMLElement>('[data-instance-id]');
+        const instance = latestWall.current.instances.find(item => item.instanceId === node?.dataset.instanceId);
+        if (instance) setFocused(instance);
+    }, [setFocused]);
+
     const expandPoster = useCallback((instanceId: string) => {
         const { wallLayout: currentLayout, instances: currentInstances, tiles: currentTiles } = latestWall.current;
         const instance = currentInstances.find(item => item.instanceId === instanceId);
@@ -407,11 +402,17 @@ export default function PosterWall({
         goToSection(section);
     }, [goToSection, leaveForSection]);
 
-    // PageDown and PageUp are the explore wall's (the next and the previous section); every
-    // other key, and both of these on the queue wall, goes on to the wall's own handler.
+    // 保留通用Escape关闭展开卡片或返回页面，触摸选择与分区导航走原控件。
     const handleFieldKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-        if (wallSections.handleKeyDown(event)) leaveForSection();
-        else handleKeyDown(event);
+        if (event.key === 'Escape' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (activePoster || focused) {
+                setActivePoster(null);
+                setFocused(null);
+                containerRef.current?.focus({ preventScroll: true });
+            } else onBack();
+        }
     };
 
     return (
@@ -422,7 +423,6 @@ export default function PosterWall({
             tabIndex={-1}
             onKeyDown={handleFieldKeyDown}
             onFocusCapture={handleFocusCapture}
-            onBlurCapture={handleBlurCapture}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}

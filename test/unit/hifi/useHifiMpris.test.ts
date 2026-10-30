@@ -44,7 +44,6 @@ const refs = () => ({
     mediaSessionPauseRef: { current: vi.fn() },
     mediaSessionPrevRef: { current: vi.fn() },
     mediaSessionNextRef: { current: vi.fn() },
-    isNowPlayingControlDisabledRef: { current: false },
 });
 
 type Options = Parameters<typeof useHifiMpris>[0];
@@ -62,7 +61,7 @@ const options = (overrides: Partial<Options> = {}): Options => ({
     currentSong: song,
     cachedCoverUrl: null,
     playerState: PlayerState.PLAYING,
-    isNowPlayingStageActive: false,
+
     unknownArtistLabel: 'Unknown',
     ...refs(),
     ...overrides,
@@ -123,9 +122,8 @@ afterEach(() => {
 
 describe('helpers', () => {
     it('maps the player state the way the page Media Session does', () => {
-        expect(mprisStatusOf(PlayerState.PLAYING, false)).toBe('Playing');
-        expect(mprisStatusOf(PlayerState.PAUSED, false)).toBe('Paused');
-        expect(mprisStatusOf(PlayerState.PLAYING, true)).toBe('Stopped');
+        expect(mprisStatusOf(PlayerState.PLAYING)).toBe('Playing');
+        expect(mprisStatusOf(PlayerState.PAUSED)).toBe('Paused');
     });
 
     it('says main gives the media controls only on Linux with the preload methods', () => {
@@ -230,7 +228,7 @@ describe('useHifiMpris', () => {
         vi.unstubAllGlobals();
     });
 
-    it('runs the media keys like the page Media Session, and not while disabled or off HiFi', () => {
+    it('runs the media keys like the page Media Session, and ignores them off HiFi', () => {
         const opts = options();
         render(opts);
         showHifiTrack('t1');
@@ -248,11 +246,6 @@ describe('useHifiMpris', () => {
         act(() => commandListener!('playpause'));
         expect(opts.mediaSessionPlayRef.current).toHaveBeenCalledTimes(1);
 
-        opts.isNowPlayingControlDisabledRef.current = true;
-        act(() => commandListener!('play'));
-        expect(opts.mediaSessionPlayRef.current).toHaveBeenCalledTimes(1);
-
-        opts.isNowPlayingControlDisabledRef.current = false;
         act(() => usePlaybackStore.setState({ playbackRoute: 'web' }));
         act(() => commandListener!('play'));
         expect(opts.mediaSessionPlayRef.current).toHaveBeenCalledTimes(1);

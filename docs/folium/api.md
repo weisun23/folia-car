@@ -19,8 +19,8 @@
 - **共享工具**：[FoliumWordSegment](#foliumwordsegment) · [FoliumWordColorRange](#foliumwordcolorrange) · [FoliumLyricsHelpers](#foliumlyricshelpers) · [FoliumThemeHelpers](#foliumthemehelpers)
 - **设置 schema**：[FoliumSettingType](#foliumsettingtype) · [FoliumSettingOption](#foliumsettingoption) · [FoliumSetting](#foliumsetting) · [FoliumSettingValues](#foliumsettingvalues) · [FoliumSettingAccess](#foliumsettingaccess)
 - **数据结构**：[FoliumLyricRuby](#foliumlyricruby) · [FoliumLyricSyllable](#foliumlyricsyllable) · [FoliumLyricAlternateText](#foliumlyricalternatetext) · [FoliumWord](#foliumword) · [FoliumBackgroundVocal](#foliumbackgroundvocal) · [FoliumLineTimingClass](#foliumlinetimingclass) · [FoliumLineTransitionMode](#foliumlinetransitionmode) · [FoliumWordRevealMode](#foliumwordrevealmode) · [FoliumLineRenderHints](#foliumlinerenderhints) · [FoliumLine](#foliumline) · [FoliumTheme](#foliumtheme) · [FoliumSong](#foliumsong) · [FoliumPlaybackState](#foliumplaybackstate) · [FoliumLoopMode](#foliumloopmode) · [FoliumQueueItem](#foliumqueueitem) · [FoliumQueueSnapshot](#foliumqueuesnapshot) · [FoliumQueueChange](#foliumqueuechange) · [FoliumQueueReplaceRefusal](#foliumqueuereplacerefusal) · [FoliumQueueReplaced](#foliumqueuereplaced) · [FoliumQueueReplaceRefused](#foliumqueuereplacerefused) · [FoliumQueueReplaceResult](#foliumqueuereplaceresult) · [FoliumPlaybackSnapshot](#foliumplaybacksnapshot) · [FoliumLyricFormat](#foliumlyricformat) · [FoliumLyricsTrack](#foliumlyricstrack) · [FoliumLyricsResult](#foliumlyricsresult) · [FoliumLegacyLyricsResult](#foliumlegacylyricsresult) · [FoliumParsedLyrics](#foliumparsedlyrics)
-- **实验接口**：[FoliumLayoutRect](#foliumlayoutrect) · [FoliumPlayerObstacle](#foliumplayerobstacle) · [FoliumPlayerLayout](#foliumplayerlayout) · [FoliumRemoteActionDef](#foliumremoteactiondef) · [FoliumRemoteActionsContext](#foliumremoteactionscontext) · [FoliumRemoteActionsDef](#foliumremoteactionsdef) · [FoliumRemoteActionsHandle](#foliumremoteactionshandle) · [FoliumProviderSong](#foliumprovidersong) · [FoliumAudioQuality](#foliumaudioquality) · [FoliumOmniProviderDef](#foliumomniproviderdef) · [FoliumJsonValue](#foliumjsonvalue) · [FoliumPlatformBackend](#foliumplatformbackend) · [FoliumPlatformDescription](#foliumplatformdescription) · [FoliumPlatformResponse](#foliumplatformresponse) · [FoliumPlatformErrorCode](#foliumplatformerrorcode) · [FoliumPlatformService](#foliumplatformservice)
-- **main 入口（Node）**：[FoliumMainModule](#foliummainmodule) · [FoliumMainApi](#foliummainapi) · [FoliumManifest](#foliummanifest) · [FoliumMainStorage](#foliummainstorage) · [FoliumModPaths](#foliummodpaths) · [FoliumMainPaths](#foliummainpaths) · [FoliumMainRuntime](#foliummainruntime) · [FoliumMainRpc](#foliummainrpc) · [FoliumMainRender](#foliummainrender) · [FoliumExportSpec](#foliumexportspec) · [FoliumExportResult](#foliumexportresult)
+- **实验接口**：[FoliumLayoutRect](#foliumlayoutrect) · [FoliumPlayerObstacle](#foliumplayerobstacle) · [FoliumPlayerLayout](#foliumplayerlayout) · [FoliumProviderSong](#foliumprovidersong) · [FoliumAudioQuality](#foliumaudioquality) · [FoliumOmniProviderDef](#foliumomniproviderdef) · [FoliumJsonValue](#foliumjsonvalue) · [FoliumPlatformBackend](#foliumplatformbackend) · [FoliumPlatformDescription](#foliumplatformdescription) · [FoliumPlatformResponse](#foliumplatformresponse) · [FoliumPlatformErrorCode](#foliumplatformerrorcode) · [FoliumPlatformService](#foliumplatformservice)
+- **main 入口（Node）**：[FoliumMainModule](#foliummainmodule) · [FoliumMainApi](#foliummainapi) · [FoliumManifest](#foliummanifest) · [FoliumMainStorage](#foliummainstorage) · [FoliumModPaths](#foliummodpaths) · [FoliumMainPaths](#foliummainpaths) · [FoliumMainRuntime](#foliummainruntime) · [FoliumMainRpc](#foliummainrpc)
 - **基础类型**：[FOLIUM_VERSION](#folium_version) · [FoliumId](#foliumid) · [FoliumLabel](#foliumlabel) · [FoliumDisposer](#foliumdisposer)
 - **[仍可用的旧名字](#仍可用的旧名字)**
 
@@ -39,7 +39,6 @@
 | `playback.control` | `folium.playback.play`、`folium.playback.pause`、`folium.playback.toggle`、`folium.playback.seek`、`folium.playback.seekToLyricTime`、`folium.playback.next`、`folium.playback.previous`、`folium.playback.playSong`、`folium.playback.enqueue`、`folium.playback.shuffleQueue`、`folium.playback.toggleLike`、`folium.playback.setVolume`、`folium.playback.setMuted`、`folium.playback.setLoopMode`、`folium.playback.playQueueItem` |
 | `playback.queue` | `folium.playback.replaceQueue` |
 | `equalizer.control` | `folium.equalizer.setMode`、`folium.equalizer.applyCurve`、`folium.equalizer.releaseCurve` |
-| `render.export` | `api.render.exportVideo` |
 | `net.fetch` | `folium.net.fetch` |
 | `net.embed` | `folium.ui.embed` |
 | `stageLayers` | `folium.registries.stageLayers` |
@@ -247,7 +246,6 @@ main entry through `folium.rpc`.
 | `description?` | `FoliumLabel` | Shown under the name. |
 | `keywords?` | `string[]` | Extra search terms for the command palette (label texts are always included). |
 | `params?` | `FoliumSetting[]` | The command's parameters, asked for in a form before it runs (the mods panel's card, or the command palette, which opens the form for a command that has any). |
-| `globalShortcut?` | `boolean` | Folium 1.7: offer this command in Settings → Global shortcuts (desktop app), listed after the host's playback commands under the mod's name. The user picks the key there (the host's fixed modifiers plus a letter or digit); the mod never sees or chooses one. Only for commands without `params`, since a key press cannot fill a form: the host ignores the flag on a command that has any. A press runs `run` with an empty `values` object and shows no result, so use `folium.ui.toast` when the press needs feedback; a throw is recorded against the mod like any failed command. While the mod is stopped or disabled the binding is kept but its key is not registered, and it comes back when the command is registered again. Not offered on native Wayland, where the desktop's shortcut portal takes a fixed list of the host's playback commands. Needs no permission: binding a key in Settings is the user's consent. |
 | `run()` | `(ctx: FoliumCommandContext): unknown \| Promise<unknown>` | Runs the command; the result is shown as a summary (a string, `{ outputPath }` or `{ message }`). |
 
 相关：[FoliumLabel](#foliumlabel) · [FoliumSetting](#foliumsetting) · [FoliumCommandContext](#foliumcommandcontext)
@@ -765,7 +763,7 @@ Read-only notifications, emitted after the fact.
 | `playback.queueChanged` | `FoliumQueueChange` | The queue changed, or the displayed song moved within it. Only the outline: call `playback.getQueue()` for the songs. Changes made in one task arrive as one event. Folium 1.7: also fired when an automix blend ends, so a replaceQueue refused `transition` can try again. |
 | `playback.failed` | `{ readonly song: FoliumSong \| null; readonly reason: FoliumPlaybackFailureReason; readonly phase: 'play' \| 'restore' \| 'mid-playback'; readonly willAutoSkip: boolean; }` | A song failed to play; reported once, after the host's own retries. `phase` says where it failed: `play`, the host got no playable source for the song just picked (sign-in, membership, taken down, the address lookup failed, a missing local file); `restore`, the same while restoring the last session; `mid-playback`, the player failed on the media itself (it would not load, decode or keep streaming). Every media error is `mid-playback`, so a song just picked or restored that fails before any sound is reported as `mid-playback` too. `willAutoSkip`: the host is counting down to skip it (its policy or the user's "skip unplayable songs" setting), so do not call `next()` yourself. Not emitted in the export window. |
 | `account.changed` | `FoliumAccountState` | Folium 1.7: someone signed in to an online source, signed out, or another account took the place of the one there (`accountKey` changed); the payload is the source's new state, as `folium.account.getState(providerId)` reads it. One event per source for all the changes of one task; a source whose status and key end where they began fires none, and a new nickname or avatar alone fires none either. A status that settles from `unknown` (the host finished asking the platform, usually soon after start) fires too, for the same account as before: compare `accountKey` before dropping data. Not emitted in the export window. |
-| `equalizer.changed` | `{ readonly state: FoliumEqualizerState; readonly origin: FoliumEqualizerChangeOrigin }` | Folium 1.7: the equalizer changed: anything `folium.equalizer.getState()` reports (the switch, the mode, the gains, `hostPlaysAudio`, `writable`). One event for all the changes of one task; its origin is the last of them that was not `host`, or `host` when all of them were. Changes that end where they began fire none. Not emitted in the export window. |
+| `equalizer.changed` | `{ readonly state: FoliumEqualizerState; readonly origin: FoliumEqualizerChangeOrigin }` | Folium 1.7: the equalizer changed: anything `folium.equalizer.getState()` reports (the switch, the mode, the gains, `writable`). One event for all the changes of one task; its origin is the last of them that was not `host`, or `host` when all of them were. Changes that end where they began fire none. Not emitted in the export window. |
 
 相关：[FoliumSong](#foliumsong) · [FoliumPlaybackState](#foliumplaybackstate) · [FoliumLine](#foliumline) · [FoliumTheme](#foliumtheme) · [FoliumLoopMode](#foliumloopmode) · [FoliumQueueChange](#foliumqueuechange) · [FoliumPlaybackFailureReason](#foliumplaybackfailurereason) · [FoliumAccountState](#foliumaccountstate) · [FoliumEqualizerState](#foliumequalizerstate) · [FoliumEqualizerChangeOrigin](#foliumequalizerchangeorigin)
 
@@ -1273,7 +1271,6 @@ one playing.
 | `readonly bands` | `readonly FoliumEqualizerBand[]` | The bands, lowest first: ten in Folium 1.7. The same frozen array on every read. |
 | `readonly minGain` | `number` | The lowest gain of a band in dB: -12 in Folium 1.7. |
 | `readonly maxGain` | `number` | The highest gain of a band in dB: 12 in Folium 1.7. |
-| `readonly hostPlaysAudio` | `boolean` | Whether what plays goes through the host's own audio, where the equalizer sits. False during external Stage playback (another player's now-playing, a Stage source with lyrics and no audio): the equalizer has nothing to act on then. Its settings still apply once the host plays again. |
 | `readonly writable` | `boolean` | False while the audio effects window is open: a write that would change something is refused `panel-open` then, and `equalizer.changed` fires when the window closes. Later minors may add other times it is false. The permission and the rate limit are not part of it. |
 
 相关：[FoliumEqualizerMode](#foliumequalizermode) · [FoliumEqualizerBand](#foliumequalizerband)
@@ -1710,7 +1707,7 @@ A page of the play queue, from `folium.playback.getQueue()`.
 | `readonly items` | `readonly FoliumQueueItem[]` | The requested page, in queue order; each item carries its absolute `index`. |
 | `readonly length` | `number` | Songs in the whole queue, not just this page. |
 | `readonly currentIndex` | `number` | Position of the displayed song in the queue; -1 when it is not in it. The host finds the current song by identity, so a song listed twice counts at its first position. |
-| `readonly kind` | `'queue' \| 'fm' \| 'stage'` | `queue`: the play queue. `fm`: Personal FM, whose queue is the current FM batch. `stage`: external Stage playback; the queue has nothing to do with what is playing, and playQueueItem refuses. |
+| `readonly kind` | `'queue' \| 'fm'` | `queue`: the play queue. `fm`: Personal FM, whose queue is the current FM batch. |
 | `readonly version` | `string` | Folium 1.7: the queue's version. Equal strings mean the same songs in the same order and the same `kind`; it does not change when only the displayed song moves. Opaque and valid for this session: pass it to `replaceQueue`, never store it. Pages read with the same version belong to the same queue. |
 
 相关：[FoliumQueueItem](#foliumqueueitem)
@@ -1730,8 +1727,6 @@ Folium 1.7: what a `playback.queueChanged` event carries. Frozen. Only the outli
 ### FoliumQueueReplaceRefusal
 
 Folium 1.7: why `replaceQueue` left the queue as it was.
-`stage`: external Stage playback holds the player; try again after a `playback.queueChanged` whose
-snapshot `kind` is no longer `stage`.
 `transition`: an automix blend is under way (a few seconds, rarely more than half a minute); try again
 after a `playback.queueChanged`. One is also fired when the blend ends, and one that comes during the
 blend (the arriving song landing in the queue, say) may be refused `transition` again: keep waiting.
@@ -1740,12 +1735,12 @@ changed it); read it again and decide anew rather than replacing blindly.
 `stale-ref`: the song DTO at `index` has a `ref` that no longer resolves; read that song again.
 `not-queueable`: the song at `index` cannot be in the play queue (a song of external Stage playback).
 `rate-limited`: this mod replaced the queue a moment ago; try again after `retryAfterMs`.
-Checked in this order: stage, transition, stale-version, then the songs from first to last (stale-ref or
+Checked in this order: transition, stale-version, then the songs from first to last (stale-ref or
 not-queueable for the first song that fails, with its index), then rate-limited. Later minors may add
 reasons: treat one you do not know like `transition`.
 
 ```ts
-type FoliumQueueReplaceRefusal = | 'stage' | 'transition' | 'stale-version' | 'stale-ref' | 'not-queueable' | 'rate-limited'
+type FoliumQueueReplaceRefusal = | 'transition' | 'stale-version' | 'stale-ref' | 'not-queueable' | 'rate-limited'
 ```
 
 ### FoliumQueueReplaced
@@ -1907,63 +1902,6 @@ EXPERIMENTAL (`player.layout`): immutable snapshot; identity is stable until geo
 
 相关：[FoliumLayoutRect](#foliumlayoutrect) · [FoliumPlayerObstacle](#foliumplayerobstacle)
 
-### FoliumRemoteActionDef
-
-EXPERIMENTAL (`remote.actions`). Append-only buttons; native remote controls stay unchanged.
-
-| 成员 | 类型 | 说明 |
-| --- | --- | --- |
-| `id` | `string` | Local action id; the host adds the owning mod and registration prefix. |
-| `label` | `FoliumLabel` | Localized button label and accessible name. |
-| `icon` | `string` | Lucide icon name in kebab-case. |
-| `disabled?` | `boolean` | Prevents invocation while true. |
-| `pressed?` | `boolean` | Toggle state exposed through aria-pressed. |
-| `count?` | `number` | Optional nonnegative finite count. |
-| `tone?` | `'normal' \| 'alert'` | Host-defined visual emphasis. |
-| `scope?` | `'track' \| 'session'` | `track` (default) expires when the displayed song changes; `session` survives a song change. |
-| `run()` | `(): void \| Promise<void>` | Runs in the main window through the host's remote bridge. |
-
-相关：[FoliumLabel](#foliumlabel)
-
-### FoliumRemoteActionsContext
-
-EXPERIMENTAL (`remote.actions`). Current playback context for additional buttons.
-
-| 成员 | 类型 | 说明 |
-| --- | --- | --- |
-| `readonly song` | `FoliumSong \| null` | Currently displayed song, or null when no song is displayed. |
-| `readonly state` | `FoliumPlaybackState` | Playback state of the displayed song. |
-
-相关：[FoliumSong](#foliumsong) · [FoliumPlaybackState](#foliumplaybackstate)
-
-### FoliumRemoteActionsDef
-
-EXPERIMENTAL (`remote.actions`). A group of buttons appended after native remote controls.
-
-| 成员 | 类型 | 说明 |
-| --- | --- | --- |
-| `id` | `string` | Local registration id; the host adds the owning mod prefix. |
-| `order?` | `number` | Order among mod groups only; native buttons cannot be reordered. |
-| `actions()` | `(context: FoliumRemoteActionsContext): readonly FoliumRemoteActionDef[]` | Buttons for the current context. The per-mod limit is not yet finalized. |
-
-相关：[FoliumRemoteActionsContext](#foliumremoteactionscontext) · [FoliumRemoteActionDef](#foliumremoteactiondef)
-
-### FoliumRemoteActionsHandle
-
-EXPERIMENTAL (`remote.actions`). Owns one additional remote-button registration.
-
-```ts
-interface FoliumRemoteActionsHandle extends FoliumRegistryHandle
-```
-
-| 成员 | 类型 | 说明 |
-| --- | --- | --- |
-| `invalidate()` | `(): void` | Re-evaluates actions and refreshes the remote window without changing native buttons. |
-| `readonly id` | `FoliumId` | 继承自 [FoliumRegistryHandle](#foliumregistryhandle)。Full namespaced id (`modid:name`). |
-| `unregister()` | `(): void` | 继承自 [FoliumRegistryHandle](#foliumregistryhandle)。Removes the entry now (the host also removes it when the mod stops). |
-
-相关：[FoliumRegistryHandle](#foliumregistryhandle)
-
 ### FoliumProviderSong
 
 EXPERIMENTAL (`omni.providers`): a song as a mod provider describes it.
@@ -2120,9 +2058,8 @@ rejects with that error.
 | `onDispose()` | `(disposer: FoliumDisposer): void` | Runs `disposer` when the mod stops: it is turned off, reloaded, or the app quits. Release here what `activate` started: timers, watchers, listeners, child processes. Cleanups run last registered first (the function `activate` returned counts as registered when `activate` returned), and one that throws does not stop the others. After the mod has stopped, `disposer` runs at once. Returns nothing. |
 | `readonly runtime` | `FoliumMainRuntime` | What the app is playing. |
 | `readonly rpc` | `FoliumMainRpc` | Answers calls from this mod's client entry, and (Folium 1.7) sends it messages. |
-| `readonly render` | `FoliumMainRender` | Video export. |
 
-相关：[FoliumManifest](#foliummanifest) · [FoliumHostInfo](#foliumhostinfo) · [FoliumLogger](#foliumlogger) · [FoliumMainStorage](#foliummainstorage) · [FoliumSecretAccess](#foliumsecretaccess) · [FoliumMainPaths](#foliummainpaths) · [FoliumDisposer](#foliumdisposer) · [FoliumMainRuntime](#foliummainruntime) · [FoliumMainRpc](#foliummainrpc) · [FoliumMainRender](#foliummainrender)
+相关：[FoliumManifest](#foliummanifest) · [FoliumHostInfo](#foliumhostinfo) · [FoliumLogger](#foliumlogger) · [FoliumMainStorage](#foliummainstorage) · [FoliumSecretAccess](#foliumsecretaccess) · [FoliumMainPaths](#foliummainpaths) · [FoliumDisposer](#foliumdisposer) · [FoliumMainRuntime](#foliummainruntime) · [FoliumMainRpc](#foliummainrpc)
 
 ### FoliumManifest
 
@@ -2209,47 +2146,6 @@ of the user's folders; keep the mod's own files under `api.storage.paths`.
 | --- | --- | --- |
 | `handle()` | `(name: string, handler: (...args: any[]) => unknown): void` | Answers the client entry's `folium.rpc.call(name, ...args)`: `handler` gets the call's arguments, and what it returns (or what its promise resolves to) is the call's result; a throw rejects the call. Arguments and results cross between processes, so both must be JSON-serializable. `name` must match `/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/`, and a second handler for the same name throws. |
 | `send()` | `(name: string, payload?: unknown): void` | Folium 1.7: sends `payload` to this mod's client entry in the main window, where `folium.rpc.on(name, ...)` receives it; no other mod's client hears it, and the export window never does. Fire-and-forget: nothing is queued, so a message sent while the client is not running (the window rebuilt, the client not activated yet) or while there is no main window is dropped without an error. `payload` must be JSON-serializable, at most 64 KB as JSON text; left out, the client gets `null`. `name` follows the same rule as `handle`. A bad name or payload throws at the call (`rpc-payload-too-large:65536` for one over the limit). Older 1.x hosts lack it: check `api.host.folium.minor >= 7`. |
-
-### FoliumMainRender
-
-`api.render`.
-
-| 成员 | 类型 | 说明 |
-| --- | --- | --- |
-| `exportVideo()` | `(spec: FoliumExportSpec): Promise<FoliumExportResult>` | Exports the current song as a video, drawn the way the app shows it now: the lyric animation mode, its settings and tuning, the lyrics and the theme. `spec` holds only output choices. Needs the `render.export` permission, and an ffmpeg Folia can find (the mods panel says whether it found one). Folia shows the progress. The promise resolves when the export ends, whether or not the video was written: read `ok`. |
-
-相关：[FoliumExportSpec](#foliumexportspec) · [FoliumExportResult](#foliumexportresult)
-
-### FoliumExportSpec
-
-Output choices for `api.render.exportVideo`. Every field is optional; numbers are clamped to their range.
-
-| 成员 | 类型 | 说明 |
-| --- | --- | --- |
-| `codec?` | `'vp9' \| 'prores'` | `vp9` (default): WebM, about a tenth of the size. `prores`: ProRes 4444 in a MOV, large, opens almost anywhere. |
-| `width?` | `number` | Width in pixels, 320 to 3840; default 1920. |
-| `height?` | `number` | Height in pixels, 180 to 2160; default 1080. |
-| `fps?` | `number` | Frames per second, 10 to 60; default 30. |
-| `startSec?` | `number` | Start, seconds into the song; default 0. |
-| `endSec?` | `number` | End, seconds into the song. 0, or a time not after `startSec`, means 2 seconds after the lyrics end (and at least 1 second after `startSec`). The video is at most 15 minutes long. |
-| `background?` | `'transparent' \| 'theme'` | `transparent` (default): the lyrics on a transparent background; the alpha channel is kept on Windows, and may come out black elsewhere. `theme`: on the song theme's background colour, on every system. |
-
-### FoliumExportResult
-
-What `api.render.exportVideo` resolves to.
-
-| 成员 | 类型 | 说明 |
-| --- | --- | --- |
-| `ok` | `boolean` | True when the video was written. |
-| `error?` | `string` | Why not, when `ok` is false: `export-no-lyrics`, `export-invalid-duration`, `export-unsupported-platform`, `export-already-running`, `export-ffmpeg-not-found`, `export-cancelled`, or another `export-…` code. |
-| `cancelled?` | `boolean` | The user cancelled the export. |
-| `outputPath?` | `string` | The video file, in `Folia Exports` under the user's Videos folder. |
-| `frameCount?` | `number` | Frames written. |
-| `sizeBytes?` | `number` | The file's size, bytes. |
-| `durationSec?` | `number` | The video's length, seconds. |
-| `backgroundMode?` | `'none' \| 'theme'` | `none` (a transparent background) or `theme`. |
-| `transparent?` | `boolean` | The video has a transparent background. |
-| `warnings?` | `string[]` | What may be off in a written video: `export-alpha-unavailable` (this machine captured no alpha channel), `export-alpha-not-guaranteed` (not Windows: the alpha channel may be black). |
 
 ## 基础类型
 

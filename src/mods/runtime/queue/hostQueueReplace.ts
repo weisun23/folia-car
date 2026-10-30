@@ -43,7 +43,7 @@ const writeQueueNow = (previous: readonly SongResult[]) => {
     lastWriteAt = Date.now();
     lastWrittenQueue = state.playQueue;
     // The Stage keeps the main queue elsewhere, and its songs are not saved: nothing to do there.
-    if (!writer || resolveFoliumQueueKind(state) === 'stage') return;
+    if (!writer) return;
     writer.persist(state.currentSong, state.playQueue).catch((error) => {
         console.warn('[FoliumQueue] Could not save the replaced queue', error);
     });
@@ -105,7 +105,6 @@ export const replaceFoliumQueue = (modId: string, refs: readonly string[], expec
     const kind = resolveFoliumQueueKind(state);
     const version = readFoliumQueueVersion(state.playQueue, kind);
     // The Stage holds the main queue in its own snapshot, which this does not touch.
-    if (kind === 'stage') return refused('stage', version);
     // Mid-blend the queue has moved on to the arriving song while the picture still shows the outgoing
     // one: a mirror built from what the mod saw would be a song off.
     if (selectIsShowingTail(state)) return refused('transition', version);

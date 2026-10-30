@@ -18,7 +18,7 @@ import './WallToolsQueueIsland.css';
 // src/components/wall/WallToolsQueueIsland.tsx
 // 墙面工具面板（WallToolsButton，bravais 与 Lattice 共用）上方的队列浮岛：由快捷排的「队列」格开合（偏好记在
 // useLatticeSettingsStore.wallToolsQueueIslandOpen），和面板一起出现、一起收起，私人 FM 下不显示。
-// 队列数据直接读 usePlaybackStore（playQueue、currentSong、activePlaybackContext），动作全部经宿主（wallToolsHost）。
+// 队列数据直接读 usePlaybackStore（playQueue、currentSong），动作全部经宿主（wallToolsHost）。
 // 「当前歌」标记与打开时的居中用显示歌曲（selectDisplaySong：automix 交叉淡入时仍是正在淡出、听得见的那首），与播放页、
 // Lattice 一致；显示的那首与内部 currentSong（淡入的那首）都不能从浮岛移除（与 Electron 舞台的 remove 拒绝移除当前曲目
 // 一致，也免得移除后预取窗口落空），这两行不给「移除」与「下一首播放」（后者对当前那首本来就是空操作）。
@@ -29,7 +29,6 @@ import './WallToolsQueueIsland.css';
 //   焦点在悬停动作按钮或头部按钮上）一律被浮岛消费，不会漏到 bravais 的批量移除；文字输入框里的 Delete 照常删字。
 // - 滚动：打开后先在 layout 阶段同步量出列表的真实高度，量到之后再把当前歌曲滚到正中；切歌时 smart 平滑滚动，拖拽中跳过。
 // - Esc 分层：拖拽中只撤拖拽；内联输入 / 清空待确认时只撤这一步；否则交给面板（WallToolsSurface 一起收起面板与浮岛）。
-// - 外部舞台播放（activePlaybackContext === 'stage'）时只读：只能点歌播放。
 
 /** 头部高度（px）；浮岛高度 = 上下边框 + 头部 + 最多 8 行，至少 112px（窗口矮时由 CSS 只压缩浮岛）。 */
 const ISLAND_HEADER_HEIGHT = 36;
@@ -54,9 +53,6 @@ export function WallToolsQueueIsland({ id, host, trailsPanel = false }: { id: st
     const playQueue = usePlaybackStore(state => state.playQueue);
     const currentSong = usePlaybackStore(state => state.currentSong);
     const displaySong = usePlaybackStore(selectDisplaySong);
-    // 外部舞台播放（activePlaybackContext === 'stage'）时只读。它包含了「正在播放」舞台（isNowPlayingStageActive 是
-    // stage 且来源为 now-playing）——那时应用的 clearQueue / shuffleQueue 都是空操作，浮岛也就不给清空与编辑。
-    const readOnly = usePlaybackStore(state => state.activePlaybackContext === 'stage');
     const currentSongKey = displaySong ? getPlaybackSongKey(displaySong) : null;
     const playingSongKey = currentSong ? getPlaybackSongKey(currentSong) : null;
     const currentIndex = useMemo(
@@ -64,8 +60,8 @@ export function WallToolsQueueIsland({ id, host, trailsPanel = false }: { id: st
         [currentSongKey, playQueue],
     );
     const canSave = useMemo(
-        () => !readOnly && canSaveQueueAsLocalPlaylist(currentSong, playQueue),
-        [currentSong, playQueue, readOnly],
+        () => canSaveQueueAsLocalPlaylist(currentSong, playQueue),
+        [currentSong, playQueue],
     );
 
     const listRef = useListRef(null);
@@ -76,8 +72,8 @@ export function WallToolsQueueIsland({ id, host, trailsPanel = false }: { id: st
     const [announcement, setAnnouncement] = useState({ text: '', nonce: 0 });
 
     // 行动作与按键处理读这里（身份稳定的 actions 对象，行不因为它重渲染）。
-    const latest = useRef({ playQueue, host, readOnly, currentIndex, currentSongKey, playingSongKey, t });
-    latest.current = { playQueue, host, readOnly, currentIndex, currentSongKey, playingSongKey, t };
+    const latest = useRef({ playQueue, host, currentIndex, currentSongKey, playingSongKey, t });
+    latest.current = { playQueue, host, currentIndex, currentSongKey, playingSongKey, t };
 
     /** 第 index 行是不是正在播放（显示的那首或内部 currentSong）：这两行不能移除、不能「下一首播放」。 */
     const isPlayingRow = useCallback((index: number) => {
@@ -107,9 +103,9 @@ export function WallToolsQueueIsland({ id, host, trailsPanel = false }: { id: st
     }, [listRef]);
 
     const moveSong = useCallback((from: number, to: number) => {
-        const { host: currentHost, t: translate, readOnly: locked } = latest.current;
+        const { host: currentHost, t: translate } = latest.current;
         // 拖拽 / Alt+↑↓ 提交的这一刻再查一次：拖到一半外部舞台接管了播放，就不再改队列。
-        if (locked) return;
+
         currentHost.moveQueueSong(from, to);
         announce(translate('wallTools.queueMoved', { position: to + 1 }));
     }, [announce]);
@@ -131,7 +127,7 @@ export function WallToolsQueueIsland({ id, host, trailsPanel = false }: { id: st
     /** 行上的按键：Enter 播放、↑↓ 移焦、Alt+↑↓ 挪一位、Delete 移除；用掉的都 preventDefault。 */
     const handleRowKeyDown = useCallback((index: number, event: ReactKeyboardEvent<HTMLButtonElement>) => {
         if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey) return;
-        const { playQueue: queue, host: currentHost, readOnly: locked } = latest.current;
+        const { playQueue: queue, host: currentHost } = latest.current;
         const { key, altKey, shiftKey } = event;
         if (key === 'Enter' && !altKey && !shiftKey) {
             event.preventDefault();
@@ -144,7 +140,7 @@ export function WallToolsQueueIsland({ id, host, trailsPanel = false }: { id: st
             const target = index + (key === 'ArrowUp' ? -1 : 1);
             if (target < 0 || target >= queue.length) return;
             if (altKey) {
-                if (locked) return;
+
                 moveSong(index, target);
             }
             focusRow(target);
@@ -153,7 +149,7 @@ export function WallToolsQueueIsland({ id, host, trailsPanel = false }: { id: st
         if (key === 'Delete') {
             // 不管能不能删都消费掉（只读、当前行也一样），免得落到 bravais 的批量移除。
             event.preventDefault();
-            if (altKey || shiftKey || locked || isPlayingRow(index)) return;
+            if (altKey || shiftKey || isPlayingRow(index)) return;
             currentHost.removeQueueSong(index);
             focusRow(Math.min(index, queue.length - 2));
         }
@@ -165,17 +161,17 @@ export function WallToolsQueueIsland({ id, host, trailsPanel = false }: { id: st
             if (song) latest.current.host.playQueueSong(song);
         },
         playNext: index => {
-            if (!latest.current.readOnly && !isPlayingRow(index)) latest.current.host.playQueueSongNext(index);
+            if (!isPlayingRow(index)) latest.current.host.playQueueSongNext(index);
         },
         moveToEnd: index => {
-            if (!latest.current.readOnly) latest.current.host.moveQueueSongToEnd(index);
+            latest.current.host.moveQueueSongToEnd(index);
         },
         remove: index => {
-            if (!latest.current.readOnly && !isPlayingRow(index)) latest.current.host.removeQueueSong(index);
+            if (!isPlayingRow(index)) latest.current.host.removeQueueSong(index);
         },
         keyDown: handleRowKeyDown,
         beginDrag: (index, event) => {
-            if (!latest.current.readOnly) beginDrag(index, event);
+            beginDrag(index, event);
         },
     }), [beginDrag, handleRowKeyDown, isPlayingRow]);
 
@@ -189,8 +185,8 @@ export function WallToolsQueueIsland({ id, host, trailsPanel = false }: { id: st
     }), [t]);
 
     const rowProps = useMemo<QueueIslandRowProps>(
-        () => ({ playQueue, currentSongKey, playingSongKey, readOnly, drag, actions, labels }),
-        [actions, currentSongKey, drag, labels, playQueue, playingSongKey, readOnly],
+        () => ({ playQueue, currentSongKey, playingSongKey, drag, actions, labels }),
+        [actions, currentSongKey, drag, labels, playQueue, playingSongKey],
     );
 
     useLayoutEffect(() => {
@@ -254,7 +250,6 @@ export function WallToolsQueueIsland({ id, host, trailsPanel = false }: { id: st
             aria-label={t('wallTools.queueIsland')}
             className="lattice-tools-island"
             data-queue-island=""
-            data-queue-readonly={readOnly || undefined}
             style={{ height: queueIslandHeight(count) }}
             onKeyDown={event => {
                 // Delete 在浮岛里一律消费（行上的按键处理之外：悬停动作按钮、头部按钮、只读时），文字输入框里照常删字。
@@ -268,7 +263,6 @@ export function WallToolsQueueIsland({ id, host, trailsPanel = false }: { id: st
             <WallToolsQueueIslandHeader
                 host={host}
                 count={count}
-                readOnly={readOnly}
                 canSave={canSave}
                 announce={announce}
                 isDragging={isDragging}

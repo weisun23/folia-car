@@ -115,22 +115,11 @@ const openPalette: PonderSceneScript = {
         },
         { kind: 'pause', id: 'readOpened' },
 
-        { kind: 'keypress', id: 'keys', keys: ['Mod K'], at: { anchor: 'palette', y: 1, offset: { y: 16 } }, durationMs: 1000, keyframe: true },
-        {
-            kind: 'caption', id: 'otherWays',
-            textKey: 'ponder.captions.pages.playerPaletteOtherWays',
-            pointTo: { anchor: 'palette' }, durationMs: 5000, withPrevious: true,
-        },
-        { kind: 'pause', id: 'readOtherWays' },
+
     ],
 };
 
-/**
- * 第三章：窗口开着之后怎么真的执行一条命令，以及执行模式这条另外的入口。
- *
- * 执行模式必须先把窗口关掉再演：窗口开着时按冒号只会把冒号打进输入框。冒号若是在开着的
- * 窗口下面按的，画面讲的就是「在窗口里输入冒号」，正好是错的那种用法。
- */
+/** 第三章：在命令窗口中选择操作并输入参数。 */
 const runCommands: PonderSceneScript = {
     id: 'player-page-run-commands',
     titleKey: 'ponder.scenes.playerPageRunCommands',
@@ -152,60 +141,11 @@ const runCommands: PonderSceneScript = {
         },
         { kind: 'pause', id: 'readArgument' },
 
-        { kind: 'keypress', id: 'escClose', keys: ['Esc'], at: { anchor: 'palette', y: 1, offset: { y: 16 } }, durationMs: 900, keyframe: true },
-        { kind: 'surfaceState', id: 'paletteCloses', anchor: 'page', state: 'palette-closed', durationMs: 420 },
-        {
-            kind: 'caption', id: 'closeFirst',
-            textKey: 'ponder.captions.pages.playerExecuteCloseFirst',
-            pointTo: { anchor: 'bar' }, durationMs: 5600, withPrevious: true,
-        },
-        { kind: 'pause', id: 'readCloseFirst' },
 
-        // 冒号挂在控制条上方，和第四章同一个位置：这一下按在播放页上，不是按在窗口里。
-        { kind: 'keypress', id: 'colon', keys: [':'], at: { anchor: 'bar', y: 0, offset: { y: -18 } }, durationMs: 900, keyframe: true },
-        { kind: 'surfaceState', id: 'executeMode', anchor: 'page', state: 'execute-mode', transition: 'zoom', durationMs: 460 },
-        {
-            kind: 'caption', id: 'execute',
-            textKey: 'ponder.captions.pages.playerExecuteMode',
-            pointTo: { anchor: 'palette' }, durationMs: 5600, withPrevious: true,
-        },
-        { kind: 'pause', id: 'readExecute' },
     ],
 };
 
 /** 第四章：常见问题 —— 随机播放在哪。 */
-const howToShuffle: PonderSceneScript = {
-    id: 'player-page-shuffle',
-    titleKey: 'ponder.scenes.playerPageShuffle',
-    anchors: PLAYER_PAGE_ANCHORS,
-    steps: [
-        { kind: 'highlight', id: 'markBar', anchor: 'bar', intensity: [0, 0.6], durationMs: 420, keyframe: true },
-        {
-            kind: 'caption', id: 'noSwitch',
-            textKey: 'ponder.captions.pages.playerShuffleNoSwitch',
-            pointTo: { anchor: 'bar' }, durationMs: 5000, withPrevious: true,
-        },
-        { kind: 'pause', id: 'readNoSwitch' },
-
-        // 不是 Mod+K 之后再按冒号 —— 窗口一开焦点就在输入框里，那时的冒号只会被打进查询。
-        // 冒号本身就是打开执行模式的那一下，见 executeModeCommand 的 openHotkey。
-        { kind: 'keypress', id: 'colonR', keys: [':', 'r'], at: { anchor: 'bar', y: 0, offset: { y: -18 } }, durationMs: 1400, keyframe: true },
-        { kind: 'surfaceState', id: 'executeMode', anchor: 'page', state: 'execute-mode', durationMs: 460, withPrevious: true },
-        {
-            kind: 'caption', id: 'howTo',
-            textKey: 'ponder.captions.pages.playerShuffleHow',
-            pointTo: { anchor: 'palette' }, durationMs: 5600, withPrevious: true,
-        },
-        { kind: 'pause', id: 'readHowTo' },
-
-        {
-            kind: 'caption', id: 'alsoSlot',
-            textKey: 'ponder.captions.pages.playerShuffleSlot',
-            pointTo: { anchor: 'bar' }, durationMs: 5200, keyframe: true,
-        },
-        { kind: 'pause', id: 'readAlsoSlot' },
-    ],
-};
 
 export default {
     id: 'player-page',
@@ -214,5 +154,5 @@ export default {
     summaryKey: 'ponder.summaries.player_page',
     hoverSelector: null,
     relatedTargetIds: ['player-bar', 'command-palette', 'panel-slide', 'side-panel'],
-    scenes: [layout, openPalette, runCommands, howToShuffle],
+    scenes: [layout, openPalette, runCommands],
 } satisfies PonderTargetDefinition;

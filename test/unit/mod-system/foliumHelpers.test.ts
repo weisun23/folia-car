@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+// 生命周期用例开始前加载实验接口，避免首次模块编译计入teardown断言的执行时间。
+import '@/mods/folium/experimental';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Stores read localStorage at import time, and Node's own experimental storage
@@ -517,8 +519,8 @@ describe('helpers on the folium object', () => {
         });
         // Nothing of the mod is in any registry, the experimental ones included, and no hook of it listens.
         const registries = listFoliumHostRegistries();
-        // The kinds of the table, and the three experimental registries.
-        expect(registries).toHaveLength(FOLIUM_KIND_NAMES.length + 3);
+        // The kinds of the table, and the two experimental registries.
+        expect(registries).toHaveLength(FOLIUM_KIND_NAMES.length + 2);
         registries.forEach((registry) => {
             expect(registry.list().filter((entry) => entry.modId === 'helpers-closed-all')).toEqual([]);
         });

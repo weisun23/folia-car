@@ -6,9 +6,7 @@ import type { SongResult } from '@/types';
 import { PlayerState } from '@/types';
 
 // test/unit/playback/playbackInteractionHifi.test.ts
-// The play/pause toggle, Space and the arrow keys on the HiFi route: the deck there is silent with no
-// source, so the toggle asks mpv's state and an arrow key seeks mpv - leaving a paused song paused, as
-// it always has on a deck - instead of writing the deck or the blend's seek port.
+// 验证车机播放按钮在HiFi和Web播放路由中仍能正确切换播放状态。
 
 vi.hoisted(() => {
     const values = new Map<string, string>();
@@ -33,19 +31,11 @@ let root: Root | null = null;
 const mount = () => {
     const deck = { paused: true, ended: false, currentTime: 0 };
     const params: Parameters<typeof usePlaybackInteractionBridge>[0] = {
-        stageActiveEntryKind: null,
-        isNowPlayingStageActive: false,
         audioRef: { current: deck as unknown as HTMLAudioElement },
         isTransitionAudible: () => false,
-        seekDuringTransition: vi.fn(() => false),
-        stageLyricsClockRef: { current: { startTimeSec: 0, endTimeSec: 0, baseTimeSec: 0, startedAtMs: null } },
-        cyclePlayerChromeVisibilityMode: vi.fn(),
         handleNextTrack: vi.fn(),
-        handlePrevTrack: vi.fn(),
-        navigateBackFromPlayer: vi.fn(),
         pausePlayback: vi.fn(),
         resumePlayback: vi.fn(async () => undefined),
-        syncStageLyricsClock: vi.fn(),
     };
     let actions!: ReturnType<typeof usePlaybackInteractionBridge>;
     function Probe() {
@@ -57,13 +47,9 @@ const mount = () => {
     return { deck, params, actions: () => actions };
 };
 
-const press = (code: string) => act(() => {
-    window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code === 'Space' ? ' ' : code, bubbles: true }));
-});
-
 beforeEach(() => {
     usePlaybackStore.setState({
-        activePlaybackContext: 'main', audioSrc: null, playbackRoute: 'hifi', currentSong: song,
+         audioSrc: null, playbackRoute: 'hifi', currentSong: song,
         playerState: PlayerState.PLAYING, duration: 200,
     });
     useAppViewStore.setState({ view: 'player', isPanelOpen: false });
@@ -90,36 +76,9 @@ describe('playback interaction on the HiFi route', () => {
         expect(host.params.resumePlayback).toHaveBeenCalledTimes(1);
     });
 
-    it('takes Space with no Web source, because mpv has the song', () => {
-        const host = mount();
-        vi.spyOn(hifiTransport, 'isPaused').mockReturnValue(true);
-        press('Space');
-        expect(host.params.resumePlayback).toHaveBeenCalledTimes(1);
-    });
-
-    it('seeks mpv with the arrow keys and leaves a paused song paused', () => {
-        const host = mount();
-        const seek = vi.spyOn(hifiTransport, 'seek').mockResolvedValue(undefined);
-        const resume = vi.spyOn(hifiTransport, 'resume').mockResolvedValue(undefined);
-        vi.spyOn(hifiTransport, 'isPaused').mockReturnValue(true);
-        press('ArrowRight');
-        expect(seek).toHaveBeenLastCalledWith(35);
-        press('ArrowLeft');
-        expect(seek).toHaveBeenLastCalledWith(30);
-        expect(host.params.seekDuringTransition).not.toHaveBeenCalled();
-        expect(host.deck.currentTime).toBe(0);
-        expect(resume).not.toHaveBeenCalled();
-        expect(host.params.resumePlayback).not.toHaveBeenCalled();
-    });
-
-    it('keeps the deck paths on the Web route', () => {
+    it('toggles playback on the Web route', () => {
         usePlaybackStore.setState({ playbackRoute: 'web', audioSrc: 'blob:song' });
         const host = mount();
-        const seek = vi.spyOn(hifiTransport, 'seek');
-        press('ArrowRight');
-        expect(seek).not.toHaveBeenCalled();
-        expect(host.params.seekDuringTransition).toHaveBeenCalledWith(35);
-        expect(host.deck.currentTime).toBe(35);
         act(() => host.actions().togglePlay());
         expect(host.params.resumePlayback).toHaveBeenCalledTimes(1);
     });

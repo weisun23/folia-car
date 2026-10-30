@@ -11,7 +11,7 @@ type ResolveNextUpTrackParams = {
     song: SongResult | null;
     loopMode: 'off' | 'all' | 'one';
     isFmMode: boolean;
-    isStageActive: boolean;
+
     /** 基准曲目不在队列里时是否退回队首，对齐 handleNextTrack 的下标规则 */
     fallbackToQueueHead?: boolean;
 };
@@ -26,11 +26,11 @@ export const resolveNextUpTrack = ({
     song,
     loopMode,
     isFmMode,
-    isStageActive,
+
     fallbackToQueueHead = false,
 }: ResolveNextUpTrackParams): SongResult | null => {
     // 舞台播放不推进主队列，单曲循环原地重播，两种情况都没有「下一首」
-    if (!song || playQueue.length === 0 || isStageActive || loopMode === 'one') {
+    if (!song || playQueue.length === 0 || loopMode === 'one') {
         return null;
     }
 

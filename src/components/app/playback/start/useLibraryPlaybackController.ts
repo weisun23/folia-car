@@ -169,7 +169,7 @@ type UseLibraryPlaybackControllerParams = {
         allowLastUsedFallback?: boolean;
         preserveCurrentOnMiss?: boolean;
     }) => Promise<unknown>;
-    interruptStagePlaybackForMainTransition: () => PlaybackSnapshot | null;
+
     blobUrlRef: MutableRefObject<string | null>;
     shouldAutoPlayRef: MutableRefObject<boolean>;
     currentOnlineAudioUrlFetchedAtRef: MutableRefObject<number | null>;
@@ -186,7 +186,7 @@ export function useLibraryPlaybackController({
     navigateToPlaybackView,
     persistLastPlaybackCache,
     restoreCachedThemeForSong,
-    interruptStagePlaybackForMainTransition,
+
     blobUrlRef,
     shouldAutoPlayRef,
     currentOnlineAudioUrlFetchedAtRef,
@@ -694,7 +694,6 @@ export function useLibraryPlaybackController({
         const stillWanted = startPlay();
         const queueRewritten = queueRewrittenFor(options);
         const start = playStartOf(options);
-        interruptStagePlaybackForMainTransition();
 
         // Asked before the file is read: on the HiFi route mpv reads the file itself, and no blob URL is made.
         const onHifi = hifiRouteFor('local', `local:${localSong.id}`) === 'hifi';
@@ -861,7 +860,7 @@ export function useLibraryPlaybackController({
         blobUrlRef,
         currentTime,
         handleLocalSongMatch,
-        interruptStagePlaybackForMainTransition,
+
         navigateToPlaybackView,
         persistLastPlaybackCache,
         prewarmNearbyLocalSongs,
@@ -887,7 +886,6 @@ export function useLibraryPlaybackController({
         const stillWanted = startPlay();
         const queueRewritten = queueRewrittenFor(options);
         const start = playStartOf(options);
-        interruptStagePlaybackForMainTransition();
 
         const shouldNavigateToPlayer = options.shouldNavigateToPlayer ?? true;
         const config = getNavidromeConfig();
@@ -1145,7 +1143,7 @@ export function useLibraryPlaybackController({
         audioQuality,
         blobUrlRef,
         currentTime,
-        interruptStagePlaybackForMainTransition,
+
         lyricsLoadingWritesRef,
         navigateToPlaybackView,
         persistLastPlaybackCache,

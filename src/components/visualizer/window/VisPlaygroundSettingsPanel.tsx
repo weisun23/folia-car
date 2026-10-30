@@ -22,7 +22,6 @@ import {
     VISUALIZER_BACKGROUND_REGISTRY,
 } from '../backgrounds/registry';
 import BackgroundPicture from '../preview/BackgroundPicture';
-import { usePlayerChromeSettingsStore } from '../../../stores/usePlayerChromeSettingsStore';
 import SmartBeatSettingsCard from '../SmartBeatSettingsCard';
 import BeatEffectsGroup from '../BeatEffectsGroup';
 import RandomPoolGroup from '../random/RandomPoolGroup';
@@ -219,7 +218,6 @@ const VisPlaygroundSettingsPanel: React.FC<VisPlaygroundSettingsPanelProps> = (p
     const randomEnabled = useVisualizerSettingsStore(state => state.randomVisualizerModePerSong);
     const randomPool = useRandomPool();
 
-    const enablePlayerPageNativeBlur = usePlayerChromeSettingsStore(state => state.enablePlayerPageNativeBlur);
     const resolvedBackgroundMode = backgroundConfig?.mode ?? DEFAULT_VISUALIZER_BACKGROUND_MODE;
     const backgroundEntry = getVisualizerBackgroundRegistryEntry(resolvedBackgroundMode);
     const backgroundModeOptions = useMemo(() => (
@@ -327,9 +325,8 @@ const VisPlaygroundSettingsPanel: React.FC<VisPlaygroundSettingsPanelProps> = (p
 
                     {activeSection === 'background' && (
                         <>
-                            {(enablePlayerPageNativeBlur || missingBackgroundNotice) && (
+                            {missingBackgroundNotice && (
                                 <Group def={BACKGROUND_NOTICE_GROUP} bare>
-                                    {enablePlayerPageNativeBlur && <Row notice={t('options.nativeBlurBackgroundNotice')} />}
                                     {missingBackgroundNotice && <Row notice={missingBackgroundNotice} />}
                                 </Group>
                             )}

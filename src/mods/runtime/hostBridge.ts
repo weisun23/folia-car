@@ -15,11 +15,9 @@ import { currentTime } from '@/stores/motionSignals';
 import { getPlaybackSongKey } from '@/utils/appPlaybackGuards';
 import { clampMediaVolume } from '@/utils/appPlaybackHelpers';
 import type { VisualizerTuningBundle } from '@/components/visualizer/tuningRegistry';
-import { useVisualizerTunings } from '@/components/visualizer/useVisualizerTunings';
 import { isModsBridgeAvailable, pushRuntimeSnapshot } from '../ipc';
 import type { FoliumPlaybackState } from '../folium/contract';
 import { toFoliumLines, toFoliumSong, toFoliumTheme } from '../folium/dto';
-import { useFoliumParamStore } from '../params/paramStore';
 import { emitFoliumEvent } from '../folium/events';
 
 // src/mods/runtime/hostBridge.ts
@@ -55,8 +53,6 @@ export const useFoliumHostBridge = (theme: Theme, isDaylight: boolean) => {
     const loopMode = useAudioSettingsStore((state) => state.loopMode);
     // Lift the current visualizer tunings from the settings store so exports can
     // reproduce the song's animation verbatim (rather than the default settings).
-    const visualizerTunings = useVisualizerTunings();
-    const foliumParams = useFoliumParamStore((state) => state.byScope);
     // Bumped on seeks: position jumps are the one change no store dependency reflects.
     const [seekRevision, setSeekRevision] = useState(0);
 
@@ -161,11 +157,6 @@ export const useFoliumHostBridge = (theme: Theme, isDaylight: boolean) => {
     useEffect(() => {
         if (!isModsBridgeAvailable()) return undefined;
         const timer = window.setTimeout(() => {
-            const songMeta = {
-                title: song?.name ?? '',
-                artist: (song?.artists ?? []).map((artist) => artist?.name).filter(Boolean).join(' / '),
-                duration: Number.isFinite(duration) ? duration : 0,
-            };
             void pushRuntimeSnapshot({
                 capturedAt: Date.now(),
                 public: {
@@ -180,16 +171,8 @@ export const useFoliumHostBridge = (theme: Theme, isDaylight: boolean) => {
                     muted,
                     loopMode,
                 },
-                internal: {
-                    lyricData: lyrics ?? null,
-                    visualizerMode: visualizerMode ?? null,
-                    visualizerTunings,
-                    theme,
-                    songMeta,
-                    foliumParams,
-                },
             });
         }, PUSH_DEBOUNCE_MS);
         return () => window.clearTimeout(timer);
-    }, [song, lyrics, playerState, duration, theme, isDaylight, visualizerMode, visualizerTunings, foliumParams, seekRevision, volume, muted, loopMode]);
+    }, [song, lyrics, playerState, duration, theme, isDaylight, visualizerMode, seekRevision, volume, muted, loopMode]);
 };

@@ -59,16 +59,9 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
 
     // pages/InteractionPage
     gridActionButton: { section: 'interaction' },
-    gridPaletteHotkey: { section: 'interaction' },
-    customShortcut: { section: 'interaction' },
-    globalShortcuts: { section: 'interaction' },
 
     // pages/IntegrationPage — the desktop app and the web build draw stage mode with different
     // rows; it is one destination.
-    discordRichPresence: { section: 'integration' },
-    obsBrowserSource: { section: 'integration' },
-    lyricApi: { section: 'integration' },
-    stageMode: { section: 'integration' },
     navidrome: { section: 'integration' },
 
     // pages/StoragePage, and the sync server on pages/IntegrationPage
@@ -81,14 +74,10 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
     importExportTitle: { section: 'storage' },
 
     // pages/DesktopPage, and the update check on pages/GeneralPage
-    desktopTrayBehavior: { section: 'desktop' },
-    wallpaperMode: { section: 'desktop' },
-    updateCheck: { section: 'general' },
 
     // pages/GraphicsPage; the render GPU row only in the Windows desktop app.
     graphicsPerformance: { section: 'graphics' },
     graphicsMotion: { section: 'graphics' },
-    gpuPreference: { section: 'graphics' },
 
     // pages/ModsPage
     modSystem: { section: 'mods' },

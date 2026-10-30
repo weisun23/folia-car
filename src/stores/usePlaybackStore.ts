@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type React from 'react';
-import { PlayerState, type ActiveLocalLyricsSource, type LyricData, type PlaybackContext, type ReplayGainMode, type SongResult } from '../types';
+import { PlayerState, type ActiveLocalLyricsSource, type LyricData, type ReplayGainMode, type SongResult } from '../types';
 import { createCoverUrlResolver } from '../components/app/playback/createCoverUrlResolver';
 import type { AutomixTransitionEnd } from '../services/automix/automixSession';
 import type { PlaybackRoute } from '../types/hifi';
@@ -59,7 +59,6 @@ type PlaybackStoreState = {
      */
     handoffLineIndex: number;
     playQueue: SongResult[];
-    activePlaybackContext: PlaybackContext;
     isFmMode: boolean;
     replayGainMode: ReplayGainMode;
     /** The gain the playing song is played at, in dB, whatever the mode took it from. */
@@ -98,7 +97,6 @@ type PlaybackStoreState = {
     setCurrentLineIndex: SetState<number>;
     setHandoffLineIndex: SetState<number>;
     setPlayQueue: SetState<SongResult[]>;
-    setActivePlaybackContext: SetState<PlaybackContext>;
     setIsFmMode: SetState<boolean>;
     setReplayGainMode: SetState<ReplayGainMode>;
     setReplayGainAppliedDb: SetState<number>;
@@ -134,7 +132,6 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     currentLineIndex: -1,
     handoffLineIndex: -1,
     playQueue: [],
-    activePlaybackContext: 'main',
     isFmMode: false,
     replayGainMode: readStoredReplayGainMode(),
     replayGainAppliedDb: 0,
@@ -158,7 +155,6 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     setCurrentLineIndex: (next) => set({ currentLineIndex: resolve(next, get().currentLineIndex) }),
     setHandoffLineIndex: (next) => set({ handoffLineIndex: resolve(next, get().handoffLineIndex) }),
     setPlayQueue: (next) => set({ playQueue: resolve(next, get().playQueue) }),
-    setActivePlaybackContext: (next) => set({ activePlaybackContext: resolve(next, get().activePlaybackContext) }),
     setIsFmMode: (next) => set({ isFmMode: resolve(next, get().isFmMode) }),
     setReplayGainMode: (next) => set({ replayGainMode: resolve(next, get().replayGainMode) }),
     setReplayGainAppliedDb: (next) => set({ replayGainAppliedDb: resolve(next, get().replayGainAppliedDb) }),
@@ -188,7 +184,6 @@ export const endLoadingToPlay = () => usePlaybackStore.getState().endLoadingToPl
 export const setCurrentLineIndex: SetState<number> = (next) => usePlaybackStore.getState().setCurrentLineIndex(next);
 export const setHandoffLineIndex: SetState<number> = (next) => usePlaybackStore.getState().setHandoffLineIndex(next);
 export const setPlayQueue: SetState<SongResult[]> = (next) => usePlaybackStore.getState().setPlayQueue(next);
-export const setActivePlaybackContext: SetState<PlaybackContext> = (next) => usePlaybackStore.getState().setActivePlaybackContext(next);
 export const setIsFmMode: SetState<boolean> = (next) => usePlaybackStore.getState().setIsFmMode(next);
 export const setReplayGainMode: SetState<ReplayGainMode> = (next) => usePlaybackStore.getState().setReplayGainMode(next);
 export const setReplayGainAppliedDb: SetState<number> = (next) => usePlaybackStore.getState().setReplayGainAppliedDb(next);

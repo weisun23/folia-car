@@ -62,7 +62,7 @@ export const usePlayerPanelModel = ({
     const isMuted = useAudioSettingsStore(state => state.isMuted);
     const audioQuality = useAudioSettingsStore(state => state.audioQuality);
     const visualizerMode = useVisualizerSettingsStore(state => state.visualizerMode);
-    const transparentPlayerBackground = usePlayerChromeSettingsStore(state => state.transparentPlayerBackground);
+
     const showOpenPanelCloseButton = usePlayerChromeSettingsStore(state => state.showOpenPanelCloseButton);
     const currentSong = usePlaybackStore(state => state.currentSong);
     // Only the FM tab's play button reads it, so the shown state, not the raw one.
@@ -70,7 +70,6 @@ export const usePlayerPanelModel = ({
     const isFmMode = usePlaybackStore(state => state.isFmMode);
     const replayGainMode = usePlaybackStore(state => state.replayGainMode);
     const lyricTimelineOffsetMs = usePlaybackStore(state => state.lyricTimelineOffsetMs);
-    const activePlaybackContext = usePlaybackStore(state => state.activePlaybackContext);
     const displayCoverUrl = usePlaybackStore(selectDisplayCoverUrl);
     const displayLyrics = usePlaybackStore(selectDisplayLyrics);
 
@@ -113,7 +112,7 @@ export const usePlayerPanelModel = ({
         defaultTheme: DEFAULT_THEME,
         daylightTheme: DAYLIGHT_THEME,
         visualizerMode,
-        transparentPlayerBackground,
+
         onlineLyricsState: currentSong?.onlineLyricsState ?? null,
         lyricTimelineOffsetMs,
         replayGainMode,
@@ -124,7 +123,7 @@ export const usePlayerPanelModel = ({
         showOpenPanelCloseButton,
         isPanelGuideHotspotActive,
         hideToggleButton: isPlayerChromeHidden || shouldHidePlayerRightPanelButton,
-        activePlaybackContext,
+
         audioQuality,
         useCoverColorBg,
         isDaylight,
@@ -140,7 +139,6 @@ export const usePlayerPanelModel = ({
         isLiked,
         displayLyrics,
         visualizerMode,
-        transparentPlayerBackground,
         currentSong,
         lyricTimelineOffsetMs,
         replayGainMode,
@@ -152,7 +150,7 @@ export const usePlayerPanelModel = ({
         isPanelGuideHotspotActive,
         isPlayerChromeHidden,
         shouldHidePlayerRightPanelButton,
-        activePlaybackContext,
+
         audioQuality,
         useCoverColorBg,
         isDaylight,

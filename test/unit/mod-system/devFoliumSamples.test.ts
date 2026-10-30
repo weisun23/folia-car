@@ -422,30 +422,6 @@ describe('sample-playback-console client: replaceQueue', () => {
         close();
     });
 
-    it('waits out the Stage: a queueChanged while the queue is still the Stage\'s is not a try', async () => {
-        const { fake, container, buttonNamed, close } = await mountPage(7);
-        const replaceQueue = vi.mocked(fake.playback.replaceQueue);
-        fake.replaceAnswers.push(refusal(fake, 'stage'));
-
-        buttonNamed('Reverse the queue')!.click();
-        await flush();
-        expect(replaceQueue).toHaveBeenCalledTimes(1);
-        expect(container.textContent).toContain('External Stage playback holds the player');
-
-        fake.state.kind = 'stage';
-        fake.emit('playback.queueChanged', { length: 120, currentIndex: 70, version: 'v1', byThisMod: false });
-        await flush();
-        expect(replaceQueue).toHaveBeenCalledTimes(1);
-
-        // The Stage lets go: the main queue is back.
-        fake.state.kind = 'queue';
-        fake.emit('playback.queueChanged', { length: 120, currentIndex: 70, version: 'v1', byThisMod: false });
-        await flush();
-        expect(replaceQueue).toHaveBeenCalledTimes(2);
-        expect(container.textContent).toContain('The queue is reversed');
-        close();
-    });
-
     it('refreshes and stops on a stale version, waits out the rate limit once, and reads again for a stale ref', async () => {
         const { fake, container, buttonNamed, close } = await mountPage(7);
         const replaceQueue = vi.mocked(fake.playback.replaceQueue);
@@ -723,19 +699,16 @@ describe('sample-account-console client', () => {
         expect(fake.folium.ui.openHomeTab).toHaveBeenCalledWith('desk');
     });
 
-    it('offers a command without params to the global shortcuts, which pings the main entry and says so', async () => {
+    it('runs the ping command through the main entry and shows its reply', async () => {
         const activate = await loadClient();
         const fake = createAccountConsoleFolium();
         activate(fake.folium);
-        const offered = fake.commands.filter((command) => command.globalShortcut === true);
-        expect(offered.map((command) => command.id)).toEqual(['ping']);
-        expect(offered[0].params ?? []).toEqual([]);
-        // The open command stays a palette command only.
-        expect(fake.commands.find((command) => command.id === 'open')?.globalShortcut).toBeUndefined();
+        const ping = fake.commands.find(command => command.id === 'ping')!;
+        expect(ping.params ?? []).toEqual([]);
 
         document.documentElement.lang = 'en';
-        await offered[0].run({ values: {} } as never);
-        expect(fake.rpcCalls.at(-1)).toMatchObject({ name: 'ping', args: ['from a global shortcut'] });
+        await ping.run({ values: {} } as never);
+        expect(fake.rpcCalls.at(-1)).toMatchObject({ name: 'ping', args: ['from a command'] });
         expect(fake.folium.ui.toast).toHaveBeenCalledWith('The main entry sent a pong (4 messages so far)', { type: 'success' });
     });
 

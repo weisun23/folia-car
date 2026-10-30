@@ -1,13 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { selectWebObsSource } from '../../../../../services/obs/webObsTarget';
-import { useStageSettingsStore } from '../../../../../stores/useStageSettingsStore';
 import { setStatusMessage } from '../../../../../stores/useStatusMessageStore';
 import { compressConfig } from '../../../../../utils/appearanceCodec';
 import type { ImportPlan } from '../../../../../utils/appearanceImportPlan';
 import ImportConfirmDialog from '../../ImportConfirmDialog';
-import { Button, CopyButton, Reveal, Row, Select, TextArea, useSettingsKitTheme } from '../../kit';
-import ObsLinkRows from '../ObsLinkRows';
+import { Button, CopyButton, Row, Select, TextArea, useSettingsKitTheme } from '../../kit';
 import { useSettingsPage } from '../settingsPageContext';
 import { O } from './options';
 import { applyImportedConfig, buildCurrentConfig, planConfigImport, type ExportThemeChoice } from './visualConfigTransfer';
@@ -16,15 +13,14 @@ import { applyImportedConfig, buildCurrentConfig, planConfigImport, type ExportT
 // The rows of the 备份与导入 group: copying the visual settings as a config code or as JSON, with
 // or without a theme, and pasting a config to take it over. A pasted config is first shown in the
 // import dialog, which lists what it would change; only what is picked there is applied. The web
-// build also has the OBS link here while its stage mode is on.
+// 配置在应用前由确认弹窗列出将修改的设置。
 
 export const ConfigTransferRows: React.FC = () => {
     const { t } = useTranslation();
-    const { isElectron, viewProps } = useSettingsPage();
+    const { viewProps } = useSettingsPage();
     const { isDaylight } = useSettingsKitTheme();
     const theme = viewProps.appearance;
     const { aiTheme, customTheme } = theme;
-    const webObsSource = useStageSettingsStore(selectWebObsSource);
     const [importText, setImportText] = useState('');
     // The parsed config, held back until the person confirms which groups to take.
     const [pendingImport, setPendingImport] = useState<{ config: unknown; plan: ImportPlan } | null>(null);
@@ -97,11 +93,6 @@ export const ConfigTransferRows: React.FC = () => {
             >
                 <Button variant="primary" onClick={planImport} disabled={!importText.trim()}>{t('options.importBtn')}</Button>
             </Row>
-            {!isElectron && (
-                <Reveal when={webObsSource !== null}>
-                    <ObsLinkRows />
-                </Reveal>
-            )}
             <ImportConfirmDialog
                 isOpen={pendingImport !== null}
                 plan={pendingImport?.plan ?? null}

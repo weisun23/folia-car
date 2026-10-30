@@ -176,7 +176,6 @@ const CHROME_ACTIONS: LibrarySuiteManifest['chromeActions'] = [
         title: 'Locate the playing song',
         description: 'Move the wall focus to the song that is playing now',
         keywords: ['now playing', 'current song', '定位正在播放', '当前歌曲'],
-        executeShortcut: 'c',
     },
     // 透光（B6b③，设计稿 §11）：循环三档（执行键 `p`），部分透明时每块多开 / 少开一个窗（不给执行键）。
     // 与设置页、命令面板里的两个 picker 写同一个 app 层偏好（useLibraryWallLookStore）。
@@ -185,7 +184,6 @@ const CHROME_ACTIONS: LibrarySuiteManifest['chromeActions'] = [
         title: 'Cycle wall see-through',
         description: 'Switch the library wall between solid, partly see-through and see-through',
         keywords: ['see-through', 'transparency', 'windows', '透光', '透明', '实色'],
-        executeShortcut: 'p',
     },
     {
         id: 'more-windows',

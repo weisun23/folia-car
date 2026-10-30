@@ -1,4 +1,4 @@
-import { SIDE_PANEL_ANCHORS } from './sidePanelShared';
+import { SIDE_PANEL_ANCHORS, sidePanelTabCenterX } from './sidePanelShared';
 import type { PonderSceneScript, PonderTargetDefinition } from '../../../../types/ponder';
 
 // src/components/ponder/targets/panel/sidePanel.target.ts
@@ -51,14 +51,14 @@ const structure: PonderSceneScript = {
     ],
 };
 
-/** 第二章：Tab 键在标签页之间循环，不必去点那一排小格子。从封面页往后一格是来源那一页。 */
+/** 第二章：触摸底部标签切换来源页与封面页。 */
 const cycleTabs: PonderSceneScript = {
     id: 'side-panel-tabs',
     titleKey: 'ponder.scenes.sidePanelTabs',
     anchors,
     steps: [
         { kind: 'highlight', id: 'markTabs', anchor: 'tabs', intensity: [0, 0.8], durationMs: 420, keyframe: true },
-        { kind: 'keypress', id: 'tabKey', keys: ['Tab'], at: { anchor: 'tabs', y: 0, offset: { y: -16 } }, durationMs: 900, withPrevious: true },
+        { kind: 'cursor', id: 'tapSource', to: { anchor: 'tabs', x: sidePanelTabCenterX('source') }, press: 'tap', durationMs: 900, withPrevious: true },
         { kind: 'surfaceState', id: 'toSource', anchor: 'panel', state: 'source-tab', durationMs: 460 },
         {
             kind: 'caption', id: 'cycle',
@@ -67,7 +67,7 @@ const cycleTabs: PonderSceneScript = {
         },
         { kind: 'pause', id: 'readCycle' },
 
-        { kind: 'keypress', id: 'shiftTabKey', keys: ['Shift Tab'], at: { anchor: 'tabs', y: 0, offset: { y: -16 } }, durationMs: 1000, keyframe: true },
+        { kind: 'cursor', id: 'tapCover', to: { anchor: 'tabs', x: sidePanelTabCenterX('cover') }, press: 'tap', durationMs: 1000, keyframe: true },
         { kind: 'surfaceState', id: 'backToCover', anchor: 'panel', state: 'cover-tab', durationMs: 460 },
         {
             kind: 'caption', id: 'reverse',

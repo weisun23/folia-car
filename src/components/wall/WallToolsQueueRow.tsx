@@ -35,8 +35,6 @@ export type QueueIslandRowProps = {
     currentSongKey: string | null;
     /** 内部 currentSong 的 key（automix 交叉淡入时是淡入的那首，和显示的那首不同）：它也不能移除。 */
     playingSongKey: string | null;
-    /** 外部舞台播放：只能点歌播放，不能编辑队列。 */
-    readOnly: boolean;
     drag: QueueDrag | null;
     actions: QueueIslandRowActions;
     labels: {
@@ -56,7 +54,6 @@ export function WallToolsQueueRow({
     playQueue,
     currentSongKey,
     playingSongKey,
-    readOnly,
     drag,
     actions,
     labels,
@@ -76,7 +73,7 @@ export function WallToolsQueueRow({
         drag?.from === index ? 'is-drag-source' : '',
     ].filter(Boolean).join(' ');
     const isPlaying = isCurrent || songKey === playingSongKey;
-    const rowActions = readOnly ? [] : [
+    const rowActions = [
         ...(isPlaying ? [] : [{ id: 'play-next', label: labels.playNext, icon: ListPlus, run: actions.playNext }]),
         { id: 'move-to-end', label: labels.moveToEnd, icon: ListEnd, run: actions.moveToEnd },
         ...(isPlaying ? [] : [{ id: 'remove', label: labels.remove, icon: Trash2, run: actions.remove }]),
@@ -91,7 +88,6 @@ export function WallToolsQueueRow({
             data-queue-index={index}
             data-queue-key={songKey}
         >
-            {!readOnly && (
                 <span
                     className="lattice-tools-island-handle"
                     role="presentation"
@@ -100,7 +96,6 @@ export function WallToolsQueueRow({
                 >
                     <GripVertical aria-hidden="true" />
                 </span>
-            )}
             <button
                 type="button"
                 className="lattice-tools-island-song"

@@ -1,18 +1,14 @@
 import React from 'react';
-import { ChevronDown, Command, Search, X } from 'lucide-react';
+import { ChevronDown, Command, Search } from 'lucide-react';
 import PonderSurfaceStateLayer, { PonderSurfaceBase } from '../PonderSurfaceStateLayer';
 import { SettingsHeading as Heading, type PonderSettingsSurfaceProps as SurfaceProps } from './ponderSettingsParts';
 import type { PonderRelativeRect } from '../../../../types/ponder';
-import { CUSTOM_SHORTCUT_GEOMETRY as S, PINNED_COMMANDS_GEOMETRY as P } from './commandSettings.geometry';
+import { PINNED_COMMANDS_GEOMETRY as P } from './commandSettings.geometry';
 import { relativeRectStyle } from '../relativeRectStyle';
 import type { PonderSurfaceDeclarations } from '../surfaceDeclarations';
 
 // src/components/ponder/surfaces/settings/commandSettings.surface.tsx
-// 两组「配的是命令窗口」的设置：自定义快捷键，和固定命令。
-//
-// 放一个文件是因为它们配的是同一样东西 —— 一条运行某个命令的按键，和窗口下面那一排
-// 常驻的三颗。两组都以下拉框为主体，和 PonderPlaybackSettingsSurfaces 那种「一卡几行开关」
-// 不是同一种形状，所以没并进去。
+// 命令窗口的固定命令设置与触摸预览。
 
 /** 一个命令下拉：左边一行占位文字，右端一枚折角。 */
 const CommandSelect: React.FC<{
@@ -38,89 +34,6 @@ const CardCopy: React.FC<{ rect: PonderRelativeRect; line: string }> = ({ rect, 
     <div className="flex flex-col justify-center gap-[18%]" style={relativeRectStyle(rect)}>
         <span className="h-1.5 w-[34%] rounded-full" style={{ backgroundColor: line }} />
         <span className="h-1 w-[66%] rounded-full opacity-45" style={{ backgroundColor: line }} />
-    </div>
-);
-
-/** 一枚键帽。`pressed` 画成已经按下去的那种，给不可改的 Alt 用。 */
-const KeyCap: React.FC<{
-    rect: PonderRelativeRect;
-    line: string;
-    outline: string;
-    accent?: string;
-    pressed?: boolean;
-    marker: string;
-}> = ({ rect, line, outline, accent, pressed, marker }) => (
-    <span
-        {...{ [marker]: true }}
-        className="flex items-center justify-center rounded-lg border"
-        style={{
-            ...relativeRectStyle(rect),
-            borderColor: accent ?? outline,
-            backgroundColor: pressed ? 'rgba(255,255,255,0.10)' : undefined,
-            opacity: pressed ? 0.6 : 1,
-        }}
-    >
-        <span className="h-1.5 w-[46%] rounded-full" style={{ backgroundColor: accent ?? line }} />
-    </span>
-);
-
-/**
- * 自定义快捷键。
- *
- * 界面上没写出来的两件事，图上都得看得见：Alt 是固定的（所以画成一颗常按着的键帽），
- * 命令下拉里的条目是筛过的（所以展开那一层要画成明显短于命令窗口里的完整列表）。
- */
-const PonderCustomShortcutSurface: React.FC<SurfaceProps> = ({ accent, line, outline, registerStateNode }) => (
-    <div className="absolute inset-0 overflow-hidden" data-ponder-custom-shortcut-structure>
-        <PonderSurfaceBase registerStateNode={registerStateNode}>
-            <Heading rect={S.heading} line={line} />
-            <div className="rounded-xl border" style={{ ...relativeRectStyle(S.card), borderColor: outline }} />
-            <CardCopy rect={S.copy} line={line} />
-
-            {/* Alt 不是录进去的，是印在那儿的：它画成一颗已经按下、且不参与编辑的键帽。 */}
-            <KeyCap marker="data-ponder-shortcut-alt" rect={S.capAlt} line={line} outline={outline} pressed />
-            <KeyCap marker="data-ponder-shortcut-key" rect={S.capKey} line={line} outline={outline} accent={accent} />
-            <span
-                data-ponder-shortcut-clear
-                className="flex items-center justify-center rounded-full"
-                style={{ ...relativeRectStyle(S.clear), color: line }}
-            >
-                <X className="h-[62%] w-auto opacity-50" />
-            </span>
-            <CommandSelect marker="data-ponder-shortcut-command" rect={S.command} line={line} outline={outline} />
-        </PonderSurfaceBase>
-
-        {/* 按到一颗已经被占掉的字母：字段不收，红字长在键帽底下说明为什么。 */}
-        <PonderSurfaceStateLayer state="key-refused" registerStateNode={registerStateNode}>
-            <KeyCap marker="data-ponder-shortcut-key-refused" rect={S.capKey} line={line} outline={outline} accent="#f87171" />
-            <span
-                data-ponder-shortcut-rejection
-                className="flex items-center"
-                style={relativeRectStyle(S.rejection)}
-            >
-                <span className="h-1 w-[72%] rounded-full" style={{ backgroundColor: '#f87171' }} />
-            </span>
-        </PonderSurfaceStateLayer>
-
-        {/* 展开的命令列表。它短，而且短得有理由 —— 只挑得出「在哪儿都成立」的那些命令。 */}
-        <PonderSurfaceStateLayer state="command-list" registerStateNode={registerStateNode}>
-            <CommandSelect marker="data-ponder-shortcut-command-open" rect={S.command} line={line} outline={outline} accent={accent} />
-            <div
-                data-ponder-shortcut-command-list
-                className="flex flex-col justify-evenly rounded-lg border px-[5%]"
-                style={{ ...relativeRectStyle(S.commandList), borderColor: outline, backgroundColor: 'rgba(0,0,0,0.35)' }}
-            >
-                {[72, 58, 84, 64].map((width, index) => (
-                    <span key={width} data-ponder-shortcut-command-row className="flex items-center gap-[5%]">
-                        <Command className="h-2.5 w-2.5 shrink-0 opacity-40" />
-                        <span
-                            className="h-1 rounded-full"
-                            style={{ width: `${width}%`, backgroundColor: index === 0 ? accent : line }}
-                        />
-                    </span>
-                ))}
-            </div>
-        </PonderSurfaceStateLayer>
     </div>
 );
 
@@ -195,6 +108,5 @@ const PonderPinnedCommandsSurface: React.FC<SurfaceProps> = ({ accent, line, out
 );
 
 export default {
-    'custom-shortcut-settings': PonderCustomShortcutSurface,
     'pinned-commands-settings': PonderPinnedCommandsSurface,
 } satisfies PonderSurfaceDeclarations;

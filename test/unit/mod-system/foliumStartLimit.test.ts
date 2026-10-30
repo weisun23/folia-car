@@ -19,7 +19,6 @@ vi.hoisted(() => {
 });
 import type { ModRuntimeInfo } from '@/mods/types';
 import * as loader from '@/mods/runtime/clientLoader';
-import * as exportStart from '@/mods/export/exportStart';
 import { getFoliumIssues, setFoliumFaultNotifier } from '@/mods/runtime/status';
 // The loader imports the client API on first use; loading it here keeps that out of the test's own time.
 import '@/mods/folium/api';
@@ -253,55 +252,4 @@ describe('the start limit of a mod client', () => {
         expect(probes()['limit-gone'].disposed).toBe(true);
     });
 
-    it('lets the export window wait for a slow mod past the first-screen wait of 1.5 s', async () => {
-        const queue = watch(reconcileFoliumClients([mod('limit-export', slowClient('limit-export'))], 'export'));
-        await settle();
-        vi.advanceTimersByTime(1500);
-        await settle();
-        expect(queue.done).toBe(false);
-
-        vi.advanceTimersByTime(1500);
-        probes()['limit-export'].finish!();
-        await settle();
-        expect(queue.done).toBe(true);
-        expect(getFoliumIssues('limit-export')).toEqual([]);
-    });
-});
-
-describe('the export window and the mod of the style it is to draw', () => {
-    it('waits for that mod past the start limit, until its start has ended, and then draws its style', async () => {
-        const queue = watch(reconcileFoliumClients([mod('export-slow', slowClient('export-slow'))], 'export'));
-        await settle();
-        vi.advanceTimersByTime(START_LIMIT_MS);
-        await settle();
-        expect(queue.done).toBe(true);
-
-        const answer = watch(exportStart.waitForExportMode('mod:export-slow:glow'));
-        await settle();
-        // Long past the limit, the mod still starting: the export is neither failed nor begun.
-        vi.advanceTimersByTime(START_LIMIT_MS * 10);
-        await settle();
-        expect(answer.done).toBe(false);
-
-        probes()['export-slow'].finish!();
-        await settle();
-        expect(answer).toEqual({ done: true, value: null });
-    });
-
-    it('stops with a stated reason when that mod\'s start threw, when the mod is not there, and not for a builtin style', async () => {
-        const queue = watch(reconcileFoliumClients([mod('export-throws', slowClient('export-throws'))], 'export'));
-        await settle();
-        vi.advanceTimersByTime(START_LIMIT_MS);
-        await settle();
-        expect(queue.done).toBe(true);
-        const answer = watch(exportStart.waitForExportMode('mod:export-throws:glow'));
-        await settle();
-        expect(answer.done).toBe(false);
-        probes()['export-throws'].fail!();
-        await settle();
-        expect(answer).toEqual({ done: true, value: 'export-mod-style-not-started' });
-
-        expect(await exportStart.waitForExportMode('mod:export-absent:glow')).toBe('export-mod-style-not-started');
-        expect(await exportStart.waitForExportMode('classic')).toBeNull();
-    });
 });

@@ -5,7 +5,6 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Chips } from '../../../src/components/modal/settings/kit/Chips';
 import { copyText } from '../../../src/utils/system/clipboard';
 import { CopyButton } from '../../../src/components/modal/settings/kit/CopyButton';
-import { KeyCapture } from '../../../src/components/modal/settings/kit/KeyCapture';
 import { KIT_MOTION } from '../../../src/components/modal/settings/kit/motion';
 import { OrderList } from '../../../src/components/modal/settings/kit/OrderList';
 import { PictureChoice } from '../../../src/components/modal/settings/kit/PictureChoice';
@@ -13,7 +12,7 @@ import { Unfold } from '../../../src/components/modal/settings/kit/Reveal';
 import { Segmented } from '../../../src/components/modal/settings/kit/Segmented';
 import { TextField } from '../../../src/components/modal/settings/kit/TextField';
 import { CustomSelect } from '../../../src/components/shared/CustomSelect';
-import { isKeyCaptureTarget, isTextEntryTarget } from '../../../src/utils/keyboardTargets';
+import { isTextEntryTarget } from '../../../src/utils/keyboardTargets';
 
 // test/unit/settings/settingsKitFaults.test.ts
 // Faults of the settings kit and its pick list that were fixed and that nobody would see come back
@@ -328,18 +327,6 @@ describe('the copy button', () => {
         delete page.execCommand;
         expect(document.activeElement).toBe(button);
         button.remove();
-    });
-});
-
-describe('the field that records a key', () => {
-    it('counts as reading the keyboard while it records, so the shortcuts that listen before it leave the key to it', async () => {
-        await render(React.createElement(KeyCapture, { value: null, onChange: () => {} }));
-        const field = document.querySelector('button')!;
-        expect(isKeyCaptureTarget(field)).toBe(false);
-
-        await act(async () => field.click());
-        expect(isKeyCaptureTarget(field)).toBe(true);
-        expect(isTextEntryTarget(field)).toBe(true);
     });
 });
 

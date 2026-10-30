@@ -24,7 +24,6 @@ import type { CommandPlatform } from './availability';
 import type { CommandPaletteSurface } from './surfaces/types';
 import type { CommandSyntaxSpec } from './syntax/types';
 import type { PlaybackEntryView } from '../../stores/usePlaybackEntryViewStore';
-import type { GpuPreference } from '../../stores/useDesktopSettingsStore';
 import type { PonderHintVisibility } from '../../types/ponder';
 import type { LibraryWallLook } from '../../utils/libraryWallLook';
 import type { LibraryWallSeamStyle } from '../../utils/libraryWallSeamStyle';
@@ -66,21 +65,13 @@ export type CommandPaletteCommand = {
     /**
      * Who the scope belongs to, for scopes only one owner can hold at a time: a `suite-chrome` command names
      * the library suite that declared it. Two commands of such a scope with different owners are never
-     * offered together, so they may share an execute shortcut (see executeShortcuts.ts).
+     * offered together, so each command stays scoped to its owning suite.
      */
     scopeOwner?: string;
     /** State gating: whether the command is worth offering right now. */
     isAvailable?: (context?: CommandPaletteContext) => boolean;
     /** Kept out of match results, the all-commands list, and the pinned-command picker. */
     hidden?: boolean;
-    /** Global shortcut that opens the palette straight into this command. `ctrl` means the
-     *  platform's primary modifier — Ctrl on Windows/Linux, Cmd on macOS. `alt` is legal but
-     *  unclaimed: the listener's own shortcut lives on Alt, and checks itself against these. */
-    openHotkey?: { key: string; ctrl?: boolean; alt?: boolean };
-    /** Vim-style key sequence that runs this command from execute mode. Omit for anything
-     *  dangerous, irreversible, or needing confirmation. Commands available together must stay
-     *  prefix-free; mutually exclusive surface scopes may reuse a key. */
-    executeShortcut?: string;
     /** Panel body this command renders instead of the default match list. */
     surface?: CommandPaletteSurface;
     /** `--flag @facet:value` dialect this command accepts, parsed by ./syntax. */
@@ -231,12 +222,6 @@ export type CommandPaletteNavigationContext = {
      */
     selectHomeViewTab: (tab: HomeViewTab) => void;
     toggleBrowserFullscreen: () => Promise<boolean>;
-    toggleRemoteControlWindow: () => Promise<boolean>;
-    toggleMainWindowAlwaysOnTop: () => Promise<boolean>;
-    /** Window-level toggles (fullscreen, always-on-top) are meaningless in wallpaper mode. */
-    isWallpaperMode: boolean;
-    /** False on native Wayland, where Electron's always-on-top is silently ignored. */
-    isWindowAlwaysOnTopSupported: boolean;
 };
 
 export type CommandPalettePanelContext = {
@@ -252,7 +237,7 @@ export type CommandPaletteSettingsContext = {
         initialAnchorId?: SettingsAnchorId | null,
     ) => void;
     setAppLanguagePreference: (preference: AppLanguagePreference) => Promise<void> | void;
-    toggleTransparentBackground: () => void;
+
     toggleDaylightMode: () => void;
     toggleBottomSubtitleOverlay: () => void;
     subtitleContentMode: SubtitleContentMode;
@@ -354,32 +339,8 @@ export type CommandPaletteSettingsContext = {
      */
     canReportPlayback: () => boolean;
     togglePlaybackReport: () => void;
-    voiceInputPauseSupported: boolean;
     /** Lab switch for the experimental mod system; gates the `mods` command. */
     modSystemEnabled: boolean;
-    toggleVoiceInputPause: () => void;
-    togglePreventDisplaySleepDuringPlayback: () => void;
-    /** 后台节流: throttle the window and hold the lyric animation while it is minimised or hidden (main process applies it). */
-    toggleBackgroundThrottling: () => void;
-    toggleWallpaperMode: () => void;
-    /** Close button hides the main window to the tray instead of quitting (main process owns it). */
-    toggleCloseToTray: () => void;
-    /** Remote control window: hide the top floating window-control bar. */
-    toggleHideRemoteControlTitlebar: () => void;
-    /** Remote control window: when idle, expand the cover into the large sleeve. */
-    toggleRemoteControlExpandCover: () => void;
-    /** Remote control window, transparent background: a soft dark shade under the idle type. */
-    toggleRemoteControlTextShade: () => void;
-    /** Turns remote control click-through off (the way back into a click-through window). */
-    unlockRemoteControl: () => void;
-    /** OBS browser source: keep the main window's heavy animation while an OBS client is connected. */
-    toggleObsKeepMainWindowAnimation: () => void;
-    /** macOS-only: the wallpaper-mode Dock auto-hide override (on by default). */
-    toggleWallpaperMacAutohideDock: () => void;
-    /** Windows-only: the saved render GPU choice, read when asked (it can change while the palette is open). */
-    gpuPreference: () => GpuPreference;
-    /** Saves the render GPU choice; the main process applies it on the next launch. */
-    setGpuPreference: (preference: GpuPreference) => void;
     sleepTimerEnabled: boolean;
     setSleepTimerEnabled: (enabled: boolean) => void;
     sleepTimerHours: number;

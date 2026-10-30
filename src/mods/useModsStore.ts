@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import {
-    cancelExport,
     clearModCache,
     getFfmpegStatus,
     getModStorageUsage,
@@ -10,13 +9,11 @@ import {
     openModsDirectory,
     reloadMods,
     setModEnabled,
-    subscribeExportProgress,
     subscribeModLogs,
     subscribeModsState,
 } from './ipc';
 import type {
     ModClearCacheResult,
-    ModExportProgress,
     ModFfmpegStatus,
     ModLogEntry,
     ModRuntimeInfo,
@@ -44,7 +41,6 @@ interface ModsStoreState {
     /** This run of the app was started (or its window reopened) without mods; nothing is stored. */
     startSkipped: boolean;
     selectedModId: string | null;
-    exportProgress: ModExportProgress | null;
     logs: ModLogEntry[];
     eventsBound: boolean;
     refresh: () => Promise<void>;
@@ -52,7 +48,6 @@ interface ModsStoreState {
     reloadAll: () => Promise<void>;
     toggleMod: (modId: string, enabled: boolean) => Promise<ModSetEnabledResult>;
     selectMod: (modId: string | null) => void;
-    cancelActiveExport: () => Promise<void>;
     openModsDirectory: () => Promise<{ ok: boolean; directory?: string; error?: string }>;
     installModFromZip: (zipPath: string) => Promise<{ ok: boolean; id?: string; error?: string }>;
     getModStorageUsage: (modId: string) => Promise<ModStorageUsageResult>;
@@ -67,7 +62,6 @@ export const useModsStore = create<ModsStoreState>((set, get) => ({
     directories: [],
     startSkipped: false,
     selectedModId: null,
-    exportProgress: null,
     logs: [],
     eventsBound: false,
 
@@ -111,11 +105,6 @@ export const useModsStore = create<ModsStoreState>((set, get) => ({
 
     selectMod: (modId) => set({ selectedModId: modId }),
 
-    cancelActiveExport: async () => {
-        await cancelExport();
-        set({ exportProgress: null });
-    },
-
     openModsDirectory: () => openModsDirectory(),
 
     installModFromZip: async (zipPath) => {
@@ -137,7 +126,6 @@ export const useModsStore = create<ModsStoreState>((set, get) => ({
         }
         set({ eventsBound: true });
         subscribeModsState((mods) => set({ mods }));
-        subscribeExportProgress((exportProgress) => set({ exportProgress }));
         subscribeModLogs((entry) => set((state) => ({
             logs: [...state.logs, entry].slice(-MAX_LOG_ENTRIES),
         })));

@@ -10,14 +10,10 @@ import {
     type DebugLogMode,
 } from '../../../../services/debug/debugModule';
 import { isConsoleCaptureEnabled, setConsoleCaptureEnabled, subscribeToConsoleLog } from '../../../../utils/consoleLogBuffer';
-import { Button, Group, Keys, Reveal, Row, Segmented, Toggle, option, useSettingsKitTheme, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
+import { Button, Group, Reveal, Row, Segmented, Toggle, option, useSettingsKitTheme, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
 
 // src/components/modal/settings/pages/DeveloperPage.tsx
-// The 开发者 page: the debug module's switches. Two recordings, each with a switch for whether
-// anything is kept at all and, under it, whether what is kept is also written to a file: the
-// session log (with the log itself to read, filter and copy) and the memory monitor. The packaged
-// desktop app has no console, so this page and the two shortcuts printed on it are the way in.
-// The log viewer is the panel the Alt+Shift+D overlay also shows (shared/ConsoleLogPanel).
+// 开发者页保留运行日志、文件记录和内存监测的触摸入口。
 
 const TOOLS: SettingsGroupDef = { id: 'developerTools', titleKey: 'options.developerTools' };
 
@@ -51,7 +47,6 @@ const DeveloperPage: React.FC = () => {
     return (
         <Group def={TOOLS} bare foot={t('options.consoleLogConvention')}>
             <Row option={O.sessionLog} hint={t('options.consoleLogCaptureDesc')}>
-                <Keys keys={['Alt', 'Shift', 'D']} />
                 <Toggle checked={capturing} onChange={setConsoleCaptureEnabled} />
             </Row>
             {/* With the session log off nothing is kept, so there is nothing to write or to read. */}
@@ -70,7 +65,6 @@ const DeveloperPage: React.FC = () => {
             </Reveal>
 
             <Row desktopOnly option={O.memoryMonitor} hint={t('options.memoryMonitorDesc')}>
-                <Keys keys={['Alt', 'Shift', 'M']} />
                 <Toggle checked={debug.memoryMonitorEnabled} onChange={enabled => void setDebugModuleState({ memoryMonitorEnabled: enabled })} />
             </Row>
             {/* No samples are taken with the monitor off, so no file is written and no interval runs. */}

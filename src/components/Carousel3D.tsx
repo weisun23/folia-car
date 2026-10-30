@@ -3,7 +3,6 @@ import { motion, useMotionValue, useTransform, animate, AnimatePresence } from '
 import { Loader2, Disc, Map as MapIcon, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getSizedCoverUrl } from '../utils/coverUrl';
-import { hasBlockingWindow } from '../utils/keyboardTargets';
 
 // Convert HTTP to HTTPS only for Netease CDN URLs
 const toSafeUrl = (url?: string): string | undefined => {
@@ -224,34 +223,6 @@ const Carousel3D: React.FC<Carousel3DProps> = ({
             if (wheelTimeout.current) clearTimeout(wheelTimeout.current);
         };
     }, [focusedIndex, items.length]);
-
-    // Keyboard Handling
-    useEffect(() => {
-        let lastTime = 0;
-        const THROTTLE_MS = 100;
-
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (hasBlockingWindow()) return;
-            if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-            
-            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-                e.preventDefault();
-                
-                const now = Date.now();
-                if (now - lastTime < THROTTLE_MS) return;
-                lastTime = now;
-
-                if (e.key === 'ArrowLeft') {
-                    setFocusedIndex(prev => prev > 0 ? prev - 1 : prev);
-                } else if (e.key === 'ArrowRight') {
-                    setFocusedIndex(prev => prev < items.length - 1 ? prev + 1 : prev);
-                }
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [items.length]);
 
     const isDesktopWidth = containerSize.width >= 768;
     const isNarrowLayout = containerSize.width > 0 && containerSize.width < 768;

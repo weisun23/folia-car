@@ -10,7 +10,6 @@ import type {
     ModSetEnabledResult,
     ModStorageUsageResult,
     ModsListPayload,
-    ModExportProgress,
 } from './types';
 
 // src/mods/ipc.ts
@@ -102,10 +101,6 @@ export const reloadMods = async (): Promise<ModRuntimeInfo[]> => {
     }
     const response = await api.reloadMods();
     return Array.isArray(response?.mods) ? response.mods : [];
-};
-
-export const cancelExport = async (): Promise<void> => {
-    await bridge()?.cancelExport();
 };
 
 /** client → main call to a handler the mod registered with `api.rpc.handle`. */
@@ -216,9 +211,6 @@ export const clearModCache = async (modId: string): Promise<ModClearCacheResult>
 
 export const subscribeModsState = (callback: (mods: ModRuntimeInfo[]) => void): (() => void) =>
     bridge()?.onModsStateChanged(callback) ?? (() => {});
-
-export const subscribeExportProgress = (callback: (progress: ModExportProgress) => void): (() => void) =>
-    bridge()?.onExportProgress(callback) ?? (() => {});
 
 export const subscribeModLogs = (callback: (entry: ModLogEntry) => void): (() => void) =>
     bridge()?.onModLog(callback) ?? (() => {});

@@ -244,7 +244,7 @@ describe('Folium 1.5 playback notifications', () => {
         expect(handler.mock.calls).toEqual([[{ length: 3, currentIndex: 0, version: expect.any(String), byThisMod: false }]]);
     });
 
-    it('reports the displayed song moving, FM and Stage switches, but not changes that leave the outline alone', async () => {
+    it('reports the displayed song moving, FM switches, but not changes that leave the outline alone', async () => {
         const queue = [song(1), song(2), song(3)];
         usePlaybackStore.setState({ playQueue: queue, currentSong: queue[0] });
         await flushMicrotasks();
@@ -263,16 +263,12 @@ describe('Folium 1.5 playback notifications', () => {
         await flushMicrotasks();
         usePlaybackStore.setState({ isFmMode: true });
         await flushMicrotasks();
-        usePlaybackStore.setState({ activePlaybackContext: 'stage' });
-        await flushMicrotasks();
         const outline = { length: 3, currentIndex: 2, version: expect.any(String), byThisMod: false };
-        expect(handler.mock.calls).toEqual([[outline], [outline], [outline]]);
+        expect(handler.mock.calls).toEqual([[outline], [outline]]);
         // The song moving keeps the version; entering FM and the Stage each change it.
-        const [moved, fm, stage] = handler.mock.calls.map(([event]) => event.version);
+        const [moved, fm] = handler.mock.calls.map(([event]) => event.version);
         expect(moved).toBe(before);
         expect(fm).not.toBe(before);
-        expect(stage).not.toBe(before);
-        expect(stage).not.toBe(fm);
     });
 
     it('schedules nothing while nobody listens', async () => {

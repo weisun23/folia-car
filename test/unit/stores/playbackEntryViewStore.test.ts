@@ -124,10 +124,9 @@ describe('playback entry view commands', () => {
         return { context, setPlaybackEntryView };
     };
 
-    it('registers one settings command per value, without an execute shortcut', () => {
+    it('registers one settings command per value', () => {
         for (const id of Object.values(IDS)) {
             expect(command(id).group).toBe('settings');
-            expect(command(id).executeShortcut).toBeUndefined();
         }
     });
 

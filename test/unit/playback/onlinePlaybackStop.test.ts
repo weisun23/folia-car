@@ -126,7 +126,7 @@ beforeEach(() => {
     vi.mocked(getCachedSongCoverUrl).mockReset().mockImplementation(async () => null);
     audioSettings.autoSkipUnplayable = false;
     vi.stubGlobal('window', { setTimeout: vi.fn(() => 1), setInterval: vi.fn(() => 2), clearTimeout: vi.fn(), clearInterval: vi.fn() });
-    usePlaybackStore.setState({ activePlaybackContext: 'main', currentSong: songs[0], playQueue: songs,
+    usePlaybackStore.setState({  currentSong: songs[0], playQueue: songs,
         playerState: PlayerState.PLAYING, isFmMode: false, audioSrc: 'https://cdn.example/1.mp3' });
     // The song that plays is the one the player was last asked for (currentSong.ts), as App leaves it.
     askForSong(songs[0]);
@@ -699,7 +699,7 @@ describe('Stage takeover', () => {
     // Stage 接管同一个 audio 元素时丢下还在加载的主播放请求（dropPlaysInFlight）：失败不暂停 Stage、不弹窗，成功不落进 Stage 上下文。
     const takeOver = () => {
         dropPlaysInFlight();
-        usePlaybackStore.setState({ activePlaybackContext: 'stage', audioSrc: 'https://stage.example/a.mp3' });
+        usePlaybackStore.setState({  audioSrc: 'https://stage.example/a.mp3' });
     };
 
     it('stops the loader asking again and drops a late failure of a request Stage took over', async () => {
@@ -745,34 +745,6 @@ describe('Stage takeover', () => {
         expect(startOfAskedSong()).toBe(start);
     });
 
-    it('hands the main snapshot back the FM state from before a request Stage took over', async () => {
-        const fm = [makeSong('f1'), makeSong('f2')];
-        usePlaybackStore.setState({ currentSong: fm[0], playQueue: fm, isFmMode: true });
-        const load = deferred<LoaderResult>();
-        loader.mockReturnValueOnce(load.promise);
-        const mainPlaybackSnapshotRef = { current: null as Record<string, unknown> | null };
-        const queue = controller({ mainPlaybackSnapshotRef });
-        runEffects();
-        const pending = queue.playSong(songs[1], songs, false);
-        await vi.waitFor(() => expect(loader).toHaveBeenCalledOnce());
-        expect(usePlaybackStore.getState().isFmMode).toBe(false);
-
-        // openStagePlayer: snapshot the main picture (carrying the pending request's FM flag), drop the plays
-        // in flight, then switch; Stage turns FM off.
-        mainPlaybackSnapshotRef.current = {
-            currentSong: fm[0], lyrics: null, cachedCoverUrl: null, audioSrc: 'https://cdn.example/f1.mp3', playQueue: fm,
-            isFmMode: false, playerState: PlayerState.PLAYING, currentTime: 12, duration: 200, currentLineIndex: -1,
-        };
-        dropPlaysInFlight();
-        usePlaybackStore.setState({ activePlaybackContext: 'stage', isFmMode: false });
-        expect(mainPlaybackSnapshotRef.current).toMatchObject({ isFmMode: true, currentSong: fm[0] });
-
-        load.resolve(unavailable('unreachable'));
-        await pending;
-        // The dropped request no longer puts its FM state back into the live (Stage) store.
-        expect(usePlaybackStore.getState().isFmMode).toBe(false);
-        expect(queue.pause).not.toHaveBeenCalled();
-    });
 });
 
 describe('skipAfterPlaybackFailure', () => {

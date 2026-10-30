@@ -240,9 +240,6 @@ const PonderStage: React.FC<PonderStageProps> = ({ theme, isDaylight }) => {
     usePonderSessionKeys({
         // 退场那几帧按 liveSession 判：会话已经关了，键盘就该立刻还给底下的界面。
         isActive: Boolean(liveSession),
-        sceneCount: scenes.length,
-        controlsRef,
-        onAnyKey: cancelAutoAdvance,
     });
 
     /** 屏幕上的关键帧跳转：时间线那头已经停了，这里把播放键的图标同步成暂停态。 */

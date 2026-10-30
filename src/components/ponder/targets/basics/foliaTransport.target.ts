@@ -26,13 +26,7 @@ const transportControl: PonderSceneScript = {
         },
         { kind: 'pause', id: 'readMediaKeys' },
 
-        { kind: 'keypress', id: 'inAppKeys', keys: ['Mod ←', 'Space', 'Mod →'], at: { anchor: 'page', y: 1, offset: { y: 18 } }, durationMs: 1500, keyframe: true },
-        {
-            kind: 'caption', id: 'inApp',
-            textKey: 'ponder.captions.onboarding.inAppTransport',
-            pointTo: { anchor: 'page' }, durationMs: 6200, withPrevious: true,
-        },
-        { kind: 'pause', id: 'readInApp' },
+
     ],
 };
 

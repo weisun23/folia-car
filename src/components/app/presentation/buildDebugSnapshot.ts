@@ -16,7 +16,6 @@ export const buildDebugSnapshot = ({
     currentTimeValue,
     audioSrc,
     coverUrl,
-    nowPlayingDebug,
     themeMode,
     activeDualTheme,
 }: {
@@ -30,23 +29,6 @@ export const buildDebugSnapshot = ({
     currentTimeValue: number;
     audioSrc: string | null;
     coverUrl: string | null;
-    nowPlayingDebug: {
-        connectionStatus: string;
-        isActive: boolean;
-        paused: boolean;
-        progressMs: number;
-        progressQuality: 'precise' | 'coarse';
-        trackTitle: string | null;
-        durationSec: number;
-        lastQuerySource: 'idle' | 'progress' | 'pause-boundary' | 'resume-boundary' | 'poll';
-        lastQueryStatus: 'idle' | 'pending' | 'applied' | 'skipped' | 'failed';
-        lastResponseProgressMs: number | null;
-        lastResponseRttMs: number | null;
-        lastCandidateTimeSec: number | null;
-        lastDisplayTimeSec: number | null;
-        lastDriftSec: number | null;
-        lastError: string | null;
-    } | null;
     themeMode: ThemeMode;
     activeDualTheme: DualTheme;
 }) => {
@@ -129,7 +111,7 @@ export const buildDebugSnapshot = ({
         totalWords: lyrics?.lines.reduce((sum, line) => sum + line.words.length, 0) ?? 0,
         maxWordsPerLine: lyrics?.lines.reduce((max, line) => Math.max(max, line.words.length), 0) ?? 0,
         lyricTtml: lyrics?.ttml ?? null,
-        nowPlaying: nowPlayingDebug,
+        nowPlaying: null,
         activeLine: toLineSnapshot(debugActiveLine),
         nextLine: toLineSnapshot(debugNextLine),
         rawActiveLine: toRawLineSnapshot(debugActiveLine),

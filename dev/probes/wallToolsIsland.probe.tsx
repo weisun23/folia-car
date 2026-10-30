@@ -21,11 +21,6 @@ import type { IslandProbeApi, IslandProbeCall } from './wallToolsIsland/islandPr
 // 可用性：外部舞台播放时不能洗牌（与真 App 的 selectQueueShufflable 一致），其余时候都能。
 let snapshot: WallToolsHostSnapshot = { themeGeneration: 'ready', canShuffleQueue: true };
 const snapshotListeners = new Set<() => void>();
-const setProbeStage = (on: boolean) => {
-    usePlaybackStore.getState().setActivePlaybackContext(on ? 'stage' : 'main');
-    snapshot = { ...snapshot, canShuffleQueue: !on };
-    for (const listener of snapshotListeners) listener();
-};
 
 const buildQueue = (count: number, local: boolean): SongResult[] => Array.from({ length: count }, (_, index) => {
     const id = `${local ? 'local' : 'island'}-${index}`;
@@ -111,8 +106,7 @@ const PROBE_HOST: WallToolsHost = {
 
 const seed: IslandProbeApi['seed'] = ({ count = 200, currentIndex = 0, local = false } = {}) => {
     const queue = buildQueue(count, local);
-    usePlaybackStore.setState({ playQueue: queue, currentSong: queue[currentIndex] ?? null, isFmMode: false, activePlaybackContext: 'main' });
-    setProbeStage(false);
+    usePlaybackStore.setState({ playQueue: queue, currentSong: queue[currentIndex] ?? null, isFmMode: false });
 };
 
 /** 探针的两套主题色（暗 / 日光）；accentMatchesText 时强调色换成正文色。 */
@@ -152,7 +146,7 @@ function WallToolsIslandProbe() {
             seed,
             setCurrent: index => usePlaybackStore.getState().setCurrentSong(usePlaybackStore.getState().playQueue[index] ?? null),
             setFmMode: on => usePlaybackStore.getState().setIsFmMode(on),
-            setStage: setProbeStage,
+
             setDaylight: setIsDaylight,
             setAccentMatchesText,
             setHelpLines,

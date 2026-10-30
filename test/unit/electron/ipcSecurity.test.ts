@@ -284,7 +284,7 @@ describe('main.cjs wiring', () => {
         expect(mainCjs).toContain("require('./ipcAccessGuard.cjs')");
         expect(mainCjs).toContain('createExternalUrlOpener({');
 
-        for (const channel of ['obs-browser-source-get-status', 'kugou-api-status', 'kugou-api-request']) {
+        for (const channel of ['kugou-api-status', 'kugou-api-request']) {
             const site = mainCjs.match(new RegExp(`ipcMain\\.handle\\('${channel}'[\\s\\S]{0,400}`));
             expect(site, `no handler site for ${channel}`).not.toBeNull();
             expect(site?.[0], channel).toContain('createSenderGuardedHandler({');

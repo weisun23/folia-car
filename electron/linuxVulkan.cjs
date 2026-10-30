@@ -5,7 +5,15 @@
 // without Vulkan, and turning it on makes Chromium log "'--ozone-platform=wayland' is not compatible
 // with Vulkan" and lose the GPU process. So the opt-in is honoured only on X11.
 
-const { resolveLinuxOzonePlatform } = require('./windowAlwaysOnTopSupport.cjs');
+/** Vulkan 仍需识别 Linux 后端；保留必要判断，不依赖已删除的窗口置顶模块。 */
+function resolveLinuxOzonePlatform({ platform = process.platform, ozonePlatform = '', env = process.env } = {}) {
+  if (platform !== 'linux') return null;
+  if (ozonePlatform) return ozonePlatform;
+  const hasWayland = Boolean(env.WAYLAND_SOCKET || env.WAYLAND_DISPLAY);
+  const hasX11 = Boolean(env.DISPLAY);
+  if (hasWayland !== hasX11) return hasWayland ? 'wayland' : 'x11';
+  return env.XDG_SESSION_TYPE === 'wayland' ? 'wayland' : 'x11';
+}
 
 /**
  * Decides whether to enable Vulkan. `refused` names why a requested opt-in was ignored

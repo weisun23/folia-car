@@ -4,10 +4,6 @@ import './i18n/config';
 import './index.css';
 import App from './App';
 import AppSplashGate from './components/AppSplashGate';
-import RemoteControlApp from './components/remote/RemoteControlApp';
-import ObsBrowserSourceApp from './components/obs/ObsBrowserSourceApp';
-import ObsNowPlayingSourceApp from './components/obs/ObsNowPlayingSourceApp';
-import ObsPlayerCapSourceApp from './components/obs/ObsPlayerCapSourceApp';
 import { initializeLocalCoverRuntime } from './services/localCoverRuntime';
 import { installFoliumHomePageDismissal } from './components/app/home/foliumHomePageDismissal';
 import { installLibrarySuiteChromeCommands } from './library/app/installLibrarySuiteChromeCommands';
@@ -16,9 +12,8 @@ import { installNativeDragGuard } from './utils/nativeDragGuard';
 import { bootNavidromeServerPreset } from './services/navidromeServerPreset';
 import { isNavidromeEnabled } from './services/navidromeService';
 import { setNavidromeEnabledState } from './stores/useLibraryStore';
-import { isMainAppSurface, isObsBrowserSourceSurface, isRemoteControlSurface, obsSourceKind } from './utils/appSurface';
 // 副作用 import：store 在模块加载时就把 `<html data-reduce-motion>` 写好并保持同步。放在 bootstrap
-// 而不是 App 里，是因为下面按 URL 挂的根不止 App —— 远程控制窗口的进度辉光也读这个属性。
+// 让首次渲染前就能读取减少动态效果的偏好。
 import './stores/useMotionSettingsStore';
 
 // src/bootstrap.tsx
@@ -49,16 +44,6 @@ if (!rootElement) {
 }
 
 const root = ReactDOM.createRoot(rootElement);
-const isObsBrowserSource = isObsBrowserSourceSurface;
-// obsSource=now-playing / playercap: static OBS overlay that connects directly to NowPlaying / PlayerCap in the browser (no Electron SSE relay).
-const isNowPlayingObsSource = isObsBrowserSource && obsSourceKind === 'now-playing';
-const isPlayerCapObsSource = isObsBrowserSource && obsSourceKind === 'playercap';
-const isRemoteControl = isRemoteControlSurface;
-// Mod clients belong to the main app window only. The remote-control window
-// also has the Electron bridge, but mod state pushes only reach the main
-// window, so a client activated there would never be torn down.
-const isMainApp = isMainAppSurface;
-
 // Its effect runs after the effects of everything inside it in the same commit, so by then every
 // mod `mount` of the first screen has returned: the moment the mods' start counts as over.
 const FirstScreenMounted: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -71,15 +56,7 @@ const FirstScreenMounted: React.FC<{ children: React.ReactNode }> = ({ children 
 const renderApp = () => root.render(
     <React.StrictMode>
       <AppSplashGate>
-        {isNowPlayingObsSource
-          ? <ObsNowPlayingSourceApp />
-          : isPlayerCapObsSource
-            ? <ObsPlayerCapSourceApp />
-            : isObsBrowserSource
-              ? <ObsBrowserSourceApp />
-              : isRemoteControl
-                ? <RemoteControlApp />
-                : <FirstScreenMounted><App /></FirstScreenMounted>}
+        <FirstScreenMounted><App /></FirstScreenMounted>
       </AppSplashGate>
     </React.StrictMode>
   );
@@ -87,10 +64,9 @@ const renderApp = () => root.render(
 // Library suites declare their chrome actions in their manifests; the palette cannot import the
 // registry, so the commands are put into its list here, before anything renders (main window only,
 // like the mod commands below). A clashing execute shortcut throws here, at startup.
-if (isMainApp) installLibrarySuiteChromeCommands();
+installLibrarySuiteChromeCommands();
 
 const bootFolium = async () => {
-    if (!isMainApp) return;
     // 显式打开集合时关掉开着的模组首页页面；与 Home 挂没挂着无关，所以在这里装（见 foliumHomePageDismissal）。
     installFoliumHomePageDismissal();
     await startFoliumForMainWindow({ firstScreenWaitMs: FIRST_SCREEN_MOD_WAIT_MS });
@@ -99,7 +75,6 @@ const bootFolium = async () => {
 // Docker 预置的 Navidrome 凭据要在渲染前落进 localStorage（原因见 services/navidromeServerPreset.ts）。
 // 和 mod 加载并行跑，自带超时，失败只是这次不套用。
 const bootNavidrome = async () => {
-    if (!isMainApp) return;
     const result = await bootNavidromeServerPreset();
     // useLibraryStore 在模块加载时就读过开关，这里补一次同步。
     if (result === 'applied') setNavidromeEnabledState(isNavidromeEnabled());

@@ -26,7 +26,7 @@ export const createToggleCommand = (
     description: string,
     keywords: string[],
     run: (context: CommandPaletteContext) => void,
-    options: Pick<CommandPaletteCommand, 'platform' | 'isAvailable' | 'icon' | 'openHotkey' | 'executeShortcut'> = {},
+    options: Pick<CommandPaletteCommand, 'platform' | 'isAvailable' | 'icon'> = {},
 ): CommandPaletteCommand => defineCommand({
     id,
     group,
@@ -47,7 +47,7 @@ export const createSettingsCommand = (
     keywords: string[],
     initialTab: 'help' | 'options',
     initialSubview: Parameters<CommandPaletteContext['settings']['openSettings']>[1] = null,
-    options: Pick<CommandPaletteCommand, 'platform' | 'isAvailable' | 'executeShortcut'> = {},
+    options: Pick<CommandPaletteCommand, 'platform' | 'isAvailable'> = {},
 ): CommandPaletteCommand => ({
     id,
     group: 'settings',
@@ -74,7 +74,7 @@ export const createSettingsAnchorCommand = (
     description: string,
     keywords: string[],
     anchorId: SettingsAnchorId,
-    options: Pick<CommandPaletteCommand, 'platform' | 'isAvailable' | 'executeShortcut'> = {},
+    options: Pick<CommandPaletteCommand, 'platform' | 'isAvailable'> = {},
 ): CommandPaletteCommand => ({
     id,
     group: 'settings',
@@ -191,7 +191,6 @@ export const createSuiteChromeCommand = (
     keywords: [...action.keywords],
     scope: 'suite-chrome',
     scopeOwner: suiteId,
-    ...(action.executeShortcut ? { executeShortcut: action.executeShortcut } : {}),
     isAvailable: (context) => {
         const chrome = context?.scope.chrome;
         return chrome?.suiteId === suiteId && chrome.isAvailable(action.id);
@@ -282,7 +281,6 @@ export const createPanelCommand = (
     description: string,
     keywords: string[],
     icon?: CommandPaletteCommand['icon'],
-    options: Pick<CommandPaletteCommand, 'executeShortcut'> = {},
 ): CommandPaletteCommand => ({
     id: `panel-${tab}`,
     group: 'panel',
@@ -292,7 +290,6 @@ export const createPanelCommand = (
     icon,
     // The panel is part of the player surface; on home there is nothing for these to open.
     scope: 'player-surface',
-    ...options,
     execute: (_input, context) => {
         context.panel.setPanelTab(tab);
         context.panel.setIsPanelOpen(true);

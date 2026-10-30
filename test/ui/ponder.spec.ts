@@ -135,39 +135,3 @@ test.describe('思索 · 真实 DOM 里的选择器', () => {
         await expect(page.locator('[data-ponder-slot]')).toHaveCount(2);
     });
 });
-
-test.describe('思索 · 进入链路', () => {
-    test('悬停侧栏开关满 600ms 出提示，长按 G 进教程，Esc 退出', async ({ page }) => {
-        await openPlayerPage(page);
-
-        const toggle = page.getByTestId('panel-toggle');
-        // 用配置的默认超时：播放页在并行全量里首帧可能超过 5s，这一步验的是思索，不是启动速度。
-        await expect(toggle).toBeVisible();
-        const box = (await toggle.boundingBox())!;
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-
-        await expect(page.locator('[data-testid="ponder-hint-capsule"]')).toBeVisible({ timeout: 3000 });
-
-        await page.keyboard.down('g');
-        await expect(page.locator('[data-testid="ponder-stage"]')).toBeVisible({ timeout: 3000 });
-        await page.keyboard.up('g');
-
-        await page.keyboard.press('Escape');
-        await expect(page.locator('[data-testid="ponder-stage"]')).toHaveCount(0);
-    });
-
-    test('教程层接管键盘：开着时按 S 不会打开命令面板', async ({ page }) => {
-        await openPlayerPage(page);
-
-        const box = (await page.getByTestId('panel-toggle').boundingBox())!;
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-        await expect(page.locator('[data-testid="ponder-hint-capsule"]')).toBeVisible({ timeout: 3000 });
-        await page.keyboard.down('g');
-        await expect(page.locator('[data-testid="ponder-stage"]')).toBeVisible({ timeout: 3000 });
-        await page.keyboard.up('g');
-
-        await page.keyboard.press('s');
-        await page.waitForTimeout(500);
-        await expect(page.locator('[data-testid="command-palette-panel"]')).toHaveCount(0);
-    });
-});

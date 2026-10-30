@@ -24,7 +24,6 @@ import {
     type LibraryTuiArtistAlbumRowProps,
 } from './LibraryTuiArtistRows';
 import { useLibraryTuiArtistFocus } from './useLibraryTuiArtistFocus';
-import { useLibraryTuiArtistKeyboard } from './useLibraryTuiArtistKeyboard';
 
 // src/library/suites/tui/LibraryTuiArtist.tsx
 // 歌手页的 TUI renderer（P4.3）：状态栏（名字、可展开的简介、数量、状态与重试）、热门歌曲与专辑两栏（Tab 切换）。
@@ -139,38 +138,6 @@ const LibraryTuiArtist: React.FC<LibraryArtistSurfaceProps> = ({
         onOpenAlbum(link.targetId, { ...link.album }, song);
     };
 
-    useLibraryTuiArtistKeyboard({
-        isActive,
-        isFiltering,
-        rowCount: focus.rowCount,
-        pageSize: Math.max(1, Math.floor((albumsRegionRef.current?.clientHeight ?? 400) / LIBRARY_TUI_ARTIST_ROW_HEIGHT) - 1),
-        moveFocus: focus.moveFocus,
-        onTogglePane: focus.togglePane,
-        onActivateFocused: () => (focus.pane === 'songs' ? playSongAt(focus.songRow) : openAlbumAt(focus.albumRow)),
-        onEnqueueFocused: () => {
-            if (focus.pane === 'songs') enqueueSongAt(focus.songRow);
-        },
-        onPlayScope: () => {
-            if (offers('play-scope')) actions.playScope();
-        },
-        onEnqueueScope: () => {
-            if (offers('enqueue-scope')) actions.enqueueScope();
-        },
-        // 歌曲栏里的 Alt+Enter / Alt+Shift+Enter：打开焦点歌曲的专辑 / 第一个能打开的歌手（与集合视图同一组键）。
-        onOpenAlbumFocused: () => {
-            const song = focus.pane === 'songs' ? songs[focus.songRow] : undefined;
-            if (song && canOpenAlbum) openSongAlbum(focus.songRow, song);
-        },
-        onOpenArtistFocused: () => {
-            const song = focus.pane === 'songs' ? songs[focus.songRow] : undefined;
-            const link = song && canOpenArtist
-                ? resolveTrackArtistLinks(song, canResolveSongCatalogRef).find(candidate => candidate.targetId !== undefined)
-                : undefined;
-            if (link) openSongArtist(focus.songRow, link);
-        },
-        // 与集合视图一致的阶梯：先收起展开的简介，再撤掉筛选，最后离开。
-        onEscape: () => (isBioExpanded ? setIsBioExpanded(false) : view.query ? view.setQuery('') : onBack()),
-    });
 
     // 等 react-window 量好视口再定位：刚挂载（例如从网格切过来）时列表还没有高度。
     useEffect(() => {

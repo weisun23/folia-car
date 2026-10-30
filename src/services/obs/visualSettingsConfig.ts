@@ -1,9 +1,7 @@
 import { collectVisualizerTunings } from '../../components/visualizer/tuningRegistry';
 import { readStoredThemeAutoGenerateEnabled, readStoredThemeAutoSwitchEnabled, readStoredThemeGenerationSource } from '../themePreferences';
-import type { CappellaAvatarImage, CappellaEmojiImage, CappellaTuning, MonetBackgroundImage, MonetBackgroundTuning, MonetPortraitImage, MonetTuning, NomandBackgroundTuning } from '../../types';
 import { useVisualizerSettingsStore } from '../../stores/useVisualizerSettingsStore';
 import { toStoredSmartBeat } from '../../stores/visualizerSettingsPersistence';
-import { useVisualizerAssetStore } from '../../stores/useVisualizerAssetStore';
 import { useTypographySettingsStore } from '../../stores/useTypographySettingsStore';
 import { useThemeSettingsStore } from '../../stores/useThemeSettingsStore';
 import { useStageSettingsStore } from '../../stores/useStageSettingsStore';
@@ -121,67 +119,4 @@ export function buildVisualSettingsConfig(): Record<string, unknown> {
     // The OBS overlay draws no titlebar and ignores it; it rides along so a copied look keeps it.
     playerHeaderBlur: usePlayerChromeSettingsStore.getState().playerHeaderBlur,
   };
-}
-
-// Whether the current settings use a custom font (a picked system font, an uploaded font, or a
-// custom fallback family) rather than only a builtin sans/serif/mono style — used to warn on copy
-// that the font may be unavailable on the OBS machine (and that an uploaded font never transfers).
-export function hasCustomObsFont(): boolean {
-  const storeTypographySettings = useTypographySettingsStore.getState();
-  return Boolean(storeTypographySettings.lyricsCustomFont)
-    || (storeTypographySettings.lyricsFontFallbackFamilies?.length ?? 0) > 0
-    || Boolean(storeTypographySettings.subtitleFontFamily)
-    || (storeTypographySettings.subtitleFontFallbackFamilies?.length ?? 0) > 0;
-}
-
-// The subset of settings that decide whether an uploaded image asset is in play. Kept structural
-// (not the whole store type) so both the store snapshot and a reactive selector can feed it.
-export interface UploadedObsAssetInputs {
-  monetBackgroundTuning: MonetBackgroundTuning;
-  nomandBackgroundTuning: NomandBackgroundTuning;
-  monetTuning: MonetTuning;
-  monetBackgroundImage: MonetBackgroundImage | null;
-  monetPortraitImage: MonetPortraitImage | null;
-  cappellaTuning: CappellaTuning;
-  cappellaCustomEmojiImages: CappellaEmojiImage[];
-  cappellaCustomAvatarImages: CappellaAvatarImage[];
-}
-
-// Whether the current settings rely on an uploaded image asset that the copied cfg URL cannot carry
-// (an IndexedDB blob has no shareable URL). These ride the separate OBS Custom CSS payload instead,
-// so this predicate both gates the "copy CSS" affordance and reshapes the copy hint. Only flag an
-// asset when its custom source is actually selected and populated, so an unpicked toggle never warns.
-// The uploaded background is shared by the Monet and Nomand modes, hence both source checks.
-export function computeHasUploadedObsAsset(inputs: UploadedObsAssetInputs): boolean {
-  const usesUploadedBackground = inputs.monetBackgroundTuning.backgroundSource === 'uploaded-global'
-    || inputs.nomandBackgroundTuning.imageSource === 'uploaded-global';
-  const usesCustomPortrait = inputs.monetTuning.portraitSource === 'custom';
-  const usesCustomEmojis = inputs.cappellaTuning.emojiPackSource === 'custom'
-    && inputs.cappellaCustomEmojiImages.length > 0;
-  const usesCustomAvatars = inputs.cappellaTuning.avatarSource === 'custom'
-    && inputs.cappellaCustomAvatarImages.length > 0;
-  return (usesUploadedBackground && Boolean(inputs.monetBackgroundImage))
-    || (usesCustomPortrait && Boolean(inputs.monetPortraitImage))
-    || usesCustomEmojis
-    || usesCustomAvatars;
-}
-
-export function hasUploadedObsAsset(): boolean {
-  return computeHasUploadedObsAsset({
-    ...useVisualizerSettingsStore.getState(),
-    ...useVisualizerAssetStore.getState(),
-  });
-}
-
-// Single source of truth for the OBS copy toast: an uploaded image is the more surprising loss
-// (silent fall-back to the song cover), so it takes precedence over the font hint; neither in play
-// means a plain success. Returns i18n keys, not text, so it stays free of any component's t().
-export function resolveObsCopyHintKey(): { type: 'info' | 'success'; key: string; } {
-  if (hasUploadedObsAsset()) {
-    return { type: 'info', key: 'options.obsUrlUploadedAssetHint' };
-  }
-  if (hasCustomObsFont()) {
-    return { type: 'info', key: 'options.obsUrlCustomFontHint' };
-  }
-  return { type: 'success', key: 'status.copied' };
 }

@@ -52,8 +52,6 @@ export interface FoliumAppActions {
     openVolume: () => void;
     /** The displayed song is liked (the value the host's like button shows). */
     isLiked: boolean;
-    /** Now-playing controls are off (a blend, no source); the like button greys out with them. */
-    controlsDisabled: boolean;
     /** The displayed song's lyrics are still loading (the player's loading mark). */
     isLyricsLoading: boolean;
     /** Folium 1.7: saves a replaced queue for the next launch, as the host's own queue edits are saved. */
@@ -69,7 +67,7 @@ type PlaybackStoreState = ReturnType<typeof usePlaybackStore.getState>;
  * contract says; the bar and shuffleQueue itself count only the now-playing stage.
  */
 const canShuffle = (state: PlaybackStoreState) => (
-    canShuffleQueue(state.playQueue.length, state.isFmMode, state.activePlaybackContext === 'stage')
+    canShuffleQueue(state.playQueue.length, state.isFmMode)
 );
 
 export const useFoliumHostActions = (actions: FoliumAppActions) => {
@@ -77,11 +75,7 @@ export const useFoliumHostActions = (actions: FoliumAppActions) => {
     actionsRef.current = actions;
 
     /* Same rule as the player bar's like slot. */
-    const canLike = (state: PlaybackStoreState) => !resolveLikeAvailability(
-        selectDisplaySong(state),
-        actionsRef.current.controlsDisabled,
-        state.activePlaybackContext === 'stage',
-    ).disabled;
+    const canLike = (state: PlaybackStoreState) => !resolveLikeAvailability(selectDisplaySong(state)).disabled;
 
     useEffect(() => {
         registerFoliumHostActions({

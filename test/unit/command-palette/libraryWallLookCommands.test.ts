@@ -83,7 +83,6 @@ describe('library wall look commands', () => {
             expect(entry.group).toBe('settings');
             expect(entry.surface).toBeDefined();
             expect(entry.requiresInput).toBe(true);
-            expect(entry.executeShortcut).toBeUndefined();
         }
     });
 
@@ -169,7 +168,6 @@ describe('library wall windows picker', () => {
         const anchor = command('settings-bravais');
         for (const entry of [toggle, anchor]) {
             expect(entry.group).toBe('settings');
-            expect(entry.executeShortcut).toBeUndefined();
             expect(entry.isAvailable?.(createContext({ available: true, look: 'solid', windows: 3 }).context)).toBe(true);
             expect(entry.isAvailable?.(createContext({ available: false, look: 'solid', windows: 3 }).context)).toBe(false);
         }
@@ -189,7 +187,6 @@ describe('bravais info strip and backdrop commands', () => {
         for (const id of ids) {
             const entry = command(id);
             expect(entry.group).toBe('settings');
-            expect(entry.executeShortcut).toBeUndefined();
             expect(entry.isAvailable?.(createContext({ available: true, look: 'solid', windows: 3 }).context)).toBe(true);
             expect(entry.isAvailable?.(createContext({ available: false, look: 'solid', windows: 3 }).context)).toBe(false);
         }
@@ -206,7 +203,6 @@ describe('bravais info strip and backdrop commands', () => {
         const picker = command('library-wall-seam-style-picker');
         expect(picker.surface).toBeDefined();
         expect(picker.requiresInput).toBe(true);
-        expect(picker.executeShortcut).toBeUndefined();
         const available = (state: Settings) => picker.isAvailable?.(createContext(state).context);
         expect(available({ available: true, look: 'solid', windows: 3 })).toBe(true);
         expect(available({ available: true, look: 'clear', windows: 3 })).toBe(true);
@@ -234,7 +230,6 @@ describe('bravais info strip direction picker', () => {
     it('is offered while bravais is the effective suite, lists auto / vertical / horizontal and applies the pick', async () => {
         const picker = command('library-wall-seam-direction-picker');
         expect(picker.surface).toBeDefined();
-        expect(picker.executeShortcut).toBeUndefined();
         expect(picker.isAvailable?.(createContext({ available: true, look: 'solid', windows: 3 }).context)).toBe(true);
         expect(picker.isAvailable?.(createContext({ available: false, look: 'solid', windows: 3 }).context)).toBe(false);
 

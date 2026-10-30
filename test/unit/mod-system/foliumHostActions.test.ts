@@ -55,7 +55,7 @@ const appActions = (overrides: Partial<FoliumAppActions> = {}): FoliumAppActions
     next: vi.fn(), previous: vi.fn(), playSong: vi.fn(), playQueueSong: vi.fn(), enqueue: vi.fn(),
     navigateToPlayer: vi.fn(), navigateToHome: vi.fn(),
     shuffleQueue: vi.fn(), toggleLike: vi.fn(), openVolume: vi.fn(),
-    isLiked: false, controlsDisabled: false, isLyricsLoading: false,
+    isLiked: false, isLyricsLoading: false,
     persistQueue: vi.fn(async () => undefined), refreshQueuePrefetch: vi.fn(),
     ...overrides,
 });
@@ -101,11 +101,7 @@ describe('folium host actions', () => {
         usePlaybackStore.setState({ playQueue: [song(1), song(2)], isFmMode: true });
         expect(playback.shuffleQueue()).toBe(false);
 
-        usePlaybackStore.setState({ playQueue: [song(1), song(2)], isFmMode: false, activePlaybackContext: 'stage' });
-        expect(playback.shuffleQueue()).toBe(false);
-        expect(actions.shuffleQueue).not.toHaveBeenCalled();
-
-        usePlaybackStore.setState({ activePlaybackContext: 'main' });
+        usePlaybackStore.setState({ playQueue: [song(1), song(2)], isFmMode: false });
         expect(playback.shuffleQueue()).toBe(true);
         expect(actions.shuffleQueue).toHaveBeenCalledTimes(1);
     });
@@ -250,12 +246,6 @@ describe('folium volume, mute and repeat mode', () => {
         expect(localStorage.getItem('player_loop_mode')).toBeNull();
     });
 
-    it('sets the repeat mode during Stage playback too, like the remote window does', () => {
-        render(appActions({ controlsDisabled: true }));
-        usePlaybackStore.setState({ activePlaybackContext: 'stage' });
-        createFoliumPlaybackService(mod, 'main').setLoopMode('one');
-        expect(useAudioSettingsStore.getState().loopMode).toBe('one');
-    });
 });
 
 describe('folium play queue', () => {
@@ -356,15 +346,13 @@ describe('folium play queue', () => {
         expect(createFoliumPlaybackService(mod, 'main').getQueue().currentIndex).toBe(1);
     });
 
-    it('reports Personal FM and Stage playback in kind', () => {
+    it('reports Personal FM and normal playback in kind', () => {
         render(appActions());
         const playback = createFoliumPlaybackService(mod, 'main');
         usePlaybackStore.setState({ playQueue: songs(2), isFmMode: true });
         expect(playback.getQueue().kind).toBe('fm');
-        usePlaybackStore.setState({ activePlaybackContext: 'stage' });
-        expect(playback.getQueue().kind).toBe('stage');
-        usePlaybackStore.setState({ activePlaybackContext: 'main', isFmMode: false, currentSong: { ...song(9), isStage: true } as SongResult });
-        expect(playback.getQueue().kind).toBe('stage');
+        usePlaybackStore.setState({ isFmMode: false });
+        expect(playback.getQueue().kind).toBe('queue');
     });
 
     it('plays an entry with the store queue array itself', async () => {
@@ -388,17 +376,13 @@ describe('folium play queue', () => {
         expect((actions.playQueueSong as ReturnType<typeof vi.fn>).mock.calls[0][2]).toBe(true);
     });
 
-    it('refuses an index out of range and Stage playback', async () => {
+    it('refuses an index out of range', async () => {
         const actions = appActions();
         render(actions);
         const playback = createFoliumPlaybackService(mod, 'main');
         usePlaybackStore.setState({ playQueue: songs(3) });
         await expect(playback.playQueueItem(3)).resolves.toBe(false);
         await expect(playback.playQueueItem(-1)).resolves.toBe(false);
-        usePlaybackStore.setState({ activePlaybackContext: 'stage' });
-        await expect(playback.playQueueItem(0)).resolves.toBe(false);
-        usePlaybackStore.setState({ activePlaybackContext: 'main', currentSong: { ...song(9), isStage: true } as SongResult });
-        await expect(playback.playQueueItem(0)).resolves.toBe(false);
         expect(actions.playQueueSong).not.toHaveBeenCalled();
     });
 

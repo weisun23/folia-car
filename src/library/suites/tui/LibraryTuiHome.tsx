@@ -14,7 +14,6 @@ import { useNavidromeHomeSectionStore } from '../../core/home/navidrome/useNavid
 import { useThemeSettingsStore } from '../../../stores/useThemeSettingsStore';
 import { LibraryTuiLocalList, LibraryTuiNavidromeList, LibraryTuiOnlineList } from './LibraryTuiHomeLists';
 import type { LibraryTuiPromptRequest } from './LibraryTuiPrompt';
-import { useLibraryTuiHomePageKeys } from './useLibraryTuiHomeKeyboard';
 
 // src/library/suites/tui/LibraryTuiHome.tsx
 // 首页 surface 的 TUI 实现（开发版）：顶上两行等宽的页签——来源（在线 / 本地 / Navidrome，可用性与不可用原因来自
@@ -143,19 +142,6 @@ const LibraryTuiHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         setAccountsOpen(open => !open);
     };
 
-    useLibraryTuiHomePageKeys({
-        isActive: isInteractive,
-        isPromptOpen: prompt !== null,
-        onCycleSection: delta => {
-            const next = cycleIndex(sections, sections.findIndex(section => section.active), delta, section => !section.disabledReason);
-            if (next >= 0) selectSection(sections[next].key);
-        },
-        onCycleSource: delta => {
-            const next = cycleIndex(groups, groups.findIndex(group => group.source === activeSource), delta, group => !group.disabledReason);
-            if (next >= 0) selectSource(groups[next]);
-        },
-        onToggleAccounts: toggleAccounts,
-    });
 
     const common = {
         directoryKey,

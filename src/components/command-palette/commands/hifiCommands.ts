@@ -113,7 +113,6 @@ export const hifiCommands: CommandPaletteCommand[] = [
         platform: ['electron'],
         // Only where the engine settings offer the button: a build Folia can download, nothing running, something newer.
         isAvailable: context => context?.settings.canInstallHifiRuntime() ?? false,
-        // A download is not undone by pressing a key again, so no execute shortcut.
         execute: (_input, context) => {
             const { t, setStatusMsg } = context.shared;
             void context.settings.installHifiRuntime().then((result) => {

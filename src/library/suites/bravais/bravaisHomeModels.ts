@@ -42,7 +42,6 @@ export type BravaisHomeToolId =
     | 'refresh-explore'
     | 'queue'
     | 'player'
-    | 'stage'
     | 'settings';
 
 export type BravaisHomeTool = {
@@ -53,10 +52,6 @@ export type BravaisHomeTool = {
     disabled?: boolean;
     /** 进行中（刷新）：图标转圈。 */
     busy?: boolean;
-    /** 工具格里图标旁的短名（舞台入口占一整行时显示；全名仍在 label）。 */
-    shortLabel?: string;
-    /** 此刻正在用它（舞台：宿主的 stageIsActive；与 grid 一样只标在 data-stage-active 上，不画选中态）。 */
-    active?: boolean;
     /** 图标右上角的提示点及其说明（设置：发现新版本）；说明并进 aria-label 与 title。 */
     badge?: string;
     run: () => void;

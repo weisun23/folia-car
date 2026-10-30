@@ -2,8 +2,6 @@ import { useEffect, useRef } from 'react';
 import type { LibraryQueryPort } from '../../core/shared/session.contract';
 import { useCommittedQuery } from '../../core/shared/useCommittedQuery';
 import { registerCommandFilter } from '../../../stores/useAppViewStore';
-import { hasBlockingWindow } from '../../../utils/keyboardTargets';
-import { resolveBravaisTypingKey } from './bravaisKeyboardModel';
 import { setBravaisFilterEditing, useBravaisUiStore } from './bravaisUiStore';
 
 // src/library/suites/bravais/useBravaisSeamFilter.ts
@@ -36,19 +34,6 @@ export const focusBravaisFilterInput = (): boolean => {
 export const openBravaisFilter = () => {
     setBravaisFilterEditing(true);
     focusBravaisFilterInput();
-};
-
-/** 墙上的一下打字：交给缝里的输入位（见文件头）。返回 false 时按键原样放行。 */
-const takeBravaisFilterKey = (event: KeyboardEvent, port: LibraryQueryPort, reserved: readonly string[]): boolean => {
-    const kind = resolveBravaisTypingKey(event, reserved);
-    if (!kind || hasBlockingWindow()) return false;
-    setBravaisFilterEditing(true);
-    if (focusBravaisFilterInput()) return true;
-    if (kind === 'char') {
-        event.preventDefault();
-        port.setQuery(`${port.getQuery()}${event.key}`);
-    }
-    return true;
 };
 
 /** 组词期间按住的过滤词（组词开始前的值）；不在组词就是传入的值。 */
@@ -86,7 +71,6 @@ export const useBravaisSeamFilter = ({
             getAnchor: () => null,
             focusResults: () => useBravaisUiStore.getState().focusFirst?.() ?? false,
             ownInput: {
-                takeKey: event => takeBravaisFilterKey(event, latest.current.port, latest.current.reserved?.() ?? []),
                 open: openBravaisFilter,
             },
         });

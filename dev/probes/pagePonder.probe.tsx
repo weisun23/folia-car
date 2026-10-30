@@ -1,7 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import libraryBehavior from './libraryBehavior.probe';
 import homeBehavior from './homeBehavior.probe';
-import { usePagePonderShortcut } from '../../src/components/ponder/hold/usePagePonderShortcut';
 import { openCurrentPagePonder, readCurrentPagePonderTarget } from '../../src/services/ponder/pagePonderTarget';
 import { usePonderStore } from '../../src/stores/usePonderStore';
 import { useLibrarySuiteStore } from '../../src/library/core/suite/useLibrarySuiteStore';
@@ -22,10 +21,6 @@ declare global {
 }
 
 const PagePonderProbe: React.FC<{ home?: boolean }> = ({ home = false }) => {
-    const wipeRef = useRef<HTMLDivElement>(null);
-    const labelRef = useRef<HTMLSpanElement>(null);
-    const holdLabelRef = useRef<HTMLSpanElement>(null);
-    const { isHolding, targetId } = usePagePonderShortcut({ wipeRef, labelRef, holdLabelRef });
     const Page = home ? homeBehavior.Component : libraryBehavior.Component;
 
     useEffect(() => {
@@ -43,7 +38,6 @@ const PagePonderProbe: React.FC<{ home?: boolean }> = ({ home = false }) => {
 
     return <>
         <Page />
-        <output data-testid="page-ponder-hold" data-holding={isHolding} data-target={targetId ?? 'none'} />
     </>;
 };
 

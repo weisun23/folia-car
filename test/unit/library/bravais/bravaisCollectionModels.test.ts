@@ -14,7 +14,6 @@ import {
 } from '@/library/suites/bravais/bravaisCollectionStatus';
 import { resolvePanelWidth, resolveSeamTarget } from '@/library/suites/bravais/bravaisSeamTarget';
 import { decideDataUpdate } from '@/library/suites/bravais/bravaisDisplayUpdate';
-import { resolveBravaisKey } from '@/library/suites/bravais/bravaisKeyboardModel';
 
 // test/unit/library/bravais/bravaisCollectionModels.test.ts
 // B7 集合页的纯规则：双模式（有限拼贴的严格 rank、清空后翻回无限拼贴且起点偏移保留）、补页期间的循环周期（新页只让
@@ -291,7 +290,5 @@ describe('same-layer data updates', () => {
         expect(decideDataUpdate(display, { ...base, items: items('t', 9) })).toEqual({ kind: 'update' });
     });
 
-    it('reads End as the last item key', () => {
-        expect(resolveBravaisKey({ key: 'End', shiftKey: false, altKey: false, ctrlKey: false, metaKey: false, repeat: false })).toEqual({ type: 'last' });
-    });
+
 });

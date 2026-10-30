@@ -36,7 +36,6 @@ const TEXT = {
       unknown: (kind) => `用户选的（${kind}）`,
     },
     enabled: (on) => (on ? '总开关：开' : '总开关：关（增益保留但听不到）'),
-    hostPlaysAudio: (on) => (on ? '声音经过宿主的音频' : '外部 Stage 播放中：均衡器现在没东西可作用'),
     writable: (on) => (on ? '可以写入' : '音频效果器开着：会改变东西的写入被拒（panel-open）'),
     origin: (text) => `最近一次 equalizer.changed 来自：${text}`,
     originNone: '还没收到 equalizer.changed。',
@@ -72,7 +71,6 @@ const TEXT = {
       unknown: (kind) => `The user's choice (${kind})`,
     },
     enabled: (on) => (on ? 'Processing: on' : 'Processing: off (the gains are kept but not heard)'),
-    hostPlaysAudio: (on) => (on ? 'The sound goes through the host\'s audio' : 'External Stage playback: the equalizer has nothing to act on now'),
     writable: (on) => (on ? 'Writable' : 'The audio effects window is open: a write that changes something is refused (panel-open)'),
     origin: (text) => `Last equalizer.changed came from: ${text}`,
     originNone: 'No equalizer.changed yet.',
@@ -253,11 +251,10 @@ const mountPanel = (folium, desk, container, ctx) => {
   const modeLine = el('p', 'value');
   const enabledLine = el('p', 'note');
   const bands = el('div', 'bands');
-  const hostLine = el('p', 'note');
   const writableLine = el('p', 'note');
   const originLine = el('p', 'note');
   const stateCard = el('section', 'card');
-  stateCard.append(el('h3', '', t.stateTitle), modeLine, enabledLine, bands, hostLine, writableLine, originLine);
+  stateCard.append(el('h3', '', t.stateTitle), modeLine, enabledLine, bands, writableLine, originLine);
 
   const resultLine = el('p', 'note');
   resultLine.setAttribute('role', 'status');
@@ -306,7 +303,6 @@ const mountPanel = (folium, desk, container, ctx) => {
       ...now.bands.map((_, index) => el('b', '', signed(now.gains[index] ?? 0))),
       ...now.bands.map((band) => el('span', '', frequencyLabel(band.frequency))),
     );
-    hostLine.textContent = t.hostPlaysAudio(now.hostPlaysAudio);
     writableLine.textContent = t.writable(now.writable);
     originLine.textContent = state.origin ? t.origin(originText(state.origin)) : t.originNone;
     resultLine.textContent = state.result ? t.result(resultText(state.result)) : '';

@@ -226,8 +226,6 @@ export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig
       rollupOptions: {
         input: isAndroid ? { main: 'index.html' } : {
           main: 'index.html',
-          stageClient: 'stage-client.html',
-          modExport: 'mod-export.html',
         },
         output: {
           // Rolldown ignores manualChunks once codeSplitting is set, so every manual split lives here.

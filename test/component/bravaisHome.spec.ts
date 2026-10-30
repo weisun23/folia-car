@@ -962,59 +962,5 @@ test.describe('[bravais-only] the narrow home seam layout', () => {
         await expect(player).toHaveCount(0);
     });
 
-    // fb11：舞台模式开着时（宿主给了 onOpenStagePlayer 且 stageEnabled）舞台入口单独占工具格最上面一行（窄缝里图标 +
-    // 短名，宽同两格；书脊上一列最上面的一个图标），不再在「⋯」里；舞台关着时工具格与菜单都与原来一样。
-    test('with the stage on its entry gets a row of its own in the tools; with it off the tools and the menu are as before', async ({ page }) => {
-        const tools = () => seam(page).locator('.bravais-seam-tools [data-bravais-seam-action]').evaluateAll(elements => elements.map(
-            element => (element as HTMLElement).dataset.bravaisSeamAction,
-        ));
-        const more = seam(page).locator('.bravais-seam-tools [data-bravais-seam-action="more"]');
-        const menu = seam(page).locator('[data-bravais-seam-menu]');
-        const stageTool = seam(page).locator('.bravais-seam-tools [data-bravais-seam-action="stage"]');
-        // 舞台关着：工具格搜索、设置（探针没有队列）、「⋯」；菜单里也没有舞台。
-        expect(await tools()).toEqual(['search', 'settings', 'more']);
-        await more.click();
-        await expect(menu).toBeVisible();
-        await expect(menu.locator('[data-bravais-seam-action="stage"]')).toHaveCount(0);
-        await page.keyboard.press('Escape');
-        await expect(menu).toHaveCount(0);
 
-        await page.evaluate(() => window.__homeProbe!.setStage({ enabled: true }));
-        await expect.poll(tools).toEqual(['stage', 'search', 'settings', 'more']);
-        await expect(stageTool).toHaveAccessibleName('Stage player');
-        await expect(stageTool).toHaveText('Stage');
-        await expect(stageTool).toHaveAttribute('data-stage-active', 'false');
-        // 一整行：宽同两格，在其余工具上面。
-        const wide = (await stageTool.boundingBox())!;
-        const search = (await seam(page).locator('.bravais-seam-tools [data-bravais-seam-action="search"]').boundingBox())!;
-        const settings = (await seam(page).locator('.bravais-seam-tools [data-bravais-seam-action="settings"]').boundingBox())!;
-        expect(wide.y + wide.height).toBeLessThanOrEqual(search.y + 0.5);
-        expect(Math.abs(wide.x - search.x)).toBeLessThan(1);
-        expect(Math.abs((wide.x + wide.width) - (settings.x + settings.width))).toBeLessThan(1);
-        // 菜单里没有它。
-        await more.click();
-        await expect(menu).toBeVisible();
-        await expect(menu.locator('[data-bravais-seam-action="stage"]')).toHaveCount(0);
-        await page.keyboard.press('Escape');
-        await expect(menu).toHaveCount(0);
-        await page.evaluate(() => window.__homeProbe!.clearLog());
-        await stageTool.click();
-        await expect.poll(() => calls(page, 'openStagePlayer')).toHaveLength(1);
-        // 正在用舞台播放：与 grid 一样只标 data-stage-active，不是按下态。
-        await page.evaluate(() => window.__homeProbe!.setStage({ enabled: true, active: true }));
-        await expect(stageTool).toHaveAttribute('data-stage-active', 'true');
-        await expect(stageTool).not.toHaveAttribute('aria-pressed', /.*/);
-
-        // 书脊：一列，舞台入口在最上面，只有图标。
-        await page.setViewportSize({ width: 820, height: 900 });
-        await expect(seam(page)).toHaveAttribute('data-bravais-seam', 'home-spine');
-        await expect.poll(async () => Math.round((await seam(page).boundingBox())?.width ?? 0)).toBe(64);
-        await expect.poll(tools).toEqual(['stage', 'search', 'settings', 'more']);
-        await expect(stageTool).toHaveText('');
-        await expect.poll(async () => Math.round((await stageTool.boundingBox())?.width ?? 0)).toBe(36);
-
-        // 舞台关掉：回到原来的样子。
-        await page.evaluate(() => window.__homeProbe!.setStage({ enabled: false }));
-        await expect.poll(tools).toEqual(['search', 'settings', 'more']);
-    });
 });

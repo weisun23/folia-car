@@ -50,7 +50,7 @@ type AppOverlaysAmbient = {
     duration: number;
     audioSrc: string | null;
     lyrics: LyricData | null;
-    activePlaybackContext: 'main' | 'stage';
+
     isPlayerChromeHidden: boolean;
     noTrackText: string;
     playQueue: SongResult[];
@@ -92,18 +92,14 @@ export type AppOverlaysDeps = {
     devDebugSnapshot: any;
     effectiveLoopMode: 'off' | 'all' | 'one';
     canToggleCurrentPlayback: boolean;
-    isNowPlayingControlDisabled: boolean;
-    stageActiveEntryKind: string | null;
-    syncStageLyricsClock: (timeSec: number, endTimeSec: number, nextPlayerState: PlayerState, startTimeSec?: number) => void;
-    stageLyricsClockRef: React.MutableRefObject<{ startTimeSec: number }>;
+
     togglePlay: FloatingControlsProps['onTogglePlay'];
     toggleLoop: FloatingControlsProps['onToggleLoop'];
     navigateToPlayer: () => void;
     navigateFromPlayerCapsule: () => void;
     shouldHidePlayerProgressBar: boolean;
     onSeekMainAudio: (time: number) => void;
-    onStagePlayerSeek: () => Promise<unknown>;
-    isNowPlayingStageActive: boolean;
+
     handlePrevTrack: () => void;
     handleNextTrack: () => void;
     shuffleQueue: () => void;
@@ -149,12 +145,9 @@ export const buildAppOverlaysModel = ({
     effectiveLoopMode,
     audioSrc,
     canToggleCurrentPlayback,
-    isNowPlayingControlDisabled,
+
     lyrics,
-    activePlaybackContext,
-    stageActiveEntryKind,
-    syncStageLyricsClock,
-    stageLyricsClockRef,
+
     togglePlay,
     toggleLoop,
     navigateToPlayer,
@@ -162,11 +155,11 @@ export const buildAppOverlaysModel = ({
     isPlayerChromeHidden,
     shouldHidePlayerProgressBar,
     onSeekMainAudio,
-    onStagePlayerSeek,
+
     noTrackText,
     playQueue,
     isFmMode,
-    isNowPlayingStageActive,
+
     handlePrevTrack,
     handleNextTrack,
     prevTrackLabel,
@@ -263,23 +256,10 @@ export const buildAppOverlaysModel = ({
             currentView,
             audioSrc,
             canTogglePlay: canToggleCurrentPlayback,
-            controlsDisabled: isNowPlayingControlDisabled,
             lyrics,
             onSeek: (time) => {
-                if (isNowPlayingControlDisabled) {
-                    return;
-                }
 
-                if (activePlaybackContext === 'stage' && stageActiveEntryKind === 'lyrics' && !audioSrc) {
-                    syncStageLyricsClock(time, duration, playerState, stageLyricsClockRef.current.startTimeSec);
-                    currentTime.set(time);
-                    if (playerState !== PlayerState.PLAYING) {
-                        setPlayerState(PlayerState.PLAYING);
-                    }
-                    void onStagePlayerSeek();
-                } else {
-                    onSeekMainAudio(time);
-                }
+                onSeekMainAudio(time);
             },
             onTogglePlay: togglePlay,
             onToggleLoop: toggleLoop,
@@ -302,15 +282,14 @@ export const buildAppOverlaysModel = ({
                     currentSong,
                     loopMode: effectiveLoopMode,
                     isFmMode,
-                    isStageActive: isNowPlayingStageActive,
                 });
 
                 return {
                     currentTrackKey: getPlaybackSongKey(currentSong),
                     onPrev: handlePrevTrack,
                     onNext: handleNextTrack,
-                    canPrev: neighbors.prev.canGo && !isNowPlayingControlDisabled,
-                    canNext: neighbors.next.canGo && !isNowPlayingControlDisabled,
+                    canPrev: neighbors.prev.canGo,
+                    canNext: neighbors.next.canGo,
                     prevTitle: neighbors.prev.title,
                     nextTitle: neighbors.next.title,
                     prevLabel: prevTrackLabel,
