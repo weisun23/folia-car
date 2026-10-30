@@ -2,7 +2,7 @@
 
 保留 `Omni → 平台 provider → 平台 transport` 调用路径。Android 分支在 APK 内执行官方 Folia 已锁定的接口库，直接访问对应音乐平台，不依赖公共第三方 API 后端或用户自建服务器。普通 Web 与 Electron 仍使用原有路径。
 
-## 当前 car.4 通道
+## 当前 car.5 通道
 
 | 平台 | Android 执行方式 | 验证边界 |
 | --- | --- | --- |
@@ -13,7 +13,7 @@
 
 汽水、波点的会话与签名私钥仅存在于私有协议上下文，由原生 Keystore／AES-GCM 保存，根页面没有会话读取接口。退出或账号切换后，旧请求与迟到二维码结果不能恢复会话；受保护的加密音频不能作为可播放地址返回。该存储方式与下面三家既有的 WebView 私有存储分别维护，不能笼统宣称所有平台均使用 Keystore。
 
-完整平台矩阵、旧 WebView 模拟器 GPU 条件、测试证据和安装包身份见 [car.4 验证记录](../../../docs/car/android-compatibility-2026-10-30.md)。
+car.5 补齐 QQ 新 RPC 的 fetch 函数引用注入，修复私有宿主主文档拦截与汽水播放信息 GET 白名单；匿名汽水 Native Media3 实播已通过，真实账号和会员权限仍待验收。最新经过见 [car.5 反馈修复记录](../../../docs/car/car5-feedback-2026-10-30.md)，旧内核 GPU 条件仍见 [car.4 记录](../../../docs/car/android-compatibility-2026-10-30.md)。
 
 ## 网易、QQ、酷狗的既有协议通道
 

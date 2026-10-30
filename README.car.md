@@ -17,17 +17,17 @@
 
 ## 当前状态
 
-当前为 `0.7.23-car.4` 功能测试版，保留官方完整历史和独立包名 `io.github.weisun23.foliacar`。本轮新增旧内核编译、运行时、Worker、动画、CSS 和默认歌词适配；Android 构建、32 项原生测试、应用 lint、597 项专项及后续增量回归通过。
+当前为 `0.7.23-car.5` 功能测试版，保留官方完整历史和独立包名 `io.github.weisun23.foliacar`。本轮修复 QQ 原生请求注入、汽水播放信息与私有宿主加载、QQ 在线收藏封面；关闭车机自动更新介绍，减轻首页拖动负担并放大播放触控。类型、256 项专项、35 项原生测试、应用 lint 与 Android 构建通过。
 
 实现与验证边界见 [首版实现状态](docs/car/implementation-status.md)。车机实测、真实账号登录和会员播放仍待验收；实时 AI 生成等待确定服务及额度，当前可使用预置和已保存主题。
 
-汽水、波点已补 Android 通道并实测匿名搜索、二维码生成及取消，真实扫码和会员音频仍待账号验收。YouTube Music 接入官方前台视频方式，当前网络未完成实播；Spotify 按用户决定等待本项目 Client ID，尚不可授权。网易、QQ、酷狗、Navidrome 和本地通道保留。
+汽水已通过实际匿名音频解析与 Native Media3 解码／进度验证；真实扫码、会员权限和实车仍待验收。波点的匿名搜索和二维码通道保留。QQ 已补齐新版 SDK 网络通路，真实账号播放未在开发机验收。汽水特定在线收藏封面尚未复现，不宣称全部修复。YouTube 前台视频实播、Spotify Client ID 的原有限制保留。
 
-最新经过、平台矩阵和安装包校验见 [car.4 验证记录](docs/car/android-compatibility-2026-10-30.md)。WebView 74 的脚本与布局缺口已修复，但本机该旧模拟器的完整交互验证需要关闭其 GPU 字形栅格化；这项调试参数不写入 APK，也不视为实车已通过。实际车机版本与厂商策略仍待验收。历史 [car.2 测试](docs/car/android-e2e-results-2026-10-29.md) 和 [car.3 诊断](docs/car/startup-diagnostics-2026-10-30.md) 保留。
+最新经过、精简范围和安装包校验见 [car.5 反馈修复记录](docs/car/car5-feedback-2026-10-30.md)。旧内核兼容与模拟器 GPU 条件仍见 [car.4 记录](docs/car/android-compatibility-2026-10-30.md)，不能视为实车已通过。实际车机内核及厂商策略仍待验收；历史测试记录保留。
 
 ## 安装与使用
 
-最新测试安装包见 [GitHub Release：0.7.23-car.4](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.4)，在 Assets 中下载 `.apk`，同时提供 SHA256 文件。仓库为私有，下载时需要登录有权限的 GitHub 账号。签名延续此前测试包，可覆盖安装。
+最新测试安装包见 [GitHub Release：0.7.23-car.5](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.5)，在 Assets 中下载 `.apk`，同时提供 SHA256 文件。仓库为私有，下载时需要登录有权限的 GitHub 账号。签名延续此前测试包，可覆盖安装。
 
 car.4 保留原生启动诊断：若仍无法启动，可在诊断页读取实际 Android／WebView 信息。不要把尚未取得的实车信息推定为模拟器版本。
 

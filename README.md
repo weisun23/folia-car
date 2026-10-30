@@ -1,4 +1,4 @@
-> **Android 平板与车机版：** 当前测试版为 `0.7.23-car.4`。[下载 APK](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.4) · [安装、平台能力与限制](README.car.md) · [验证记录](docs/car/android-compatibility-2026-10-30.md) · [需求与验收清单](docs/car/requirements.md)。仓库为私有，下载需要有权限的 GitHub 账号。
+> **Android 平板与车机版：** 当前测试版为 `0.7.23-car.5`。[下载 APK](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.5) · [安装、平台能力与限制](README.car.md) · [验证记录](docs/car/car5-feedback-2026-10-30.md) · [需求与验收清单](docs/car/requirements.md)。仓库为私有，下载需要有权限的 GitHub 账号。
 >
 > 下文保留 Folia 官方桌面／Web 说明，其中官方发布链接不提供本仓库的 Android 安装包。实车尚未验收，旧内核模拟器的 GPU 条件及各平台验证边界见上述记录。
 
