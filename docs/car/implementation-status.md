@@ -8,6 +8,7 @@
 
 ## 测试包交付记录
 
+- `car.3` 为补充的原生启动诊断版（versionCode 3），不视为旧内核兼容修复，也未接入汽水 Android 通道；用途与证据见 [启动诊断记录](startup-diagnostics-2026-10-30.md)。以下保留 car.2 的常规测试包与既有验收边界。
 - 当前包：`release/Folia-Car-0.7.23-car.2-debug.apk`，19,696,942 字节；versionCode 2，源码提交 `18786aff4ce7b4056b3f63b48684b9e06583d7b7`。
 - 当前包 SHA256：`19058883d6238d621f6d129847d9eec88dcf3e176ed982b0363b6e17cf1fee6d`，APK v2 签名与首版相同。Android 14 / WebView 113 的安装、启动、界面目录导入和播放已实测。
 - 当前明确阻塞：WebView 74 无法执行前端脚本。下列首版记录予以保留；后续模拟器结果与修复经过见 [Android 实测记录](android-e2e-results-2026-10-29.md)。

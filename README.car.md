@@ -17,15 +17,19 @@
 
 ## 当前状态
 
-已接入官方完整提交历史，完成首版 Android 代码，并通过网页构建、Android 编译、23 项原生单元测试和 Android lint。安装包采用独立包名 `io.github.weisun23.foliacar`，当前版本为 `0.7.23-car.2`。该版本修复了 Android WebView 没有浏览器媒体会话 API 时卡在启动页的问题，76 项 Android 专项前端测试通过。
+已接入官方完整提交历史，完成首版 Android 代码，并通过网页构建、Android 编译、23 项原生单元测试和 Android lint。安装包采用独立包名 `io.github.weisun23.foliacar`，常规功能测试记录对应 `0.7.23-car.2`。该版本修复了 Android WebView 没有浏览器媒体会话 API 时卡在启动页的问题，76 项 Android 专项前端测试通过。
 
 实现与验证边界见 [首版实现状态](docs/car/implementation-status.md)。车机实测、真实账号登录和会员播放仍待验收；实时 AI 生成等待确定服务及额度，当前可使用预置和已保存主题。
+
+补充提供 `car.3` 启动诊断版，用于车机卡在 Logo 时读取实际 Android／WebView 信息，**尚未修复旧内核兼容**。说明与验证见 [启动诊断记录](docs/car/startup-diagnostics-2026-10-30.md)。汽水音乐沿用官方的 Electron 桌面通道，Android 版目前尚未接入。
 
 模拟器实测与失败证据见 [Android 端到端测试记录](docs/car/android-e2e-results-2026-10-29.md)：Android 14 / WebView 113 已进入主界面，并从界面导入、播放本地歌曲；Android 10 镜像内的 WebView 74 无法执行当前前端脚本。旧引擎兼容问题尚未解决，不能据此承诺所有车机安装后即用。
 
 ## 安装与使用
 
-当前测试安装包见 [GitHub Release：0.7.23-car.2](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.2)，在 Assets 中下载 `.apk`；同时提供 SHA256 校验文件。仓库为私有，下载时需要登录有权限的 GitHub 账号。
+常规测试安装包见 [GitHub Release：0.7.23-car.2](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.2)，在 Assets 中下载 `.apk`；同时提供 SHA256 校验文件。仓库为私有，下载时需要登录有权限的 GitHub 账号。
+
+车机卡在启动页时，可覆盖安装 [car.3 启动诊断版](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.3)，提供诊断页中的 WebView 版本。诊断版并不等于车机兼容问题已修复。
 
 本地交付文件仍位于 `release/`，APK 使用开发测试签名。安装后无需设置音乐后端，首次按需选择音乐目录或登录音乐平台；兼容范围和已知问题以发行说明及上述实测记录为准。
 
