@@ -17,25 +17,25 @@
 
 ## 当前状态
 
-已接入官方完整提交历史，完成首版 Android 代码，并通过网页构建、Android 编译、23 项原生单元测试和 Android lint。安装包采用独立包名 `io.github.weisun23.foliacar`，常规功能测试记录对应 `0.7.23-car.2`。该版本修复了 Android WebView 没有浏览器媒体会话 API 时卡在启动页的问题，76 项 Android 专项前端测试通过。
+当前为 `0.7.23-car.4` 功能测试版，保留官方完整历史和独立包名 `io.github.weisun23.foliacar`。本轮新增旧内核编译、运行时、Worker、动画、CSS 和默认歌词适配；Android 构建、32 项原生测试、应用 lint、597 项专项及后续增量回归通过。
 
 实现与验证边界见 [首版实现状态](docs/car/implementation-status.md)。车机实测、真实账号登录和会员播放仍待验收；实时 AI 生成等待确定服务及额度，当前可使用预置和已保存主题。
 
-补充提供 `car.3` 启动诊断版，用于车机卡在 Logo 时读取实际 Android／WebView 信息，**尚未修复旧内核兼容**。说明与验证见 [启动诊断记录](docs/car/startup-diagnostics-2026-10-30.md)。汽水音乐沿用官方的 Electron 桌面通道，Android 版目前尚未接入。
+汽水、波点已补 Android 通道并实测匿名搜索、二维码生成及取消，真实扫码和会员音频仍待账号验收。YouTube Music 接入官方前台视频方式，当前网络未完成实播；Spotify 按用户决定等待本项目 Client ID，尚不可授权。网易、QQ、酷狗、Navidrome 和本地通道保留。
 
-模拟器实测与失败证据见 [Android 端到端测试记录](docs/car/android-e2e-results-2026-10-29.md)：Android 14 / WebView 113 已进入主界面，并从界面导入、播放本地歌曲；Android 10 镜像内的 WebView 74 无法执行当前前端脚本。旧引擎兼容问题尚未解决，不能据此承诺所有车机安装后即用。
+最新经过、平台矩阵和安装包校验见 [car.4 验证记录](docs/car/android-compatibility-2026-10-30.md)。WebView 74 的脚本与布局缺口已修复，但本机该旧模拟器的完整交互验证需要关闭其 GPU 字形栅格化；这项调试参数不写入 APK，也不视为实车已通过。实际车机版本与厂商策略仍待验收。历史 [car.2 测试](docs/car/android-e2e-results-2026-10-29.md) 和 [car.3 诊断](docs/car/startup-diagnostics-2026-10-30.md) 保留。
 
 ## 安装与使用
 
-常规测试安装包见 [GitHub Release：0.7.23-car.2](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.2)，在 Assets 中下载 `.apk`；同时提供 SHA256 校验文件。仓库为私有，下载时需要登录有权限的 GitHub 账号。
+最新测试安装包见 [GitHub Release：0.7.23-car.4](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.4)，在 Assets 中下载 `.apk`，同时提供 SHA256 文件。仓库为私有，下载时需要登录有权限的 GitHub 账号。签名延续此前测试包，可覆盖安装。
 
-车机卡在启动页时，可覆盖安装 [car.3 启动诊断版](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.3)，提供诊断页中的 WebView 版本。诊断版并不等于车机兼容问题已修复。
+car.4 保留原生启动诊断：若仍无法启动，可在诊断页读取实际 Android／WebView 信息。不要把尚未取得的实车信息推定为模拟器版本。
 
 本地交付文件仍位于 `release/`，APK 使用开发测试签名。安装后无需设置音乐后端，首次按需选择音乐目录或登录音乐平台；兼容范围和已知问题以发行说明及上述实测记录为准。
 
 车机启动、自动续播、音频缓存和设备信息位于“设置 → 通用”的车机设置组。自启与后台权限由系统决定，开机和休眠唤醒分别验收。音频缓存预算为 1GiB，封面、歌词与主题沿用官方缓存体系。
 
-最低构建声明为 Android 7.0（API 24）；它不代表支持每种系统 WebView。当前构建沿用 Vite 8 的 Chrome 111 编译目标，已实测 WebView 113，未通过 WebView 74。实际车机必须确认引擎版本、设备解码和厂商后台策略；源码中的普通 Web 和 Electron 路径保留。
+最低构建声明为 Android 7.0（API 24），Android 前端目标为 Chrome 74；它们不代表所有旧设备均已支持。实际范围及模拟器 GPU 限制以上述验证记录为准；普通 Web 和 Electron 保留官方构建路径。
 
 ## 本地构建
 

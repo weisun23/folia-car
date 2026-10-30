@@ -20,6 +20,7 @@ try { report.webviewFlags = run(['shell', 'cat', '/data/local/tmp/webview-comman
 catch { report.webviewFlags = ''; }
 assert.match(run(['install', '-r', apk]), /Success/);
 run(['shell', 'am', 'force-stop', 'io.github.weisun23.foliacar']);
+const launchedAt = Date.now();
 run(['shell', 'am', 'start', '-W', '-n', 'io.github.weisun23.foliacar/.MainActivity']);
 await new Promise(resolve => setTimeout(resolve, 7000));
 const pid = run(['shell', 'pidof', 'io.github.weisun23.foliacar']).trim();
@@ -56,7 +57,16 @@ try {
         return result.result.value;
     };
     await call('Runtime.enable');
-    report.startup = await evaluate(`(function(){return {root:document.getElementById('root').childElementCount,text:document.body.innerText.length,userAgent:navigator.userAgent,segmenter:typeof Intl.Segmenter,clone:typeof structuredClone,uuid:typeof crypto.randomUUID}})()`);
+    const startupExpression = `(function(){return {root:document.getElementById('root').childElementCount,text:document.body.innerText.length,userAgent:navigator.userAgent,segmenter:typeof Intl.Segmenter,clone:typeof structuredClone,uuid:typeof crypto.randomUUID}})()`;
+    report.startup = await evaluate(startupExpression);
+    report.startupSamples = [report.startup];
+    // 使用产品自身 30 秒看门狗的期限，记录冷启动过程，避免把固定第7秒尚未挂载误判为永久失败。
+    while ((!report.startup.root || !report.startup.text) && Date.now() - launchedAt < 30000) {
+        await new Promise(resolve => setTimeout(resolve, 250));
+        report.startup = await evaluate(startupExpression);
+        report.startupSamples.push(report.startup);
+    }
+    report.startupElapsedMs = Date.now() - launchedAt;
     // finished 是实例 getter，不能在原型上直接读取；实际动画测试会检查返回值与真实事件。
     assert(report.startup.root > 0 && report.startup.text > 0, '启动后必须渲染主页面');
     assert.equal(report.startup.segmenter, 'function'); assert.equal(report.startup.clone, 'function'); assert.equal(report.startup.uuid, 'function');
