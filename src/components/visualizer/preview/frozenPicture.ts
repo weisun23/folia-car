@@ -112,7 +112,7 @@ const readStage = (stage: HTMLElement): { shows: boolean; whole: boolean; waits:
 };
 
 /** Whether an animation of the stage is on its way to an end: one that repeats for ever is not. */
-const isArriving = (stage: HTMLElement): boolean => stage.getAnimations({ subtree: true }).some(animation => (
+const isArriving = (stage: HTMLElement): boolean => (stage.getAnimations?.({ subtree: true }) ?? []).some(animation => (
     animation.playState === 'running' && Number.isFinite(Number(animation.effect?.getComputedTiming().endTime))
 ));
 
@@ -225,7 +225,8 @@ export const freezeStage = (stage: HTMLElement): HTMLElement | null => {
     copies.forEach((copy) => {
         copy.style.willChange = 'auto';
     });
-    for (const animation of stage.getAnimations({ subtree: true })) {
+    // 旧 WebView 没有动画枚举，仍保留已经绘制的 DOM／canvas 预览。
+    for (const animation of stage.getAnimations?.({ subtree: true }) ?? []) {
         const effect = animation.effect as KeyframeEffect | null;
         const copy = effect?.target && !effect.pseudoElement ? copies[elements.indexOf(effect.target)] : undefined;
         if (!effect?.target || !copy) {

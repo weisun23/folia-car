@@ -199,8 +199,9 @@ export const handOverStandIn = (
         givingWay = animations;
         // A card brings its picture up by a transition of its own once the picture has loaded.
         // A hero whose picture loaded a moment ago would be shown half way through that.
-        for (const running of hero?.getAnimations({ subtree: true }) ?? []) {
-            if (running instanceof CSSTransition) running.finish();
+        // 旧 WebView 不能枚举 CSS 过渡，让其自然结束；交接本身的 WAAPI 动画仍照常运行。
+        for (const running of hero?.getAnimations?.({ subtree: true }) ?? []) {
+            if (typeof CSSTransition !== 'undefined' && running instanceof CSSTransition) running.finish();
         }
         hold?.cancel();
         leaving.finished.then(() => {

@@ -363,7 +363,7 @@ export const flyCoverBack = ({ cover, from, shadow, slotKey, cardKey, coverUrl }
                 onDone: () => {
                     // 等到超时那一格也没换成这张专辑（去了别的墙）：别动它的动画，飞行的图淡掉就好。
                     if (tile.dataset.libraryCard !== cardKey) return;
-                    face()?.getAnimations().forEach(animation => {
+                    face()?.getAnimations?.().forEach(animation => {
                         // 无限循环的动画（加载中的呼吸）finish() 会抛错，跳过。
                         if (animation.effect?.getComputedTiming().endTime === Infinity) return;
                         animation.finish();

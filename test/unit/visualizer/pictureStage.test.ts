@@ -88,6 +88,15 @@ describe('watching a stage', () => {
         expect(freezeStage(stage)?.textContent).toBe('la la la');
     });
 
+    it('旧 WebView 缺少动画枚举时仍能完成预览并保存已经绘制的文字', () => {
+        stage.innerHTML = '<p>旧内核歌词预览</p>';
+        Object.defineProperty(stage, 'getAnimations', { value: undefined });
+        const { ends } = watch('still');
+        vi.advanceTimersByTime(4200);
+        expect(ends).toEqual(['shown']);
+        expect(freezeStage(stage)?.textContent).toBe('旧内核歌词预览');
+    });
+
     it('ends as failed, once, when reading the stage throws', () => {
         vi.spyOn(console, 'warn').mockImplementation(() => {});
         Object.defineProperty(stage, 'firstElementChild', {
