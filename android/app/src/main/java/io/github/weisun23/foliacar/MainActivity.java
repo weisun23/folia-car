@@ -16,16 +16,57 @@ import androidx.core.graphics.Insets;
 import androidx.annotation.OptIn;
 import androidx.annotation.RequiresApi;
 import androidx.media3.common.util.UnstableApi;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.pm.PackageInfo;
+import android.text.TextUtils;
+import android.widget.Toast;
+import androidx.appcompat.app.AlertDialog;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-/** 安装车机桥并使用实际系统边距，保持旋转、分屏与车机系统栏可用。 */
+/** 安装车机桥、保留原生启动诊断，并使用实际系统边距适配旋转和分屏。 */
 @OptIn(markerClass = UnstableApi.class)
 public class MainActivity extends BridgeActivity {
     private static long lastRendererRecovery;
     private static int rendererRecoveries;
+    /** 已发布入口含逻辑赋值语法，85 以下不能解析；此阈值不代表完整界面的兼容承诺。 */
+    private static final int MIN_BOOTSTRAP_WEBVIEW_MAJOR = 85;
+    private String startupWebViewInfo = "unknown";
+    private boolean startupDiagnosticsShown;
+
+    /** 在业务脚本运行前核对实际 Chromium，旧内核仍能显示原生版本信息。 */
+    @Override protected void load() {
+        int major = 0;
+        try {
+            WebView webView = findViewById(com.getcapacitor.android.R.id.webview);
+            PackageInfo provider = Build.VERSION.SDK_INT >= 26 ? WebView.getCurrentWebViewPackage() : null;
+            if (provider != null) startupWebViewInfo = provider.packageName + " " + provider.versionName;
+            // 厂商 WebView 的包版本不一定等于 Chromium 版本，用当前实例的 UA 判断兼容性。
+            Matcher matcher = Pattern.compile("Chrome/(\\d+)[\\d.]*").matcher(webView.getSettings().getUserAgentString());
+            if (matcher.find()) {
+                major = Integer.parseInt(matcher.group(1));
+                startupWebViewInfo += " / " + matcher.group();
+            }
+        } catch (RuntimeException exception) {
+            Log.w("FoliaStartup", "读取当前网页内核版本失败，将继续尝试启动", exception);
+        }
+        if (major > 0 && major < MIN_BOOTSTRAP_WEBVIEW_MAJOR) {
+            showStartupDiagnostics(getString(R.string.startup_webview_old), false);
+            return;
+        }
+        super.load();
+    }
 
     @Override public void onCreate(Bundle savedInstanceState) {
         registerPlugin(FoliaCarPlugin.class);
         super.onCreate(savedInstanceState);
+        if (getBridge() == null) {
+            if (!startupDiagnosticsShown) showStartupDiagnostics(getString(R.string.startup_webview_unavailable), false);
+            return;
+        }
         View content = findViewById(android.R.id.content);
         ViewCompat.setOnApplyWindowInsetsListener(content, (view, windowInsets) -> {
             Insets insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
@@ -33,6 +74,16 @@ public class MainActivity extends BridgeActivity {
             return WindowInsetsCompat.CONSUMED;
         });
         ViewCompat.requestApplyInsets(content);
+        WebView startupView = getBridge().getWebView();
+        startupView.postDelayed(() -> {
+            if (isFinishing() || isDestroyed() || startupDiagnosticsShown) return;
+            startupView.evaluateJavascript("(function(){var r=document.getElementById('root'),s=document.getElementById('app-splash');"
+                    + "return !!r&&r.childElementCount>0&&(!s||s.classList.contains('is-hiding'));})()", ready -> {
+                if (!"true".equals(ready) && !isFinishing() && !isDestroyed()) {
+                    showStartupDiagnostics(getString(R.string.startup_not_ready), true);
+                }
+            });
+        }, 30000);
         if (Build.VERSION.SDK_INT >= 26) getBridge().addWebViewListener(new WebViewListener() {
             @RequiresApi(26)
             @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
@@ -50,5 +101,30 @@ public class MainActivity extends BridgeActivity {
                 return true;
             }
         });
+    }
+
+    /** 诊断完全使用原生控件；只在用户点击时复制，不清数据、不自动更新系统组件。 */
+    private void showStartupDiagnostics(String reason, boolean canWait) {
+        if (startupDiagnosticsShown || isFinishing() || isDestroyed()) return;
+        startupDiagnosticsShown = true;
+        String version = "unknown";
+        try { version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (android.content.pm.PackageManager.NameNotFoundException exception) { Log.w("FoliaStartup", "读取应用版本失败", exception); }
+        String diagnostics = getString(R.string.startup_diagnostics_info, version,
+                Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")", startupWebViewInfo,
+                Build.MANUFACTURER + " " + Build.MODEL, TextUtils.join(", ", Build.SUPPORTED_ABIS));
+        Log.w("FoliaStartup", String.format(Locale.ROOT, "启动诊断 sdk=%d webView=%s canWait=%s", Build.VERSION.SDK_INT, startupWebViewInfo, canWait));
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.startup_diagnostics_title)
+                .setMessage(reason + "\n\n" + diagnostics + "\n\n" + getString(R.string.startup_diagnostics_hint))
+                .setNeutralButton(R.string.startup_copy, null).setPositiveButton(R.string.startup_retry, (ignored, which) -> recreate())
+                .setNegativeButton(canWait ? R.string.startup_wait : R.string.startup_close, (ignored, which) -> { if (!canWait) finish(); })
+                .setCancelable(false).create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> {
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.startup_diagnostics_title), reason + "\n" + diagnostics));
+            Toast.makeText(this, R.string.startup_copied, Toast.LENGTH_SHORT).show();
+            Log.i("FoliaStartup", "用户已复制启动诊断信息");
+        }));
+        dialog.show();
     }
 }

@@ -4,4 +4,15 @@
     <string name="title_activity_main">Folia 车机版</string>
     <string name="package_name">io.github.weisun23.foliacar</string>
     <string name="custom_url_scheme">io.github.weisun23.foliacar</string>
+    <string name="startup_diagnostics_title">Folia 启动诊断</string>
+    <string name="startup_webview_old">当前网页内核不能解析本包启动脚本所用的语法，已停止加载并显示诊断信息。</string>
+    <string name="startup_webview_unavailable">系统未能建立网页运行环境。</string>
+    <string name="startup_not_ready">网页在 30 秒内尚未进入主界面，可能存在脚本兼容或初始化问题。你可以继续等待，或复制设备信息后反馈。</string>
+    <string name="startup_diagnostics_info">应用：%1$s\nAndroid：%2$s\nWebView：%3$s\n设备：%4$s\nCPU：%5$s</string>
+    <string name="startup_diagnostics_hint">此页用于定位启动失败，尚未修复旧内核兼容。请提供上方设备信息，便于继续排查；信息不会自动发送。</string>
+    <string name="startup_copy">复制设备信息</string>
+    <string name="startup_copied">已复制设备信息</string>
+    <string name="startup_retry">重新尝试</string>
+    <string name="startup_wait">继续等待</string>
+    <string name="startup_close">关闭应用</string>
 </resources>

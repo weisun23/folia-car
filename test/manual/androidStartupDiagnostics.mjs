@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+// 在本任务的旧 WebView 模拟器上检查原生错误提示，不能用网页测试替身代替设备证据。
+const apkIndex = process.argv.indexOf('--apk');
+assert(apkIndex >= 0 && process.argv[apkIndex + 1], '需要通过 --apk 指定待验证安装包');
+assert(process.env.ANDROID_HOME, '需要设置 ANDROID_HOME');
+const apk = path.resolve(process.argv[apkIndex + 1]);
+const adb = path.join(process.env.ANDROID_HOME, 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb');
+const serial = 'emulator-5568';
+const run = (args, options = {}) => execFileSync(adb, ['-s', serial, ...args], { encoding: 'utf8', timeout: 60000, ...options });
+assert.equal(run(['emu', 'avd', 'name']).split(/\r?\n/)[0].trim(), 'FoliaCarE2E_API29');
+assert.equal(run(['shell', 'getprop', 'ro.build.version.sdk']).trim(), '29');
+const root = path.resolve('release/qa/2026-10-30/startup-diagnostics', path.basename(apk, '.apk'));
+fs.mkdirSync(root, { recursive: true });
+assert.match(run(['install', '-r', apk]), /Success/);
+run(['shell', 'am', 'force-stop', 'io.github.weisun23.foliacar']);
+run(['shell', 'am', 'start', '-W', '-n', 'io.github.weisun23.foliacar/.MainActivity']);
+await new Promise(resolve => setTimeout(resolve, 4000));
+run(['shell', 'uiautomator', 'dump', '--compressed', '/sdcard/folia_startup_qa.xml']);
+const hierarchy = run(['shell', 'cat', '/sdcard/folia_startup_qa.xml']);
+fs.writeFileSync(path.join(root, 'window.xml'), hierarchy);
+fs.writeFileSync(path.join(root, 'startup.png'), run(['exec-out', 'screencap', '-p'], { encoding: null }));
+assert.match(hierarchy, /启动诊断/, '旧内核启动失败必须显示原生版本诊断，不能只停在 Logo');
+assert.match(hierarchy, /74\.0\./, '诊断必须显示设备实际内核版本');
+assert.match(hierarchy, /复制设备信息/, '原生诊断必须可由用户主动复制');
+assert.match(hierarchy, /尚未修复旧内核兼容/, '不能把诊断页面当作兼容已经修复');
+const copyButton = hierarchy.match(/text="复制设备信息"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+assert(copyButton, '必须能定位原生复制按钮');
+run(['shell', 'input', 'tap', String(Math.round((Number(copyButton[1]) + Number(copyButton[3])) / 2)), String(Math.round((Number(copyButton[2]) + Number(copyButton[4])) / 2))]);
+const pid = run(['shell', 'pidof', 'io.github.weisun23.foliacar']).trim();
+const log = run(['logcat', '-d', '--pid=' + pid, '-s', 'FoliaStartup:I']);
+assert.match(log, /用户已复制启动诊断信息/, '复制操作必须真正执行');
+fs.writeFileSync(path.join(root, 'startup-logcat.txt'), log);
+console.log(JSON.stringify({ passed: true, avd: 'FoliaCarE2E_API29', evidence: root }));
