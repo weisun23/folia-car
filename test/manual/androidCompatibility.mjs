@@ -62,6 +62,8 @@ try {
     assert(Object.values(report.animation).every(Boolean), '动画结束、重播和取消必须保持真实语义');
     report.navigation = await evaluate(`(async function(){var wait=function(ms){return new Promise(function(resolve){setTimeout(resolve,ms)})};var folder=document.querySelector('button[aria-label="Folder"]');if(folder)folder.click();await wait(500);var card=document.querySelector('[data-grid3d-index="0"]');if(card)card.click();await wait(1500);return {root:document.getElementById('root').childElementCount,text:document.body.innerText.length};})()`);
     assert(report.navigation.root > 0 && report.navigation.text > 0, '切换目录不能清空 React 页面');
+    report.playerBar = await evaluate(`(function(){var bar=Array.from(document.querySelectorAll('div')).find(function(e){return e.classList.contains('z-60')&&e.classList.contains('left-1/2')});if(!bar)return null;var r=bar.getBoundingClientRect();return {x:r.x,width:r.width,viewport:innerWidth};})()`);
+    if (report.playerBar) assert(report.playerBar.x >= -1 && report.playerBar.x + report.playerBar.width <= report.playerBar.viewport + 1, '播放条必须居中且位于可见视口内');
     report.native = await evaluate(`window.Capacitor.nativePromise('FoliaCar','getDeviceInfo',{})`);
     assert(Number(report.native.sdkInt) >= 24, '原生桥必须可用');
     // 超过原生启动看门狗的 30 秒后仍应停留在应用主界面。

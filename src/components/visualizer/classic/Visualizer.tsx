@@ -14,6 +14,7 @@ import { resolveWordColor } from '../wordColoring';
 import { GlowWord } from '../GlowWord';
 import { getGlowWordLineContainerMotion, resolveGlowWordRenderProfile } from '../glowWordTiming';
 import { buildGlowWordLayoutVariants, glowWordBodyVariants } from '../glowWordVariants';
+import { isAndroidCar } from '../../../android/nativeBridge';
 
 // This mode is the most straightforward lyric pipeline in the folder.
 // First we ask runtime which line is active right now, then read renderHints from that line,
@@ -139,9 +140,15 @@ const Visualizer: React.FC<VisualizerProps> = (props) => {
         return buildDisplayWordsFromLayoutUnits(layoutUnits);
     }, [activeLine, resolvedClassicTuning.useLegacyLayout]);
 
-    const mainFontSize = `clamp(${(2.25 * lyricsFontScale).toFixed(3)}rem, ${(6 * lyricsFontScale).toFixed(3)}vw, ${(4.5 * lyricsFontScale).toFixed(3)}rem)`;
-    const emptyFontSize = `clamp(${(1.5 * lyricsFontScale).toFixed(3)}rem, ${(3.5 * lyricsFontScale).toFixed(3)}vw, ${(2.25 * lyricsFontScale).toFixed(3)}rem)`;
-    const { translationFontSize, upcomingFontSize } = resolveSubtitleFontSizes(lyricsFontScale);
+    // Chrome 74 不支持内联 clamp；复用已有窗口尺寸和测量所用的 16px rem，避免歌词退回 16px。
+    const legacyFontSize = isAndroidCar() && typeof CSS !== 'undefined' && !CSS.supports('font-size', 'clamp(1rem, 2vw, 3rem)');
+    const mainFontSize = legacyFontSize ? `${Math.max(36, Math.min(viewportWidth * 0.06, 72)) * lyricsFontScale}px`
+        : `clamp(${(2.25 * lyricsFontScale).toFixed(3)}rem, ${(6 * lyricsFontScale).toFixed(3)}vw, ${(4.5 * lyricsFontScale).toFixed(3)}rem)`;
+    const emptyFontSize = legacyFontSize ? `${Math.max(24, Math.min(viewportWidth * 0.035, 36)) * lyricsFontScale}px`
+        : `clamp(${(1.5 * lyricsFontScale).toFixed(3)}rem, ${(3.5 * lyricsFontScale).toFixed(3)}vw, ${(2.25 * lyricsFontScale).toFixed(3)}rem)`;
+    const subtitleFontSizes = resolveSubtitleFontSizes(lyricsFontScale);
+    const translationFontSize = legacyFontSize ? `${Math.max(18, Math.min(viewportWidth * 0.026, 20)) * lyricsFontScale}px` : subtitleFontSizes.translationFontSize;
+    const upcomingFontSize = legacyFontSize ? `${Math.max(14, Math.min(viewportWidth * 0.02, 16)) * lyricsFontScale}px` : subtitleFontSizes.upcomingFontSize;
 
     // Generate a stable random layout configuration for the current line.
     // Use the line start time as seed so the same lyric does not reshuffle every rerender.

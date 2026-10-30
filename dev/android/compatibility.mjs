@@ -30,6 +30,15 @@ export function androidLegacyStyles() {
             const combined = transformNames.map(name => `var(--folia-${name})`).join(' ');
             const legacy = postcss.atRule({ name: 'supports', params: 'not (translate: 0)' });
             legacy.append(postcss.parse('*,::before,::after{--folia-translate:translate(0);--folia-rotate:rotate(0deg);--folia-scale:scale(1);--folia-transform:translate(0)}').nodes);
+            // Tailwind 的轴值依赖 @property initial-value；旧核既缺初值，又会错误继承父元素轴值。
+            let initialValues = 0;
+            root.walkAtRules('property', registration => {
+                const inherits = registration.nodes?.find(node => node.type === 'decl' && node.prop === 'inherits');
+                const initial = registration.nodes?.find(node => node.type === 'decl' && node.prop === 'initial-value');
+                if (inherits?.value !== 'false' || !initial) return;
+                legacy.nodes[0].append(initial.clone({ prop: registration.params.trim() }));
+                initialValues++;
+            });
             const declarations = [];
             root.walkDecls(declaration => declarations.push(declaration));
             const transformRules = new Set(declarations.filter(declaration => transformNames.includes(declaration.prop)).map(declaration => declaration.parent));
@@ -64,7 +73,26 @@ export function androidLegacyStyles() {
                 for (let parent = keyframe.parent; parent?.type === 'atrule'; parent = parent.parent) wrapped = parent.clone({ nodes: [] }).append(wrapped);
                 legacy.append(wrapped);
             }
-            if (legacy.nodes.length > 1) root.append(legacy);
+            if (legacy.nodes.length > 1 || initialValues) root.append(legacy);
+
+            // 播放器本来是 w-full；把动态 min(A, viewport) 拆成 width:viewport + max-width:A。
+            // 仅匹配现有播放器扩展宽度变量，避免改变其它组件的固有宽度或任意 clamp 语义。
+            for (const declaration of declarations) {
+                if (declaration.prop !== 'max-width' || !declaration.value.includes('--folium-player-bar-extra')) continue;
+                const value = parseValue(declaration.value).nodes.filter(node => node.type !== 'space');
+                if (value.length !== 1 || value[0].type !== 'function' || value[0].value !== 'min') continue;
+                const args = [[]];
+                for (const node of value[0].nodes) {
+                    if (node.type === 'div' && node.value === ',') args.push([]); else args.at(-1).push(node);
+                }
+                if (args.length !== 2) continue;
+                const maximum = parseValue.stringify(args[0]).trim();
+                const width = parseValue.stringify(args[1]).trim();
+                const fallback = declaration.parent.clone({ nodes: [] });
+                fallback.append(declaration.clone({ prop: 'width', value: width }));
+                fallback.append(declaration.clone({ value: maximum }));
+                declaration.parent.after(postcss.atRule({ name: 'supports', params: 'not (max-width: min(1px, 2px))' }).append(fallback));
+            }
 
             // preset-env 已能保护有 fallback 的混色；这里只补没有 fallback 的动态主题颜色。
             for (const declaration of declarations) {

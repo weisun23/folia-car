@@ -12,7 +12,46 @@ const compile = async (css: string, android = true) => {
 };
 afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
 
+const playerTailwind = '@import "tailwindcss" source(none); @source inline("-translate-x-1/2 scale-90 w-full max-w-[min(calc(32rem_+_var(--folium-player-bar-extra,0px)),100vw)] md:max-w-[min(calc(32rem_+_var(--folium-player-bar-extra,0px)),calc(100vw-120px))]");';
+
 describe('Android 最终 CSS 兼容输出', () => {
+    it('真实 Tailwind 工具类在旧核逐元素获得 @property 初值，不继承父元素的变换轴值', async () => {
+        const result = await compile(`${playerTailwind} @property --inherited-probe{syntax:"<number>";inherits:true;initial-value:7}`);
+        const translateY: string[] = [];
+        const scaleY: string[] = [];
+        result.root.walkDecls(declaration => {
+            if (declaration.parent?.type !== 'rule' || !declaration.parent.selector.includes('*')) return;
+            const condition = declaration.parent.parent;
+            if (condition?.type !== 'atrule' || condition.name !== 'supports' || condition.params !== 'not (translate: 0)') return;
+            if (declaration.prop === '--tw-translate-y') translateY.push(declaration.value);
+            if (declaration.prop === '--tw-scale-y') scaleY.push(declaration.value);
+        });
+        expect(translateY).toContain('0');
+        expect(scaleY).toContain('1');
+        expect(result.css).toContain('@property --tw-translate-y');
+        expect(result.css).toContain('--tw-translate-x');
+        const legacy = result.root.nodes.find(node => node.type === 'atrule' && node.name === 'supports' && node.params === 'not (translate: 0)');
+        expect(legacy?.toString()).not.toContain('--inherited-probe:');
+    });
+
+    it('播放器真实动态 min 最大宽度在旧核拆成两项约束，保留现代声明及响应条件', async () => {
+        const result = await compile(playerTailwind);
+        const fallbacks: postcss.AtRule[] = [];
+        result.root.walkAtRules('supports', rule => { if (rule.params.includes('not (max-width: min(')) fallbacks.push(rule); });
+        expect(fallbacks.length).toBeGreaterThan(0);
+        const widths: string[] = [];
+        const maxima: string[] = [];
+        fallbacks.forEach(rule => rule.walkDecls(declaration => {
+            if (declaration.prop === 'width') widths.push(declaration.value);
+            if (declaration.prop === 'max-width') maxima.push(declaration.value);
+        }));
+        expect(widths).toContain('100vw');
+        expect(widths).toContain('calc(100vw - 120px)');
+        expect(maxima.map(value => value.replace(/\s/g, ''))).toContain('calc(32rem+var(--folium-player-bar-extra,0px))');
+        expect(result.css).toContain('max-width: min(');
+        expect(fallbacks.some(rule => rule.parent?.type === 'atrule' && rule.parent.name === 'media')).toBe(true);
+    });
+
     it('为跨规则的平移、旋转、缩放与原 transform 提供组合 fallback，保留现代声明', async () => {
         const result = await compile('.x{translate:10px 20px}.y{rotate:90deg}.z{scale:2}.skew{transform:skewX(10deg)}');
         const supports = result.root.nodes.filter(node => node.type === 'atrule' && node.name === 'supports' && node.params.includes('not (translate:'));
