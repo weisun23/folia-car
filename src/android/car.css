@@ -27,7 +27,7 @@ html[data-folia-car='true'] :is(input:not([type='checkbox'], [type='radio']), te
 }
 
 /* 核心播放操作可直接点按，标题行给上一首／下一首保留完整触控高度。 */
-html[data-folia-car='true'] [data-player-control='play-pause'] {
+html[data-folia-car='true'] button[data-player-control='play-pause'] {
     min-width: 64px;
     min-height: 64px;
 }
