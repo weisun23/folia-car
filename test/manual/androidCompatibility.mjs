@@ -16,6 +16,8 @@ assert.equal(run(['emu', 'avd', 'name']).split(/\r?\n/)[0].trim(), avds[serial])
 const output = path.resolve('release/qa/compatibility', path.basename(apk, '.apk'), serial);
 fs.mkdirSync(output, { recursive: true });
 const report = { avd: avds[serial], apk, passed: false, errors: [] };
+try { report.webviewFlags = run(['shell', 'cat', '/data/local/tmp/webview-command-line']).trim(); }
+catch { report.webviewFlags = ''; }
 assert.match(run(['install', '-r', apk]), /Success/);
 run(['shell', 'am', 'force-stop', 'io.github.weisun23.foliacar']);
 run(['shell', 'am', 'start', '-W', '-n', 'io.github.weisun23.foliacar/.MainActivity']);

@@ -6,6 +6,7 @@ import { resolveThemeFontWeight } from '../../utils/fontStacks';
 import { wordGlowVariants } from './wordGlow';
 import { getGlowWordActiveEndTime, getGlowWordDisplayDuration, type GlowWordRenderProfile } from './glowWordTiming';
 import { androidCenteredTransform } from '../../android/compat/motionTransform';
+import { isAndroidCar } from '../../android/nativeBridge';
 
 // src/components/visualizer/GlowWord.tsx
 // classic / partita 共用的单词组件：每个词只持有 waiting / active / passed 三态，状态变化才 setState；
@@ -42,10 +43,15 @@ export const GlowWord = <TConfig extends { id: string }>({
     fontSize,
     layoutStyle,
 }: GlowWordProps<TConfig>) => {
-    const [status, setStatus] = useState<'waiting' | 'active' | 'passed'>('waiting');
+    const activeEndTime = getGlowWordActiveEndTime(word, renderProfile);
+    // 慢帧或暂停跳转可能先更新时钟、再挂载歌词；车机首帧必须读取已有位置。
+    const [status, setStatus] = useState<'waiting' | 'active' | 'passed'>(() => {
+        if (!isAndroidCar()) return 'waiting';
+        const latest = currentTime.get();
+        return latest > activeEndTime ? 'passed' : latest >= word.startTime - renderProfile.wordLookahead ? 'active' : 'waiting';
+    });
     const rippleScale = useMemo(() => 1.5 + Math.random() * 2, []);
     const duration = getGlowWordDisplayDuration(word, renderProfile);
-    const activeEndTime = getGlowWordActiveEndTime(word, renderProfile);
     const graphemeTimings = useMemo(() => buildWordGraphemeTimings(word), [word]);
 
     /* eslint-disable-next-line no-warning-comments -- @AI: KEEP THIS EXACTLY AS IS */
