@@ -4,6 +4,8 @@
 
 ## 启动与渲染入口
 
+Android APK 先从 `android/bootstrap.ts` 加载旧内核标准能力、分词和经典 Worker 适配，再进入下列官方入口；网易／QQ／酷狗、汽水／波点及 YouTube 的不同宿主路径见 [Android 在线音源说明](android/online/README.md)。普通 Web／Electron 仍直接使用下列入口。
+
 ```text
 src/index.tsx
   -> 安装 Buffer 与 visualizer frame-rate limiter

@@ -1,3 +1,7 @@
+> **Android 平板与车机版 / Android tablet and car build:** Current test release: `0.7.23-car.4`. [Download APK](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.4) · [Installation and capabilities](README.car.md) · [Validation and limitations](docs/car/android-compatibility-2026-10-30.md). This private repository requires an authorized GitHub account. Vehicle validation is pending; the old-WebView emulator GPU condition and platform limits are documented in the linked report.
+>
+> The upstream desktop/Web documentation below is retained. Its upstream release links do not distribute this repository's Android APK.
+
 <p align="center">
   <img src="https://github.com/user-attachments/assets/b5d0e863-48be-497b-b0e9-4bd8d8ce9bf0" alt="Folia" width="100%" />
 </p>
