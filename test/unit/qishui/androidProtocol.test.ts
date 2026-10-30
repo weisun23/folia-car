@@ -238,6 +238,36 @@ describe('汽水私有 Android 协议宿主', () => {
         expect(await pending).toEqual({ ok: true, data: null });
         expect(native.read().session).toBeNull();
     });
+    it.each([false, true])('登录后读取媒体播放信息，账号票据不进入媒体请求（加密=%s）', async encrypted => {
+        host();
+        const sessions = createAndroidQishuiSessions();
+        sessions.set(session(sessions.deviceId));
+        // 匿名真请求已确认：mget 返回 vod-luna.douyin.com 播放信息，音频位于 365yg.com。
+        // 这里只使用虚构地址与票据，验证锁定协议的二次请求及加密拒绝，不能代替真实账号验收。
+        const api = factory((async (input: string | URL | Request, options?: RequestInit) => {
+            const url = new URL(String(input));
+            if (url.pathname.endsWith('/client/token/get/')) return json({ client_token: 'fixture-public' });
+            if (url.pathname.endsWith('/media/mget/')) return json({ data: { media_list: [{ track_entity: {
+                base_info: { id: '123' }, player_info: { full: { video_model_info: {
+                    video_model: '{"video_list":[]}', url_player_info: 'https://vod-luna.douyin.com/?fixture=public',
+                } } },
+            } }] } });
+            expect(url.hostname).toBe('vod-luna.douyin.com');
+            expect(options?.method).toBe('GET');
+            expect(options?.credentials).toBe('omit');
+            const headers = new Headers(options?.headers);
+            expect(headers.get('access-token')).toBeNull();
+            expect(headers.get('bd-ticket-guard-client-data')).toBeNull();
+            expect(headers.get('bd-ticket-guard-client-cert')).toBeNull();
+            return json({ Result: { Data: { PlayInfoList: [{ MainPlayUrl: 'https://v95-se-zjwztc-default.365yg.com/fixture',
+                Quality: 'medium', Bitrate: 128000, Encrypt: encrypted ? 1 : 0 }] } } });
+        }) as typeof fetch);
+        const result = await api.request('audio', { id: '123', quality: 'standard' });
+        expect(result).toMatchObject(encrypted
+            ? { ok: false, error: { code: 'unsupported', message: 'Qishui returned protected audio only; decryption is disabled' } }
+            : { ok: true, data: { url: 'https://v95-se-zjwztc-default.365yg.com/fixture', quality: 'standard', preview: false } });
+        expect(JSON.stringify(result)).not.toContain('fixture-ticket');
+    });
     it('原包拒绝受保护音频，不返回密钥或伪造播放地址', async () => {
         host();
         const api = factory((async (url: string | URL | Request) => String(url).includes('/client/token/get/') ? json({ client_token: 'fixture-public' }) : json({ data: { media_list: [{ track_entity: { base_info: { id: '123' }, player_info: { full: { video_model_info: { video_model: { video_list: [{ main_url: 'https://v.douyinvod.com/protected', Encrypt: 1 }] } } } } } }] } })) as typeof fetch);

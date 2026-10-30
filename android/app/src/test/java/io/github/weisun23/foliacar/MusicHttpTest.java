@@ -10,6 +10,32 @@ import static org.junit.Assert.*;
 
 /** 三家音乐请求仅访问平台 HTTPS，并在跨域时剥离凭据。 */
 public class MusicHttpTest {
+    @Test public void privatePlaybackInfoAllowsOnlyVerifiedHttpsHostAndRootPath() throws Exception {
+        assertTrue(MusicHttp.isAllowedPlatform("qishui", new URI("https://vod-luna.douyin.com/?Action=GetPlayInfo")));
+        assertFalse(MusicHttp.isAllowed(new URI("https://vod-luna.douyin.com/?Action=GetPlayInfo")));
+        for (String address : new String[]{"http://vod-luna.douyin.com/", "https://vod-luna.douyin.com.evil.test/", "https://sub.vod-luna.douyin.com/", "https://vod-luna.douyin.com/other", "https://a:b@vod-luna.douyin.com/", "https://vod-luna.douyin.com:8443/"}) {
+            assertFalse(MusicHttp.isAllowedPlatform("qishui", new URI(address)));
+        }
+        assertFalse(MusicHttp.isAllowedPlatform("bodian", new URI("https://vod-luna.douyin.com/")));
+    }
+
+    @Test public void mediaInfoNeverReceivesAccountHeadersOrWriteRequests() throws Exception {
+        URI target = new URI("https://vod-luna.douyin.com/?Action=GetPlayInfo");
+        Map<String, String> original = new LinkedHashMap<>();
+        original.put("Accept", "application/json"); original.put("User-Agent", "qa-player");
+        original.put("Cookie", "qa-cookie"); original.put("Authorization", "qa-auth");
+        original.put("Access-Token", "qa-token"); original.put("Ticket-Guard-Client-Data", "qa-guard");
+        Map<String, String> outgoing = MusicHttp.platformHeaders("qishui", target, "GET", original, null);
+        assertEquals(2, outgoing.size()); assertEquals("application/json", outgoing.get("Accept"));
+        assertEquals(6, original.size());
+        for (String method : new String[]{"POST", "PUT", "DELETE", "HEAD"}) {
+            try { MusicHttp.platformHeaders("qishui", target, method, original, null); fail("媒体信息只允许GET"); }
+            catch (SecurityException expected) { /* 不允许把受信媒体目标当作账号或写入接口。 */ }
+        }
+        try { MusicHttp.platformHeaders("qishui", target, "GET", original, new byte[]{1}); fail("媒体信息不得携带正文"); }
+        catch (SecurityException expected) { /* 保留GET无正文边界。 */ }
+    }
+
     @Test public void allowsOnlyExactYoutubePublicMetadataHosts() throws Exception {
         assertTrue(MusicHttp.isAllowed(new URI("https://music.youtube.com/youtubei/v1/search")));
         assertTrue(MusicHttp.isAllowed(new URI("https://www.youtube.com/sw.js_data")));

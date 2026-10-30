@@ -512,6 +512,7 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
     slotSecondary,
     slotContext,
 }) => {
+    const { t } = useTranslation();
     const isHifiRoute = useIsHifiRoute();
     const progressBar = (
         <ProgressBar
@@ -556,6 +557,8 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
 
             {/* Row 3: Loop Button, Play Button, Lyrics Button */}
             <button
+                data-player-control="play-pause"
+                aria-label={playerState === PlayerState.PLAYING ? t('player.pause') : t('player.play')}
                 onClick={(e) => {
                     e.stopPropagation();
                     onTogglePlay();

@@ -3,6 +3,7 @@ import { USER_GUIDE_AUTO_OPEN_VERSION } from '../components/modal/userGuideConte
 import { hasOnboardingLibrarySuiteChoice } from '../library/app/librarySuiteChoice';
 import { requestPlaybackEntryViewPrompt, usePlaybackEntryViewStore } from '../stores/usePlaybackEntryViewStore';
 import { useSettingsModalStore } from '../stores/useSettingsModalStore';
+import { isAndroidCar } from '../android/nativeBridge';
 
 // src/hooks/useStartupExperienceGate.ts
 
@@ -43,6 +44,8 @@ export const resolveStartupExperienceStep = ({
     isPlaybackEntryViewPromptOpen,
     isPonderOnboardingOpen,
 }: StartupExperienceState): StartupExperienceStep => {
+    // 车机已有固定的轻量入口，不自动打断播放去展示桌面版更新与界面选择流程。
+    if (isAndroidCar()) return null;
     if (isReleaseNotesOpen || isPlaybackEntryViewPromptOpen || isPonderOnboardingOpen) {
         return null;
     }

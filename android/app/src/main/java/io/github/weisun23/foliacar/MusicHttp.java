@@ -15,7 +15,7 @@ import java.util.Map;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.InflaterInputStream;
 
-/** 只为 APK 内三家官方音乐协议提供原始字节请求，避免按 Content-Type 改写正文。 */
+/** 为 APK 内已适配音乐协议提供原始字节请求，避免按 Content-Type 改写正文。 */
 final class MusicHttp {
     static final int MAX_RESPONSE = 8 * 1024 * 1024;
     private static final ThreadLocal<Boolean> PRIVATE_REQUEST = new ThreadLocal<>();
@@ -48,17 +48,31 @@ final class MusicHttp {
                 || uri.getUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443)) return false;
         String host = uri.getHost().toLowerCase(Locale.ROOT);
         if ("qishui".equals(provider)) return host.equals("open.douyin.com") || host.equals("open.qishui.com")
-                || host.equals("open-client.douyin.com");
+                || host.equals("open-client.douyin.com") || isPlaybackInfo(uri);
         return "bodian".equals(provider) && (host.equals("bd-api.kuwo.cn") || host.equals("mlyric.kuwo.cn"));
     }
 
     /** 私有会话 HTTP 不跟随重定向，也不接受或写入 WebView 的 Cookie。 */
     static Response requestPlatform(String provider, String url, String method, Map<String, String> headers, byte[] body) throws Exception {
-        if (!isAllowedPlatform(provider, new URI(url))) throw new SecurityException("协议请求目标不在允许范围");
-        Map<String, String> outgoing = new LinkedHashMap<>(headers);
-        outgoing.keySet().removeIf(name -> name.equalsIgnoreCase("Cookie") || name.equalsIgnoreCase("Cookie2"));
+        Map<String, String> outgoing = platformHeaders(provider, new URI(url), method, headers, body);
         if ("bodian".equals(provider)) return BodianHttp.request(url, method, outgoing, body);
         return request(url, method, outgoing, body, true, provider);
+    }
+
+    /** 媒体二跳只读取已核验的播放信息，不把账号签名、票据或正文带到媒体服务。 */
+    static Map<String, String> platformHeaders(String provider, URI target, String method, Map<String, String> headers, byte[] body) {
+        if (!isAllowedPlatform(provider, target)) throw new SecurityException("协议请求目标不在允许范围");
+        Map<String, String> outgoing = new LinkedHashMap<>(headers);
+        outgoing.keySet().removeIf(name -> name.equalsIgnoreCase("Cookie") || name.equalsIgnoreCase("Cookie2"));
+        if (isPlaybackInfo(target)) {
+            if (!"GET".equals(method) || body != null) throw new SecurityException("媒体播放信息只允许无正文GET");
+            outgoing.keySet().removeIf(name -> !name.equalsIgnoreCase("Accept") && !name.equalsIgnoreCase("Accept-Language") && !name.equalsIgnoreCase("User-Agent"));
+        }
+        return outgoing;
+    }
+
+    private static boolean isPlaybackInfo(URI uri) {
+        return "vod-luna.douyin.com".equalsIgnoreCase(uri.getHost()) && ("/".equals(uri.getRawPath()) || "".equals(uri.getRawPath()));
     }
 
     static Map<String, String> redirectHeaders(Map<String, String> headers, URI from, URI to) {

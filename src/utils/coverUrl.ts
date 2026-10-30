@@ -1,3 +1,5 @@
+import { isAndroidCar } from '../android/nativeBridge';
+
 // src/utils/coverUrl.ts
 
 const NON_RESIZABLE_COVER_PROTOCOLS = new Set(['blob:', 'data:', 'file:', 'filesystem:']);
@@ -12,7 +14,22 @@ const QQ_COVER_HOSTNAMES = new Set(['y.gtimg.cn', 'y.qq.com']);
 const QQ_COVER_PATH_PATTERN = /(T00[12])(?:R(\d+)x\d+)?(M000)/;
 const QQ_COVER_SMALL_SIZE = 300;
 const QQ_COVER_LARGE_SIZE = 800;
+const ANDROID_HTTPS_COVER_HOSTS = new Set(['qpic.y.qq.com', 'y.gtimg.cn', 'y.qq.com']);
 export const LOCAL_COVER_THUMBNAIL_SIZES = [512, 1024] as const;
+
+/** 车机禁止明文图片；只升级已核验支持 HTTPS 的公共封面 CDN，私人服务器沿用原协议。 */
+const normalizeAndroidCoverUrl = (url: string): string => {
+    if (!isAndroidCar() || !/^http:/i.test(url)) return url;
+    try {
+        const parsed = new URL(url);
+        if (!ANDROID_HTTPS_COVER_HOSTS.has(parsed.hostname) || parsed.username || parsed.password
+            || (parsed.port && parsed.port !== '443')) return url;
+        parsed.protocol = 'https:';
+        return parsed.toString();
+    } catch {
+        return url;
+    }
+};
 
 export const resolveLocalCoverThumbnailSize = (size: number): number => {
     const normalizedSize = Math.max(1, Math.round(size));
@@ -60,7 +77,7 @@ const withQqCoverSize = (url: URL, size: number | null): string => {
  * Restores the original CDN asset when the source URL exposes a known resize suffix.
  */
 export const getOriginalCoverUrl = (url: string | null | undefined): string => {
-    const trimmedUrl = url?.trim() ?? '';
+    const trimmedUrl = normalizeAndroidCoverUrl(url?.trim() ?? '');
     if (!trimmedUrl) return '';
 
     try {
@@ -103,7 +120,7 @@ export const getCoverIdentity = (url: string | null | undefined): string => {
  * Resolves a cover image URL to a smaller CDN variant when the source supports it.
  */
 export const getSizedCoverUrl = (url: string | null | undefined, size: number): string => {
-    const trimmedUrl = url?.trim() ?? '';
+    const trimmedUrl = normalizeAndroidCoverUrl(url?.trim() ?? '');
     if (!trimmedUrl) return '';
 
     const normalizedSize = Math.max(1, Math.round(size));

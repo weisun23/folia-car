@@ -128,7 +128,8 @@ export async function compileAndroidMusicApis() {
                 context.onResolve({ filter: /kugoumusicapi[\\/]util[\\/]runtime|\.\/runtime$/ }, args => args.importer.startsWith(kugou) ? { path: local('nodeRuntime.js') } : undefined);
                 context.onLoad({ filter: /qq-music-api[\\/]dist-esm[\\/].*\.js$/ }, args => {
                     let source = fs.readFileSync(args.path, 'utf8');
-                    if (/\bfetch\(/.test(source)) source = `import { androidFetch } from ${literal(local('nativeHttp.ts'))};\n` + source.replace(/\bglobalThis\.fetch\(/g, 'androidFetch(').replace(/(?<![\w.])fetch\(/g, 'androidFetch(');
+                    // 新版 RPC transport 把 globalThis.fetch 当默认参数传递，函数引用也必须进入原生 HTTP。
+                    if (/\bglobalThis\.fetch\b|(?<![\w.])fetch\(/.test(source)) source = `import { androidFetch } from ${literal(local('nativeHttp.ts'))};\n` + source.replace(/\bglobalThis\.fetch\b/g, 'androidFetch').replace(/(?<![\w.])fetch\(/g, 'androidFetch(');
                     return { contents: source, loader: 'js' };
                 });
                 context.onLoad({ filter: /kugoumusicapi[\\/]util[\\/]generate_simulate\.js$/ }, args => ({ contents: fs.readFileSync(args.path, 'utf8').replace('console.log(sidPlaintext);', ''), loader: 'js' }));

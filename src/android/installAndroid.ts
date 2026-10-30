@@ -10,6 +10,7 @@ export async function installAndroid(): Promise<void> {
     const defaults: Record<string, string> = {
         visualizer_frame_rate: '30', visualizer_mode: 'classic', disable_home_dynamic_background: 'true',
         library_suite: 'grid',
+        always_show_track_switch_buttons: 'true',
         folia_enable_media_cache: 'true', folia_media_cache_limit_gb: '1',
         folia_auto_play_on_launch: 'false', follow_system_theme: 'true',
     };

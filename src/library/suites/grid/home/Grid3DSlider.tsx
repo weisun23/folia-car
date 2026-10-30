@@ -227,7 +227,10 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
 }) => {
     const { t } = useTranslation();
     const grid3dCardStyle = useHomeLayoutSettingsStore(state => state.grid3dCardStyle);
-    const reduceMicroMotion = useReducedMotionFor('uiMicroMotion');
+    // 车机沿用已有宿主标记，在这个滑条内降低动效，不覆盖用户的全局动效偏好。
+    const isCar = typeof document !== 'undefined' && document.documentElement.dataset.foliaCar === 'true';
+    const reducedMicroMotion = useReducedMotionFor('uiMicroMotion');
+    const reduceMicroMotion = isCar || reducedMicroMotion;
 
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -315,18 +318,22 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
 
     const safeFocusedIndex = clampFocusedIndex(focusedIndex, items.length);
     const itemsSignature = useMemo(() => getGrid3DItemsSignature(items), [items]);
+    const cardPitch = coverSize + GRID3D_CARD_GAP;
+    // 可视半径外只预留少量缓冲；仍用原有 spacer 保留全列表的滚动宽度与远端内容。
+    const visibleRadius = Math.ceil(containerSize.width / (2 * cardPitch));
+    const coverRadius = isCar ? visibleRadius + 1 : 12;
+    const windowRadius = isCar ? visibleRadius + 2 : GRID3D_WINDOW_RADIUS;
 
     const loadedIndices = useMemo(() => {
         const indexes = new Set<number>();
-        const start = Math.max(0, safeFocusedIndex - 12);
-        const end = Math.min(items.length - 1, safeFocusedIndex + 12);
+        const start = Math.max(0, safeFocusedIndex - coverRadius);
+        const end = Math.min(items.length - 1, safeFocusedIndex + coverRadius);
         for (let index = start; index <= end; index += 1) indexes.add(index);
         return indexes;
-    }, [items.length, safeFocusedIndex]);
+    }, [coverRadius, items.length, safeFocusedIndex]);
 
-    const { start: windowStart, end: windowEnd } = getGrid3DWindowRange(safeFocusedIndex, items.length);
+    const { start: windowStart, end: windowEnd } = getGrid3DWindowRange(safeFocusedIndex, items.length, windowRadius);
     const windowedItems = items.slice(windowStart, windowEnd);
-    const cardPitch = coverSize + GRID3D_CARD_GAP;
     const leadingSpacerWidth = windowStart * cardPitch;
     const remainingItemCount = items.length - windowEnd;
     const trailingSpacerWidth = remainingItemCount > 0
@@ -340,13 +347,15 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         const isImage = grid3dCardStyle === 'image';
         const peakScale = isImage ? 1.25 : 1.2;
         const minScale = 0.5;
-        const cards = container.querySelectorAll<HTMLElement>('[data-grid3d-index]');
         const viewportWidth = container.clientWidth;
         const containerCenter = container.scrollLeft + viewportWidth / 2;
         const closestIndex = clampFocusedIndex(
             Math.round((containerCenter - edgePadding - coverSize / 2) / cardPitch),
             items.length,
         );
+        // Android 用原生横向滚动，焦点仍按位置计算，避免每次 scroll 重写全部卡片的合成样式。
+        if (isCar) return closestIndex;
+        const cards = container.querySelectorAll<HTMLElement>('[data-grid3d-index]');
         for (let i = 0; i < cards.length; i++) {
             const el = cards[i];
             const itemIndex = Number(el.dataset.grid3dIndex);
@@ -365,7 +374,7 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         }
 
         return closestIndex;
-    }, [cardPitch, coverSize, edgePadding, grid3dCardStyle, items.length]);
+    }, [cardPitch, coverSize, edgePadding, grid3dCardStyle, isCar, items.length]);
 
     const reportFocusedIndex = useCallback((index: number) => {
         const nextIndex = clampFocusedIndex(index, items.length);
@@ -539,8 +548,8 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         if (!isInteractive) return;
         stopKineticScroll();
         reportFocusedIndex(index);
-        centerIndex(index, 'smooth');
-    }, [centerIndex, isInteractive, reportFocusedIndex, stopKineticScroll]);
+        centerIndex(index, isCar ? 'auto' : 'smooth');
+    }, [centerIndex, isCar, isInteractive, reportFocusedIndex, stopKineticScroll]);
 
     useEffect(() => {
         if (isLoading || items.length === 0) return;
@@ -819,6 +828,7 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
                                 <div
                                     key={item.id}
                                     data-grid3d-index={index}
+                                    data-grid3d-focused={isFocused || undefined}
                                     className="shrink-0 cursor-pointer pointer-events-auto select-none"
                                     style={{ marginRight: index < items.length - 1 ? GRID3D_CARD_GAP : 0 }}
                                     onClick={() => {

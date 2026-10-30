@@ -98,7 +98,7 @@ const TrackTitleNavigator: React.FC<TrackTitleNavigatorProps> = ({
     };
 
     return (
-        <div className="group/title relative min-w-0 select-none px-1">
+        <div data-track-navigation className="group/title relative min-w-0 select-none px-1">
             {/* 感应区比箭头宽，指针「靠近」箭头即可预览；区内非箭头处的点击不拦截 */}
             <div
                 className={`${zoneClass} left-0 w-14 justify-start pl-1`}

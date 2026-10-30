@@ -1,9 +1,41 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COVER_SIZE_STEPS, describeCoverUrl, getCoverIdentity, getOriginalCoverUrl, getSizedCoverUrl, resolveCoverSizeStep } from '@/utils/coverUrl';
 
 // test/unit/utils/coverUrl.test.ts
+const runtime = vi.hoisted(() => ({ android: false }));
+vi.mock('../../../src/android/nativeBridge', () => ({ isAndroidCar: () => runtime.android }));
+afterEach(() => { runtime.android = false; });
 
 describe('coverUrl utilities', () => {
+    // 取自锁定 QQ SDK 使用的公开歌单接口，2026-10-30 匿名请求 code=0 的 imgurl。
+    const playlistCover = 'http://qpic.y.qq.com/music_cover/s4SoBc0IrDEDpHKlDkDflKbCgbic5ldSQrdsEafqvxULdib5CvKhaibww/300?n=1';
+    it('Android 在线歌单外层封面与原图都使用 CDN 支持的 HTTPS', () => {
+        runtime.android = true;
+        const secureCover = 'https://qpic.y.qq.com/music_cover/s4SoBc0IrDEDpHKlDkDflKbCgbic5ldSQrdsEafqvxULdib5CvKhaibww/300?n=1';
+        expect(getSizedCoverUrl(playlistCover, 256)).toBe(secureCover);
+        expect(getOriginalCoverUrl(playlistCover)).toBe(secureCover);
+        expect(getSizedCoverUrl('http://y.gtimg.cn/music/photo_new/T002M0000016l2F430zMux.jpg', 512))
+            .toBe('https://y.gtimg.cn/music/photo_new/T002R800x800M0000016l2F430zMux.jpg');
+    });
+
+    it('Web 与桌面继续保留上游封面协议', () => {
+        expect(getSizedCoverUrl(playlistCover, 256)).toBe(playlistCover);
+        expect(getOriginalCoverUrl(playlistCover)).toBe(playlistCover);
+    });
+
+    it.each([
+        'http://192.168.1.10:4533/rest/getCoverArt?id=1',
+        'http://localhost:3000/cover.jpg',
+        'http://music.example.test/cover.jpg',
+        'http://qpic.y.qq.com.evil.test/music_cover/1/300',
+        'http://user:password@qpic.y.qq.com/music_cover/1/300',
+        'http://qpic.y.qq.com:8080/music_cover/1/300',
+    ])('Android 不更改私人服务器或伪装 CDN 封面协议：%s', url => {
+        runtime.android = true;
+        expect(getOriginalCoverUrl(url)).toBe(url);
+        expect(getSizedCoverUrl(url, 256)).toBe(url.includes('getCoverArt') ? `${url}&size=256` : url);
+    });
+
     it('keeps blob cover URLs unchanged', () => {
         const blobUrl = 'blob:http://localhost:3000/1a56d3d0-2d9d-4f99-be5b-93f3dede5938';
 

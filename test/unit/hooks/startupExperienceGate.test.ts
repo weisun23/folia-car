@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const native = vi.hoisted(() => ({ isAndroidCar: vi.fn(() => false) }));
+vi.mock('../../../src/android/nativeBridge', () => native);
+afterEach(() => native.isAndroidCar.mockReturnValue(false));
 import { resolveStartupExperienceStep } from '../../../src/hooks/useStartupExperienceGate';
 
 // test/unit/hooks/startupExperienceGate.test.ts
@@ -16,6 +20,12 @@ const readyState = {
 };
 
 describe('startup experience gate', () => {
+    it('Android 车机不自动打开版本介绍、桌面界面选择或操作引导', () => {
+        native.isAndroidCar.mockReturnValue(true);
+        expect(resolveStartupExperienceStep({ ...readyState, needsLibrarySuitePrompt: true })).toBeNull();
+        expect(resolveStartupExperienceStep({ ...readyState, hasSeenReleaseNotes: true, hasChosenPlaybackEntryView: true })).toBeNull();
+    });
+
     it('orders release notes, playback entry choice, then Ponder onboarding', () => {
         expect(resolveStartupExperienceStep(readyState)).toBe('release-notes');
 
