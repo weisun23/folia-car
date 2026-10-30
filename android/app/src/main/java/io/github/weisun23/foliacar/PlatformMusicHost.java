@@ -112,10 +112,16 @@ final class PlatformMusicHost {
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         webView.addJavascriptInterface(new ProtocolBridge(generation), "FoliaProtocolNative");
+        String html = "<!doctype html><meta charset=utf-8><meta http-equiv=Content-Security-Policy content=\"default-src 'none'; "
+                + "script-src https://folia-protocol.localhost; connect-src 'none'; frame-src 'none'; worker-src 'none'\">"
+                + "<script src=\"https://folia-protocol.localhost/host.js\"></script>";
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) { return true; }
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) { return true; }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if (isDocumentRequest(request.getUrl().toString(), request.getMethod(), request.isForMainFrame())) {
+                    return new WebResourceResponse("text/html", "UTF-8", new ByteArrayInputStream(html.getBytes(StandardCharsets.UTF_8)));
+                }
                 if ((ORIGIN + "host.js").equals(request.getUrl().toString()) && "GET".equals(request.getMethod())) {
                     try { return new WebResourceResponse("application/javascript", "UTF-8", context.getAssets().open("public/platform-host/host.js")); }
                     catch (Exception exception) {
@@ -129,11 +135,14 @@ final class PlatformMusicHost {
                 return true;
             }
         });
-        String html = "<!doctype html><meta charset=utf-8><meta http-equiv=Content-Security-Policy content=\"default-src 'none'; "
-                + "script-src https://folia-protocol.localhost; connect-src 'none'; frame-src 'none'; worker-src 'none'\">"
-                + "<script src=\"https://folia-protocol.localhost/host.js\"></script>";
-        webView.loadDataWithBaseURL(ORIGIN, html, "text/html", "UTF-8", null);
+        // 新 WebView 也会拦截 loadData 的 data: 主文档；使用完全由本包应答的固定 HTTPS 页面。
+        webView.loadUrl(ORIGIN);
         Log.i(TAG, String.format(java.util.Locale.ROOT, "私有协议宿主已创建 generation=%d", generation));
+    }
+
+    /** 只允许本包的固定主文档，不放行任意 data: 页面或普通外部导航。 */
+    static boolean isDocumentRequest(String url, String method, boolean mainFrame) {
+        return mainFrame && "GET".equals(method) && ORIGIN.equals(url);
     }
 
     private void dispatch() {
