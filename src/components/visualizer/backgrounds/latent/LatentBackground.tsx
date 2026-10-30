@@ -11,7 +11,7 @@ import {
 } from '../../../../types';
 import { extractRepresentativeColors } from '../../../../utils/colorExtractor';
 import { updatePaperShaderUniforms } from '../../../../utils/paperShaderUniforms';
-import { createPaperShaderReleaseRef, PAPER_SHADER_CONTEXT_ATTRIBUTES } from '../../../../utils/paperShaderContext';
+import { canUsePaperShaders, createPaperShaderReleaseRef, PAPER_SHADER_CONTEXT_ATTRIBUTES } from '../../../../utils/paperShaderContext';
 import { useFirstFrameDrawn } from '../../styleTransition/firstFrame';
 import { useBlendedColors } from '../useBlendedColors';
 import { beatImpact, downbeatImpact } from '../../../../stores/motionSignals';
@@ -138,6 +138,7 @@ const LatentBackground: React.FC<LatentBackgroundProps> = ({
     blendMs = 0,
     blendProgress,
 }) => {
+    const [supportsShaders] = useState(canUsePaperShaders);
     const ditheringRef = useRef<PaperShaderElement | null>(null);
     const meshRef = useRef<PaperShaderElement | null>(null);
     // Stable callback refs: they also lose each shader's WebGL context when it unmounts.
@@ -151,8 +152,8 @@ const LatentBackground: React.FC<LatentBackgroundProps> = ({
     const playingRef = useRef(paused ? 0 : 1);
     const [coverColors, setCoverColors] = useState<string[]>([]);
     const tuning = tuningOverride ?? DEFAULT_LATENT_BACKGROUND_TUNING;
-    const showDithering = tuning.displayMode !== 'mesh';
-    const showMesh = tuning.displayMode !== 'dithering';
+    const showDithering = supportsShaders && tuning.displayMode !== 'mesh';
+    const showMesh = supportsShaders && tuning.displayMode !== 'dithering';
     pausedRef.current = paused;
     // A copy mounted for a change of type is ready once the cover's colours are read.
     const colorsDrawn = useFirstFrameDrawn();
@@ -160,7 +161,7 @@ const LatentBackground: React.FC<LatentBackgroundProps> = ({
     useEffect(() => {
         let active = true;
 
-        if (!coverUrl) {
+        if (!supportsShaders || !coverUrl) {
             setCoverColors([]);
             colorsDrawn();
             return () => {
@@ -178,7 +179,7 @@ const LatentBackground: React.FC<LatentBackgroundProps> = ({
         return () => {
             active = false;
         };
-    }, [coverUrl, colorsDrawn]);
+    }, [coverUrl, colorsDrawn, supportsShaders]);
 
     // A new song's colours blend in where the host plays transitions: a second copy for the soft focus
     // would mount and compile both shaders again on every song change.
@@ -188,8 +189,8 @@ const LatentBackground: React.FC<LatentBackgroundProps> = ({
     );
     const blendedColors = useBlendedColors(
         [theme.backgroundColor, resolvedColors.ditheringBack, resolvedColors.ditheringFront, ...resolvedColors.mesh],
-        blendMs,
-        blendProgress,
+        supportsShaders ? blendMs : 0,
+        supportsShaders ? blendProgress : undefined,
     );
     const [backgroundColor, ditheringBack, ditheringFront] = blendedColors;
     const shaderColors = useMemo(
@@ -198,6 +199,8 @@ const LatentBackground: React.FC<LatentBackgroundProps> = ({
     );
 
     useEffect(() => {
+        // 静态主题回退不需要 shader、音频逐帧响应或动画订阅。
+        if (!supportsShaders) return;
         const ditheringMount = ditheringRef.current?.paperShaderMount;
         const meshMount = meshRef.current?.paperShaderMount;
 
@@ -334,7 +337,7 @@ const LatentBackground: React.FC<LatentBackgroundProps> = ({
 
         animationFrame = requestAnimationFrame(updateAudioResponse);
         return () => cancelAnimationFrame(animationFrame);
-    }, [audioBands, audioPower, showMesh, staticMode, tuning]);
+    }, [audioBands, audioPower, showMesh, staticMode, supportsShaders, tuning]);
 
     // The shaders' `speed` prop is only where they start, and 0 where static: the frame loop sets the
     // speed from there and eases a pause in. A prop that followed `paused` would set it at once.

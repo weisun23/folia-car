@@ -207,6 +207,8 @@
         // 只用通用字族，再叠加字重、斜体和横向拉伸——不同机器上装的字体不一样，
         // 单靠字体名会退化成同一张脸，加上这几个轴才保证每次跳变都看得出来。
         try {
+          // Android 启动使用静态字形，避免旧车机在初始化期间频繁重建字体栅格。
+          if (document.documentElement.getAttribute('data-folia-car') === 'true') return;
           if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             return;
           }

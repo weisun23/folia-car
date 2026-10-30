@@ -1,15 +1,20 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="youtube_foreground_note">YouTube 官方前台播放：离开此界面即停止，不提供独立音频或后台播放。</string>
+    <string name="youtube_open_official_app">打开 YouTube / YTM 官方应用</string>
+    <string name="youtube_close_player">关闭播放器</string>
+    <string name="youtube_player_unavailable">官方嵌入播放器不可用，请检查网络或打开官方应用。打开应用不代表已在 Folia 播放。</string>
+    <string name="youtube_official_app_missing">未安装 YouTube 或 YouTube Music 官方应用。</string>
     <string name="app_name">Folia 车机版</string>
     <string name="title_activity_main">Folia 车机版</string>
     <string name="package_name">io.github.weisun23.foliacar</string>
     <string name="custom_url_scheme">io.github.weisun23.foliacar</string>
     <string name="startup_diagnostics_title">Folia 启动诊断</string>
-    <string name="startup_webview_old">当前网页内核不能解析本包启动脚本所用的语法，已停止加载并显示诊断信息。</string>
+    <string name="startup_webview_old">当前网页内核低于本包 Chromium %1$d 的最低构建目标，已停止加载并显示诊断信息。</string>
     <string name="startup_webview_unavailable">系统未能建立网页运行环境。</string>
     <string name="startup_not_ready">网页在 30 秒内尚未进入主界面，可能存在脚本兼容或初始化问题。你可以继续等待，或复制设备信息后反馈。</string>
     <string name="startup_diagnostics_info">应用：%1$s\nAndroid：%2$s\nWebView：%3$s\n设备：%4$s\nCPU：%5$s</string>
-    <string name="startup_diagnostics_hint">此页用于定位启动失败，尚未修复旧内核兼容。请提供上方设备信息，便于继续排查；信息不会自动发送。</string>
+    <string name="startup_diagnostics_hint">此页用于定位未通过的启动环境，不代表所有车机均已适配。请提供上方设备信息，便于继续排查；信息不会自动发送。</string>
     <string name="startup_copy">复制设备信息</string>
     <string name="startup_copied">已复制设备信息</string>
     <string name="startup_retry">重新尝试</string>

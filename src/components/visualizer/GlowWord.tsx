@@ -5,10 +5,12 @@ import { buildWordGraphemeTimings } from '../../utils/lyrics/graphemeTiming';
 import { resolveThemeFontWeight } from '../../utils/fontStacks';
 import { wordGlowVariants } from './wordGlow';
 import { getGlowWordActiveEndTime, getGlowWordDisplayDuration, type GlowWordRenderProfile } from './glowWordTiming';
+import { androidCenteredTransform } from '../../android/compat/motionTransform';
 
 // src/components/visualizer/GlowWord.tsx
 // classic / partita 共用的单词组件：每个词只持有 waiting / active / passed 三态，状态变化才 setState；
 // 逐字 glow 层、正文层与合唱涟漪都由各模式传入的 variants 驱动。布局差异（右边距、对齐）由 layoutStyle 传入。
+const rippleTransformTemplate = androidCenteredTransform('translate(-50%, -50%)');
 
 export interface GlowWordProps<TConfig extends { id: string }> {
     word: WordType;
@@ -131,6 +133,7 @@ export const GlowWord = <TConfig extends { id: string }>({
                 {isChorus && status === 'active' && (
                     <motion.span
                         key="ripple"
+                        transformTemplate={rippleTransformTemplate}
                         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[150%] aspect-square rounded-full border-1 pointer-events-none z-0"
                         style={{ borderColor: activeColor, filter: 'blur(1px)' }}
                         initial={{ scale: 0.2, opacity: 0.8 }}

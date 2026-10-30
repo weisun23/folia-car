@@ -2,6 +2,7 @@
 
 export default {
   "car": {
+      "ytmAndroidOfficialMode": "YouTube Music · 官方前台播放",
       "settings": "车机与平板",
       "autoStart": "开机自动启动",
       "autoStartHint": "在系统允许时恢复后台播放服务。",

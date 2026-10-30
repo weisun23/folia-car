@@ -344,7 +344,8 @@ export function usePlaybackAudioBridge({
             // source runs this effect again, and that run is the one meant to start it.
             if (audioRef.current.error) return;
 
-            if (shouldAutoPlayRef.current && !isLyricsLoading) {
+            // 原生音频已有独立加载契约，在线歌词／封面补全不能把本地播放和退后台起播卡住。
+            if (shouldAutoPlayRef.current && (!isLyricsLoading || isAndroidCar())) {
                 // The deck has its source and is buffering, but its blend is not due yet. Bail
                 // WITHOUT spending the intent - this effect runs again when the hold lifts, and
                 // that run is the one meant to start it.

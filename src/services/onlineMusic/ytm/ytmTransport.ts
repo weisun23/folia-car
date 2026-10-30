@@ -1,5 +1,6 @@
 import { OnlineProviderError } from '../../../types/onlineMusic';
 import type { ProviderErrorCode } from '../../../types/onlineMusic';
+import { isAndroidMusicRuntime } from '../../../android/online/nativeHttp';
 
 // src/services/onlineMusic/ytm/ytmTransport.ts
 // The IPC boundary to electron/ytm/ytmApiBridge.cjs. Google credentials stay in the main process;
@@ -71,7 +72,7 @@ export type YtmWireWebLoginState =
     | { state: 'error'; message: string; code?: ProviderErrorCode; reason?: string };
 
 export const getYtmTransportAvailability = () => (
-    typeof window !== 'undefined' && typeof window.electron?.ytmRequest === 'function'
+    isAndroidMusicRuntime() || typeof window !== 'undefined' && typeof window.electron?.ytmRequest === 'function'
         ? { configured: true } as const
         : { configured: false, reason: 'runtime-unavailable' } as const
 );
@@ -82,7 +83,10 @@ export async function requestYtm<T = unknown>(operation: YtmOperation, params: Y
     }
     const startedAt = Date.now();
     let result: YtmBridgeResult;
-    try { result = await window.electron!.ytmRequest(operation, params); }
+    try {
+        result = isAndroidMusicRuntime() ? await (await import('../../../android/online/ytm/protocol')).requestAndroidYtm(operation, params)
+            : await window.electron!.ytmRequest(operation, params);
+    }
     catch {
         console.warn(`[Ytm] ${operation} did not reach the desktop app`);
         throw new OnlineProviderError('network', 'YouTube Music desktop request failed', 'ytm');

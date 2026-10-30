@@ -7,8 +7,8 @@ android {
         applicationId "io.github.weisun23.foliacar"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3
-        versionName "0.7.23-car.3"
+        versionCode 4
+        versionName "0.7.23-car.4"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
@@ -19,6 +19,11 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+    packaging {
+        resources {
+            merges += ['META-INF/DEPENDENCIES']
         }
     }
 }
@@ -40,6 +45,7 @@ dependencies {
     implementation 'androidx.media3:media3-datasource:1.8.0'
     implementation 'androidx.media3:media3-database:1.8.0'
     implementation 'androidx.documentfile:documentfile:1.1.0'
+    implementation 'org.apache.httpcomponents.client5:httpclient5:5.4.4'
     testImplementation "junit:junit:$junitVersion"
     implementation project(':capacitor-cordova-android-plugins')
 }

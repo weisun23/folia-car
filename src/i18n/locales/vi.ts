@@ -2,6 +2,7 @@
 
 export default {
   "car": {
+      "ytmAndroidOfficialMode": "YouTube Music · Trình phát chính thức ở chế độ nền trước",
     "settings": "Xe và máy tính bảng",
     "autoStart": "Chạy sau khi khởi động máy",
     "autoStartHint": "Khôi phục dịch vụ phát nhạc nền khi hệ thống cho phép.",

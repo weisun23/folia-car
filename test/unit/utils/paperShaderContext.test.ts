@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PaperShaderElement } from '@paper-design/shaders';
-import { createPaperShaderReleaseRef, PAPER_SHADER_CONTEXT_ATTRIBUTES } from '@/utils/paperShaderContext';
+import { canUsePaperShaders, createPaperShaderReleaseRef, PAPER_SHADER_CONTEXT_ATTRIBUTES } from '@/utils/paperShaderContext';
 
 // test/unit/utils/paperShaderContext.test.ts
 // The latent background's paper shaders must give their WebGL context back when they unmount,
@@ -15,6 +15,36 @@ const fakeShaderElement = (isConnected: boolean) => {
 };
 
 const flushMicrotasks = () => new Promise<void>(resolve => queueMicrotask(resolve));
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('canUsePaperShaders', () => {
+    it('没有文档时不宣称支持 WebGL2', () => {
+        expect(canUsePaperShaders()).toBe(false);
+    });
+
+    it('仅支持 WebGL1 或只暴露接口名时不能构建 Paper shader', () => {
+        const getContext = vi.fn((name: string) => name === 'webgl' ? {} : null);
+        vi.stubGlobal('WebGL2RenderingContext', class {});
+        vi.stubGlobal('document', { createElement: () => ({ getContext }) });
+        expect(canUsePaperShaders()).toBe(false);
+        expect(getContext).toHaveBeenCalledExactlyOnceWith('webgl2', PAPER_SHADER_CONTEXT_ATTRIBUTES);
+    });
+
+    it('上下文申请被浏览器拒绝时回退静态背景', () => {
+        vi.stubGlobal('document', { createElement: () => ({ getContext: () => { throw new Error('GPU disabled'); } }) });
+        expect(canUsePaperShaders()).toBe(false);
+    });
+
+    it('已经丢失的 WebGL2 上下文不能作为可用能力', () => {
+        const loseContext = vi.fn();
+        vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({
+            isContextLost: () => true, getExtension: () => ({ loseContext }),
+        }) }) });
+        expect(canUsePaperShaders()).toBe(false);
+        expect(loseContext).toHaveBeenCalledOnce();
+    });
+});
 
 describe('createPaperShaderReleaseRef', () => {
     it('tracks the element and loses the context once the canvas has left the document', async () => {

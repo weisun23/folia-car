@@ -2,6 +2,7 @@
 
 export default {
   "car": {
+      "ytmAndroidOfficialMode": "YouTube Music · Official foreground player",
       "settings": "Car and tablet",
       "autoStart": "Start after boot",
       "autoStartHint": "Restore the background playback service when the system permits.",

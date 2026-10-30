@@ -51,12 +51,40 @@ public class FoliaCarPlugin extends Plugin {
     private FoliaPlaybackService playbackService;
     private boolean bound;
     private boolean destroyed;
+    private PlatformMusicHost platformMusicHost;
+    /** 两个后端共用一个出口序号，防止切换后接受旧引擎的迟到事件。 */
+    private static long bridgeStateSequence;
+    private OfficialYoutubePlayback officialYoutubePlayback;
+    private boolean youtubeSelected;
+    private JSObject nextYoutube;
+    private double requestedVolume = 1;
+    private boolean requestedMuted;
     private final FoliaPlaybackService.Listener listener = new FoliaPlaybackService.Listener() {
-        @Override public void onState(JSObject state) { notifyListeners("playbackState", state); }
+        @Override public void onState(JSObject state) {
+            if (youtubeSelected) {
+                // 旧 MediaSession 的直接控制也不能恢复第二路声音；其事件不贴到视频后端。
+                if (playbackService != null && (state.optBoolean("playing") || state.optBoolean("playWhenReady"))) {
+                    playbackService.setVolume(0, true); playbackService.pause();
+                }
+                return;
+            }
+            if (nextYoutube != null && state.optBoolean("ended") && getActivity() != null && getActivity().hasWindowFocus()) {
+                JSObject next = nextYoutube; nextYoutube = null;
+                selectYoutube(playbackService, next);
+                officialYoutubePlayback.play(getActivity());
+                publishAction("nexttrack");
+                return;
+            }
+            notifyListeners("playbackState", stampPlaybackState(state));
+        }
         @Override public void onAction(String action) {
-            JSObject event = new JSObject();
-            event.put("action", action);
-            notifyListeners("mediaAction", event);
+            if (youtubeSelected && officialYoutubePlayback != null) {
+                try {
+                    if ("play".equals(action)) officialYoutubePlayback.play(getActivity());
+                    else if ("pause".equals(action)) officialYoutubePlayback.pause();
+                } catch (Exception exception) { Log.w(FoliaPlaybackService.TAG, "官方视频需在应用前台继续播放"); }
+            }
+            publishAction(action);
         }
     };
     private final ServiceConnection connection = new ServiceConnection() {
@@ -80,47 +108,83 @@ public class FoliaCarPlugin extends Plugin {
     }
 
     /** 加载原生声音，时间以秒计；相同来源复用服务中的当前进度。 */
-    @PluginMethod public void load(PluginCall call) { withService(call, service -> { service.load(call.getData()); return service.state(); }); }
+    @PluginMethod public void load(PluginCall call) {
+        withService(call, service -> {
+            String source = call.getString("source", "");
+            if (source.startsWith("folia-youtube:")) { selectYoutube(service, call.getData()); return officialYoutubePlayback.state(); }
+            boolean switchingFromYoutube = youtubeSelected;
+            if (switchingFromYoutube) { officialYoutubePlayback.stop(); youtubeSelected = false; service.pause(); }
+            nextYoutube = null; service.load(call.getData());
+            if (switchingFromYoutube) service.setVolume(requestedVolume, requestedMuted);
+            return service.state();
+        });
+    }
     /** 预备已由官方业务解析地址的下一首，不主动下载整个文件。 */
-    @PluginMethod public void setNext(PluginCall call) { withService(call, service -> { service.setNext(call.getData()); return service.state(); }); }
+    @PluginMethod public void setNext(PluginCall call) {
+        withService(call, service -> {
+            String source = call.getString("source", "");
+            if (source.startsWith("folia-youtube:") && OfficialYoutubePlayback.videoId(source) == null) throw new IllegalArgumentException("YouTube 控制标识无效");
+            if (youtubeSelected) { officialYoutubePlayback.setNext(call.getData()); return officialYoutubePlayback.state(); }
+            if (OfficialYoutubePlayback.videoId(source) != null) { nextYoutube = preparedYoutube(call.getData()); service.setNext(new JSObject()); }
+            else { nextYoutube = null; service.setNext(call.getData()); }
+            return service.state();
+        });
+    }
     /** 用户明确恢复播放。 */
     @PluginMethod public void play(PluginCall call) {
-        withService(call, service -> { requireDeck(call, service); service.play(); return service.state(); });
+        withService(call, service -> {
+            requireDeck(call, service);
+            if (youtubeSelected) { officialYoutubePlayback.play(getActivity()); return officialYoutubePlayback.state(); }
+            service.play(); return service.state();
+        });
     }
     /** 显式暂停当前声音；旧节点清源携带的过期请求只能读取状态，不能暂停新曲。 */
     @PluginMethod public void pause(PluginCall call) {
         withService(call, service -> {
             String requestedId = call.getData().has("requestId") ? call.getData().optString("requestId", "") : null;
             // withService 在主线程执行，校验与暂停之间不会插入另一次 timeline 切换。
-            if (PlaybackPolicy.shouldPauseRequest(requestedId, service.currentRequestId())) service.pause();
+            String currentRequest = youtubeSelected ? officialYoutubePlayback.currentRequestId() : service.currentRequestId();
+            if (PlaybackPolicy.shouldPauseRequest(requestedId, currentRequest)) {
+                if (youtubeSelected) officialYoutubePlayback.pause(); else service.pause();
+            }
             else Log.i(FoliaPlaybackService.TAG, "已忽略旧音频请求的清源暂停");
-            return service.state();
+            return youtubeSelected ? officialYoutubePlayback.state() : service.state();
         });
     }
     /** 按秒跳转。 */
     @PluginMethod public void seek(PluginCall call) {
         withService(call, service -> {
             requireDeck(call, service);
-            service.seek(call.getData().optDouble("position", 0));
-            return service.state();
+            if (youtubeSelected) officialYoutubePlayback.seek(call.getData().optDouble("position", 0));
+            else service.seek(call.getData().optDouble("position", 0));
+            return youtubeSelected ? officialYoutubePlayback.state() : service.state();
         });
     }
     /** 调整应用音量，不修改车机系统音量。 */
     @PluginMethod public void setVolume(PluginCall call) {
         withService(call, service -> {
-            service.setVolume(call.getData().optDouble("volume", 1), call.getData().optBoolean("muted", false));
-            return service.state();
+            requestedVolume = call.getData().optDouble("volume", 1); requestedMuted = call.getData().optBoolean("muted", false);
+            if (youtubeSelected) officialYoutubePlayback.setVolume(requestedVolume, requestedMuted);
+            else service.setVolume(requestedVolume, requestedMuted);
+            return youtubeSelected ? officialYoutubePlayback.state() : service.state();
         });
     }
     /** 当前曲目循环开关，队列顺序仍由官方业务维护。 */
     @PluginMethod public void setLoop(PluginCall call) {
-        withService(call, service -> { service.setLoop(call.getData().optBoolean("loop", false)); return service.state(); });
+        withService(call, service -> {
+            if (youtubeSelected) officialYoutubePlayback.setLoop(call.getData().optBoolean("loop", false));
+            else service.setLoop(call.getData().optBoolean("loop", false));
+            return youtubeSelected ? officialYoutubePlayback.state() : service.state();
+        });
     }
     /** 页面重建时读取正在运行的声音状态。 */
-    @PluginMethod public void getState(PluginCall call) { withService(call, FoliaPlaybackService::state); }
+    @PluginMethod public void getState(PluginCall call) { withService(call, service -> youtubeSelected ? officialYoutubePlayback.state() : service.state()); }
     /** 更新 Android 通知和媒体会话中的歌曲信息。 */
     @PluginMethod public void setMetadata(PluginCall call) {
-        withService(call, service -> { service.setMetadata(call.getData()); return service.state(); });
+        withService(call, service -> {
+            if (youtubeSelected) officialYoutubePlayback.setMetadata(call.getData()); else service.setMetadata(call.getData());
+            return youtubeSelected ? officialYoutubePlayback.state() : service.state();
+        });
     }
     /** 查看原生音频缓存占用。 */
     @PluginMethod public void getCacheInfo(PluginCall call) { withService(call, FoliaPlaybackService::cacheInfo); }
@@ -135,6 +199,17 @@ public class FoliaCarPlugin extends Plugin {
     /** 删除不再被当前或下一首引用的转存文件。 */
     @PluginMethod public void removeAudioFile(PluginCall call) {
         withService(call, service -> { service.removeAudioFile(call.getString("source", "")); return new JSObject(); });
+    }
+
+    /** 仅分派汽水、波点的公开业务结果，原始凭据留在私有协议宿主。 */
+    @PluginMethod public void requestPlatformMusic(PluginCall call) {
+        handler.post(() -> {
+            if (destroyed) { call.reject("页面已销毁", "HOST_DESTROYED"); return; }
+            if (platformMusicHost == null) platformMusicHost = new PlatformMusicHost(getContext());
+            JSONObject params = call.getData().optJSONObject("params");
+            platformMusicHost.request(call.getString("provider", ""), call.getString("operation", ""),
+                    params == null ? new JSONObject() : params, call::resolve);
+        });
     }
 
     /** 原样发送三家官方音乐协议字节，不根据 JSON Content-Type 猜测或改写二进制。 */
@@ -390,18 +465,61 @@ public class FoliaCarPlugin extends Plugin {
 
     private void requireDeck(PluginCall call, FoliaPlaybackService service) {
         String requested = call.getData().optString("deckId", "");
-        if (!requested.isEmpty() && !requested.equals(service.state().optString("deckId"))) {
+        String current = youtubeSelected ? officialYoutubePlayback.currentDeckId() : service.state().optString("deckId");
+        if (!requested.isEmpty() && !requested.equals(current)) {
             throw new IllegalArgumentException("当前音轨已切换，请重新读取播放状态");
         }
     }
 
     private interface ServiceOperation { JSObject run(FoliaPlaybackService service) throws Exception; }
 
+    private JSObject stampPlaybackState(JSObject state) {
+        state.put("stateSequence", ++bridgeStateSequence);
+        state.put("backend", OfficialYoutubePlayback.videoId(state.optString("source", "")) == null ? "media3" : "youtube-official");
+        return state;
+    }
+
+    private void publishAction(String action) {
+        JSObject event = new JSObject(); event.put("action", action); notifyListeners("mediaAction", event);
+    }
+
+    private JSObject preparedYoutube(JSObject data) {
+        JSObject next = data;
+        if (!next.has("deckId")) next.put("deckId", youtubeSelected ? officialYoutubePlayback.currentDeckId() : "main");
+        next.put("position", 0); next.put("playWhenReady", true); next.put("loop", false);
+        return next;
+    }
+
+    /** 官方视频和 Media3 的切换先停旧声音，再准备新后端；控制URI从不进入Media3或缓存。 */
+    private void selectYoutube(FoliaPlaybackService service, JSObject data) {
+        if (OfficialYoutubePlayback.videoId(data.optString("source", "")) == null) throw new IllegalArgumentException("YouTube 控制标识无效");
+        youtubeSelected = true; nextYoutube = null;
+        service.setVolume(0, true); service.pause(); service.setNext(new JSObject());
+        if (officialYoutubePlayback == null) officialYoutubePlayback = new OfficialYoutubePlayback(state -> {
+            if (!destroyed && youtubeSelected) notifyListeners("playbackState", stampPlaybackState(state));
+        }, next -> {
+            if (!youtubeSelected || !officialYoutubePlayback.isForeground() || playbackService == null) return;
+            JSObject prepared = preparedYoutube(next);
+            if (OfficialYoutubePlayback.videoId(prepared.optString("source", "")) != null) {
+                selectYoutube(playbackService, prepared); officialYoutubePlayback.play(getActivity());
+            } else {
+                officialYoutubePlayback.stop(); youtubeSelected = false;
+                playbackService.load(prepared); playbackService.setVolume(requestedVolume, requestedMuted);
+            }
+            publishAction("nexttrack");
+        });
+        officialYoutubePlayback.setVolume(requestedVolume, requestedMuted);
+        officialYoutubePlayback.load(data);
+    }
+
     private void withService(PluginCall call, ServiceOperation operation) {
         handler.post(() -> {
             Runnable execute = () -> {
                 if (destroyed || playbackService == null) { call.reject("原生播放服务不可用", "SERVICE_UNAVAILABLE"); return; }
-                try { call.resolve(operation.run(playbackService)); }
+                try {
+                    JSObject result = operation.run(playbackService);
+                    call.resolve(result.has("requestId") && result.has("playing") ? stampPlaybackState(result) : result);
+                }
                 catch (Exception exception) {
                     Log.e(FoliaPlaybackService.TAG, String.format(Locale.ROOT, "原生操作失败 method=%s type=%s", call.getMethodName(), exception.getClass().getSimpleName()));
                     call.reject(exception.getMessage() == null ? "原生操作失败" : exception.getMessage(), "NATIVE_OPERATION_FAILED");
@@ -417,6 +535,8 @@ public class FoliaCarPlugin extends Plugin {
 
     @Override protected void handleOnDestroy() {
         destroyed = true;
+        if (platformMusicHost != null) platformMusicHost.destroy();
+        if (officialYoutubePlayback != null) handler.post(() -> officialYoutubePlayback.stop());
         handler.post(() -> {
             if (playbackService != null) playbackService.removeListener(listener);
             if (bound) getContext().unbindService(connection);

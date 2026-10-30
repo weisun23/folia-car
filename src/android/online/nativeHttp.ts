@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 
 // Android 在线接口使用原生 HTTP，避免 WebView CORS 丢失请求头和登录 Cookie。
 const MUSIC_HOST_SUFFIXES = ['163.com', '163yun.com', '126.net', 'qq.com', 'kugou.com', 'kugou.cloud', 'kgimg.com'];
+const PUBLIC_YOUTUBE_HOSTS = ['music.youtube.com', 'www.youtube.com', 'youtubei.googleapis.com'];
 
 /** 仅在真正的 Android Capacitor 容器里改变既有平台的传输。 */
 export const isAndroidMusicRuntime = (): boolean => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
@@ -13,6 +14,7 @@ export const androidFetch: typeof fetch = async (input, init) => {
     const request = new Request(input, init);
     const target = new URL(request.url);
     const allowed = target.hostname === 'api.tencentmusic.com' || target.hostname === 'ssl.ptlogin2.weiyun.com'
+        || PUBLIC_YOUTUBE_HOSTS.includes(target.hostname)
         || MUSIC_HOST_SUFFIXES.some(host => target.hostname === host || target.hostname.endsWith(`.${host}`));
     if (!['http:', 'https:'].includes(target.protocol) || !allowed) {
         throw new Error(`不支持的音乐接口主机：${target.hostname}`);

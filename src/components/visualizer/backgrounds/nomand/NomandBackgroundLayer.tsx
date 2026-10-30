@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { PaperShaderElement } from '@paper-design/shaders';
 import {
     FlutedGlass,
@@ -17,7 +17,7 @@ import {
     resolveHalftoneInversion,
 } from './nomandShaderAdjustments';
 import { useFirstFrameDrawn } from '../../styleTransition/firstFrame';
-import { PAPER_SHADER_CONTEXT_ATTRIBUTES } from '../../../../utils/paperShaderContext';
+import { canUsePaperShaders, PAPER_SHADER_CONTEXT_ATTRIBUTES } from '../../../../utils/paperShaderContext';
 
 // src/components/visualizer/backgrounds/nomand/NomandBackgroundLayer.tsx
 // Renders the selected Paper image shader with the current theme palette.
@@ -70,12 +70,14 @@ const NomandBackgroundLayer: React.FC<NomandBackgroundLayerProps> = ({
     theme,
     isDaylight,
 }) => {
+    const [supportsShaders] = useState(canUsePaperShaders);
     const tuning = { ...DEFAULT_NOMAND_BACKGROUND_TUNING, ...tuningOverride };
     const sourceUrl = resolveNomandSourceUrl(coverUrl, monetBackgroundImage, tuning);
     const shaderRef = useRef<PaperShaderElement | null>(null);
-    useShaderDrawn(shaderRef, sourceUrl ? `${sourceUrl}:${tuning.effect}` : null);
+    // 无 WebGL2 时沿用静态主题首帧，不等待永远不会创建的 Paper mount。
+    useShaderDrawn(shaderRef, supportsShaders && sourceUrl ? `${sourceUrl}:${tuning.effect}` : null);
 
-    if (!sourceUrl) {
+    if (!supportsShaders || !sourceUrl) {
         return (
             <div
                 className="absolute inset-0 z-0"

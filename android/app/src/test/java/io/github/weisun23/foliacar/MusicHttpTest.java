@@ -10,6 +10,31 @@ import static org.junit.Assert.*;
 
 /** 三家音乐请求仅访问平台 HTTPS，并在跨域时剥离凭据。 */
 public class MusicHttpTest {
+    @Test public void allowsOnlyExactYoutubePublicMetadataHosts() throws Exception {
+        assertTrue(MusicHttp.isAllowed(new URI("https://music.youtube.com/youtubei/v1/search")));
+        assertTrue(MusicHttp.isAllowed(new URI("https://www.youtube.com/sw.js_data")));
+        assertTrue(MusicHttp.isAllowed(new URI("https://youtubei.googleapis.com/youtubei/v1/browse")));
+        assertFalse(MusicHttp.isAllowed(new URI("https://evil.music.youtube.com/youtubei/v1/search")));
+        assertFalse(MusicHttp.isAllowed(new URI("https://music.youtube.com.evil.test/youtubei/v1/search")));
+        assertFalse(MusicHttp.isAllowed(new URI("https://accounts.google.com/")));
+        assertFalse(MusicHttp.isAllowed(new URI("https://rr1.googlevideo.com/videoplayback")));
+    }
+
+    @Test public void privateProtocolsHaveExactSeparateHostAllowLists() throws Exception {
+        assertTrue(MusicHttp.isAllowedPlatform("qishui", new URI("https://open.douyin.com/a")));
+        assertTrue(MusicHttp.isAllowedPlatform("qishui", new URI("https://open.qishui.com/a")));
+        assertTrue(MusicHttp.isAllowedPlatform("qishui", new URI("https://open-client.douyin.com/a")));
+        assertTrue(MusicHttp.isAllowedPlatform("bodian", new URI("https://bd-api.kuwo.cn/a")));
+        assertTrue(MusicHttp.isAllowedPlatform("bodian", new URI("https://mlyric.kuwo.cn/a")));
+        assertFalse(MusicHttp.isAllowedPlatform("bodian", new URI("https://open.douyin.com/a")));
+        assertFalse(MusicHttp.isAllowedPlatform("qishui", new URI("https://sub.open.douyin.com/a")));
+        assertFalse(MusicHttp.isAllowedPlatform("qishui", new URI("https://open.douyin.com.evil/a")));
+        assertFalse(MusicHttp.isAllowedPlatform("qishui", new URI("http://open.douyin.com/a")));
+        assertFalse(MusicHttp.isAllowedPlatform("bodian", new URI("https://a:b@bd-api.kuwo.cn/a")));
+        assertFalse(MusicHttp.isAllowedPlatform("bodian", new URI("https://bd-api.kuwo.cn:8443/a")));
+        assertFalse(MusicHttp.isAllowed(new URI("https://open.douyin.com/a")));
+    }
+
     @Test public void allowsPlatformHttpsButRejectsSuffixSpoofAndCredentials() throws Exception {
         assertTrue(MusicHttp.isAllowed(new URI("https://interface3.music.163.com/eapi")));
         assertTrue(MusicHttp.isAllowed(new URI("https://ssl.ptlogin2.weiyun.com/check")));

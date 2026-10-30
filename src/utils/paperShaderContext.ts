@@ -14,6 +14,22 @@ export const PAPER_SHADER_CONTEXT_ATTRIBUTES: WebGLContextAttributes = Object.fr
     depth: false,
 });
 
+/** 按 Paper 实际需要探测 WebGL2；仅有接口名或 WebGL1 不代表能创建 shader。 */
+export const canUsePaperShaders = (): boolean => {
+    if (typeof document === 'undefined') return false;
+    try {
+        const gl = document.createElement('canvas').getContext('webgl2', PAPER_SHADER_CONTEXT_ATTRIBUTES);
+        if (!gl) return false;
+        const supported = !gl.isContextLost();
+        // 探针不绘制，立即归还上下文，避免背景切换时额外占用 GPU 资源。
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        return supported;
+    } catch {
+        // 禁用 GPU 或受限浏览器也可能在申请上下文时抛错，按不支持处理。
+        return false;
+    }
+};
+
 /**
  * A ref for a paper shader's host element that gives the WebGL context back once the shader
  * unmounts. paper-shaders' dispose() deletes its program and removes the canvas, but never

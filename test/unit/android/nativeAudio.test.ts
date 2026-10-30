@@ -27,7 +27,7 @@ const deferred = <T,>() => {
 
 const settle = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 
-const setup = (loadGate?: Promise<void>, overrides: Partial<FoliaCarPlugin> = {}, resolveSource?: (source: string) => Promise<string>) => {
+const setup = (loadGate?: Promise<void>, overrides: Partial<FoliaCarPlugin> = {}, resolveSource?: (source: string) => Promise<string>, clock?: () => number) => {
     const host = new AudioHost() as unknown as HTMLAudioElement;
     const loads: Array<{ source: string; requestId: string }> = [];
     const actions: string[] = [];
@@ -43,12 +43,48 @@ const setup = (loadGate?: Promise<void>, overrides: Partial<FoliaCarPlugin> = {}
         getState: async () => ({} as NativePlaybackState),
         ...overrides,
     } as unknown as FoliaCarPlugin;
-    const dispose = attachNativeAudio(host, 'A', bridge, { resolveSource });
+    const dispose = attachNativeAudio(host, 'A', bridge, { resolveSource, clock });
     const update = (requestId: string, extra: Partial<NativePlaybackState> = {}) => listener({ deckId: 'A', requestId, source: host.src, position: 12, duration: 120, buffered: 20, playing: false, ended: false, ...extra });
     return { host, loads, actions, update, dispose };
 };
 
 describe('Android 原生音频与官方音频元素契约', () => {
+    it.each([
+        ['folia-youtube://watch/dQw4w9WgXcQ', 'youtube-official', 12],
+        ['https://music.example/one.mp3', 'media3', 17],
+    ] as const)('%s只按该backend的真实时钟规则读取进度', async (source, backend, expected) => {
+        let now = 0;
+        const { host, loads, update } = setup(undefined, {}, undefined, () => now);
+        host.src = source;
+        await settle();
+        update(loads[0].requestId, { position: 12, playing: true, playWhenReady: true, backend });
+        now = 5000;
+        expect(host.currentTime).toBe(expected);
+    });
+
+    it('官方视频缺少原生状态返回时必须拒绝，不能走旧桥的乐观playing分支', async () => {
+        const { host } = setup();
+        let playing = 0;
+        host.addEventListener('playing', () => { playing++; });
+        host.src = 'folia-youtube://watch/dQw4w9WgXcQ';
+        await expect(host.play()).rejects.toThrow('native player did not provide playback state');
+        expect(playing).toBe(0);
+        expect(host.paused).toBe(true);
+    });
+
+    it('官方视频打开界面或缓冲均不等于开始播放', async () => {
+        const controls = setup(undefined, { play: async () => ({ deckId: 'A', requestId: controls.loads[0].requestId,
+            source: controls.host.src, position: 0, duration: 0, buffered: 0, playing: false, playWhenReady: true,
+            buffering: true, ended: false, backend: 'youtube-official' }) });
+        let playing = 0;
+        controls.host.addEventListener('playing', () => { playing++; });
+        controls.host.src = 'folia-youtube://watch/dQw4w9WgXcQ';
+        await controls.host.play();
+        expect(playing).toBe(0);
+        controls.update(controls.loads[0].requestId, { playing: true, playWhenReady: true, backend: 'youtube-official' });
+        expect(playing).toBe(1);
+    });
+
     it.each(['resolve', 'load'] as const)('切歌后旧曲 %s 异步失败不能暂停新曲或触发错误恢复', async (stage) => {
         const gate = deferred<string>();
         const overrides = stage === 'load' ? { load: async (request: { source: string }) => {

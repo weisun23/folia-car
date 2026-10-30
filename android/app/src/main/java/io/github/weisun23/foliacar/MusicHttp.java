@@ -36,9 +36,29 @@ final class MusicHttp {
         if (uri == null || !"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
                 || uri.getUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443)) return false;
         String host = uri.getHost().toLowerCase(Locale.ROOT);
+        if (host.equals("music.youtube.com") || host.equals("www.youtube.com") || host.equals("youtubei.googleapis.com")) return true;
         if (host.equals("ssl.ptlogin2.weiyun.com") || host.equals("api.tencentmusic.com")) return true;
         for (String suffix : DOMAIN_SUFFIXES) if (host.equals(suffix) || host.endsWith("." + suffix)) return true;
         return false;
+    }
+
+    /** 私有协议只能使用各自精确主机，不扩展公开原始请求桥的权限。 */
+    static boolean isAllowedPlatform(String provider, URI uri) {
+        if (uri == null || !"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
+                || uri.getUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443)) return false;
+        String host = uri.getHost().toLowerCase(Locale.ROOT);
+        if ("qishui".equals(provider)) return host.equals("open.douyin.com") || host.equals("open.qishui.com")
+                || host.equals("open-client.douyin.com");
+        return "bodian".equals(provider) && (host.equals("bd-api.kuwo.cn") || host.equals("mlyric.kuwo.cn"));
+    }
+
+    /** 私有会话 HTTP 不跟随重定向，也不接受或写入 WebView 的 Cookie。 */
+    static Response requestPlatform(String provider, String url, String method, Map<String, String> headers, byte[] body) throws Exception {
+        if (!isAllowedPlatform(provider, new URI(url))) throw new SecurityException("协议请求目标不在允许范围");
+        Map<String, String> outgoing = new LinkedHashMap<>(headers);
+        outgoing.keySet().removeIf(name -> name.equalsIgnoreCase("Cookie") || name.equalsIgnoreCase("Cookie2"));
+        if ("bodian".equals(provider)) return BodianHttp.request(url, method, outgoing, body);
+        return request(url, method, outgoing, body, true, provider);
     }
 
     static Map<String, String> redirectHeaders(Map<String, String> headers, URI from, URI to) {
@@ -68,8 +88,12 @@ final class MusicHttp {
 
     /** 有限重定向且始终验证目标域，4xx/5xx 正文与成功正文一样按原始字节返回。 */
     static Response request(String url, String method, Map<String, String> headers, byte[] body, boolean manual) throws Exception {
+        return request(url, method, headers, body, manual, null);
+    }
+
+    private static Response request(String url, String method, Map<String, String> headers, byte[] body, boolean manual, String provider) throws Exception {
         URI current = new URI(url);
-        if (!isAllowed(current)) throw new SecurityException("只允许访问已适配音乐平台的 HTTPS 接口");
+        if (!(provider == null ? isAllowed(current) : isAllowedPlatform(provider, current))) throw new SecurityException("只允许访问已适配音乐平台的 HTTPS 接口");
         if (body != null && body.length > MAX_RESPONSE) throw new IOException("音乐请求正文超过字节上限");
         if (!method.matches("GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS")) throw new IllegalArgumentException("不支持的音乐请求方法");
         ensureCookieIsolation();
@@ -77,7 +101,7 @@ final class MusicHttp {
         try {
             Map<String, String> outgoing = new LinkedHashMap<>(headers);
             for (int redirects = 0; redirects <= 5; redirects++) {
-                if (!isAllowed(current)) throw new SecurityException("音乐接口重定向离开允许的平台域名");
+                if (!(provider == null ? isAllowed(current) : isAllowedPlatform(provider, current))) throw new SecurityException("音乐接口重定向离开允许的平台域名");
                 HttpURLConnection connection = (HttpURLConnection) current.toURL().openConnection();
                 connection.setInstanceFollowRedirects(false);
                 connection.setConnectTimeout(15000);

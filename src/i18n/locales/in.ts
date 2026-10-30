@@ -2,6 +2,7 @@
 
 export default {
   "car": {
+      "ytmAndroidOfficialMode": "YouTube Music · Pemutar resmi di latar depan",
       "settings": "Mobil dan tablet",
       "autoStart": "Mulai setelah boot",
       "autoStartHint": "Pulihkan layanan pemutaran latar belakang jika diizinkan sistem.",

@@ -29,7 +29,9 @@ export interface PlatformNamePlace {
 }
 
 export const PLATFORM_NAME_PLACES: Record<string, PlatformNamePlace> = {
-    'src/android/online/nativeHttp.ts': { n: { qq: 1, kugou: 1 }, kind: 'stored', why: 'Android 音乐原生 HTTP 的 HTTPS 主机白名单；这里只限制请求边界，不实现平台业务规则' },
+    'src/android/online/nativeHttp.ts': { n: { qq: 1, kugou: 1, ytm: 2 }, kind: 'stored', why: 'Android 原生 HTTP 与匿名公开视频目录的精确 HTTPS 主机边界，不实现平台业务规则' },
+    'src/android/nativeBridge.ts': { n: { bodian: 1, qishui: 1, ytm: 1 }, kind: 'stored', why: '原生公开桥的私有协议 provider 类型和实际播放 backend 线路名；不含平台业务' },
+    'src/android/online/platformHost.ts': { n: { bodian: 8, qishui: 8 }, kind: 'main', why: '固定私有协议页面的入口注册与请求分派；协议、账号与签名仍在各平台自身目录' },
     'api-ts/lyric-proxy.ts': { n: { qq: 2, kugou: 1 }, kind: 'main', why: 'the hosts the lyric relay may reach' },
     'api-ts/qq.ts': { n: { qq: 10 }, kind: 'main', why: 'the serverless entry of the QQ backend; the host finds it by path' },
     'api/lyric-proxy.js': { n: { qq: 2, kugou: 1 }, kind: 'main', why: 'the built copy of api-ts/lyric-proxy.ts' },

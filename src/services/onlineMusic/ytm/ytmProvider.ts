@@ -14,6 +14,7 @@ import { ytmMutations } from './ytmMutations';
 import { resetYtmRecommendations, ytmRecommendations } from './ytmRecommendations';
 import { describeYtmLoginFailure, ytmLoginFailure } from './ytmLoginFailure';
 import { describeYtmFailure } from './ytmFailure';
+import { isAndroidMusicRuntime } from '../../../android/online/nativeHttp';
 import i18n from '../../../i18n/config';
 
 // src/services/onlineMusic/ytm/ytmProvider.ts
@@ -53,20 +54,22 @@ const forgetPages = (): void => {
 i18n.on('languageChanged', forgetPages);
 
 export const ytmProvider: OnlineMusicProvider = {
-    id: 'ytm', displayName: 'YouTube Music', shortName: 'YT Music',
+    id: 'ytm', get displayName() { return isAndroidMusicRuntime() ? i18n.t('car.ytmAndroidOfficialMode') : 'YouTube Music'; }, shortName: 'YT Music',
     mark: { letter: 'Y', color: '#e11d48' },
     getAvailability: getYtmTransportAvailability,
     describeFailure: describeYtmFailure,
     // `recommendations` is the radio tab (ytmRecommendations.ts): a personal FM made of song
     // radios, and the playlists of the account's music page. It has no daily songs, which YouTube
     // Music has no counterpart of. Its recommendation page is the explore tab.
-    capabilities: {
+    get capabilities() { return {
         search: true, playback: true, lyrics: true, wordByWordLyrics: false, auth: true,
         userLibrary: true, playlists: true, albums: true, artists: true, userAlbums: true,
         recommendations: true, explore: true, mutations: true, playlistTrackMutations: true, likes: true,
         // Albums and other people's playlists (`mutations.canSubscribe`).
         playlistSubscription: true,
-    },
+        ...(isAndroidMusicRuntime() ? { auth: false, userLibrary: false, userAlbums: false, recommendations: false, explore: false,
+            mutations: false, playlistTrackMutations: false, likes: false, playlistSubscription: false } : {}),
+    }; },
     normalizeSong: normalizeYtmSong, normalizeUser: normalizeYtmUser, normalizeCollection: normalizeYtmCollection,
     songMetadata: { getSongMetadata: createProviderSongMetadata },
     search: {
@@ -92,6 +95,7 @@ export const ytmProvider: OnlineMusicProvider = {
         // is offered to a Premium member only: it is listed while the signed-in account has Premium
         // and for nobody else (ytmAccount.ts).
         get audioQualityLevels() {
+            if (isAndroidMusicRuntime()) return ['standard'] as const;
             return ytmHasPremium() ? ['standard', 'high', 'ultra'] as const : ['standard', 'high'] as const;
         },
         // The URL is served by the desktop app itself and is new on every call.

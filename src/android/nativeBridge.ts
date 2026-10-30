@@ -8,6 +8,7 @@ export const setAndroidResumeEligibility = (eligible: boolean): void => { resume
 export const canResumeAndroidOnLaunch = (): boolean => !isAndroidCar() || resumeEligible;
 
 export interface NativePlaybackState {
+    backend?: 'media3' | 'youtube-official';
     deckId: string;
     requestId: string;
     source: string;
@@ -63,8 +64,16 @@ export interface NativeLoadRequest {
     context?: Record<string, unknown>;
 }
 
+/** 私有协议宿主只返回业务结果，凭据与签名密钥不进入公开桥。 */
+export type PlatformMusicResult = { ok: true; data: unknown } | {
+    ok: false;
+    error: { code: string; message: string; stage?: string; upstreamCode?: string };
+};
+export type PlatformMusicProvider = 'qishui' | 'bodian';
+
 /** 只暴露车机实际需要的原生能力，不模拟 Electron 的桌面接口。 */
 export interface FoliaCarPlugin {
+    requestPlatformMusic(options: { provider: PlatformMusicProvider; operation: string; params?: Record<string, unknown> }): Promise<PlatformMusicResult>;
     rawMusicRequest(options: { url: string; method?: string; headers?: Record<string, string>; data?: unknown; dataType?: string; file?: unknown; disableRedirects?: boolean; connectTimeout?: number; readTimeout?: number }): Promise<{ status: number; headers: Record<string, string | string[]>; data: string; url: string }>;
     load(request: NativeLoadRequest): Promise<NativePlaybackState>;
     play(options: { deckId: string }): Promise<unknown>;

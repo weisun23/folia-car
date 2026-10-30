@@ -10,6 +10,8 @@ type NativeAudioOptions = {
 
 /** 每个真实 DOM 元素只绑定一次；React ref 再次交接不能重复创建订阅。 */
 const bindings = new WeakMap<HTMLAudioElement, () => Promise<void>>();
+// 应用控制标识不是连续音频流，时间只能来自实际原生后端状态。
+const observedOnlySource = (value: string): boolean => !/^(?:https?:|content:|file:|blob:|data:)/i.test(value);
 
 export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bridge: FoliaCarPlugin, options: NativeAudioOptions = {}): () => Promise<void> {
     const previousBinding = bindings.get(element);
@@ -44,7 +46,8 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
     let loop = getAttribute('loop') !== null;
     let mediaError: MediaError | null = null;
     const emit = (name: string) => { if (!disposed) element.dispatchEvent(new Event(name)); };
-    const currentPosition = () => Math.min(duration || Infinity, position + (playing ? Math.max(0, clock() - positionAt) / 1000 : 0));
+    // 官方视频只能读取IFrame轮询位置；不把Media3的稳定时钟外推用于远程嵌入播放器。
+    const currentPosition = () => Math.min(duration || Infinity, position + (playing && !observedOnlySource(source) ? Math.max(0, clock() - positionAt) / 1000 : 0));
     const freezeClock = () => { position = currentPosition(); positionAt = clock(); };
     // Promise 返回时必须仍属于发起请求；同曲的播放/暂停意图也可能已经更新。
     const isCurrent = (expectedSource: string, expectedRequestId: string, intent?: number) => !disposed && source === expectedSource && requestId === expectedRequestId && (intent === undefined || playIntent === intent);
@@ -230,6 +233,7 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
             const state = await bridge.play({ deckId });
             if (!isCurrent(intendedSource, intendedRequestId, intent)) throw aborted();
             if (state && typeof state === 'object' && 'requestId' in state) { acceptState(state as NativePlaybackState); return; }
+            if (observedOnlySource(intendedSource)) throw new Error('Delegated native player did not provide playback state');
             freezeClock();
             playing = true;
             wantsPlay = true;

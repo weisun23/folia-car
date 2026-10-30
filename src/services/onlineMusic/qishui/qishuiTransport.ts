@@ -1,6 +1,7 @@
 import { OnlineProviderError } from '../../../types/onlineMusic';
 import type { ProviderErrorCode } from '../../../types/onlineMusic';
 import type { QishuiOperation, QishuiParams, QishuiBridgeResult } from 'qishui-music-api';
+import { FoliaCar, isAndroidCar } from '../../../android/nativeBridge';
 
 // Typed renderer boundary for the car bridge; credentials and player models stay in the main process.
 export type { QishuiOperation, QishuiParams, QishuiBridgeResult } from 'qishui-music-api';
@@ -21,14 +22,19 @@ export class QishuiRequestError extends OnlineProviderError {
     }
 }
 export const getQishuiAvailability = () => (
-    typeof window !== 'undefined' && typeof window.electron?.qishuiRequest === 'function'
+    isAndroidCar() || (typeof window !== 'undefined' && typeof window.electron?.qishuiRequest === 'function')
         ? { configured: true } as const : { configured: false, reason: 'runtime-unavailable' } as const
 );
 export async function requestQishui<T = unknown>(operation: QishuiOperation, params: QishuiParams = {}): Promise<T> {
     if (operation === 'login_qr_key') lastFailure = null;
     if (!getQishuiAvailability().configured) throw new OnlineProviderError('unavailable', QISHUI_NEEDS_DESKTOP, 'qishui');
     let result: QishuiBridgeResult;
-    try { result = await window.electron!.qishuiRequest(operation, params); }
+    // Android 的票据与签名仅在原生持有的私有 WebView 中运行。
+    try {
+        result = isAndroidCar()
+            ? await FoliaCar.requestPlatformMusic({ provider: 'qishui', operation, params }) as QishuiBridgeResult
+            : await window.electron!.qishuiRequest(operation, params);
+    }
     catch (error) { throw new OnlineProviderError('network', QISHUI_BRIDGE_FAILED, 'qishui', error); }
     if (!result.ok) {
         const stage = STAGES.find(stage => stage === result.error.stage) ?? null;

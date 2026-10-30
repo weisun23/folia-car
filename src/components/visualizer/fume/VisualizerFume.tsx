@@ -24,6 +24,7 @@ import type { FumeStageDriver, FumeStageScene } from './fumeStage';
 import { useFumeCanvasStage } from './useFumeCanvasStage';
 import { useFirstFrameDrawn } from '../styleTransition/firstFrame';
 import { ARRIVING_MARK } from '../preview/frozenPicture';
+import { androidCenteredTransform } from '../../../android/compat/motionTransform';
 
 // This mode is basically "turn the whole lyric into an article, then move a camera through it".
 // So the pipeline is much bigger than the others: prebuild the article layout, split it into blocks/render lines/graphemes,
@@ -35,6 +36,8 @@ import { ARRIVING_MARK } from '../preview/frozenPicture';
 // active -> line becomes the main reading target, camera focuses in, and glyphs print with stronger glow/presence.
 // passed -> line becomes already-read text, keep some paper trace and fade it out with textHoldRatio instead of removing it instantly.
 type VisualizerProps = VisualizerSharedProps;
+// Motion 的缩放由内联 transform 驱动，旧核需同时保留画布的水平居中位移。
+const articleTransformTemplate = androidCenteredTransform('translateX(-50%)');
 
 // Article layouts by what they were laid out from, the one used last at the end. More than one is
 // kept: the playing page, the small pictures in the pickers and the sample in the settings window
@@ -334,6 +337,7 @@ const VisualizerFume: React.FC<VisualizerProps> = (props) => {
                 {(article || lines.length === 0) && (
                     <motion.div
                         initial={false}
+                        transformTemplate={articleTransformTemplate}
                         animate={{
                             opacity: 1,
                             scale: article && showText ? (hasPrintedContent ? 1 : 0.985) : 1,

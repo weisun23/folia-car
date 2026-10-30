@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { Theme } from '../../../types';
-import { getContrastRatio } from '../../../utils/themeColorMath';
+import { getContrastRatio, parseThemeColor } from '../../../utils/themeColorMath';
 
 // src/components/app/presentation/buildAppStyle.ts
 
@@ -32,12 +32,19 @@ export const buildAppStyle = ({
     transparentBackground?: boolean;
 }) => {
     const backgroundColor = bgMode === 'default' ? (isDaylight ? daylightTheme.backgroundColor : defaultTheme.backgroundColor) : theme.backgroundColor;
+    const textOnAccent = resolveTextOnAccent(theme.accentColor, backgroundColor, theme.primaryColor);
+    // 旧 Android 的 rgba(var(...), alpha) 复用同一次主题更新，避免 color-mix 无效或透明度丢失。
+    const rgbChannels = Object.fromEntries(Object.entries({ 'bg-color': backgroundColor, 'text-primary': theme.primaryColor, 'text-secondary': theme.secondaryColor, 'text-accent': theme.accentColor, 'text-on-accent': textOnAccent }).map(([name, color]) => {
+        const channels = parseThemeColor(color);
+        return [`--${name}-rgb`, channels ? `${channels.r}, ${channels.g}, ${channels.b}` : '127, 127, 127'];
+    }));
     return {
+        ...rgbChannels,
         '--bg-color': backgroundColor,
         '--text-primary': theme.primaryColor,
         '--text-secondary': theme.secondaryColor,
         '--text-accent': theme.accentColor,
-        '--text-on-accent': resolveTextOnAccent(theme.accentColor, backgroundColor, theme.primaryColor),
+        '--text-on-accent': textOnAccent,
         backgroundColor: transparentBackground ? 'transparent' : 'var(--bg-color)',
         color: 'var(--text-primary)',
     } as CSSProperties;

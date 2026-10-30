@@ -1,4 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+const androidRuntime = vi.hoisted(() => ({ enabled: false }));
+vi.mock('../../../src/android/nativeBridge', async importOriginal => ({
+    ...await importOriginal<object>(), isAndroidCar: () => androidRuntime.enabled,
+}));
 
 // test/unit/playback/transcodeAutoplayIntent.test.ts
 // 仓库的 vitest 跑在 node 环境，没有 jsdom，也没有 testing-library：按 usePersonalFmModeController
@@ -86,13 +90,13 @@ const createDeck = (error: { code: number } | null) => ({
     load: vi.fn(),
 });
 
-const renderBridge = (deck: ReturnType<typeof createDeck>, shouldAutoPlayRef: { current: boolean }) => {
+const renderBridge = (deck: ReturnType<typeof createDeck>, shouldAutoPlayRef: { current: boolean }, lyricsLoading = false) => {
     playbackState.audioSrc = FAILED_SRC;
     reactHooks.startRender();
     usePlaybackAudioBridge({
         audioRef: { current: deck as unknown as HTMLAudioElement },
         localSongs: [],
-        isLyricsLoading: false,
+        isLyricsLoading: lyricsLoading,
         shouldAutoPlayRef,
         audioContextRef: { current: null },
         analyserRef: { current: null },
@@ -110,6 +114,7 @@ const renderBridge = (deck: ReturnType<typeof createDeck>, shouldAutoPlayRef: { 
 
 describe('autoplay intent while a failed source is being transcoded', () => {
     beforeEach(() => {
+        androidRuntime.enabled = false;
         reactHooks.refs.length = 0;
         setPlayerStateMock.mockClear();
         // node 环境下没有可写的 localStorage，被测 hook 会往里写 replaygain 模式。
@@ -136,5 +141,20 @@ describe('autoplay intent while a failed source is being transcoded', () => {
 
         expect(deck.play).toHaveBeenCalledTimes(1);
         expect(shouldAutoPlayRef.current).toBe(false);
+    });
+    it('Android starts a loaded source while lyrics are still loading', () => {
+        androidRuntime.enabled = true;
+        const deck = createDeck(null);
+        const intent = { current: true };
+        renderBridge(deck, intent, true);
+        expect(deck.play).toHaveBeenCalledTimes(1);
+        expect(intent.current).toBe(false);
+    });
+    it('Web keeps its existing lyrics loading gate', () => {
+        const deck = createDeck(null);
+        const intent = { current: true };
+        renderBridge(deck, intent, true);
+        expect(deck.play).not.toHaveBeenCalled();
+        expect(intent.current).toBe(true);
     });
 });

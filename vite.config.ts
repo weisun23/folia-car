@@ -8,6 +8,8 @@ import { icuFoliaDataPlugin } from './dev/icuFolia/icuFoliaDataPlugin.mjs';
 import { normalizeBuildCommit, resolveBuildKind, resolveBuildRepo, resolveDevBuildKindOverride } from './dev/build/buildIdentity.mjs';
 import { VitePWA } from 'vite-plugin-pwa';
 import { androidMusicApiPlugin } from './dev/android/buildMusicApi.mjs';
+import { androidCompatibilityPlugin } from './dev/android/compatibility.mjs';
+import { androidPlatformApisPlugin } from './dev/android/buildPlatformApis.mjs';
 import { execSync } from 'child_process';
 import { createHash } from 'crypto';
 import fs from 'fs';
@@ -207,7 +209,9 @@ export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig
   return {
     base: process.env.ELECTRON === 'true' ? './' : '/',
     worker: {
-      format: 'es'
+      format: isAndroid ? 'iife' : 'es',
+      plugins: () => isAndroid ? [androidCompatibilityPlugin(true)] : [],
+      rollupOptions: isAndroid ? { output: { inlineDynamicImports: true } } : undefined,
     },
     optimizeDeps: {
       // Only metadataParser.worker.ts imports music-metadata, and the startup dep scan does not
@@ -217,6 +221,8 @@ export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig
     },
     build: {
       outDir: isAndroid ? 'dist-android' : 'dist',
+      target: isAndroid ? 'chrome74' : undefined,
+      cssTarget: isAndroid ? 'chrome74' : undefined,
       rollupOptions: {
         input: isAndroid ? { main: 'index.html' } : {
           main: 'index.html',
@@ -269,6 +275,8 @@ export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig
     },
     plugins: [
       androidMusicApiPlugin(),
+      androidCompatibilityPlugin(),
+      androidPlatformApisPlugin(),
       devLyricProxyPlugin(),
       commandPinyinPlugin(),
       traditionalLocalePlugin(),

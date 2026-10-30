@@ -32,8 +32,8 @@ import java.util.regex.Pattern;
 public class MainActivity extends BridgeActivity {
     private static long lastRendererRecovery;
     private static int rendererRecoveries;
-    /** 已发布入口含逻辑赋值语法，85 以下不能解析；此阈值不代表完整界面的兼容承诺。 */
-    private static final int MIN_BOOTSTRAP_WEBVIEW_MAJOR = 85;
+    /** 与 Android 兼容编译目标一致；更早内核保留原生诊断，不推断所有车机均已适配。 */
+    private static final int MIN_BOOTSTRAP_WEBVIEW_MAJOR = 74;
     private String startupWebViewInfo = "unknown";
     private boolean startupDiagnosticsShown;
 
@@ -54,7 +54,7 @@ public class MainActivity extends BridgeActivity {
             Log.w("FoliaStartup", "读取当前网页内核版本失败，将继续尝试启动", exception);
         }
         if (major > 0 && major < MIN_BOOTSTRAP_WEBVIEW_MAJOR) {
-            showStartupDiagnostics(getString(R.string.startup_webview_old), false);
+            showStartupDiagnostics(getString(R.string.startup_webview_old, MIN_BOOTSTRAP_WEBVIEW_MAJOR), false);
             return;
         }
         super.load();

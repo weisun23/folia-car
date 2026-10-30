@@ -20,7 +20,7 @@ export const androidPlaybackContext = (song: SongResult | null, source: string):
     const audio = useAudioSettingsStore.getState();
     const ref = getPlaybackSourceRef(song);
     const level = omni.levelOfAudioSource(source) ?? (ref.kind === 'online' ? omni.resolveAudioQuality(ref.providerId, audio.audioQuality) : audio.audioQuality);
-    return { song, cacheKey: nativeSongCacheKey(song, level), cacheEnabled: audio.enableMediaCache && ref.kind === 'online' && !omni.isPreviewAudioSource(source) };
+    return { song, cacheKey: nativeSongCacheKey(song, level), cacheEnabled: /^https?:/i.test(source) && audio.enableMediaCache && ref.kind === 'online' && !omni.isPreviewAudioSource(source) };
 };
 
 /** React ref 变更仅解除页面订阅，声音仍由原生服务持有。 */
