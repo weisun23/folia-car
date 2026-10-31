@@ -463,7 +463,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
     );
 };
 
-/** 展开视图里进度那一行在网格中的位置；HiFi 路线和 Web 路线共用。 */
+/** 展开视图里进度行在响应式网格中的位置。 */
 const PROGRESS_ROW_CLASS = 'col-span-3 row-start-3 w-full px-2 sm:col-start-2 sm:col-span-1 sm:row-start-2';
 
 // 展开视图组件

@@ -107,6 +107,11 @@ html[data-folia-car='true'] .st-window input {
 }
 
 @media (max-width: 720px) {
+    /* 控制条是 fixed，不能只靠 AppShell 的底部留白避开导航。 */
+    html[data-folia-car='true'] [data-car-player-controls] {
+        bottom: calc(var(--car-inset-bottom) + 96px) !important;
+    }
+
     html[data-folia-car='true'] #root > .fixed.inset-0,
     html[data-folia-car='true'] [data-car-search-workspace] {
         left: var(--car-inset-left) !important;
