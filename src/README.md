@@ -23,7 +23,7 @@ App.tsx
   -> AppShell（窗口 chrome + audio 节点）
   -> Home（GridViewOverlayHost + Grid3D）
   -> VisualizerRenderer（Classic／Still + 静态配色背景）
-  -> AppOverlays 模型（搜索、浮动控制、debug；主入口未挂载的既有问题见 car.7 记录）
+  -> AppOverlays（搜索、浮动控制、debug；car.8 已补回挂载）
   -> PlayerPanel（UnifiedPanel 的 app-level model）
   -> AppDialogs（设置、歌词匹配、替代歌曲、toast 等）
   -> CommandPalette / ThemeQuickEditorHost / UserGuideModal

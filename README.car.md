@@ -17,11 +17,11 @@
 
 ## 当前状态
 
-当前为 `0.7.23-car.7` 功能测试版，保留官方完整历史和独立包名 `io.github.weisun23.foliacar`。本轮继续实际删除重视觉、混音／音频分析和重复曲库，仅保留 Classic／Still、静态配色／封面、grid 触控曲库及正常原生播放；AI 配色主题保留。范围和完整验证边界见 [car.7 轻量版记录](docs/car/car7-lightweight-2026-10-31.md)。
+当前为 `0.7.23-car.8` 功能测试版，保留官方完整历史和独立包名 `io.github.weisun23.foliacar`。本轮修复搜索／播放浮层缺失和原生换歌不起播，保留 car.7 轻量功能范围与 AI 配色主题。修复与验证见 [car.8 记录](docs/car/car8-core-fixes-2026-10-31.md)，精简范围见 [car.7 记录](docs/car/car7-lightweight-2026-10-31.md)。
 
 实现与验证边界见 [首版实现状态](docs/car/implementation-status.md)。车机实测、真实账号登录和会员播放仍待验收；实时 AI 生成等待确定服务及额度，当前可使用预置和已保存主题。
 
-car.7 补测确认两处 car.6 已有问题：搜索覆盖层未挂载，以及暂停／结束后重新选歌可能只加载不播放；本轮精简未扩展修复，使用前请阅读上述 car.7 记录。启动通过不代表这些入口或全部播放场景通过。
+car.7 补测确认的搜索覆盖层缺失、暂停／结束后重新选歌只加载不播放，已在 car.8 修复，并实际验证搜索结果与恢复后起播／下一首。
 
 汽水已通过实际匿名音频解析与 Native Media3 解码／进度验证；真实扫码、会员权限和实车仍待验收。波点的匿名搜索和二维码通道保留。QQ 已补齐新版 SDK 网络通路，真实账号播放未在开发机验收。汽水特定在线收藏封面尚未复现，不宣称全部修复。YouTube 前台视频实播、Spotify Client ID 的原有限制保留。
 
@@ -29,7 +29,7 @@ car.7 补测确认两处 car.6 已有问题：搜索覆盖层未挂载，以及�
 
 ## 安装与使用
 
-最新测试安装包见 [GitHub Release：0.7.23-car.7](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.7)，在 Assets 中下载 `.apk`，同时提供 SHA256 文件。仓库为私有，下载时需要登录有权限的 GitHub 账号。签名延续此前测试包，可覆盖安装。
+最新测试安装包见 [GitHub Release：0.7.23-car.8](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.8)，在 Assets 中下载 `.apk`，同时提供 SHA256 文件。仓库为私有，下载时需要登录有权限的 GitHub 账号。签名延续此前测试包，可覆盖安装。
 
 car.4 保留原生启动诊断：若仍无法启动，可在诊断页读取实际 Android／WebView 信息。不要把尚未取得的实车信息推定为模拟器版本。
 
