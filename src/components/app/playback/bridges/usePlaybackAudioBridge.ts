@@ -10,7 +10,7 @@ import { applyAudioEqualizerSettings, planAudioEqualizerApply } from '../../../.
 import { type AudioEffectChain } from '../../../../services/audioEffects/effectChain';
 import { buildPlaybackGraph } from '../../../../services/playbackGraph';
 import { cachePlayedTrackAssets } from '../../../../services/playedTrackCache';
-import { registerPlaybackFadeGraph } from '../../../../services/playbackFade';
+import { markProgrammaticPause, registerPlaybackFadeGraph } from '../../../../services/playbackFade';
 import { rampGain, type PlaybackDeckChain } from '../../../../services/playbackDeckGraph';
 import { onPlayWrapped } from '../../../../services/volumeBalance/balanceMeter';
 import { createBalancePlay } from '../../../../services/volumeBalance/balancePlay';
@@ -260,6 +260,10 @@ export function usePlaybackAudioBridge({
         }
 
         if (audioSrc && previousAudioSrcRef.current && previousAudioSrcRef.current !== audioSrc) {
+            // 原生 pause 会同步发事件；切源的内部暂停不能消费新歌的显式起播意图。
+            const usesNativeAudio = isAndroidCar();
+            if (usesNativeAudio) markProgrammaticPause(audioElement);
+            console.info('[Playback] 切换音源', { native: usesNativeAudio, autoplay: shouldAutoPlayRef.current });
             audioElement.pause();
             audioElement.load();
         }

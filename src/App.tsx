@@ -1990,6 +1990,9 @@ export default function App() {
                 onCreateCurrentNavidromePlaylist={createCurrentNavidromePlaylist}
             />
 
+            {/* 搜索与播放浮层共用已有模型，必须随应用挂载才能响应入口动作。 */}
+            <AppOverlays model={appOverlaysModel} />
+
             <CommandPalette
                 activeIndex={commandPalette.activeIndex}
                 activePreview={commandPalette.activePreview}

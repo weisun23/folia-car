@@ -76,6 +76,7 @@ vi.mock('../../../src/services/volumeBalance/balancePlay', () => ({ createBalanc
 vi.mock('../../../src/services/volumeBalance/balanceRecords', () => ({ onBalanceRecord: () => () => undefined }));
 
 const { usePlaybackAudioBridge } = await import('../../../src/components/app/playback/bridges/usePlaybackAudioBridge');
+const { consumeProgrammaticPause } = await import('../../../src/services/playbackFade');
 
 const FAILED_SRC = 'blob:folia/undecodable-track';
 
@@ -89,8 +90,8 @@ const createDeck = (error: { code: number } | null) => ({
     load: vi.fn(),
 });
 
-const renderBridge = (deck: ReturnType<typeof createDeck>, shouldAutoPlayRef: { current: boolean }, lyricsLoading = false) => {
-    playbackState.audioSrc = FAILED_SRC;
+const renderBridge = (deck: ReturnType<typeof createDeck>, shouldAutoPlayRef: { current: boolean }, lyricsLoading = false, source = FAILED_SRC) => {
+    playbackState.audioSrc = source;
     reactHooks.startRender();
     usePlaybackAudioBridge({
         audioRef: { current: deck as unknown as HTMLAudioElement },
@@ -155,5 +156,50 @@ describe('autoplay intent while a failed source is being transcoded', () => {
         renderBridge(deck, intent, true);
         expect(deck.play).not.toHaveBeenCalled();
         expect(intent.current).toBe(true);
+    });
+
+    it('恢复旧源后点击新歌，同步原生 pause 不能消费新歌的起播意图', () => {
+        androidRuntime.enabled = true;
+        const deck = createDeck(null);
+        const intent = { current: false };
+        // Activity 重建后先恢复上一首；暂停的恢复不应自动播放。
+        renderBridge(deck, intent, true, 'folia-cache://restored-track-c');
+        // NativeAudio.pause 总是同步发送 pause；沿 App 当前 onPause 的实际消费规则处理。
+        deck.pause.mockImplementation(() => {
+            if (consumeProgrammaticPause(deck as unknown as HTMLMediaElement)) return;
+            if (deck.error) return;
+            intent.current = false;
+        });
+        intent.current = true;
+        renderBridge(deck, intent, true);
+        expect(deck.pause).toHaveBeenCalledOnce();
+        expect(deck.load).toHaveBeenCalledOnce();
+        expect(deck.play).toHaveBeenCalledOnce();
+        // 内部暂停标记只能消费一次，之后用户真正暂停仍要清除起播意图。
+        expect(consumeProgrammaticPause(deck as unknown as HTMLMediaElement)).toBe(false);
+        intent.current = true;
+        deck.pause();
+        expect(intent.current).toBe(false);
+    });
+
+    it('Web 已暂停切源不留下标记，不能吞掉下一次用户暂停', () => {
+        const deck = createDeck(null);
+        const intent = { current: false };
+        renderBridge(deck, intent, true, 'blob:previous');
+        renderBridge(deck, intent, true);
+        expect(deck.pause).toHaveBeenCalledOnce();
+        expect(deck.play).not.toHaveBeenCalled();
+        expect(consumeProgrammaticPause(deck as unknown as HTMLMediaElement)).toBe(false);
+    });
+
+    it('Android 暂停状态切源但没有起播意图时仍保持暂停', () => {
+        androidRuntime.enabled = true;
+        const deck = createDeck(null);
+        const intent = { current: false };
+        renderBridge(deck, intent, true, 'folia-cache://previous');
+        deck.pause.mockImplementation(() => { consumeProgrammaticPause(deck as unknown as HTMLMediaElement); });
+        renderBridge(deck, intent, true);
+        expect(deck.play).not.toHaveBeenCalled();
+        expect(intent.current).toBe(false);
     });
 });
