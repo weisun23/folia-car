@@ -17,7 +17,7 @@
 
 ## 当前状态
 
-本轮为 `0.7.23-car.9` 候选版，保留官方完整历史和独立包名 `io.github.weisun23.foliacar`。固定五个常用入口、播放栏常驻、歌单默认列表，设置收拢为账号／播放／显示／缓存／车机；删除 HiFi／mpv、模组、教程、社区入口和歌词导出。保留 car.8 搜索与起播修复、AI 配色、各平台及核心音乐能力。实现与验证见 [car.9 记录](docs/car/car9-operation-2026-10-31.md)。
+本轮为 `0.7.23-car.9` 功能测试版，保留官方完整历史和独立包名 `io.github.weisun23.foliacar`。固定五个常用入口、播放栏常驻、歌单默认列表，设置收拢为账号／播放／显示／缓存／车机；删除 HiFi／mpv、模组、教程、社区入口和歌词导出。保留 car.8 搜索与起播修复、AI 配色、各平台及核心音乐能力。实现与验证见 [car.9 记录](docs/car/car9-operation-2026-10-31.md)。
 
 实现与验证边界见 [首版实现状态](docs/car/implementation-status.md)。车机实测、真实账号登录和会员播放仍待验收；实时 AI 生成等待确定服务及额度，当前可使用预置和已保存主题。
 
@@ -29,7 +29,7 @@ car.7 补测确认的搜索覆盖层缺失、暂停／结束后重新选歌只�
 
 ## 安装与使用
 
-已发布对照包为 [car.8](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.8)，car.9 完整验证后发布，进度和包校验见本轮记录。仓库为私有，下载需要有权限的 GitHub 账号；发行附件提供 APK 和 SHA256。car.2～car.7 已完成本地校验归档并删除远程发行页，源代码标签保留，见 [旧版本归档记录](docs/car/release-archive-2026-10-31.md)。
+本轮安装包见 [car.9 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.9)，保留 [car.8](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.8) 作对照。仓库为私有，下载需要有权限的 GitHub 账号；附件提供 APK 和 SHA256，原测试签名一致，可覆盖安装。car.2～car.7 已完成本地校验归档并删除远程发行页，源代码标签保留，见 [旧版本归档记录](docs/car/release-archive-2026-10-31.md)。
 
 car.4 保留原生启动诊断：若仍无法启动，可在诊断页读取实际 Android／WebView 信息。不要把尚未取得的实车信息推定为模拟器版本。
 

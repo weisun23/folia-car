@@ -49,6 +49,12 @@
     nav('player').click(); await wait(600);
     report.searchClosedByPlayer = !document.querySelector('[data-car-search-workspace]'); assert(report.searchClosedByPlayer, '播放入口未关闭搜索');
     var bar = document.querySelector('[data-car-player-controls]'); assert(bar, '车机常驻播放栏不存在');
+    // 转场末尾存在小于一像素的投影误差；等待结束后仍严格校验实际64px，不放宽尺寸要求。
+    for (var settle = 0; settle < 20; settle++) {
+        var playBounds = bar.querySelector('[data-player-control="play-pause"]').getBoundingClientRect();
+        if (playBounds.width >= 64 && playBounds.height >= 64) break;
+        await wait(100);
+    }
     report.player = { bounds: bounds(bar), buttons: Array.from(bar.querySelectorAll('button')).map(e => ({ control: e.dataset.playerControl, label: e.getAttribute('aria-label'), disabled: e.disabled, bounds: bounds(e) })) };
     assert(report.player.bounds.x >= 0 && report.player.bounds.right <= innerWidth + 1 && report.player.bounds.bottom <= innerHeight + 1, '播放栏越界');
     if (innerWidth <= 720) { var gap = document.querySelector('[data-car-navigation]').getBoundingClientRect().top - report.player.bounds.bottom; assert(gap >= 8 && gap <= 32, '播放栏应在底部导航上方保留适量间距'); }
