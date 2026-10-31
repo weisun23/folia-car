@@ -29,7 +29,7 @@
 - Android 10／WebView 74：同一最终包启动／导航／动画／原生桥回归通过；AVD 使用 `_ --disable-gpu-rasterization`，未写入 APK，不视为原始 GPU 或所有旧车机均兼容。
 - 最终包实际触控播放本地 8 秒音频：Media3 在 2.721 秒正常播放、无错误，页面只有一个 audio 元素；随后已自动到达队列后项。第一次连续采样开始得过晚，队列已结束，不把该采样算成连续切歌通过。
 - 最终包汽水匿名音频解析与 Media3 解码／进度通过：237.336 秒、非预览，进度到 1.068 秒、无错误；真实账号与会员未测试。
-- 安装包见 [car.7 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.7)，附 APK 与 SHA256 文件。
+- 安装包见 [car.7 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.7)，附 APK 与 SHA256 文件；2026-10-31 已核对两份 GitHub 附件的大小及服务器 SHA256 与本地一致后发布。两处基线问题在发行说明首段明确标注。
 
 独立审查发现并复现了“已失败转码源再次起播时不跳过”的本轮回归，已恢复错误跳过，并补上不同歌曲不共享失败记录、迟到结果隔离的回归断言。
 
