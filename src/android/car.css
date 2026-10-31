@@ -10,7 +10,8 @@ html[data-folia-car='true'] {
 
 /* Android 的层级兼容产物提高了工具类选择器优先级；宿主布局显式覆盖，避免旧宽度／字号盖回。 */
 /* 侧栏与底栏使用同一组入口；主界面保留空间，不让导航盖住内容。 */
-html[data-folia-car='true'] #root > .fixed.inset-0 {
+html[data-folia-car='true'] #root > .fixed.inset-0,
+html[data-folia-car='true'] [data-library-renderer='grid'][data-library-surface='collection'] {
     top: var(--car-inset-top) !important;
     right: var(--car-inset-right) !important;
     bottom: var(--car-inset-bottom) !important;
@@ -112,16 +113,12 @@ html[data-folia-car='true'] .st-window input {
 }
 
 @media (max-width: 720px) {
-    /* 控制条是 fixed，不能只靠 AppShell 的底部留白避开导航。 */
-    html[data-folia-car='true'] [data-car-player-controls] {
-        bottom: calc(var(--car-inset-bottom) + 96px) !important;
-    }
-
     html[data-folia-car='true'] [data-testid='grid-list-search-button'] {
-        bottom: calc(var(--car-inset-bottom) + 288px) !important;
+        bottom: 208px !important;
     }
 
     html[data-folia-car='true'] #root > .fixed.inset-0,
+    html[data-folia-car='true'] [data-library-renderer='grid'][data-library-surface='collection'],
     html[data-folia-car='true'] [data-car-search-workspace] {
         left: var(--car-inset-left) !important;
         bottom: calc(var(--car-inset-bottom) + 80px) !important;
@@ -177,9 +174,15 @@ html[data-folia-car='true'] .st-window input {
 }
 
 /* AppShell 本身是 fixed，边距必须作用在它而非 body padding。 */
-html[data-folia-car='true'] #root > .fixed.inset-0 {
+html[data-folia-car='true'] #root > .fixed.inset-0,
+html[data-folia-car='true'] [data-library-renderer='grid'][data-library-surface='collection'] {
     width: auto !important;
     height: auto !important;
+}
+
+/* 手机窄屏播放栏会换行，列表底部保留对应净空。 */
+@media (max-width: 639px) {
+    html[data-folia-car='true'] [data-testid='side-panel-list'] { bottom: 208px !important; }
 }
 
 html[data-folia-car='true'] :is(button, a[href], [role='button'], [role='tab'], [role='menuitem'], [role='option']) {
