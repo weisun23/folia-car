@@ -61,6 +61,7 @@ html[data-folia-car='true'] [data-car-player-controls='true'] {
 }
 
 html[data-folia-car='true'] [data-car-player-controls] > div > div > div {
+    background: var(--bg-color, #09090b) !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     border-radius: 20px !important;
@@ -79,6 +80,7 @@ html[data-folia-car='true'] [data-car-track-meta] button {
 }
 
 html[data-folia-car='true'] [data-testid='side-panel-list'] {
+    background: var(--bg-color, #09090b) !important;
     left: 16px !important;
     right: 16px !important;
     top: 88px !important;
@@ -183,6 +185,7 @@ html[data-folia-car='true'] [data-library-renderer='grid'][data-library-surface=
 /* 手机窄屏播放栏会换行，列表底部保留对应净空。 */
 @media (max-width: 639px) {
     html[data-folia-car='true'] [data-testid='side-panel-list'] { bottom: 208px !important; }
+    html[data-folia-car='true'] [data-testid='grid-list-search-button'] { bottom: 288px !important; }
 }
 
 html[data-folia-car='true'] :is(button, a[href], [role='button'], [role='tab'], [role='menuitem'], [role='option']) {

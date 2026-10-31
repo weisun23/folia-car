@@ -10,7 +10,8 @@ const config: CapacitorConfig = {
     loggingBehavior: 'none',
     server: { androidScheme: 'https', hostname: 'localhost' },
     android: { allowMixedContent: true },
-    plugins: { CapacitorHttp: { enabled: true } },
+    // 使用框架的原生安全区处理；页面只读 env，不需要在 HTML 节点出现前注入额外 CSS 变量。
+    plugins: { CapacitorHttp: { enabled: true }, SystemBars: { insetsHandling: 'native' } },
 };
 
 export default config;
