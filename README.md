@@ -4,11 +4,11 @@
 
 [安装与功能说明](README.car.md) · [需求记录](docs/car/requirements.md) · [car.5 网络与触控修复](docs/car/car5-feedback-2026-10-30.md)
 
-## 当前工作
+## 当前版本
 
-正在完成 car.6 的电脑专用源码清理。按用户要求实际删除模块、监听、命令、IPC、独占类型、资源和依赖，不以 Android 隐藏入口替代删除。验证和交付完成后，安装包会发布到本私有仓库 Releases。
+car.6 实际删除电脑专用模块、监听、命令、IPC、独占类型、资源和依赖，保留音乐、歌词、主题和原生媒体控制。范围与验证边界见 [源码精简记录](docs/car/car6-source-removal-2026-10-30.md)。
 
-当前可下载的已发布测试包：[car.5](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.5)。下载需要有权限的 GitHub 账号；同签名新包可覆盖安装。
+最新测试包：[car.6](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.6)。下载需要有权限的 GitHub 账号；签名延续旧包，可覆盖安装。
 
 ## 保留的车机功能
 

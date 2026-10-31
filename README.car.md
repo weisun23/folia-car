@@ -17,7 +17,7 @@
 
 ## 当前状态
 
-当前为 `0.7.23-car.5` 功能测试版，保留官方完整历史和独立包名 `io.github.weisun23.foliacar`。本轮修复 QQ 原生请求注入、汽水播放信息与私有宿主加载、QQ 在线收藏封面；关闭车机自动更新介绍，减轻首页拖动负担并放大播放触控。类型、256 项专项、35 项原生测试、应用 lint 与 Android 构建通过。
+当前为 `0.7.23-car.6` 功能测试版，保留官方完整历史和独立包名 `io.github.weisun23.foliacar`。本轮实际删除电脑专用快捷键、壁纸／窗口辅助、桌面更新、Discord、OBS／外部舞台／远控及视频导出源码，保留 car.5 的网络、封面、启动和触控修复。删除范围及完整验证边界见 [car.6 源码精简记录](docs/car/car6-source-removal-2026-10-30.md)。
 
 实现与验证边界见 [首版实现状态](docs/car/implementation-status.md)。车机实测、真实账号登录和会员播放仍待验收；实时 AI 生成等待确定服务及额度，当前可使用预置和已保存主题。
 
@@ -27,7 +27,7 @@
 
 ## 安装与使用
 
-最新测试安装包见 [GitHub Release：0.7.23-car.5](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.5)，在 Assets 中下载 `.apk`，同时提供 SHA256 文件。仓库为私有，下载时需要登录有权限的 GitHub 账号。签名延续此前测试包，可覆盖安装。
+最新测试安装包见 [GitHub Release：0.7.23-car.6](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.6)，在 Assets 中下载 `.apk`，同时提供 SHA256 文件。仓库为私有，下载时需要登录有权限的 GitHub 账号。签名延续此前测试包，可覆盖安装。
 
 car.4 保留原生启动诊断：若仍无法启动，可在诊断页读取实际 Android／WebView 信息。不要把尚未取得的实车信息推定为模拟器版本。
 
