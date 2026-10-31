@@ -2,7 +2,6 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useTransform, type MotionStyle } from 'framer-motion';
 import type { Theme } from '../../../types';
 import { usePlayerBottomBarBottomPx } from '../../../hooks/usePlayerBottomBarBottomPx';
-import { usePlayerOverlayObstacle } from '../../../hooks/usePlayerOverlayLayout';
 import { kitTransition, useKitReducedMotion } from '../../modal/settings/kit/motion';
 import { panelTokens } from './panelTheme';
 import { FOLDED_PX } from './SongHeader';
@@ -14,7 +13,7 @@ import { useMeasuredSize } from './useMeasuredSize';
 // song (the header), the open tab (which scrolls inside when the window is short) and the tab row,
 // which stays at the bottom edge. Each tab gets the height its content needs: the content is
 // measured, and the surface follows with the kit's motion, upward from the tab row. The open
-// surface is in the way of a mod's player layout (usePlayerOverlayObstacle) and says so as it moves.
+// The panel surface follows the native bottom bar offset.
 
 /** The handle's height and the gap above it: how far the surface's bottom edge is above the handle's. */
 const HANDLE_ROOM_PX = 60;
@@ -48,14 +47,9 @@ type PanelShellProps = {
     children: React.ReactNode;
 };
 
-type PanelSurfaceProps = Omit<PanelShellProps, 'isOpen' | 'handle'> & {
-    /** Registers the surface as an obstacle of the player layout. */
-    layoutRef: (element: HTMLElement | null) => void;
-    /** Tells the player layout that the surface moved. */
-    onLayoutUpdate: () => void;
-};
+type PanelSurfaceProps = Omit<PanelShellProps, 'isOpen' | 'handle'>;
 
-const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey, theme, isDaylight, header, dock, children, layoutRef, onLayoutUpdate }) => {
+const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey, theme, isDaylight, header, dock, children }) => {
     const reduced = useKitReducedMotion();
     const bottomBarBottomPx = usePlayerBottomBarBottomPx();
     // What is under the surface: the handle, or a small gap. A variable, so the two heights below follow it at once.
@@ -90,8 +84,6 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
 
     return (
         <motion.div
-            ref={layoutRef}
-            onUpdate={onLayoutUpdate}
             initial={away}
             animate={{ opacity: 1, scale: 1, transition: kitTransition('unfold', reduced) }}
             exit={{ ...away, transition: kitTransition('move', reduced) }}
@@ -146,18 +138,16 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
 
 const PanelShell: React.FC<PanelShellProps> = ({ isOpen, handle, ...surface }) => {
     const bottomBarBottomPx = usePlayerBottomBarBottomPx();
-    const { ref: layoutRef, invalidate: invalidateLayout } = usePlayerOverlayObstacle('player-panel', 'panel');
 
     return (
         <motion.div
             style={{ bottom: bottomBarBottomPx }}
-            onUpdate={invalidateLayout}
             className="absolute right-0 z-[60] flex flex-col items-end pointer-events-none"
             onClick={(e) => e.stopPropagation()}
         >
             <div className="pr-4 md:pr-8">
                 <AnimatePresence>
-                    {isOpen && <PanelSurface {...surface} layoutRef={layoutRef} onLayoutUpdate={invalidateLayout} />}
+                    {isOpen && <PanelSurface {...surface} />}
                 </AnimatePresence>
             </div>
 

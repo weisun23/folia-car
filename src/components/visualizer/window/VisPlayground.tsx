@@ -10,8 +10,6 @@ import { selectVisualizerSettingsSnapshot, useVisualizerSettingsStore } from '..
 import { PictureGrid, Tooltip } from '../../modal/settings/kit';
 import { kitTransition, useKitReducedMotion } from '../../modal/settings/kit/motion';
 import StudioWindow from '../../shared/StudioWindow';
-import { visualizersRegistry } from '@/mods/folium/registries/visualizers';
-import { useFoliumRegistryEntries } from '@/mods/runtime/registry';
 import { colorWithAlpha } from '../colorMix';
 import { type PreviewPlaceholderId } from '../PreviewPlaceholder';
 import { VISUALIZER_REGISTRY, getVisualizerModeLabel, getVisualizerRegistryEntry } from '../registry';
@@ -275,9 +273,6 @@ const VisPlayground: React.FC<VisPlaygroundProps> = ({
         visualizerTunings: tuningDrafts.savedTunings,
         lyricsFontScale: clampFontScale(fontScale),
     }), [fontScale, tuningDrafts.savedTunings]);
-    // Mod styles come and go at runtime (Folium registries), so the shelf recomputes on registry
-    // changes, not only on language changes.
-    const foliumVisualizerEntries = useFoliumRegistryEntries(visualizersRegistry);
     const modeOptions = useMemo(() => (
         [
             ...VISUALIZER_REGISTRY.map(entry => ({
@@ -287,7 +282,7 @@ const VisPlayground: React.FC<VisPlaygroundProps> = ({
             { label: t('ui.visualizerRandom'), value: RANDOM_VISUALIZER_CHOICE },
         ]
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    ), [t, foliumVisualizerEntries]);
+    ), [t]);
     // The window's own split: under it the column lies under the stage and the shelf is narrow.
     const isWideWindow = useMediaQuery('(min-width: 1024px)');
     const reducedKitMotion = useKitReducedMotion();
@@ -658,7 +653,6 @@ const VisPlayground: React.FC<VisPlaygroundProps> = ({
                 backLabel={t('ui.back')}
                 isDaylight={isDaylight}
                 theme={baseTheme}
-                ponderId="vis-playground"
                 stage={stage}
                 over={fontPicker}
                 onOverClose={() => setFontPickerTarget('none')}

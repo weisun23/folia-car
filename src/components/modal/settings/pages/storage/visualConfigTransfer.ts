@@ -1,5 +1,4 @@
 import { applyVisualizerTuningsToSettings } from '../../../../visualizer/tuningRegistry';
-import { importFoliumParams, snapshotFoliumParams } from '../../../../../mods/params/paramStore';
 import { buildVisualSettingsConfig } from '../../../../../services/obs/visualSettingsConfig';
 import { isThemeGenerationSource, type ThemeGenerationSource } from '../../../../../services/themePreferences';
 import { usePlayerChromeSettingsStore } from '../../../../../stores/usePlayerChromeSettingsStore';
@@ -47,14 +46,11 @@ export const buildCurrentConfig = (theme: ConfigThemeControls, exportThemeType: 
     } else if (exportThemeType === 'ai') {
         exportTheme = theme.aiTheme || null;
     }
-    const foliumParams = snapshotFoliumParams();
     return {
         theme: exportTheme,
         ...buildVisualSettingsConfig(),
         songThemeAutoSwitchEnabled: theme.songThemeAutoSwitchEnabled,
         songThemeAutoGenerateEnabled: theme.songThemeAutoGenerateEnabled,
-        // Mod settings and tunings (Folium param store) are visual settings too.
-        ...(Object.keys(foliumParams).length > 0 ? { foliumParams } : {}),
     };
 };
 
@@ -221,9 +217,6 @@ export const applyImportedConfig = (config: any, keys: string[], theme: ConfigTh
         // Frozen: the 13 lyric-style tunings below predate the visualizerTunings bundle, which carries any
         // new style. Do not add a lyric style here.
         if (has('classicTuning') && config.classicTuning) storeVisualizer.handleSetClassicTuning(config.classicTuning);
-    }
-    if (has('foliumParams') && config.foliumParams) {
-        importFoliumParams(config.foliumParams);
     }
 
     if (has('songThemeAutoSwitchEnabled')) {

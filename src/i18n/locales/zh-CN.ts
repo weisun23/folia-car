@@ -2,6 +2,12 @@
 
 export default {
   "car": {
+    "navigation": "车机导航",
+    "navPlayer": "播放",
+    "navFavorites": "收藏",
+    "navSearch": "搜索",
+    "navLocal": "本地",
+    "navSettings": "设置",
       "ytmAndroidOfficialMode": "YouTube Music · 官方前台播放",
       "settings": "车机与平板",
       "autoStart": "开机自动启动",
@@ -1748,6 +1754,13 @@ export default {
     "lyricMatchPriorityDesc": "在多个歌词源都存在高置信度匹配时，优先选择该歌词源的结果。"
   },
   "options": {
+    "settingsPageAccount": "账号与服务",
+    "settingsPageDisplay": "显示与主题",
+    "settingsPageCache": "缓存与存储",
+    "settingsPageCar": "车机与诊断",
+    "settingsHeadingAdvancedDisplay": "高级显示设置",
+    "settingsAccountAccess": "音乐平台账号",
+    "settingsAccountAccessDesc": "登录或切换音乐平台，管理当前账号。",
     "aiProvider_gemini": "Google Gemini",
     "aiProvider_deepseek": "DeepSeek",
     "aiProvider_mimo": "小米 MiMo",

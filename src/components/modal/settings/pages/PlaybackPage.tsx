@@ -4,13 +4,10 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAudioSettingsStore } from '../../../../stores/useAudioSettingsStore';
 import { Group, Row, Segmented, Toggle, option, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
 import AudioOutputDeviceRow from './AudioOutputDeviceRow';
-import HifiSettings, { HIFI_OPTIONS } from './hifi/HifiSettings';
 import { useSettingsPage } from './settingsPageContext';
 
 // src/components/modal/settings/pages/PlaybackPage.tsx
-// The 播放控制 page: (desktop app) which engine plays local and Navidrome songs, Web Audio or mpv,
-// with mpv's own settings under it (pages/hifi/); how one song hands over to the next (Folia
-// transitions), where the sound goes and how loud it is, what play and add-to-queue do.
+// 播放控制：普通输出、音量、恢复与队列行为。
 
 const SOUND: SettingsGroupDef = { id: 'audioOutputSettings', titleKey: 'options.settingsHeadingSound' };
 const BEHAVIOR: SettingsGroupDef = { id: 'queueSettings', titleKey: 'options.settingsHeadingPlaybackBehavior' };
@@ -24,11 +21,11 @@ const O = {
     autoSkipUnplayable: option(BEHAVIOR, 'autoSkipUnplayable', 'options.autoSkipUnplayable'),
 };
 
-export const OPTIONS: SettingsOptionDef[] = [...HIFI_OPTIONS, ...Object.values(O)];
+export const OPTIONS: SettingsOptionDef[] = Object.values(O);
 
 const PlaybackPage: React.FC = () => {
     const { t } = useTranslation();
-    const { isElectron, viewProps } = useSettingsPage();
+    const { viewProps } = useSettingsPage();
     const { replayGainMode, onReplayGainModeChange, onAudioOutputDeviceChange } = viewProps.playback;
     const audio = useAudioSettingsStore(useShallow(state => ({
         fade: state.playbackFadeEnabled,
@@ -43,7 +40,6 @@ const PlaybackPage: React.FC = () => {
 
     return (
         <>
-            {isElectron && <HifiSettings />}
             <Group def={SOUND}>
                 <AudioOutputDeviceRow option={O.outputDevice} onDeviceChange={onAudioOutputDeviceChange} />
                 <Row option={O.replayGain} note={t('options.replayGainModeDesc')}>

@@ -3,7 +3,7 @@ import en from '../../src/i18n/locales/en';
 import inLocale from '../../src/i18n/locales/in';
 import zhCN from '../../src/i18n/locales/zh-CN';
 import { NEW_FEATURES_RELEASE } from '../../src/components/modal/newFeaturesRelease';
-import { USER_GUIDE_AUTO_OPEN_VERSION } from '../../src/components/modal/userGuideContent';
+import { RELEASE_NOTES_AUTO_OPEN_VERSION } from '../../src/components/modal/newFeaturesRelease';
 
 // test/unit/newFeaturesRelease.test.ts
 // The release intro reads every card's text by key at render time; a key missing in one locale shows the raw key there.
@@ -39,6 +39,6 @@ describe('new features release', () => {
     it('uses card ids once each and the release key that matches the auto-open version', () => {
         const ids = NEW_FEATURES_RELEASE.features.map(feature => feature.id);
         expect(new Set(ids).size).toBe(ids.length);
-        expect(NEW_FEATURES_RELEASE.i18nKey).toBe(`releaseNotes.v${(USER_GUIDE_AUTO_OPEN_VERSION ?? '').replace(/\./g, '_')}`);
+        expect(NEW_FEATURES_RELEASE.i18nKey).toBe(`releaseNotes.v${(RELEASE_NOTES_AUTO_OPEN_VERSION ?? '').replace(/\./g, '_')}`);
     });
 });

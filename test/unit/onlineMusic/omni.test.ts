@@ -6,7 +6,6 @@ import { useOnlineProviderAccountStore } from '@/stores/useOnlineProviderAccount
 import type { UnifiedSong } from '@/types';
 import type { OmniRequestRunner, OmniSongDetail, OnlineMusicProvider, ProviderCapabilities, ProviderCollection } from '@/types/onlineMusic';
 import { onlineFailureOf } from '@/services/onlineMusic/failure/onlineFailureCase';
-import { installOmniResultHooks } from '@/services/hostExtensionHooks';
 
 // test/unit/onlineMusic/omni.test.ts
 
@@ -519,7 +518,6 @@ describe('a request for audio or for a collection\'s tracks that fails', () => {
     });
     const playlist = { providerId, id: 'p1', name: 'P', type: 'playlist' } as ProviderCollection;
 
-    afterEach(() => installOmniResultHooks(null));
 
     it('leaves the provider\'s description on the error, for the audio and for the tracks', async () => {
         const describeFailure = vi.fn((operation: string) => ({ code: '7', message: `${operation} refused` }));
@@ -544,17 +542,6 @@ describe('a request for audio or for a collection\'s tracks that fails', () => {
         warn.mockRestore();
     });
 
-    // A mod's omni audio hook could always give a URL where the provider gave none; a provider that throws keeps that.
-    it('asks the mods\' audio hook for a source when the provider threw, and throws only when it gives none', async () => {
-        registerOnlineMusicProvider(failing(() => null));
-        const hook = vi.fn(async (_song: unknown, source: unknown) => source as null);
-        installOmniResultHooks({ audio: hook });
-        await expect(omni.getAudioSource(song(providerId), 'high')).rejects.toBe(refused);
-        expect(hook).toHaveBeenCalledWith(expect.objectContaining({ id: '1' }), null);
-
-        installOmniResultHooks({ audio: async () => ({ url: 'https://mod.test/1.mp3', fetchedAt: 1, quality: 'standard' }) });
-        await expect(omni.getAudioSource(song(providerId), 'high')).resolves.toMatchObject({ url: 'https://mod.test/1.mp3' });
-    });
 });
 
 describe('omni like mutations', () => {
@@ -646,7 +633,6 @@ describe('omni reads for callers beside the host UI', () => {
     // A detail as these tests compare it: the song's name where one was found, its status otherwise.
     const namesOf = (detail: OmniSongDetail): string => (detail.status === 'found' ? detail.song.name : detail.status);
 
-    afterEach(() => installOmniResultHooks(null));
 
     it('asks a provider that looks many songs up at once once, in the order of the ids', async () => {
         const getSongDetail = vi.fn(async (mediaId: string | number) => song(providerId, String(mediaId)));
@@ -890,23 +876,11 @@ describe('omni reads for callers beside the host UI', () => {
         await expect(omni.getSongDetails(providerId, ['1', '2'])).resolves.toEqual([{ status: 'missing' }, { status: 'missing' }]);
     });
 
-    it('reads lyrics past the extension layers with extensionHooks: false, and through them by default', async () => {
-        const getLyrics = vi.fn(async (_song: unknown, _context?: unknown) => ({ lyrics: null, mainText: 'provider text', isPureMusic: true }));
-        registerOnlineMusicProvider({
-            ...provider(providerId, { searchSongs: async () => ({ items: [], hasMore: false, nextOffset: 0 }) }),
-            lyrics: { getLyrics },
-        });
-        const hook = vi.fn(async (_song: unknown, result: object) => ({ ...result, mainText: 'rewritten', lyrics: null, isPureMusic: false }));
-        installOmniResultHooks({ lyrics: hook });
-
-        const plain = await omni.getLyrics(song(providerId), { extensionHooks: false });
-        expect(plain).toMatchObject({ mainText: 'provider text', isPureMusic: true });
-        expect(hook).not.toHaveBeenCalled();
-        // The option is Omni's own: the provider is asked as it always is.
-        expect(Object.keys(getLyrics.mock.calls[0][1] as object)).not.toContain('extensionHooks');
-
-        await expect(omni.getLyrics(song(providerId))).resolves.toMatchObject({ mainText: 'rewritten' });
-        expect(hook).toHaveBeenCalledTimes(1);
+    it('直接读取平台返回的歌词和纯音乐标记', async () => {
+        const getLyrics = vi.fn(async () => ({ lyrics: null, mainText: 'provider text', isPureMusic: true }));
+        registerOnlineMusicProvider({ ...provider(providerId, { searchSongs: async () => ({ items: [], hasMore: false, nextOffset: 0 }) }), lyrics: { getLyrics } });
+        await expect(omni.getLyrics(song(providerId))).resolves.toMatchObject({ mainText: 'provider text', isPureMusic: true });
+        expect(getLyrics).toHaveBeenCalledTimes(1);
     });
 
     it('hands the caller\'s search session to the provider as it is, and none for the host\'s own search', async () => {

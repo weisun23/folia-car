@@ -23,8 +23,6 @@ import type { CommandPlatform } from './availability';
 import type { CommandPaletteSurface } from './surfaces/types';
 import type { CommandSyntaxSpec } from './syntax/types';
 import type { PlaybackEntryView } from '../../stores/usePlaybackEntryViewStore';
-import type { PonderHintVisibility } from '../../types/ponder';
-import type { HifiInstallResult, HifiRuntimeStatus } from '../../types/hifi';
 
 // src/components/command-palette/types.ts
 // Shared command palette contracts used by the registry, hook, and UI shell.
@@ -178,29 +176,11 @@ export type CommandPalettePlaybackContext = {
     canAddCurrentSongToPlaylist: boolean;
     openAudioEqualizer: () => void;
     applyAudioSoundPreset: (modeId: AudioEqualizerModeId) => void;
-    /**
-     * Whether a mod's equalizer curve is kept, playing or on hold (Folium 1.7 `folium.equalizer`).
-     *
-     * A function rather than a value because a mod puts a curve in place or takes it off with nothing
-     * re-rendering the app to say so: this context is memoised on the values it subscribes to, and the
-     * audio ones are only volume and mute. `isAvailable` is asked each time the palette opens, so a getter
-     * is read fresh.
-     */
-    hasModEqualizerCurve: () => boolean;
-    /** Takes a mod's equalizer curve off (or discards one on hold), back to the listener's own sound. */
-    releaseModEqualizerCurve: () => void;
     runAutoMatchBestLyric: () => Promise<boolean>;
     /** Marks or unmarks the current local song as instrumental (no automatic lyric matching). */
     toggleCurrentSongPureMusicMark: () => Promise<boolean>;
     /** Whether the current song is a local song, the only kind the instrumental mark applies to. */
     canToggleCurrentSongPureMusicMark: boolean;
-    /**
-     * Whether the current song plays through the HiFi engine (mpv) rather than the Web engine.
-     * A getter: the route changes with each song, and the context is not rebuilt for it.
-     */
-    isHifiRoute: () => boolean;
-    /** Opens the HiFi signal-path panel (the same one the badge by the progress bar opens). */
-    openHifiSignalPath: () => void;
 };
 
 export type CommandPaletteNavigationContext = {
@@ -242,10 +222,6 @@ export type CommandPaletteSettingsContext = {
     setPlaybackEntryView: (view: PlaybackEntryView) => void;
     /** 触控网格保留首页与卡片设置。 */
     isGridLibraryActive: () => boolean;
-    ponderHintVisibility: PonderHintVisibility;
-    setPonderHintVisibility: (visibility: PonderHintVisibility) => void;
-    /** 触屏上那颗思索按钮显不显示。它是触屏唯一的入口，所以关掉是一个明确的选择。 */
-    togglePonderTouchButton: () => void;
     toggleRememberHomeCardPosition: () => void;
     startPlayerBottomBarPositioning: () => void;
     canStartPlayerBottomBarPositioning: boolean;
@@ -285,7 +261,6 @@ export type CommandPaletteSettingsContext = {
     canReportPlayback: () => boolean;
     togglePlaybackReport: () => void;
     /** Lab switch for the experimental mod system; gates the `mods` command. */
-    modSystemEnabled: boolean;
     sleepTimerEnabled: boolean;
     setSleepTimerEnabled: (enabled: boolean) => void;
     sleepTimerHours: number;
@@ -323,38 +298,6 @@ export type CommandPaletteSettingsContext = {
      * model" for the rest of the session.
      */
 
-    /**
-     * Whether this desktop build has the HiFi engine (window.electron.hifi). A getter like the
-     * other capability checks; the HiFi settings page gates its switch on the same answer.
-     */
-    isHifiSupported: () => boolean;
-    /** The HiFi switch as stored, read at the press. */
-    isHifiEnabled: () => boolean;
-    /**
-     * Whether the "output is at full volume" warning was accepted once. Until it is, turning HiFi
-     * on goes through the settings page, where the warning is asked.
-     */
-    isHifiVolumeConfirmed: () => boolean;
-    setHifiEnabled: (enabled: boolean) => void;
-    /** The three HiFi switches without a warning of their own, flipped from what is stored at the press. */
-    toggleHifiExclusive: () => void;
-    toggleHifiNavidrome: () => void;
-    toggleHifiSoftwareVolume: () => void;
-    /**
-     * Whether "Detect mpv again" is offered: the engine exists and no mpv download is running, the
-     * same answer the HiFi page enables its button by. A getter: a download starts and ends without
-     * rebuilding this context.
-     */
-    canRedetectHifiRuntime: () => boolean;
-    /** Looks for mpv again; null when the main process did not answer. */
-    redetectHifiRuntime: () => Promise<HifiRuntimeStatus | null>;
-    /**
-     * Whether the download (or update) of mpv is offered: the HiFi page's own test (runtimeState.ts),
-     * which is false on Linux, while a download runs, and when the newest build is installed.
-     */
-    canInstallHifiRuntime: () => boolean;
-    /** Downloads and installs the recommended mpv; resolves once it is done, failed or cancelled. */
-    installHifiRuntime: () => Promise<HifiInstallResult | null>;
 };
 
 /**

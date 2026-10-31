@@ -135,7 +135,6 @@ const STARTUP_WHERE = [
     ['longTasksBeforeFirstScreen', '第一屏之前，主线程被占住的长任务合计'],
     ['longTasksAfterFirstScreen', '第一屏之后到可用，长任务合计'],
     ['longestTask', '最长的一个长任务'],
-    ['modsListTook', '问主进程要模组列表（bootFolium 等的那一步）'],
     ['ipcTimeBeforeFirstScreen', '第一屏之前所有 IPC 在主进程里花的时间合计'],
     ['recorderMs', '其中量具自己：到首页可用为止，它在页面主线程上花的时间合计'],
 ];
@@ -248,7 +247,7 @@ export const writeAppReport = (folder, file) => {
         const header = ['到这件事发生（毫秒）', ...startupColumns.map(column => `${column.profile} ${column.kind === 'cold' ? '冷' : '热'}（${column.runs} 次）`)];
         push(table(header, STARTUP_MILESTONES.map(([name, label]) => [label, ...startupColumns.map(column => cell(column.summary, `milestones.${name}`, 0, column.runs))])));
         push('时间花在哪（每一行是一段的长度，毫秒）：');
-        push(table(header.map((text, index) => (index === 0 ? '这一段' : text)), STARTUP_WHERE.map(([name, label]) => [label, ...startupColumns.map(column => cell(column.summary, `where.${name}`, ['modsListTook', 'ipcTimeBeforeFirstScreen', 'recorderMs'].includes(name) ? 1 : 0, column.runs))])));
+        push(table(header.map((text, index) => (index === 0 ? '这一段' : text)), STARTUP_WHERE.map(([name, label]) => [label, ...startupColumns.map(column => cell(column.summary, `where.${name}`, ['ipcTimeBeforeFirstScreen', 'recorderMs'].includes(name) ? 1 : 0, column.runs))])));
         const sample = startupColumns.find(column => column.kind === 'warm') ?? startupColumns[0];
         const firstRun = startup[sample.profile].kinds[sample.kind].runs[0];
         push(`main.cjs 里最慢的几个 require（${sample.profile} ${sample.kind === 'cold' ? '冷' : '热'}，第 1 次）：${firstRun.detail.slowestRequires.slice(0, 6).map(entry => `\`${entry.request.replace(/^.*node_modules[\\/]/, '').replace(/\\/g, '/')}\` ${entry.ms} 毫秒`).join('，')}。`);

@@ -56,7 +56,7 @@ describe('settingsLastSection', () => {
     describe('read', () => {
         it('restores a stored section that is still available', () => {
             const storage = createStorage({ [SETTINGS_LAST_SECTION_STORAGE_KEY]: 'graphics' });
-            expect(readLastSettingsSection(WEB, storage)).toBe('graphics');
+            expect(readLastSettingsSection(WEB, storage)).toBe('display');
         });
 
         it('returns null when nothing is stored', () => {
@@ -78,13 +78,13 @@ describe('settingsLastSection', () => {
             }
         });
 
-        it('returns null for a section the current platform hides', () => {
+        it('restores retired desktop or mod pages to the car page', () => {
             const storage = createStorage({ [SETTINGS_LAST_SECTION_STORAGE_KEY]: 'desktop' });
-            expect(readLastSettingsSection(WEB, storage)).toBeNull();
-            expect(readLastSettingsSection(DESKTOP, storage)).toBeNull();
+            expect(readLastSettingsSection(WEB, storage)).toBe('car');
+            expect(readLastSettingsSection(DESKTOP, storage)).toBe('car');
 
             storage.data[SETTINGS_LAST_SECTION_STORAGE_KEY] = 'mods';
-            expect(readLastSettingsSection(WEB, storage)).toBeNull();
+            expect(readLastSettingsSection(WEB, storage)).toBe('car');
         });
 
         it('returns null instead of throwing when storage is unavailable', () => {
@@ -96,8 +96,8 @@ describe('settingsLastSection', () => {
     describe('write', () => {
         it('stores an available section', () => {
             const storage = createStorage();
-            writeLastSettingsSection('integration', WEB, storage);
-            expect(storage.data[SETTINGS_LAST_SECTION_STORAGE_KEY]).toBe('integration');
+            writeLastSettingsSection('account', WEB, storage);
+            expect(storage.data[SETTINGS_LAST_SECTION_STORAGE_KEY]).toBe('account');
         });
 
         it('does not store a section the platform hides', () => {
@@ -113,14 +113,14 @@ describe('settingsLastSection', () => {
     });
 
     describe('sectionForSettingsSubview', () => {
-        it('maps section subviews to themselves', () => {
-            expect(sectionForSettingsSubview('player')).toBe('player');
-            expect(sectionForSettingsSubview('mods')).toBe('mods');
+        it('maps legacy page targets to the consolidated pages', () => {
+            expect(sectionForSettingsSubview('player')).toBe('display');
+            expect(sectionForSettingsSubview('mods')).toBe('car');
         });
 
-        it('maps the lyrics secondary panels back to lyrics', () => {
-            expect(sectionForSettingsSubview('lyricFilter')).toBe('lyrics');
-            expect(sectionForSettingsSubview('globalLyricOffset')).toBe('lyrics');
+        it('maps the lyrics secondary panels back to playback', () => {
+            expect(sectionForSettingsSubview('lyricFilter')).toBe('playback');
+            expect(sectionForSettingsSubview('globalLyricOffset')).toBe('playback');
         });
 
         it('has no section for overlay workbenches or empty targets', () => {
@@ -149,15 +149,15 @@ describe('settingsLastSection', () => {
             const request = { initialSubview: null, hasInitialAnchor: false, ...WEB };
             expect(resolveInitialSettingsSection(request, createStorage())).toBe(DEFAULT_SETTINGS_SECTION);
             expect(resolveInitialSettingsSection(request, createStorage({ [SETTINGS_LAST_SECTION_STORAGE_KEY]: 'gone' }))).toBe(DEFAULT_SETTINGS_SECTION);
-            expect(resolveInitialSettingsSection(request, createStorage({ [SETTINGS_LAST_SECTION_STORAGE_KEY]: 'desktop' }))).toBe(DEFAULT_SETTINGS_SECTION);
+            expect(resolveInitialSettingsSection(request, createStorage({ [SETTINGS_LAST_SECTION_STORAGE_KEY]: 'removed' }))).toBe(DEFAULT_SETTINGS_SECTION);
             expect(resolveInitialSettingsSection(request, throwingStorage)).toBe(DEFAULT_SETTINGS_SECTION);
             expect(resolveInitialSettingsSection(request, null)).toBe(DEFAULT_SETTINGS_SECTION);
         });
 
         it('lets an explicit subview beat the memory', () => {
             const storage = createStorage({ [SETTINGS_LAST_SECTION_STORAGE_KEY]: 'storage' });
-            expect(resolveInitialSettingsSection({ initialSubview: 'player', hasInitialAnchor: false, ...WEB }, storage)).toBe('player');
-            expect(resolveInitialSettingsSection({ initialSubview: 'lyricFilter', hasInitialAnchor: false, ...WEB }, storage)).toBe('lyrics');
+            expect(resolveInitialSettingsSection({ initialSubview: 'player', hasInitialAnchor: false, ...WEB }, storage)).toBe('display');
+            expect(resolveInitialSettingsSection({ initialSubview: 'lyricFilter', hasInitialAnchor: false, ...WEB }, storage)).toBe('playback');
         });
 
         it('does not let the memory leak behind an overlay target', () => {
@@ -173,8 +173,8 @@ describe('settingsLastSection', () => {
 
         it('round-trips through write then resolve', () => {
             const storage = createStorage();
-            writeLastSettingsSection('graphics', DESKTOP, storage);
-            expect(resolveInitialSettingsSection({ initialSubview: null, hasInitialAnchor: false, ...DESKTOP }, storage)).toBe('graphics');
+            writeLastSettingsSection('display', DESKTOP, storage);
+            expect(resolveInitialSettingsSection({ initialSubview: null, hasInitialAnchor: false, ...DESKTOP }, storage)).toBe('display');
         });
     });
 });

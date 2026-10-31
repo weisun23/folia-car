@@ -2,6 +2,12 @@
 
 export default {
   "car": {
+    "navigation": "Music navigation",
+    "navPlayer": "Player",
+    "navFavorites": "Favorites",
+    "navSearch": "Search",
+    "navLocal": "Local",
+    "navSettings": "Settings",
       "ytmAndroidOfficialMode": "YouTube Music · Official foreground player",
       "settings": "Car and tablet",
       "autoStart": "Start after boot",
@@ -1748,6 +1754,13 @@ export default {
     "lyricMatchPriorityDesc": "When multiple lyric sources have high-confidence matches, prefer this source first."
   },
   "options": {
+    "settingsPageAccount": "Accounts & services",
+    "settingsPageDisplay": "Display & themes",
+    "settingsPageCache": "Cache & storage",
+    "settingsPageCar": "Car & diagnostics",
+    "settingsHeadingAdvancedDisplay": "Advanced display settings",
+    "settingsAccountAccess": "Music accounts",
+    "settingsAccountAccessDesc": "Sign in, switch music platforms, or manage the current account.",
     "aiProvider_gemini": "Google Gemini",
     "aiProvider_deepseek": "DeepSeek",
     "aiProvider_mimo": "Xiaomi MiMo",

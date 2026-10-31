@@ -76,14 +76,10 @@ export interface StylePictureShows {
     fontScale: number | undefined;
     /** The style's own saved tuning; a style without one has none. */
     tuning: unknown;
-    /** A mod style's own stored settings; null for a style that is no mod's. */
-    modSettings: unknown;
-    /** The multipliers mods put on this style. */
-    modTunings: unknown;
 }
 
-/** The text a lyric style's picture is filed under: every setting that changes what the style draws is in it, a mod's too. */
+/** The text a lyric style's picture is filed under: every setting that changes what the style draws is in it. */
 export const stylePictureKey = (shows: StylePictureShows, ...uploads: Array<object | null | undefined>): string => pictureKey(
-    ['style', shows.mode, shows.stage, shows.theme, shows.isDaylight, shows.sample, shows.fontScale, shows.tuning, shows.modSettings, shows.modTunings],
+    ['style', shows.mode, shows.stage, shows.theme, shows.isDaylight, shows.sample, shows.fontScale, shows.tuning],
     ...uploads,
 );

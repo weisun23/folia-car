@@ -3,14 +3,7 @@
 // The loader never hard-codes a machine-specific path; everything goes through
 // the candidates below, and the renderer always sees the resolution result.
 //
-// Two callers with different needs share this resolver, so they must not share ANY candidate:
-// mod exporters need a full build the user supplies, while the transcode fallback ships its own
-// audio-only runtime that can encode nothing but FLAC and WAV. Every slot is per-caller for the
-// same reason - the packaged directory, the in-repo directory, and the environment override.
-// Sharing one of them puts the wrong binary in front of the right one: the audio-only runtime
-// answering a transparent video export dies on a missing rawvideo demuxer, and a full build
-// dropped in for exports answers the transcode fallback with codecs the shipped one lacks - so
-// what dev proves says nothing about what ships. `-version` looks healthy in both directions.
+// 仅解析本地与Navidrome格式回退使用的音频转码运行时。
 
 'use strict';
 
@@ -20,23 +13,10 @@ const { execFile } = require('child_process');
 
 const FFMPEG_BINARY_NAME = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg';
 
-/** `<resources>/ffmpeg`: a full build the user drops in, used by the mod export service. */
-const MODS_RUNTIME_DIR = 'ffmpeg';
 /** `<resources>/ffmpeg-audio`: the audio-only runtime this app bundles for the transcode fallback. */
 const TRANSCODE_RUNTIME_DIR = 'ffmpeg-audio';
 
-/**
- * What each caller is allowed to answer with, keyed by the packaged directory that already tells
- * the two apart. `localDirName` is the in-repo slot that also serves dev, where `resourcesPath`
- * holds no runtime at all: unsplit, the full build a developer drops in for mod exports was the
- * first thing the transcode fallback found, and every dev run tested a binary the release does
- * not ship.
- */
 const RUNTIME_SLOTS = Object.freeze({
-    [MODS_RUNTIME_DIR]: Object.freeze({
-        envVar: 'FOLIA_FFMPEG_PATH',
-        localDirName: 'ffmpeg-8.1.2',
-    }),
     [TRANSCODE_RUNTIME_DIR]: Object.freeze({
         envVar: 'FOLIA_TRANSCODE_FFMPEG_PATH',
         localDirName: TRANSCODE_RUNTIME_DIR,
@@ -66,11 +46,10 @@ const pathExists = (candidate) => {
 };
 
 const buildCandidates = (appGetAppPath, packagedDirName) => {
-    const slot = RUNTIME_SLOTS[packagedDirName] ?? RUNTIME_SLOTS[MODS_RUNTIME_DIR];
+    const slot = RUNTIME_SLOTS[packagedDirName] ?? RUNTIME_SLOTS[TRANSCODE_RUNTIME_DIR];
     const candidates = [];
 
-    // 1. Explicit override wins over everything else. Named per caller, so pointing the mod
-    // exporters at a binary cannot silently re-point the transcode fallback as well.
+    // 1. 显式的音频运行时路径优先。
     const fromEnv = process.env[slot.envVar];
     if (typeof fromEnv === 'string' && fromEnv.trim().length > 0) {
         candidates.push(fromEnv.trim());
@@ -84,8 +63,7 @@ const buildCandidates = (appGetAppPath, packagedDirName) => {
         // app.getAppPath can fail before app ready; ignore this candidate then.
     }
 
-    // 3. Packaged resources: <resources>/<packagedDirName>/ffmpeg(.exe). The directory differs
-    // per caller so the bundled audio-only runtime can never answer a mod export.
+    // 3. 已打包的音频转码运行时。
     if (process.resourcesPath) {
         candidates.push(path.join(process.resourcesPath, packagedDirName, FFMPEG_BINARY_NAME));
     }
@@ -111,10 +89,10 @@ const probeVersion = (ffmpegPath) => new Promise((resolve) => {
 /*
  * Returns the full resolution result:
  * { available, path?, version?, probed?, candidates }
- * The result is cached by the caller (modSystem) so repeated IPC queries
+ * The transcode service caches the result so repeated requests
  * never re-probe or re-stat the filesystem.
  */
-const resolveFfmpeg = async ({ appGetAppPath, packagedDirName = MODS_RUNTIME_DIR }) => {
+const resolveFfmpeg = async ({ appGetAppPath, packagedDirName = TRANSCODE_RUNTIME_DIR }) => {
     const candidates = buildCandidates(appGetAppPath, packagedDirName);
     const directHit = firstResolvable(candidates);
 
@@ -146,4 +124,4 @@ const resolveFfmpeg = async ({ appGetAppPath, packagedDirName = MODS_RUNTIME_DIR
     return { available: false, path: null, version: null, probed: true, candidates };
 };
 
-module.exports = { resolveFfmpeg, FFMPEG_BINARY_NAME, MODS_RUNTIME_DIR, TRANSCODE_RUNTIME_DIR, RUNTIME_SLOTS };
+module.exports = { resolveFfmpeg, FFMPEG_BINARY_NAME, TRANSCODE_RUNTIME_DIR, RUNTIME_SLOTS };

@@ -51,8 +51,6 @@ vi.mock('../../../src/stores/useAudioSettingsStore', () => ({
     useAudioSettingsStore: (selector: (state: Record<string, unknown>) => unknown) => selector({
         enableMediaCache: false,
         audioEqualizerSettings: { enabled: false, effects: {}, bands: [] },
-        // No mod's curve: what is heard is the settings above (utils/audioEqualizerModCurve.ts).
-        audioEqualizerModCurve: null,
     }),
 }));
 vi.mock('../../../src/stores/useAppViewStore', () => ({

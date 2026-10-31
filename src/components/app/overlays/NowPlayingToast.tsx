@@ -4,7 +4,6 @@ import { Music } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Theme } from '../../../types';
 import { usePlayerBottomBarBottomPx } from '../../../hooks/usePlayerBottomBarBottomPx';
-import { usePlayerOverlayObstacle } from '../../../hooks/usePlayerOverlayLayout';
 import { useNowPlayingCardLayoutStore } from './now-playing-toast/nowPlayingCardLayoutStore';
 import { useNowPlayingCardPosition } from './now-playing-toast/useNowPlayingCardPosition';
 import { NowPlayingCardPositioner } from './now-playing-toast/NowPlayingCardPositioner';
@@ -89,11 +88,6 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
     }, [mode, hideDelayMs, trackKey, holdOpen, isPositioning]);
 
     const frameRef = useRef<HTMLDivElement | null>(null);
-    const { ref: layoutRef, invalidate: invalidateLayout } = usePlayerOverlayObstacle('now-playing-card', 'now-playing');
-    const setFrameRef = React.useCallback((element: HTMLDivElement | null) => {
-        frameRef.current = element;
-        layoutRef(element);
-    }, [layoutRef]);
     const [cardSize, setCardSize] = useState({ width: 0, height: 0 });
     useEffect(() => {
         const frame = frameRef.current;
@@ -112,15 +106,14 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
         return () => observer.disconnect();
     }, [visible]);
 
-    const position = useNowPlayingCardPosition(frameRef, cardSize, bottomBarBottomPx, visible, invalidateLayout);
+    const position = useNowPlayingCardPosition(frameRef, cardSize, bottomBarBottomPx, visible);
 
     return (
         <>
         <AnimatePresence>
             {visible && (
                 <motion.div
-                    ref={setFrameRef}
-                    onUpdate={invalidateLayout}
+                    ref={frameRef}
                     initial={{ opacity: 0, x: isPositioning ? 0 : -32 }}
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: -16 }}
@@ -143,8 +136,6 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
                         给了 onActivate 就渲染成真的 button：键盘和焦点环白送，而且外层那层
                         pointer-events-none 只在这一个元素上翻回来——描边和扫光都还是不吃鼠标的。 */}
                     <motion.button
-                        onUpdate={invalidateLayout}
-                        onLayoutAnimationComplete={invalidateLayout}
                         data-toast-card=""
                         type="button"
                         layout="size"

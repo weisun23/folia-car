@@ -1,11 +1,8 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LYRIC_EXPORT_COMMAND_ID } from '../../../command-palette/commands/lyricExportCommands';
 import ConfirmDialog from '../../../shared/ConfirmDialog';
 import { clearAllData } from '../../../../services/db';
-import { openCommandPaletteCommand } from '../../../../stores/useAppViewStore';
 import { useAudioSettingsStore } from '../../../../stores/useAudioSettingsStore';
-import { closeSettings } from '../../../../stores/useSettingsModalStore';
 import { Button, CopyValue, FoldedGroup, Group, Row, Select, Toggle, Value, useSettingsKitTheme, type SettingsOptionDef } from '../kit';
 import { useSettingsPage } from './settingsPageContext';
 import ConfigTransferRows from './storage/ConfigTransferRows';
@@ -87,19 +84,6 @@ const StoragePage: React.FC = () => {
                 {CACHE_ROWS.map(({ category, option }) => (
                     <Row key={category} option={option}>
                         <Value>{cacheSizes[category]}</Value>
-                        {category === 'lyrics' && (
-                            // Named for the Ponder hint of the lyric export, which finds its entry by this attribute.
-                            <span data-ponder-lyric-export-settings-entry className="contents">
-                                <Button
-                                    onClick={() => {
-                                        openCommandPaletteCommand(LYRIC_EXPORT_COMMAND_ID);
-                                        closeSettings();
-                                    }}
-                                >
-                                    {t('lyricExport.settingsEntry')}
-                                </Button>
-                            </span>
-                        )}
                         <Button onClick={() => onClear(category)} disabled={isCleaning === category}>
                             {isCleaning === category ? t('options.cacheClearing') : t('ui.clear')}
                         </Button>

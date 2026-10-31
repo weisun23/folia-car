@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocalFileLyricAdapter } from '@/utils/lyrics/adapters/LocalFileLyricAdapter';
 import { parseLyricsAsync } from '@/utils/lyrics/workerClient';
-import { buildFoliaLyricDocument, serializeFoliaLyricDocument } from '@/utils/lyrics/foliaLyricDocument';
 
 // test/unit/lyrics/localFileLyricAdapter.test.ts
 // Verifies local file lyric format hints are forwarded into the shared worker pipeline.
@@ -89,9 +88,9 @@ describe('LocalFileLyricAdapter', () => {
     });
 
     it('loads .fia documents directly without the parser worker', async () => {
-        const content = serializeFoliaLyricDocument(buildFoliaLyricDocument({
+        const content = JSON.stringify({ format: 'folia-lyricdata', version: 1, lyrics: {
             lines: [{ startTime: 1, endTime: 2, fullText: 'Hi', words: [{ text: 'Hi', startTime: 1, endTime: 2 }] }],
-        }));
+        } });
 
         const lyrics = await new LocalFileLyricAdapter().parse({ type: 'local', lrcContent: content });
 

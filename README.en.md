@@ -1,15 +1,11 @@
-# Folia for Android tablets and car head units
+# Folia 平板车机版
 
-Android adaptation of [upstream Folia](https://github.com/chthollyphile/folia-major), initially targeting the BYD Destroyer 05. The repository retains upstream history and license and uses one `main` branch.
+基于 [Folia 官方仓库](https://github.com/chthollyphile/folia-major) 的 Android 适配，优先面向比亚迪驱逐舰05。保留官方历史、许可证与 upstream，日常仅使用 main。
 
-See [installation and capabilities](README.car.md), [requirements](docs/car/requirements.md), and [car.8 validation](docs/car/car8-core-fixes-2026-10-31.md). The private test APK is [car.8](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.8); access requires an authorized GitHub account.
+安装、构建和平台边界见 [车机说明](README.car.md)，本轮功能与验证见 [car.9 记录](docs/car/car9-operation-2026-10-31.md)。car.9 增加固定五入口、常驻播放栏、默认歌曲列表与五类设置，实际删除 HiFi／mpv、模组、教程、社区入口和歌词导出；保留 AI 配色、普通歌词、账号收藏、原生后台播放、缓存与媒体键。
 
-Car.6 removes desktop-only keyboard shortcuts, wallpaper/tray helpers, Discord presence, desktop updates, OBS/external Stage/remote windows, and desktop video export from source, including their exclusive IPC, types, resources, and dependencies. Core music, lyrics, themes, touch input, background playback, and Android media keys remain.
+旧 car.2～car.7 发行附件已校验归档后删除，源代码标签保留；car.8 留作对照，详见 [归档记录](docs/car/release-archive-2026-10-31.md)。下载私有发行附件需要有权限的 GitHub 账号。
 
-Car.7 keeps Classic and Still lyrics, static colors/cover backgrounds, AI color themes, and the grid touch library. Other builtin effects, dynamic/video backgrounds, mixing/audio analysis, TUI, Bravais and Lattice are removed from source. Upgrade fallbacks retain supported theme colors and return retired choices to supported modes. Car.8 restores the search/playback overlays and fixes native source changes consuming the new play intent. Local search results, playback after relaunch and automatic next-track progression were verified in the isolated emulator.
+源码精简不等于实车性能保证；真实账号、会员、方向盘、休眠和长期运行仍按记录验收。上游更新需要保留有意删除的功能并重新测试，不承诺自动无冲突同步。
 
-Shared rendering/input/music code is retained where required. Source reduction is not a claim about vehicle performance. Real accounts and hardware remain subject to the documented validation limits; Spotify authorization and YouTube real playback are not universally verified.
-
-Upstream merges must preserve the intentional removals and be tested again. The original desktop documentation remains available in upstream and Git history.
-
-[AGPL-3.0](LICENSE) · [Contributors](CONTRIBUTORS.md)
+[AGPL-3.0](LICENSE) · [贡献者](CONTRIBUTORS.md)

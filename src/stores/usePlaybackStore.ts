@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import type React from 'react';
 import { PlayerState, type ActiveLocalLyricsSource, type LyricData, type ReplayGainMode, type SongResult } from '../types';
 import { createCoverUrlResolver } from '../components/app/playback/createCoverUrlResolver';
-import type { PlaybackRoute } from '../types/hifi';
 
 // 普通播放的歌曲、队列和离散状态；逐帧时钟保存在 motionSignals。
 type SetState<T> = React.Dispatch<React.SetStateAction<T>>;
@@ -34,11 +33,6 @@ type PlaybackStoreState = {
     /** True while 智能平衡 plays the song on a stand-in reading, until the song is read whole. */
     replayGainEstimated: boolean;
     lyricTimelineOffsetMs: number;
-    /**
-     * Which engine is sounding the current song: 'web' is the <audio> decks, 'hifi' is mpv in the main
-     * process. Not persisted: every start of a song decides it again.
-     */
-    playbackRoute: PlaybackRoute;
 
     setCurrentSong: SetState<SongResult | null>;
     setAudioSrc: SetState<string | null>;
@@ -56,7 +50,6 @@ type PlaybackStoreState = {
     setReplayGainAppliedDb: SetState<number>;
     setReplayGainEstimated: SetState<boolean>;
     setLyricTimelineOffsetMs: SetState<number>;
-    setPlaybackRoute: SetState<PlaybackRoute>;
     /** Puts a whole new queue in and sets Personal FM in the same update, so a subscriber sees both at once. */
     replacePlayQueue: (queue: SongResult[], isFmMode: boolean) => void;
 };
@@ -87,12 +80,10 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     replayGainAppliedDb: 0,
     replayGainEstimated: false,
     lyricTimelineOffsetMs: 0,
-    playbackRoute: 'web',
 
     setCurrentSong: (next) => set({ currentSong: resolve(next, get().currentSong) }),
     setAudioSrc: (next) => set({ audioSrc: resolve(next, get().audioSrc) }),
-    // Plain setter: the extension transform (Folium `lyrics.transform`) runs in the lyrics
-    // pipeline (createLyricsSetter), so functional updates here never re-transform.
+    // 歌词规范化由createLyricsSetter完成，store只保存当前展示值。
     setLyricsState: (next) => set({ lyrics: resolve(next, get().lyrics) }),
     setActiveLocalLyricsSource: (next) => set({ activeLocalLyricsSource: resolve(next, get().activeLocalLyricsSource) }),
     setCachedCoverUrl: (next) => set({ cachedCoverUrl: resolve(next, get().cachedCoverUrl) }),
@@ -107,7 +98,6 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     setReplayGainAppliedDb: (next) => set({ replayGainAppliedDb: resolve(next, get().replayGainAppliedDb) }),
     setReplayGainEstimated: (next) => set({ replayGainEstimated: resolve(next, get().replayGainEstimated) }),
     setLyricTimelineOffsetMs: (next) => set({ lyricTimelineOffsetMs: resolve(next, get().lyricTimelineOffsetMs) }),
-    setPlaybackRoute: (next) => set({ playbackRoute: resolve(next, get().playbackRoute) }),
     replacePlayQueue: (queue, isFmMode) => set({ playQueue: queue, isFmMode }),
 }));
 
@@ -133,7 +123,6 @@ export const setReplayGainMode: SetState<ReplayGainMode> = (next) => usePlayback
 export const setReplayGainAppliedDb: SetState<number> = (next) => usePlaybackStore.getState().setReplayGainAppliedDb(next);
 export const setReplayGainEstimated: SetState<boolean> = (next) => usePlaybackStore.getState().setReplayGainEstimated(next);
 export const setLyricTimelineOffsetMs: SetState<number> = (next) => usePlaybackStore.getState().setLyricTimelineOffsetMs(next);
-export const setPlaybackRoute: SetState<PlaybackRoute> = (next) => usePlaybackStore.getState().setPlaybackRoute(next);
 export const replacePlayQueue = (queue: SongResult[], isFmMode: boolean) => usePlaybackStore.getState().replacePlayQueue(queue, isFmMode);
 
 // ---- derived: the cover, and the display layer ----

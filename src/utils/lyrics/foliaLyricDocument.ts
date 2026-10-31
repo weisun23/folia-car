@@ -3,12 +3,7 @@ import { ensureLyricDataRenderHints } from './renderHints';
 import { isValidWordSegmentation } from './wordSegmentation';
 
 // src/utils/lyrics/foliaLyricDocument.ts
-// Folia 自有歌词格式 `.fia`：把歌词流水线的产物 LyricData 原样装进一个带版本号的 JSON 信封，
-// 导入时跳过所有解析器直接加载。
-//
-// 装进去的是「解析之后、setter 之前」的数据，再加上用户保存的分词（wordSegments）。合唱效果、
-// 默认分词（Intl.Segmenter，以及 icu-folia 烘焙上去的 autoWordSegments）和 renderHints 都不写：它们是派生数据，导入时经过 setter 会重新算，
-// 写进文件反而会把渲染参数的某一版冻结在用户的文件里。
+// Folia 自有歌词格式 `.fia` 的导入解析，保留已导出文件及第三方文件兼容。
 
 export const FOLIA_LYRIC_DOCUMENT_FORMAT = 'folia-lyricdata';
 export const FOLIA_LYRIC_DOCUMENT_VERSION = 1;
@@ -35,55 +30,6 @@ export interface FoliaLyricDocument {
     offsetMs?: number;
     lyrics: LyricData;
 }
-
-export interface FoliaLyricDocumentMeta {
-    song?: FoliaLyricDocumentSong;
-    source?: FoliaLyricDocumentSource;
-    offsetMs?: number;
-    exportedAt?: Date;
-}
-
-const stripLineRenderHints = (line: Line): Line => {
-    if (!line.renderHints && !line.autoWordSegments) return line;
-    // autoWordSegments 是 icu-folia 的派生分词，和 renderHints 一样不进文件。
-    const { renderHints: _renderHints, autoWordSegments: _autoWordSegments, ...rest } = line;
-    return rest;
-};
-
-const compactSong = (song: FoliaLyricDocumentSong | undefined): FoliaLyricDocumentSong => {
-    const result: FoliaLyricDocumentSong = {};
-    if (song?.key) result.key = song.key;
-    if (song?.title) result.title = song.title;
-    if (song?.artist) result.artist = song.artist;
-    if (song?.album) result.album = song.album;
-    if (typeof song?.durationMs === 'number' && Number.isFinite(song.durationMs) && song.durationMs > 0) {
-        result.durationMs = Math.round(song.durationMs);
-    }
-    return result;
-};
-
-/** 把一份 LyricData 装进 `.fia` 信封；renderHints 和 autoWordSegments 被剥掉，其余字段原样保留。 */
-export const buildFoliaLyricDocument = (lyrics: LyricData, meta: FoliaLyricDocumentMeta = {}): FoliaLyricDocument => {
-    const document: FoliaLyricDocument = {
-        format: FOLIA_LYRIC_DOCUMENT_FORMAT,
-        version: FOLIA_LYRIC_DOCUMENT_VERSION,
-        exportedAt: (meta.exportedAt ?? new Date()).toISOString(),
-        song: compactSong(meta.song),
-        lyrics: {
-            ...lyrics,
-            lines: lyrics.lines.map(stripLineRenderHints),
-        },
-    };
-    if (meta.source) document.source = meta.source;
-    if (typeof meta.offsetMs === 'number' && Number.isFinite(meta.offsetMs) && meta.offsetMs !== 0) {
-        document.offsetMs = Math.round(meta.offsetMs);
-    }
-    return document;
-};
-
-export const serializeFoliaLyricDocument = (document: FoliaLyricDocument): string => (
-    `${JSON.stringify(document, null, 2)}\n`
-);
 
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 

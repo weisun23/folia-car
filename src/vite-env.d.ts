@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-import type { ModClearCacheResult, ModFfmpegStatus, ModLogEntry, ModMainCallStats, ModRpcMessage, ModRuntimeInfo, ModRuntimeSnapshot, ModSecretChange, ModStorageUsageResult } from './mods/types';
+
 
 declare global {
   const __COMMIT_HASH__: string;
@@ -428,69 +428,8 @@ declare global {
 
       setNativeTheme: (themeSource: 'system' | 'light' | 'dark') => Promise<void>;
 
-      /** Replaces the registered system-wide shortcuts. `portal` means the desktop binds the keys (native Wayland). */
 
-      // Chunked export file writing: open returns a session id, chunks are appended in order,
 
-      mods?: {
-        listMods: () => Promise<{ mods: ModRuntimeInfo[]; ffmpeg: ModFfmpegStatus; directories: string[]; startSkipped?: boolean }>;
-        setModEnabled: (modId: string, enabled: boolean) => Promise<{ ok: boolean; error?: string; mods: ModRuntimeInfo[] }>;
-        reloadMods: () => Promise<{ mods: ModRuntimeInfo[] }>;
-        invokeModRpc: (modId: string, name: string, args: unknown[]) => Promise<{ ok: boolean; result?: unknown; error?: string }>;
-        invokeModStorage: (modId: string, operation: string, key?: string, value?: unknown) => Promise<{ ok: boolean; result?: unknown; error?: string }>;
-        invokeModSecrets: (modId: string, operation: string, key?: unknown, value?: unknown) => Promise<{ ok: boolean; result?: unknown; error?: string }>;
-        invokeModNetFetch: (modId: string, url: string, init: unknown) => Promise<{ ok: boolean; result?: unknown; error?: string }>;
-        invokeModPickFile: (modId: string, accept: string, persist?: boolean) => Promise<{ ok: boolean; result?: unknown; error?: string }>;
-        invokeModRestoreFile: (modId: string, grantId: string) => Promise<{ ok: boolean; result?: unknown; error?: string }>;
-        invokeModReleaseFile: (modId: string, grantId: string) => Promise<{ ok: boolean; result?: unknown; error?: string }>;
-        pushRuntimeSnapshot: (snapshot: ModRuntimeSnapshot) => Promise<{ ok: boolean }>;
-        getFfmpegStatus: () => Promise<{ ffmpeg: ModFfmpegStatus }>;
-        openModsDirectory: () => Promise<{ ok: boolean; directory?: string; error?: string }>;
-        installModFromZip: (zipPath: string) => Promise<{ ok: boolean; id?: string; error?: string }>;
-        getModStorageUsage: (modId: string) => Promise<ModStorageUsageResult>;
-        clearModCache: (modId: string) => Promise<ModClearCacheResult>;
-        getModCallStats: () => Promise<{ stats: Record<string, ModMainCallStats> }>;
-        reportModsStartSettled: () => Promise<{ ok: boolean }>;
-        reportModsStartAlive: () => Promise<{ ok: boolean }>;
-        onModsStateChanged: (callback: (mods: ModRuntimeInfo[]) => void) => () => void;
-        onModLog: (callback: (entry: ModLogEntry) => void) => () => void;
-        onModRpcMessage: (callback: (message: ModRpcMessage) => void) => () => void;
-        onModSecretChanged: (callback: (change: ModSecretChange) => void) => () => void;
-      };
-      /** HiFi 原生直通后端（mpv 子进程）。只在桌面版存在。 */
-      hifi?: {
-        getRuntimeStatus: () => Promise<import('./types/hifi').HifiRuntimeStatus>;
-        detectRuntime: () => Promise<import('./types/hifi').HifiRuntimeStatus>;
-        /** 弹系统文件框选 mpv 可执行文件；取消时为 null。 */
-        pickRuntimePath: () => Promise<string | null>;
-        installRuntime: () => Promise<import('./types/hifi').HifiInstallResult>;
-        cancelInstall: () => Promise<void>;
-        configure: (config: import('./types/hifi').HifiEngineConfig) => Promise<void>;
-        listDevices: () => Promise<import('./types/hifi').HifiDevice[]>;
-        load: (request: import('./types/hifi').HifiLoadRequest) => Promise<import('./types/hifi').HifiLoadResult>;
-        play: () => Promise<void>;
-        pause: () => Promise<void>;
-        seek: (positionSec: number) => Promise<void>;
-        stop: () => Promise<void>;
-        setLoopFile: (loop: boolean) => Promise<void>;
-        preloadNext: (request: import('./types/hifi').HifiLoadRequest) => Promise<boolean>;
-        clearNext: () => Promise<void>;
-        getSnapshot: () => Promise<import('./types/hifi').HifiEngineState>;
-        /** Linux：用 pw-dump 读 mpv 那路流在 PipeWire 里的去向；不是 PipeWire、没有 pw-dump、找不到流时为 null。 */
-        probeOutput: () => Promise<import('./types/hifi').HifiOutputProbe | null>;
-        respondRead: (readId: string, response: import('./types/hifi').HifiReadResponse) => Promise<void>;
-        /** Linux：HiFi 在放时主进程登记的 MPRIS 的状态；active 为假时交还总线名。别的平台没有处理方。 */
-        setMprisState?: (state: import('./types/hifi').HifiMprisState) => Promise<void>;
-        setMprisArtwork?: (trackKey: string, artwork: import('./types/hifi').HifiMprisArtwork | null) => Promise<void>;
-        onMprisCommand?: (callback: (command: import('./types/hifi').HifiMprisCommand) => void) => () => void;
-        /** HiFi 在放时主进程登记 MPRIS 成没成（每次推送后报）；没成时页面退回静音保活。 */
-        onMprisStatus?: (callback: (status: import('./types/hifi').HifiMprisStatus) => void) => () => void;
-        onState: (callback: (state: import('./types/hifi').HifiEngineState) => void) => () => void;
-        onClock: (callback: (update: import('./types/hifi').HifiClockUpdate) => void) => () => void;
-        onError: (callback: (event: import('./types/hifi').HifiErrorEvent) => void) => () => void;
-        onInstallProgress: (callback: (progress: import('./types/hifi').HifiInstallProgress) => void) => () => void;
-        onReadRequest: (callback: (request: import('./types/hifi').HifiReadRequest) => void) => () => void;
-      };
     };
   }
 }

@@ -6,16 +6,11 @@ import { AudioBands, Theme } from '../../types';
 import { resolveThemeFontStack, resolveThemeFontWeight } from '../../utils/fontStacks';
 import { type VisualizerSharedProps } from './definition';
 import { VisualizerBackdropContext, VisualizerBackdropLayers } from './VisualizerBackdrop';
-import { FoliumStageLayerSlot } from '../../mods/folium/registries/stageLayers';
-import { isMainAppSurface } from '../../utils/appSurface';
-import { usePlayerOverlayReservation } from '../../hooks/usePlayerOverlayLayout';
-import type { FoliumLayoutRect } from '../../mods/folium/contract';
-import { useIsPlayerBottomBarHost } from '../floating-player/PlayerBottomBarLayoutContext';
 
 // Shared outer shell for all visualizers.
 // This is where we keep background layering, font injection, and the hover-only back button
 // so each renderer can stay focused on lyric timing/layout instead of rebuilding the same frame.
-// Inside VisualizerRenderer the background, the video layer, the mod stage layers and the opacity are its
+// Inside VisualizerRenderer the background and the opacity are its
 // backdrop's (VisualizerBackdrop.tsx), which a style switch keeps; the shell draws them only where it
 // stands alone.
 type VisualizerShellSharedProps = Pick<
@@ -49,16 +44,6 @@ interface VisualizerShellProps {
 
 const PLAYER_CHROME_HOTSPOT_SIZE = 120;
 const TOUCH_GUIDE_DISPLAY_MS = 1400;
-const backRevealArea = (bounds: FoliumLayoutRect): FoliumLayoutRect => ({
-    left: bounds.left, top: bounds.top,
-    width: PLAYER_CHROME_HOTSPOT_SIZE, height: PLAYER_CHROME_HOTSPOT_SIZE,
-});
-const panelRevealArea = (bounds: FoliumLayoutRect): FoliumLayoutRect => ({
-    left: bounds.left + bounds.width - PLAYER_CHROME_HOTSPOT_SIZE,
-    top: bounds.top + bounds.height - PLAYER_CHROME_HOTSPOT_SIZE,
-    width: PLAYER_CHROME_HOTSPOT_SIZE, height: PLAYER_CHROME_HOTSPOT_SIZE,
-});
-
 const isNearPlayerPanelHotspot = (clientX: number, clientY: number) => (
     typeof window !== 'undefined'
     && clientX >= window.innerWidth - PLAYER_CHROME_HOTSPOT_SIZE
@@ -81,24 +66,13 @@ const VisualizerShell = forwardRef<HTMLDivElement, VisualizerShellProps>(({
     const pointerArea = backdrop?.pointerArea ?? null;
     const [showBackButton, setShowBackButton] = useState(false);
     const backVisibilityRef = useRef(false);
-    const isPlayerPage = useIsPlayerBottomBarHost();
     const playerPanelGuideHotspotRef = useRef(false);
     const touchGuideHideTimeoutRef = useRef<number | null>(null);
-    const resolvedIsDaylight = sharedProps?.isDaylight ?? false;
     const resolvedVisualizerOpacity = sharedProps?.visualizerOpacity ?? visualizerOpacity;
-    const resolvedStaticMode = sharedProps?.staticMode ?? false;
-    const resolvedPaused = sharedProps?.paused ?? false;
     const resolvedOnBack = sharedProps?.onBack;
     const resolvedIsPanelOpen = sharedProps?.isPanelOpen ?? false;
     const onPlayerPanelGuideHotspotChange = sharedProps?.onPlayerPanelGuideHotspotChange;
     const isBackButtonVisible = sharedProps?.alwaysShowBackButton || showBackButton;
-    const showStageLayers = !isInBackdrop && !sharedProps?.isPreviewMode && !resolvedStaticMode;
-    // Static visuals still have live native controls and an app.overlay layer.
-    const publishLayout = isPlayerPage && !sharedProps?.isPreviewMode && isMainAppSurface;
-    const hasBackAction = Boolean(resolvedOnBack);
-    // Overlay content is outside this shell; reserve the complete native reveal hot area.
-    usePlayerOverlayReservation('back-reveal', 'navigation', backRevealArea, publishLayout && hasBackAction);
-    usePlayerOverlayReservation('panel-reveal', 'panel', panelRevealArea, publishLayout && !resolvedIsPanelOpen);
 
     const updateBackVisibility = useCallback((visible: boolean) => {
         if (backVisibilityRef.current === visible) return;
@@ -252,30 +226,11 @@ const VisualizerShell = forwardRef<HTMLDivElement, VisualizerShellProps>(({
                 />
             )}
 
-            {/* Folium stage layers exist on the real player page only, never in previews. Inside a
-                backdrop it draws them, so they stay when the style changes. */}
-            {showStageLayers && (
-                <FoliumStageLayerSlot
-                    slot="player.stage.back"
-                    theme={theme}
-                    isDaylight={resolvedIsDaylight}
-                    paused={resolvedPaused}
-                />
-            )}
 
             {/* Without a box of its own, so the style lays out as before; it gives the style back the
                 pointer that the shell's box lets through. */}
             {isInBackdrop ? <div style={{ display: 'contents', pointerEvents: 'auto' }}>{children}</div> : children}
 
-            {showStageLayers && (
-                <FoliumStageLayerSlot
-                    slot="player.stage.front"
-                    theme={theme}
-                    isDaylight={resolvedIsDaylight}
-                    paused={resolvedPaused}
-                    className="absolute inset-0 pointer-events-none z-20"
-                />
-            )}
         </div>
     );
 });

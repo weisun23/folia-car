@@ -57,20 +57,6 @@ export async function compileAndroidMusicApis() {
             if (/^\/[\w/]+$/.test(route)) neteaseNames.add(route.slice(1).replaceAll('/', '_'));
         });
     });
-    // 公开 raw 契约动态组装路由，必须按其 read/write 白名单补齐；DENIED 不进入产物。
-    walk(parse(path.join(root, 'src/services/onlineMusic/netease/neteaseRaw.ts')), node => {
-        if (node.type === 'VariableDeclarator' && node.id.name === 'NETEASE_RAW_ENDPOINTS') {
-            const table = node.init?.arguments?.[0];
-            if (table?.type !== 'ObjectExpression') throw new Error('网易公开 raw 路由表结构已变化');
-            for (const property of table.properties) {
-                if (property.type !== 'Property' || property.computed) throw new Error('网易公开 raw 路由表出现未知条目');
-                const value = property.value;
-                if (value.type === 'Identifier' && value.name === 'DENIED') continue;
-                if (value.type !== 'CallExpression' || value.callee.type !== 'Identifier' || !['read', 'write'].includes(value.callee.name)) throw new Error('网易公开 raw 路由权限声明已变化');
-                neteaseNames.add(property.key.type === 'Identifier' ? property.key.name : property.key.value);
-            }
-        }
-    });
     for (const name of ['register_anonimous', 'register_xeapikey', 'register_neapikey', 'song_detail']) neteaseNames.add(name);
     const kugouSource = fs.readFileSync(path.join(root, 'src/services/onlineMusic/kugou/kugouTransport.ts'), 'utf8');
     const kugouNames = [...kugouSource.match(/export const KUGOU_OPERATIONS = \[([\s\S]*?)\] as const/)[1].matchAll(/'([\w]+)'/g)].map(match => match[1]).filter(name => name !== 'logout');

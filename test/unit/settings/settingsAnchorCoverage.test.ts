@@ -12,6 +12,10 @@ import { SETTINGS_PAGE_OPTIONS } from '../../../src/components/modal/settings/pa
 const declared = Object.entries(SETTINGS_ANCHOR_DEFINITIONS) as [string, { section: string }][];
 
 describe('settings anchors', () => {
+    it('declares every row once after combining the old pages', () => {
+        const rowIds = Object.values(SETTINGS_PAGE_OPTIONS).flatMap(options => options.map(option => option.id));
+        expect(rowIds.filter((id, index) => rowIds.indexOf(id) !== index)).toEqual([]);
+    });
     // The page carries the id itself: it is the id of a group or of an option among the options
     // the page declares, which is what a landing looks for. A string that merely appears in the
     // page's source is no proof.

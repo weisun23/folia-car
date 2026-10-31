@@ -9,8 +9,6 @@ import {
     publishMediaSessionTrack,
 } from '../utils/mediaSessionSync';
 import { usePlaybackStore } from '../stores/usePlaybackStore';
-import { useHifiTrackStore } from '../services/hifi/hifiPlayback';
-import { getObservedMedia, hifiMediaShim } from '../services/hifi/hifiMediaShim';
 
 // Bridges Folia playback state to the browser Media Session API.
 export type UseMediaSessionBridgeOptions = {
@@ -49,10 +47,6 @@ export const useMediaSessionBridge = ({
     mediaSessionPrevRef,
     mediaSessionNextRef,
 }: UseMediaSessionBridgeOptions) => {
-    // On the HiFi route mpv sounds the song: the position comes off the HiFi media shim, and its
-    // source (one per HiFi track) stands in for `audioSrc`, which is null there.
-    const playbackRoute = usePlaybackStore(state => state.playbackRoute);
-    const hifiTrackKey = useHifiTrackStore(state => state.current?.trackKey ?? null);
 
     useEffect(() => {
         if (!('mediaSession' in navigator)) {
@@ -121,9 +115,8 @@ export const useMediaSessionBridge = ({
 
         // The displayed track's own deck, so the position published below belongs to the title
         // published beside it. Falls back to the active deck whenever no blend is holding a picture.
-        const audio = getObservedMedia(getDisplayAudioElement?.() ?? audioRef.current);
-        // The shim switched to this track before the track store named it, so its source is current here.
-        const expectedSource = playbackRoute === 'hifi' ? hifiMediaShim.currentSrc : audioSrc;
+        const audio = getDisplayAudioElement?.() ?? audioRef.current;
+        const expectedSource = audioSrc;
         if (!audio || !expectedSource) {
             return;
         }
@@ -189,7 +182,7 @@ export const useMediaSessionBridge = ({
             audio.removeEventListener('playing', publish);
             if (disposableArtworkUrl) URL.revokeObjectURL(disposableArtworkUrl);
         };
-    }, [audioRef, audioSrc, cachedCoverUrl, currentSong, getDisplayAudioElement, hifiTrackKey, playbackRoute, unknownArtistLabel]);
+    }, [audioRef, audioSrc, cachedCoverUrl, currentSong, getDisplayAudioElement, unknownArtistLabel]);
 
     useEffect(() => {
         if (!('mediaSession' in navigator)) {

@@ -1,17 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-    MOD_EQUALIZER_GLIDE_SECONDS,
     applyAudioEqualizerSettings,
     connectAudioEqualizerGraph,
-    planAudioEqualizerApply,
 } from '@/services/audioEqualizerGraph';
 import { AUDIO_EQUALIZER_BANDS, audioEqualizerBandShape, type AudioEqualizerSettings } from '@/utils/audioEqualizer';
 import { createNeutralAudioEffects } from '@/utils/audioEffects';
 
 // test/unit/services/audioEqualizerGraph.test.ts
-// How an equalizer change reaches the filters (Folium 1.7): a mod's change waits for an audible automix
-// blend to end and glides in; everyone else's is applied at once with the short time constant it always
-// had. And the filters take their shapes from the one helper the Folium snapshot reads too.
+// 均衡器滤波类型、增益目标和平滑时长的普通音频回归。
 
 const settings = (gains: number[]): AudioEqualizerSettings => ({
     enabled: true,
@@ -29,28 +25,14 @@ const createFilter = () => ({
     connect: vi.fn(),
 });
 
-describe('planAudioEqualizerApply', () => {
-    it('保留模组平滑和用户即时设置的时间常数', () => {
-        expect(planAudioEqualizerApply({ origin: { kind: 'mod', modId: 'eq-mod' } })).toEqual({ timeConstant: MOD_EQUALIZER_GLIDE_SECONDS });
-        for (const origin of [{ kind: 'user' }, { kind: 'command' }, { kind: 'host' }] as const) {
-            expect(planAudioEqualizerApply({ origin })).toEqual({ timeConstant: 0.015 });
-        }
-        expect(planAudioEqualizerApply({ origin: undefined })).toEqual({ timeConstant: 0.015 });
-    });
-
-    it('glides over about a second', () => {
-        expect(MOD_EQUALIZER_GLIDE_SECONDS).toBe(0.25);
-    });
-});
-
 describe('applyAudioEqualizerSettings', () => {
     it('hands the time constant to every band', () => {
         const nodes = AUDIO_EQUALIZER_BANDS.map(() => createFilter()) as unknown as BiquadFilterNode[];
         const gains = AUDIO_EQUALIZER_BANDS.map((_, index) => index - 4);
-        applyAudioEqualizerSettings({ currentTime: 3 } as AudioContext, nodes, settings(gains), MOD_EQUALIZER_GLIDE_SECONDS);
+        applyAudioEqualizerSettings({ currentTime: 3 } as AudioContext, nodes, settings(gains), 0.2);
         nodes.forEach((node, index) => {
             expect(node.gain.cancelScheduledValues).toHaveBeenCalledWith(3);
-            expect(node.gain.setTargetAtTime).toHaveBeenCalledWith(gains[index], 3, MOD_EQUALIZER_GLIDE_SECONDS);
+            expect(node.gain.setTargetAtTime).toHaveBeenCalledWith(gains[index], 3, 0.2);
         });
     });
 

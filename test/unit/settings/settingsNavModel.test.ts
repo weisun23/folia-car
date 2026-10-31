@@ -13,7 +13,7 @@ import id from '../../../src/i18n/locales/in';
 const echo = (key: string) => key;
 
 const ALL_SECTIONS: SettingsSectionId[] = [
-    'appearance', 'player', 'home', 'playback', 'lyrics', 'general', 'interaction', 'integration', 'storage', 'graphics', 'mods', 'developer',
+    'account', 'playback', 'display', 'storage', 'car',
 ];
 
 const lookup = (bundle: Record<string, unknown>, key: string): unknown => (
@@ -28,13 +28,13 @@ describe('settingsNavModel', () => {
         expect(ids).toEqual(ALL_SECTIONS);
     });
 
-    it('drops desktop-only sections on web without leaving an empty group', () => {
+    it('keeps the five categories on web without leaving an empty group', () => {
         const groups = buildSettingsNavGroups(echo, { isElectron: false });
         const ids = flattenSettingsNavItems(groups).map(item => item.id);
 
         expect(ids).not.toContain('desktop');
         expect(ids).not.toContain('mods');
-        expect(ids).toHaveLength(ALL_SECTIONS.length - 1);
+        expect(ids).toHaveLength(ALL_SECTIONS.length);
         expect(groups.every(group => group.items.length > 0)).toBe(true);
     });
 

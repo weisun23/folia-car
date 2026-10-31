@@ -18,7 +18,7 @@ const bottom = motionValue(32);
 const navigate = vi.fn(() => useAppViewStore.getState().setView('player'));
 const Editor = () => {
     const frame = useRef<HTMLDivElement>(null);
-    editor = useNowPlayingCardPosition(frame, { width: 240, height: 64 }, bottom, true, () => {});
+    editor = useNowPlayingCardPosition(frame, { width: 240, height: 64 }, bottom, true);
     return React.createElement('div', { ref: frame }, React.createElement('button', null, 'card'));
 };
 const Host = () => {

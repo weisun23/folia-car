@@ -11,7 +11,6 @@ import { usePlaybackStore } from '../../../../stores/usePlaybackStore';
 import { setIsPanelOpen, useAppViewStore } from '../../../../stores/useAppViewStore';
 import { useAudioSettingsStore } from '../../../../stores/useAudioSettingsStore';
 import { errorFields } from '../../../../utils/errorText';
-import { hifiTransport, isHifiRoute } from '../../../../services/hifi/hifiPlayback';
 
 // src/components/app/playback/bridges/usePlaybackInteractionBridge.ts
 
@@ -64,15 +63,6 @@ export function usePlaybackInteractionBridge({
     const togglePlay = useCallback((event?: React.MouseEvent | KeyboardEvent) => {
         event?.stopPropagation();
 
-        // mpv plays this song: the deck below is silent and has no source. No fades on that route.
-        if (isHifiRoute()) {
-            if (hifiTransport.isPaused()) {
-                startPlaybackFromInteraction();
-            } else {
-                pausePlayback();
-            }
-            return;
-        }
 
         // The element is still playing while a pause fades out, so the check below would read it as
         // playing and pause again. A second press during the fade is a resume.

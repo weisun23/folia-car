@@ -70,7 +70,6 @@ interface GridMapProps {
     hiddenIds?: ReadonlySet<string>;
     onTogglePlaylistHidden?: (item: GridMapItem) => void;
     batchConfig?: GridMapBatchConfig;
-    ponderPageScope?: 'grid-page' | 'local-grid-map-page';
 }
 
 const NO_HIDDEN_IDS: ReadonlySet<string> = new Set();
@@ -262,7 +261,6 @@ export const GridMap: React.FC<GridMapProps> = ({
     hiddenIds = NO_HIDDEN_IDS,
     onTogglePlaylistHidden,
     batchConfig,
-    ponderPageScope = 'grid-page',
 }) => {
     const { t } = useTranslation();
     const bottomBarPanelBottomPx = useSidePanelBottomPx();
@@ -904,7 +902,6 @@ export const GridMap: React.FC<GridMapProps> = ({
 
     return (
         <motion.div
-            data-ponder-page-scope={ponderPageScope}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -982,8 +979,8 @@ export const GridMap: React.FC<GridMapProps> = ({
 
                 {displayItems.length === 0 ? (
                     <div className="opacity-40 text-sm font-sans">
-                        {deferredSearchQuery.trim().length > 0 
-                            ? (t('home.gridSearchNoResults') || 'No matching cards') 
+                        {deferredSearchQuery.trim().length > 0
+                            ? (t('home.gridSearchNoResults') || 'No matching cards')
                             : (t('home.loadingLibrary') || 'No items found')}
                     </div>
                 ) : (

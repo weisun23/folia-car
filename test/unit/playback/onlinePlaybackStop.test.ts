@@ -45,7 +45,6 @@ vi.mock('@/stores/useAudioSettingsStore', () => ({
 vi.mock('@/stores/useSearchNavigationStore', () => ({
     useSearchNavigationStore: (selector: (state: unknown) => unknown) => selector({}),
 }));
-vi.mock('@/services/hostExtensionHooks', () => ({ hasBeforePlayHook: () => false, lyricsForNoLyrics: () => null, notifyPlaybackFailed: vi.fn() }));
 vi.mock('@/services/onlineMusic/omni', () => ({
     omni: { canPlaySong: () => true, getProviderLabel: (id: string) => id, getSongReplacement: vi.fn(async () => null) },
 }));
@@ -77,13 +76,10 @@ const { omni } = await import('@/services/onlineMusic/omni');
 const { loadOnlineLyricsState } = await import('@/utils/onlineLyricsState');
 const { getCachedSongCoverUrl } = await import('@/services/onlineMusic/resourceCache');
 const { getPlaybackSongKey } = await import('@/utils/appPlaybackGuards');
-const { notifyPlaybackFailed } = await import('@/services/hostExtensionHooks');
 const { askForSong, askedSongKeyRef, dropPlaysInFlight, startOfAskedSong } = await import('@/components/app/playback/currentSong');
 const { mediaFailureOf, onlineFailureOf } = await import('@/services/onlineMusic/failure/onlineFailureCase');
 const { useLoginWindowStore } = await import('@/components/login/loginWindowStore');
 const { neteaseAnswerError } = await import('@/services/onlineMusic/netease/neteaseFailure');
-const { hifiTransport } = await import('@/services/hifi/hifiPlayback');
-const notified = vi.mocked(notifyPlaybackFailed);
 const getSongReplacement = vi.mocked(omni.getSongReplacement);
 
 // What the loader answers where the song cannot be had: Bodian's, with a code of its own quoted.
@@ -508,7 +504,6 @@ describe('skip unplayable songs setting', () => {
         expect(usePlaybackStore.getState().playerState).toBe(PlayerState.IDLE);
         expect(message()).toMatchObject({ text: 'status.songPurchaseRequired' });
         expect(message()?.countdown).toBeUndefined();
-        expect(notified).toHaveBeenCalledOnce();
     });
 
     it('stops where it is when a mid-playback countdown past a refusal is cancelled', () => {
@@ -524,8 +519,6 @@ describe('skip unplayable songs setting', () => {
         expect(queue.shouldAutoPlayRef.current).toBe(false);
         expect(usePlaybackStore.getState().playerState).toBe(PlayerState.PAUSED);
         expect(message()).toMatchObject({ text: 'status.songPreviewOnly' });
-        expect(notified).toHaveBeenCalledOnce();
-        expect(notified).toHaveBeenCalledWith(expect.objectContaining({ reason: 'preview-only', phase: 'mid-playback', willAutoSkip: true }));
     });
 
     it('counts down on a mid-playback refusal and counts the skip', async () => {
@@ -885,66 +878,18 @@ describe('skipAfterPlaybackFailure', () => {
     });
 });
 
-// 用户看得到的每次失败报告一次（Folium playback.failed 经 hostExtensionHooks.notifyPlaybackFailed）。
-describe('reporting playback failures', () => {
-    it('reports a failed pick once, for the requested song, after the loader gave up asking again', async () => {
-        loader.mockImplementation(async (_song, _quality, _prefetched, options) => {
-            options?.retry?.onRetrying?.(failureOf('unreachable'), 1);
-            expect(notified).not.toHaveBeenCalled();
-            return unavailable('unreachable');
-        });
-        const queue = controller();
-        await queue.playSong(songs[1], songs);
-        expect(notified).toHaveBeenCalledOnce();
-        expect(notified).toHaveBeenCalledWith({ song: songs[1], reason: 'unreachable', phase: 'play', willAutoSkip: true });
-    });
-
-    it('does not report a superseded request', async () => {
-        const first = deferred<LoaderResult>();
-        loader.mockReturnValueOnce(first.promise).mockResolvedValueOnce(unavailable('unknown'));
-        const queue = controller();
-        const a = queue.playSong(songs[1], songs);
-        await vi.waitFor(() => expect(loader).toHaveBeenCalledOnce());
-        await queue.playSong(songs[2], songs);
-        first.resolve(unavailable('unreachable'));
-        await a;
-        expect(notified).toHaveBeenCalledOnce();
-        expect(notified).toHaveBeenCalledWith(expect.objectContaining({ song: songs[2], reason: 'unknown' }));
-    });
-
-    it('reports a taken-down countdown as an automatic skip', async () => {
-        loader.mockResolvedValue(unavailable('taken-down'));
-        const queue = controller();
-        await queue.playSong(songs[1], songs);
-        expect(notified).toHaveBeenCalledOnce();
-        expect(notified).toHaveBeenCalledWith({ song: songs[1], reason: 'taken-down', phase: 'play', willAutoSkip: true });
-    });
-
-    it('reports a song whose dialog of another version opened as taken-down, without a skip', async () => {
-        loader.mockResolvedValue(unavailable('taken-down'));
-        getSongReplacement.mockResolvedValue({ song: makeSong('7'), label: 'Live' });
-        const queue = controller();
-        await queue.playSong(songs[1], songs);
-        expect(queue.setPendingUnavailableReplacement).toHaveBeenLastCalledWith(expect.objectContaining({ originalSong: songs[1] }));
-        expect(notified).toHaveBeenCalledOnce();
-        expect(notified).toHaveBeenCalledWith({ song: songs[1], reason: 'taken-down', phase: 'play', willAutoSkip: false });
-    });
-
-    // 确认另一个版本后 playSong 抛出没被它接住的异常（这里是歌词状态读取）：界面提示「播放出错」，另一个版本同样报告一次。
+describe('替代版本的失败提示和并发保护', () => {
     it('reports a confirmed other version whose load throws', async () => {
         const replacement = makeSong('7');
         loader.mockResolvedValueOnce(unavailable('taken-down')).mockResolvedValueOnce({ kind: 'ok', audioSrc: 'https://cdn.example/7.mp3' });
         getSongReplacement.mockResolvedValue({ song: replacement, label: 'Live' });
         vi.spyOn(console, 'error').mockImplementation(() => undefined);
         await controller().playSong(songs[1], songs);
-        notified.mockClear();
 
         vi.mocked(loadOnlineLyricsState).mockRejectedValueOnce(new Error('corrupt cache entry'));
         await controller().handleUnavailableReplacementConfirm(); // the dialog state re-renders the hook
         expect(loader.mock.calls[1][0]).toBe(replacement);
         expect(message()).toMatchObject({ type: 'error', text: 'status.playbackError' });
-        expect(notified).toHaveBeenCalledOnce();
-        expect(notified).toHaveBeenCalledWith({ song: replacement, reason: null, phase: 'play', willAutoSkip: false });
     });
 
     it('drops the error of a confirmed other version a newer pick has taken over', async () => {
@@ -956,7 +901,6 @@ describe('reporting playback failures', () => {
         getSongReplacement.mockResolvedValue({ song: replacement, label: 'Live' });
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         await controller().playSong(songs[1], songs);
-        notified.mockClear();
 
         vi.mocked(loadOnlineLyricsState).mockReturnValueOnce(lyricsState.promise);
         const queue = controller();
@@ -968,134 +912,5 @@ describe('reporting playback failures', () => {
         await confirming;
         expect(message()).toBe(latest);
         expect(errorSpy).not.toHaveBeenCalled();
-        expect(notified).toHaveBeenCalledOnce();
-        expect(notified).toHaveBeenCalledWith(expect.objectContaining({ song: songs[2], reason: 'unreachable' }));
-    });
-
-    it('reports a refused song the setting counts down as an automatic skip', async () => {
-        audioSettings.autoSkipUnplayable = true;
-        loader.mockResolvedValue(unavailable('purchase-required'));
-        const queue = controller();
-        await queue.playSong(songs[1], songs);
-        expect(notified).toHaveBeenCalledWith({ song: songs[1], reason: 'purchase-required', phase: 'play', willAutoSkip: true });
-    });
-
-    it('reports a Navidrome song that has no stream carrier', async () => {
-        const broken = { ...makeSong('n1'), sourceRef: undefined, isNavidrome: true } as unknown as UnifiedSong;
-        const queue = controller();
-        await queue.playSong(broken, [broken]);
-        expect(message()).toMatchObject({ type: 'error', text: 'status.playbackError' });
-        expect(notified).toHaveBeenCalledWith({ song: broken, reason: null, phase: 'play', willAutoSkip: false });
-    });
-
-    it('reports a mid-playback failure for the song that was playing', () => {
-        const queue = controller();
-        queue.skipAfterPlaybackFailure(failureOf('sign-in-needed'), { failedSongKey: getPlaybackSongKey(songs[0]) });
-        expect(notified).toHaveBeenCalledOnce();
-        expect(notified).toHaveBeenCalledWith({ song: songs[0], reason: 'sign-in-needed', phase: 'mid-playback', willAutoSkip: false });
-    });
-
-    it('does not report a mid-playback failure of a song no longer current', () => {
-        const queue = controller();
-        queue.skipAfterPlaybackFailure(failureOf('unreachable'), { failedSongKey: getPlaybackSongKey(songs[1]) });
-        expect(notified).not.toHaveBeenCalled();
-    });
-
-    it('reports a bare media error: a countdown while skips are left, a stop once they are used up', () => {
-        const queue = controller();
-        queue.skipAfterPlaybackFailure();
-        expect(notified).toHaveBeenLastCalledWith({ song: songs[0], reason: null, phase: 'mid-playback', willAutoSkip: true });
-
-        queue.playbackAutoSkipCountRef.current = 2;
-        queue.skipAfterPlaybackFailure();
-        expect(usePlaybackStore.getState().playerState).toBe(PlayerState.IDLE);
-        expect(notified).toHaveBeenLastCalledWith({ song: songs[0], reason: null, phase: 'mid-playback', willAutoSkip: false });
-        expect(notified).toHaveBeenCalledTimes(2);
-    });
-
-    it('reports nothing for a song that plays', async () => {
-        loader.mockResolvedValue({ kind: 'ok', audioSrc: 'https://cdn.example/2.mp3' });
-        const queue = controller();
-        await queue.playSong(songs[1], songs);
-        expect(notified).not.toHaveBeenCalled();
-    });
-
-    // 契约 playback.failed 的 phase 划分：play 只是点歌时拿不到音源；音源拿到之后播放器的媒体错误一律是 mid-playback，
-    // 刚点的歌还没出声就出错（CDN 403、解不了码）也一样。改了这条划分就得同时改契约、mods/README.md 和 api.md。
-    it('reports a media error on the first load of a picked song as mid-playback, not play', async () => {
-        loader.mockResolvedValue({ kind: 'ok', audioSrc: 'https://cdn.example/2.mp3' });
-        await controller().playSong(songs[1], songs);
-        expect(notified).not.toHaveBeenCalled();
-        const landed = usePlaybackStore.getState().currentSong;
-        expect(landed).toMatchObject({ id: songs[1].id });
-
-        // 重新「渲染」：点的歌已落地，<audio> 第一次加载就出错。
-        const queue = controller();
-        const failedSongKey = getPlaybackSongKey(songs[1]);
-        // 在线源：刷新一次仍失败后带着媒体元素的原因进来（handleOnlineMediaFailure）。
-        queue.skipAfterPlaybackFailure(mediaFailureOf({ code: 4 }, 'bodian'), { failedSongKey, failedStart: startOfAskedSong() });
-        expect(notified).toHaveBeenLastCalledWith({ song: landed, reason: 'audio-unplayable', phase: 'mid-playback', willAutoSkip: true });
-        // 本地、Navidrome、转码失败：不带原因的那条路径。
-        queue.skipAfterPlaybackFailure();
-        expect(notified).toHaveBeenLastCalledWith({ song: landed, reason: null, phase: 'mid-playback', willAutoSkip: true });
-        expect(notified).toHaveBeenCalledTimes(2);
-        expect(notified).not.toHaveBeenCalledWith(expect.objectContaining({ phase: 'play' }));
-    });
-});
-
-// On the HiFi route mpv sounds the song and the deck has no source: a stop that only paused the deck left
-// the previous HiFi song playing under a stopped player (findings #3, #12).
-describe('stops on the HiFi route', () => {
-    let hifiPause: ReturnType<typeof vi.spyOn>;
-    beforeEach(() => {
-        hifiPause = vi.spyOn(hifiTransport, 'pause').mockImplementation(async () => undefined);
-        usePlaybackStore.setState({ playbackRoute: 'hifi', audioSrc: null });
-    });
-    afterEach(() => {
-        usePlaybackStore.setState({ playbackRoute: 'web' });
-    });
-
-    it.each(['sign-in-needed', 'subscription-required', 'region-restricted', 'not-configured'] as const)(
-        'pauses mpv as well as the deck when a new online song is refused with %s',
-        async (caseId) => {
-            loader.mockResolvedValue(unavailable(caseId));
-            const queue = controller();
-            await queue.playSong(songs[1], songs);
-            expect(queue.pause).toHaveBeenCalledOnce();
-            expect(hifiPause).toHaveBeenCalledOnce();
-            expect(usePlaybackStore.getState().playerState).toBe(PlayerState.IDLE);
-        },
-    );
-
-    it('pauses mpv when a refusal mid-playback stops the song where it is', () => {
-        const queue = controller();
-        queue.skipAfterPlaybackFailure(failureOf('preview-only'), { failedSongKey: getPlaybackSongKey(songs[0]) });
-        expect(queue.pause).toHaveBeenCalledOnce();
-        expect(hifiPause).toHaveBeenCalledOnce();
-        expect(usePlaybackStore.getState().playerState).toBe(PlayerState.PAUSED);
-    });
-
-    it('pauses mpv when the queue ends', async () => {
-        usePlaybackStore.setState({ playQueue: [] });
-        const queue = controller();
-        await queue.handleNextTrack({ allowStopOnMissing: true });
-        expect(queue.pause).toHaveBeenCalledOnce();
-        expect(hifiPause).toHaveBeenCalledOnce();
-        expect(usePlaybackStore.getState().playerState).toBe(PlayerState.IDLE);
-    });
-
-    it('leaves mpv alone on the web route', async () => {
-        usePlaybackStore.setState({ playbackRoute: 'web', audioSrc: 'https://cdn.example/1.mp3' });
-        loader.mockResolvedValue(unavailable('sign-in-needed'));
-        const queue = controller();
-        await queue.playSong(songs[1], songs);
-        expect(queue.pause).toHaveBeenCalledOnce();
-        expect(hifiPause).not.toHaveBeenCalled();
-    });
-
-    it('countdown failures do not pause anything', async () => {
-        loader.mockResolvedValue(unavailable('unreachable'));
-        await controller().playSong(songs[1], songs);
-        expect(hifiPause).not.toHaveBeenCalled();
     });
 });

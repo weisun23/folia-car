@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isAndroidCar } from '../android/nativeBridge';
+import { useSearchNavigationStore } from '../stores/useSearchNavigationStore';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Play, Pause } from 'lucide-react';
 import { MotionValue } from 'framer-motion';
@@ -15,10 +17,10 @@ import { usePlayerBottomBarLayoutStore } from '../stores/usePlayerBottomBarLayou
 import { usePlayerChromeSettingsStore } from '../stores/usePlayerChromeSettingsStore';
 import { PLAYER_BOTTOM_BAR_BASE_OFFSET_PX, clampPlayerBottomBarOffset, resolvePlayerBottomBarMaxOffset } from '../utils/playerBottomBarLayout';
 import type { PlayerControlSlotActionId, PlayerControlSlotContext } from './floating-player/playerControlSlotActions';
-import { usePlayerOverlayObstacle } from '../hooks/usePlayerOverlayLayout';
+
 import { resolveLyricSeekMediaTime } from '../utils/lyrics/lyricSeekTime';
-import { HifiProgressRow } from './hifi/HifiBadge';
-import { useIsHifiRoute } from './hifi/useHifiSignalPath';
+
+
 
 export interface TrackNavigation {
     /** 当前曲目的稳定身份，用于识别「确实换歌了」；相邻两首同名时标题字符串不变，不能拿标题判断 */
@@ -42,12 +44,8 @@ const CONTROL_LAYOUT_SPRING = {
 const HOVER_EXPAND_DELAY_MS = 20;
 const HOVER_COLLAPSE_DELAY_MS = 100;
 const HOVER_HITBOX_BOTTOM_BUFFER_PX = 32;
-/*
- * 模组可以通过公开变量 --folium-player-bar-extra 加宽胶囊，补回进度条两侧按钮占掉的长度。
- * 外层 max-width 已经加了一份 extra；收起的胶囊是外层的 80% / 60%，所以只再补 (1 - 比例) 份，
- * 外层顶到 max-width 时收起胶囊正好宽出 extra。
- */
-const COLLAPSED_WIDTH_CLASS = 'w-[min(100%,calc(80%_+_var(--folium-player-bar-extra,0px)_*_0.2))] md:w-[min(100%,calc(60%_+_var(--folium-player-bar-extra,0px)_*_0.4))]';
+/* 非车机的折叠视图沿用既有比例，车机播放栏固定展开。 */
+const COLLAPSED_WIDTH_CLASS = 'w-4/5 md:w-3/5';
 
 /**
  * 槽位上下文里由 App 提供的部分。循环模式、歌词时间轴和上一首/下一首的可用性
@@ -122,7 +120,10 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
     onCommitBottomBarOffset,
 }) => {
     const { t } = useTranslation();
-    const { ref: layoutRef, invalidate: invalidateLayout } = usePlayerOverlayObstacle('player-controls', 'playback', !isHidden);
+    const isCar = isAndroidCar();
+    const isSearchOpen = useSearchNavigationStore(state => state.isSearchOpen);
+    const controlsHidden = isCar ? isSearchOpen : isHidden;
+
     // const isDaylight = theme?.name === 'Daylight Default'; // Deprecated, passed as prop
     const glassBgExpanded = isDaylight ? 'bg-white/60 border border-white/20 shadow-xl' : 'bg-black/40 border border-white/5';
     const glassBgCollapsed = isDaylight ? 'bg-white/40 border border-white/20 shadow-lg hover:bg-white/50' : 'bg-black/20 border border-white/5 hover:bg-black/30';
@@ -140,7 +141,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
     const collapseTimeoutRef = useRef<number | null>(null);
 
     const bottomBarBottomPx = usePlayerBottomBarBottomPx();
-    const isPositioning = usePlayerBottomBarLayoutStore(state => state.isPositioning);
+    const isPositioning = usePlayerBottomBarLayoutStore(state => !isCar && state.isPositioning);
     const commitPositioning = usePlayerBottomBarLayoutStore(state => state.commitPositioning);
     const cancelPositioning = usePlayerBottomBarLayoutStore(state => state.cancelPositioning);
     // 拖动起点：按下时的指针 Y 和当时的偏移量。位移是相对的，靠这两个值换算成绝对偏移量。
@@ -153,7 +154,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
 
     const canAutoExpand = canTogglePlay && duration > 0;
     // 定位模式强制展开：用户要看到的是最终形态的胶囊，而不是一条细进度条。
-    const showExpanded = isPositioning || isHovered || (canAutoExpand && playerState !== PlayerState.PLAYING && currentView !== 'home');
+    const showExpanded = isCar || isPositioning || isHovered || (canAutoExpand && playerState !== PlayerState.PLAYING && currentView !== 'home');
 
     // 上限依赖视口高度，窗口变矮时要跟着收，否则虚线框会画到屏幕外。
     useEffect(() => {
@@ -314,7 +315,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
         onNavigateToPlayer();
     };
 
-    if (hideControlBar) {
+    if (hideControlBar && !isCar) {
         return null;
     }
 
@@ -330,50 +331,51 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
             <motion.div
                 className={`absolute left-1/2 -translate-x-1/2 z-60 w-full flex justify-center pointer-events-none
                     ${currentView === 'home'
-                        ? 'max-w-[calc(100vw-120px)] md:max-w-[min(calc(32rem_+_var(--folium-player-bar-extra,0px)),calc(100vw-120px))]'
-                        : 'max-w-[min(calc(32rem_+_var(--folium-player-bar-extra,0px)),100vw)] px-4'}`}
-                style={{ bottom: bottomBarBottomPx }}
-                onUpdate={invalidateLayout}
+                        ? 'max-w-[calc(100vw-120px)] md:max-w-[min(32rem,calc(100vw-120px))]'
+                        : 'max-w-[min(32rem,100vw)] px-4'}`}
+                data-car-player-controls={isCar ? 'true' : undefined}
+                style={{ bottom: isCar ? 16 : bottomBarBottomPx }}
+
             >
             <motion.div
                 className="w-full flex justify-center transition-all duration-300 pointer-events-none"
-                onUpdate={invalidateLayout}
+
                 initial={false}
                 animate={{
-                    opacity: isHidden ? 0 : 1,
-                    y: isHidden ? 24 : 0,
+                    opacity: controlsHidden ? 0 : 1,
+                    y: controlsHidden ? 24 : 0,
                     scale: isHidden ? 0.97 : 1,
                 }}
                 transition={{ duration: 0.26, ease: 'easeOut' }}
-                style={{ pointerEvents: isHidden ? 'none' : 'auto' }}
+                style={{ pointerEvents: controlsHidden ? 'none' : 'auto' }}
                 onClick={(e) => e.stopPropagation()}
             >
                 <div
                     className="pointer-events-auto w-full flex justify-center"
-                    onMouseEnter={handleMouseEnter}
-                    onMouseLeave={handleMouseLeave}
+                    onMouseEnter={isCar ? undefined : handleMouseEnter}
+                    onMouseLeave={isCar ? undefined : handleMouseLeave}
                     style={{
                         // 这块向下的命中区补丁只在胶囊贴底时才有意义；抬高之后按当前偏移量收敛，
                         // 否则胶囊下方会留一条既不可点也挡不住东西的死区。
-                        paddingBottom: `${hoverHitboxBufferPx}px`,
-                        marginBottom: `${-hoverHitboxBufferPx}px`,
+                        paddingBottom: `${isCar ? 0 : hoverHitboxBufferPx}px`,
+                        marginBottom: `${isCar ? 0 : -hoverHitboxBufferPx}px`,
                     }}
                 >
                     <motion.div
-                        ref={layoutRef}
-                        onUpdate={invalidateLayout}
-                        onLayoutAnimationComplete={invalidateLayout}
+
+
+
                         layout
                         transition={{ layout: CONTROL_LAYOUT_SPRING }}
-                        onClick={handleClick}
+                        onClick={isCar ? undefined : handleClick}
                         // 用原生 pointer 事件而不是 framer-motion 的 drag：位移已经由 playerBottomBarLiveOffset
                         // 经外层 lift 表达，再让 drag 往这个节点写一份 y 会叠加成两倍位移；
                         // 而且 dragConstraints 依赖的起始值放在 ref 里不会触发重渲染，读到的会是上一帧的。
-                        data-ponder="player-bar"
-                        onPointerDown={handlePositionDragStart}
-                        onPointerMove={handlePositionDragMove}
-                        onPointerUp={handlePositionDragEnd}
-                        onPointerCancel={handlePositionDragEnd}
+
+                        onPointerDown={isCar ? undefined : handlePositionDragStart}
+                        onPointerMove={isCar ? undefined : handlePositionDragMove}
+                        onPointerUp={isCar ? undefined : handlePositionDragEnd}
+                        onPointerCancel={isCar ? undefined : handlePositionDragEnd}
                         style={{ touchAction: isPositioning ? 'none' : undefined }}
                         className={`backdrop-blur-xl shadow-2xl overflow-hidden rounded-full relative transition-colors duration-300
                             ${isPositioning ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}
@@ -507,7 +509,7 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
     slotContext,
 }) => {
     const { t } = useTranslation();
-    const isHifiRoute = useIsHifiRoute();
+
     const progressBar = (
         <ProgressBar
             currentTime={currentTime}
@@ -570,7 +572,7 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
 
             {/* 两个可自定义槽位。默认仍是循环模式 + 歌词时间轴，和改动前一致。 */}
             <div
-                data-ponder-slots
+
                 className="contents sm:col-start-3 sm:row-start-1 sm:row-span-2 sm:flex sm:items-center sm:gap-1"
             >
                 <PlayerControlSlotButton
@@ -594,13 +596,7 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
 
             {/* Row 2: Current Time, Progress Bar, Duration */}
             {/* HiFi 路线上时长后面多一块 HiFi 徽标，按这一行的宽度换长短，进度条留够最小宽度；Web 路线和原来一模一样。 */}
-            {isHifiRoute ? (
-                <HifiProgressRow className={PROGRESS_ROW_CLASS} isDaylight={isDaylight} disabled={controlsDisabled}>
-                    {progressBar}
-                </HifiProgressRow>
-            ) : (
-                <div className={PROGRESS_ROW_CLASS}>{progressBar}</div>
-            )}
+            {<div className={PROGRESS_ROW_CLASS}>{progressBar}</div>}
         </div>
     );
 };
@@ -635,7 +631,6 @@ const CollapsedView: React.FC<CollapsedViewProps> = ({
                 secondaryColor={secondaryColor}
                 trackColor={trackColor}
                 disabled={controlsDisabled}
-                collapsed
             />
         </div>
     );

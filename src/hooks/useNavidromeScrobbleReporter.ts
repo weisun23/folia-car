@@ -7,7 +7,6 @@ import { NavidromeScrobbleSessionTracker } from '../utils/navidromeScrobble';
 import { getProviderSongMetadata } from '../services/onlineMusic/songMetadata';
 import { errorFields } from '../utils/errorText';
 import { usePlaybackStore } from '../stores/usePlaybackStore';
-import { getObservedMedia } from '../services/hifi/hifiMediaShim';
 
 // src/hooks/useNavidromeScrobbleReporter.ts
 // Bridges audio playback events to Navidrome scrobble/now-playing reports.
@@ -23,8 +22,6 @@ export const useNavidromeScrobbleReporter = ({
 }: UseNavidromeScrobbleReporterParams): void => {
     const currentSongRef = useRef<SongResult | null>(currentSong);
     const trackerRef = useRef<NavidromeScrobbleSessionTracker | null>(null);
-    // A Navidrome song on the HiFi route plays through mpv: the listeners go on the HiFi media shim then.
-    const playbackRoute = usePlaybackStore(state => state.playbackRoute);
 
     currentSongRef.current = currentSong;
 
@@ -65,7 +62,7 @@ export const useNavidromeScrobbleReporter = ({
     }, [currentSong]);
 
     useEffect(() => {
-        const audioElement = getObservedMedia(audioRef.current);
+        const audioElement = audioRef.current;
         const tracker = trackerRef.current;
         if (!audioElement || !tracker) {
             return;
@@ -132,6 +129,5 @@ export const useNavidromeScrobbleReporter = ({
         // already committed by then. If that threshold rule ever changes, this becomes a silent
         // under-report and needs the exit track driven from the settle path instead of the active deck.
         //
-        // `playbackRoute` rebinds them between a deck and the HiFi media shim, which no deck swap signals.
-    }, [audioRef, playbackRoute]);
+    }, [audioRef]);
 };

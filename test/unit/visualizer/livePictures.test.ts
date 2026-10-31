@@ -368,21 +368,16 @@ describe('when an image is made anew', () => {
         expect(themeForPictures(song)).toMatchObject({ name: '', description: undefined, provider: undefined });
     });
 
-    it('files a lyric style\'s picture under its own tuning and under what mods add to it', () => {
+    it('内置歌词样式的预览随调参、字号和示例曲目更新', () => {
         const shows = {
-            mode: 'mod:someone:style', stage: { width: 1440, height: 900 }, theme: themeForPictures({
+            mode: 'classic', stage: { width: 1440, height: 900 }, theme: themeForPictures({
                 name: 'x', backgroundColor: '#000', primaryColor: '#fff', accentColor: '#fff', secondaryColor: '#888', fontStyle: 'sans', animationIntensity: 'normal',
             }),
-            isDaylight: false, sample: 'default', fontScale: 1, tuning: undefined, modSettings: { speed: 1 }, modTunings: {},
+            isDaylight: false, sample: 'default', fontScale: 1, tuning: undefined,
         };
         expect(stylePictureKey({ ...shows })).toBe(stylePictureKey(shows));
-        // A mod style's own setting changed: its picture is another one.
-        expect(stylePictureKey({ ...shows, modSettings: { speed: 2 } })).not.toBe(stylePictureKey(shows));
-        // Another mod put a multiplier on a built-in style.
-        expect(stylePictureKey({ ...shows, mode: 'sonnet', modSettings: null, modTunings: { cameraIntensity: 1.5 } }))
-            .not.toBe(stylePictureKey({ ...shows, mode: 'sonnet', modSettings: null }));
-        expect(stylePictureKey({ ...shows, mode: 'sonnet', modSettings: null, tuning: { cameraIntensity: 1 } }))
-            .not.toBe(stylePictureKey({ ...shows, mode: 'sonnet', modSettings: null, tuning: { cameraIntensity: 2 } }));
+        expect(stylePictureKey({ ...shows, mode: 'classic', tuning: { cameraIntensity: 1 } }))
+            .not.toBe(stylePictureKey({ ...shows, mode: 'classic', tuning: { cameraIntensity: 2 } }));
         expect(stylePictureKey({ ...shows, fontScale: 1.1 })).not.toBe(stylePictureKey(shows));
         expect(stylePictureKey({ ...shows, sample: 'reserved' })).not.toBe(stylePictureKey(shows));
     });

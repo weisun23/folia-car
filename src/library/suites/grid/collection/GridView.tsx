@@ -3,6 +3,7 @@ import { motion, useMotionValue, animate, AnimatePresence, useDragControls, useI
 import { ChevronLeft, Crosshair, Disc, Download, ImagePlus, Play, Plus, Loader2, Heart, ListPlus, Pencil, RefreshCw, Trash2, Star, Tags } from 'lucide-react';
 import GridPanelToggleIndicator from '../shared/GridPanelToggleIndicator';
 import { useTranslation } from 'react-i18next';
+import { isAndroidCar } from '../../../../android/nativeBridge';
 import { SongResult, type LocalSong, type StatusMessage, Theme, type UnifiedSong } from '../../../../types';
 import { isSongUnavailable } from '../../../../services/onlineMusic/songAvailability';
 import { formatSongName } from '../../../../utils/songNameFormatter';
@@ -464,7 +465,7 @@ export const GridView: React.FC<GridViewProps> = ({
     const [isCreatePlaylistOpen, setIsCreatePlaylistOpen] = useState(false);
     const [isDeleteFolderOpen, setIsDeleteFolderOpen] = useState(false);
     const [showCutInPanel, setShowCutInPanel] = useState(false);
-    const [showSidePanel, setShowSidePanel] = useState(false);
+    const [showSidePanel, setShowSidePanel] = useState(() => isAndroidCar() && mode === 'tracks');
     // 退场动画期间旧网格仍挂着：只有在场的那一个接键盘、筛选框和命令面板，
     // 否则在上一个网格还没退完时按下的 Enter 会落到它身上。
     const isPresent = useIsPresent();
@@ -2114,11 +2115,11 @@ export const GridView: React.FC<GridViewProps> = ({
                     onClose={() => setShowSidePanel(false)}
                     title={collectionName || title}
                     items={displayTracks}
-                    itemHeight={60}
+                    itemHeight={isAndroidCar() ? 72 : 60}
                     isDaylight={isDaylight}
                     focusedIndex={listFocusedIndex}
                     revealTimes={locatedTimes}
-                    hideTitle={supportsLocalTrackSorting}
+                    hideTitle={supportsLocalTrackSorting && !isAndroidCar()}
                     headerLeadingActions={supportsLocalTrackSorting ? (
                         <LocalTrackSortDirectionButton
                             direction={localTrackSortDirection}

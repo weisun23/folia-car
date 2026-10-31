@@ -2,6 +2,7 @@ import { COMMAND_PALETTE_COMMANDS, matchCommandsExactly } from '../../../command
 import { normalizeSearchText } from '../../../command-palette/search/normalize';
 import { isDrawnHere, type SettingsOptionDef } from '../kit/options';
 import type { SettingsNavGroup, SettingsSectionId } from './settingsNavModel';
+import { sectionForSettingsSubview } from './settingsLastSection';
 
 // src/components/modal/settings/navigation/settingsNavSearch.ts
 // The settings search: what it can find and how a query is matched. An entry is a category, a group
@@ -83,7 +84,8 @@ export const searchSettings = (
         if (target.anchorId) {
             targetHits.add(target.anchorId);
         } else {
-            sectionHits.add(target.subview);
+            const section = sectionForSettingsSubview(target.subview);
+            if (section) sectionHits.add(section);
         }
     });
 

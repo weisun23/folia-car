@@ -22,7 +22,6 @@ import { getOnlineProviderIdForSong } from '../utils/appPlaybackGuards';
 import { getProviderSongMetadata } from './onlineMusic/songMetadata';
 import { useLyricSettingsStore } from '../stores/useLyricSettingsStore';
 import { useOnlineProviderAccountStore } from '../stores/useOnlineProviderAccountStore';
-import { saveLyricCacheSongMetadata } from './lyricExport/lyricCacheMetadata';
 import { errorFields } from '../utils/errorText';
 
 // How long playback waits for a stored copy's header to give its play length (`wholeCopy`). Past
@@ -244,7 +243,6 @@ export async function loadOnlineSongLyrics(
             );
             onLyrics(effectiveLyrics);
             saveToCache(lyricCacheKey, prefetched.lyrics);
-            saveLyricCacheSongMetadata(song);
             onDone();
             return;
         }
@@ -362,6 +360,5 @@ export async function loadOnlineSongLyrics(
 
     onLyrics(resolvedLyrics);
     saveToCache(lyricCacheKey, resolvedLyrics);
-    saveLyricCacheSongMetadata(song);
     onDone();
 }

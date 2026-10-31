@@ -16,6 +16,8 @@ src/index.tsx
 
 `src/bootstrap.tsx` 直接挂载 `src/App.tsx`。car.6 已删除 OBS、远控、外部舞台和电脑快捷键；car.7 继续删除重效果、混音分析与重复曲库，保留主题配色及正常播放。
 
+car.9 的 Android 固定入口在 `android/CarNavigation.tsx`，布局在 `android/car.css`；设置导航聚合为五类并兼容旧锚点。HiFi／mpv、模组、Ponder／教程、社区入口和歌词导出已删除。普通音频、歌词解析、缓存、AI 配色主题、Navidrome 与同步保留。
+
 普通应用的主要装配关系：
 
 ```text
@@ -26,7 +28,7 @@ App.tsx
   -> AppOverlays（搜索、浮动控制、debug；car.8 已补回挂载）
   -> PlayerPanel（UnifiedPanel 的 app-level model）
   -> AppDialogs（设置、歌词匹配、替代歌曲、toast 等）
-  -> CommandPalette / ThemeQuickEditorHost / UserGuideModal
+  -> CommandPalette / ThemeQuickEditorHost
 ```
 
 `App.tsx` 是历史大型编排文件。新功能优先放到下列相邻目录，通过 model/builder、hook、store 或 service 接入，不要继续复制大段 JSX、请求和副作用。

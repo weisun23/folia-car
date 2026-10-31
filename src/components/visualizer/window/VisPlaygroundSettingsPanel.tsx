@@ -9,10 +9,6 @@ import { type VisPlaygroundEditSection } from './VisPlaygroundPreviewHotspots';
 import { FontTiles, type FontChoice } from './FontTiles';
 import type { StyleDraft } from './useTuningDrafts';
 import type { VisualizerTuningSettings } from '../tuningDefinition';
-import { FoliumTuningCards, tuningsRegistry } from '@/mods/folium/registries/tunings';
-import { backgroundsRegistry } from '@/mods/folium/registries/backgrounds';
-import { useFoliumRegistryEntries } from '@/mods/runtime/registry';
-import { useMissingFoliumSelections } from '@/mods/runtime/missingEntries';
 import { type PreviewPlaceholderId } from '../PreviewPlaceholder';
 import type { VisualizerBackgroundActions, VisualizerBackgroundConfig } from '../backgrounds/definition';
 import {
@@ -118,8 +114,6 @@ const SECTION_LABEL_KEYS: Record<VisPlaygroundEditSection, string> = {
 };
 
 // The window's own groups. A group without a heading still needs a name for assistive tech.
-const STYLE_NOTICE_GROUP: SettingsGroupDef = { id: 'vis-style-notice', titleKey: 'options.previewVisualizerGroup' };
-const BACKGROUND_NOTICE_GROUP: SettingsGroupDef = { id: 'vis-background-notice', titleKey: 'options.previewBackgroundGroup' };
 const BACKGROUND_KIND_GROUP: SettingsGroupDef = { id: 'vis-background-kind', titleKey: 'options.visualizerBackgroundMode' };
 const COMMON_GROUP: SettingsGroupDef = { id: 'vis-common', titleKey: 'options.previewCommonSettings' };
 const SUBTITLE_GROUP: SettingsGroupDef = { id: 'vis-subtitle', titleKey: 'options.previewSubtitleSettings' };
@@ -207,11 +201,6 @@ const VisPlaygroundSettingsPanel: React.FC<VisPlaygroundSettingsPanelProps> = (p
         if (subtitleFontWeight !== null) setSubtitleFontWeightSliderValue(subtitleFontWeight);
     }, [subtitleFontWeight]);
 
-    // Mod backgrounds and tunings come and go at runtime (Folium registries), so what is listed
-    // here recomputes on registry changes, not only on language changes.
-    const foliumBackgroundEntries = useFoliumRegistryEntries(backgroundsRegistry);
-    const hasModTunings = useFoliumRegistryEntries(tuningsRegistry).some(entry => entry.def.target === visualizerMode);
-    const missingFoliumSelections = useMissingFoliumSelections();
     const randomEnabled = useVisualizerSettingsStore(state => state.randomVisualizerModePerSong);
     const randomPool = useRandomPool();
 
@@ -223,13 +212,7 @@ const VisPlaygroundSettingsPanel: React.FC<VisPlaygroundSettingsPanelProps> = (p
             label: getVisualizerBackgroundModeLabel(entry.mode, t),
         }))
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    ), [t, foliumBackgroundEntries]);
-    const missingNotice = (kind: 'visualizer' | 'background') => {
-        const missing = missingFoliumSelections.find(entry => entry.kind === kind);
-        return missing ? t('options.foliumMissingSelection').replace('{{modId}}', missing.modId) : null;
-    };
-    const missingStyleNotice = missingNotice('visualizer');
-    const missingBackgroundNotice = missingNotice('background');
+    ), [t]);
     const fontScaleMarks = useMemo(() => toMarks(fontScaleOptions), [fontScaleOptions]);
     const fontWeightMarks = useMemo(() => toMarks(fontWeightOptions), [fontWeightOptions]);
 
@@ -283,26 +266,10 @@ const VisPlaygroundSettingsPanel: React.FC<VisPlaygroundSettingsPanelProps> = (p
 
                     {activeSection === 'visualizer' && !randomEnabled && (
                         <>
-                            {missingStyleNotice && (
-                                <Group def={STYLE_NOTICE_GROUP} bare>
-                                    <Row notice={missingStyleNotice} />
-                                </Group>
-                            )}
                             {/* The style's own options: kit groups, stacked as they come. */}
                             <div key={visualizerMode} className="st-page-in">
                                 {stylePanel}
-                                {/* Folium tunings other mods registered for this mode (registries.tunings): cards of the mods' own make. */}
-                                <div className="mt-7 space-y-4 empty:hidden">
-                                    <FoliumTuningCards
-                                        mode={visualizerMode}
-                                        theme={theme}
-                                        isDaylight={isDaylight}
-                                        controlCardBg={controlCardBg}
-                                        rangeInputClass={rangeInputClass}
-                                        description={t('options.foliumTuningDesc')}
-                                    />
-                                </div>
-                                {!stylePanel && !hasModTunings && (
+                                {!stylePanel && (
                                     <p className="py-14 text-center text-[13px] text-[color:var(--st-t3)]">{t('options.lyricStyleNoOptions')}</p>
                                 )}
                             </div>
@@ -312,11 +279,6 @@ const VisPlaygroundSettingsPanel: React.FC<VisPlaygroundSettingsPanelProps> = (p
 
                     {activeSection === 'background' && (
                         <>
-                            {missingBackgroundNotice && (
-                                <Group def={BACKGROUND_NOTICE_GROUP} bare>
-                                    {missingBackgroundNotice && <Row notice={missingBackgroundNotice} />}
-                                </Group>
-                            )}
                             <Group def={BACKGROUND_KIND_GROUP}>
                                 <div className="py-3">
                                     <PictureGrid

@@ -111,20 +111,6 @@ vi.mock('@/services/navidromeService', () => ({
 }));
 // The HiFi service: which engine a song plays on, the start of a track on mpv (recorded), the wait for
 // the first answer about the runtime, and the route and position the hand-off's capture reads.
-vi.mock('@/services/hifi/hifiPlayback', () => ({
-    hifiRouteFor: (kind: string, songKey: string) => { env.routesAsked.push(`${kind} ${songKey}`); return env.route; },
-    beginHifiTrack: async (options: { song: { name: string }; source: Record<string, unknown> & { carrier?: { navidromeData: Record<string, unknown> } }; startSec: number; adoptRunning?: boolean }) => {
-        const navidromeData = options.source.carrier ? { ...options.source.carrier.navidromeData } : undefined;
-        env.hifiStarts.push({ ...options, navidromeData });
-        env.note(`hifi ${options.song.name} ${String(options.source.kind)} from ${options.startSec}${options.adoptRunning ? ' adopt' : ''}`);
-        return 'ready';
-    },
-    whenHifiRuntimeKnown: () => { env.reached('hifi runtime'); return env.hifiRuntimeKnown; },
-    isHifiRoute: () => env.onHifiRoute,
-    getHifiPosition: () => env.hifiPosition,
-    releaseUnclaimedHifiTrack: (reason: string) => { env.released.push(reason); return false; },
-    installHifiPlayback: () => { env.hifiInstalls += 1; },
-}));
 vi.mock('@/utils/appNavidromeLyrics', () => ({
     hydrateNavidromeLyricPayload: async () => {},
     resolvePreferredNavidromeLyrics: async () => { env.reached('navidrome lyrics'); return null; },
@@ -162,19 +148,12 @@ const { usePlaybackStore } = await import('@/stores/usePlaybackStore');
 const { askedSongKeyRef, askForSong, dropPlaysInFlight, makeSongCurrent, startRestore } = await import('@/components/app/playback/currentSong');
 const { useStatusMessageStore } = await import('@/stores/useStatusMessageStore');
 const { useAudioSettingsStore } = await import('@/stores/useAudioSettingsStore');
-const { useHifiSettingsStore } = await import('@/stores/useHifiSettingsStore');
 const { prefetchNearbySongs } = await import('@/services/prefetchService');
 const { clearPlaybackRepresentationsForTests, registerPlaybackRepresentation } = await import('@/services/playbackRecovery/representationRegistry');
 const { buildLocalSourceRevision } = await import('@/services/playbackRecovery/sourceRevision');
 const { resetPlaybackStore, watchCurrentSong } = await import('./currentSongWatch');
 const { replacePlayQueue } = await import('@/stores/usePlaybackStore');
 const { noteWholeQueueWrite } = await import('@/services/wholeQueueWrites');
-// Folium's replaceQueue and its undo, as a mod and the listener reach them: the real host side.
-const { registerFoliumQueueWriter, replaceFoliumQueue, resetFoliumQueueReplaceForTest } = await import('@/mods/runtime/queue/hostQueueReplace');
-const { undoFoliumQueueReplace } = await import('@/mods/runtime/queue/queueReplaceUndo');
-const { readFoliumQueueVersion, resetFoliumQueueVersionForTest } = await import('@/mods/runtime/queue/queueVersion');
-const { resolveFoliumQueueKind } = await import('@/mods/runtime/hostQueue');
-const { toFoliumSong } = await import('@/mods/folium/dto');
 const { onlineFailureOf } = await import('@/services/onlineMusic/failure/onlineFailureCase');
 const unavailable = (caseId: OnlineFailureCaseId = 'no-audio') => ({
     kind: 'unavailable', failure: onlineFailureOf({ operation: 'audio', providerId: 'bodian' }, { detail: { case: caseId } }),
@@ -213,15 +192,6 @@ beforeEach(() => {
     env.cachedLyrics = null;
     env.reached = () => {};
     env.cachedLocalCover = null;
-    env.route = 'web';
-    env.routesAsked.length = 0;
-    env.hifiStarts.length = 0;
-    env.hifiRuntimeKnown = Promise.resolve();
-    env.onHifiRoute = false;
-    env.hifiPosition = 0;
-    env.released.length = 0;
-    env.hifiInstalls = 0;
-    useHifiSettingsStore.setState({ enabled: false });
     useAudioSettingsStore.setState({ autoPlayOnLaunch: false });
     vi.mocked(prefetchNearbySongs).mockClear();
     clearPlaybackRepresentationsForTests();
@@ -259,23 +229,6 @@ const sourceParams = (refs: ReturnType<typeof usePlaybackRuntimeRefs>, setLyrics
     // Taken as the two routes take it: once the song is current, before the restore's first wait.
     stillWanted: startRestore(),
 } as never);
-
-/**
- * A mod's replaceQueue of `songs` on the queue as it is now, through the host's own replacement (so that its
- * undo is the real one), with the App's save recorded into `saved`. Undone with `undoFoliumQueueReplace`.
- */
-const replaceAsAMod = (songs: SongResult[], saved: SongResult[][]) => {
-    vi.spyOn(console, 'info').mockImplementation(() => {});
-    registerFoliumQueueWriter({ persist: async (_song, queue) => { saved.push(queue); }, refreshPrefetch: () => {} });
-    const state = usePlaybackStore.getState();
-    const result = replaceFoliumQueue('mod-x', songs.map(song => toFoliumSong(song)!.ref!), readFoliumQueueVersion(state.playQueue, resolveFoliumQueueKind(state)));
-    expect(result.status).toBe('replaced');
-};
-afterEach(() => {
-    registerFoliumQueueWriter(null);
-    resetFoliumQueueReplaceForTest();
-    resetFoliumQueueVersionForTest();
-});
 
 /** The online recovery, built as App builds it: from the store's song. */
 const recoveryFor = (audioSrc: string) => createOnlineRecoveryController({
@@ -585,8 +538,6 @@ describe('the audio address a restore writes, per kind of song', () => {
         expect(restored).toBe('restored');
         expect(song.navidromeData.navidromeData.replayGain).toEqual({ trackGain: -4 });
         expect(usePlaybackStore.getState().currentSong?.playbackSourceRevision).toBe('n1:::1000:https://navi.test/stream/n1');
-        expect(env.routesAsked).toEqual(['navidrome navidrome:n1']);
-        expect(env.hifiStarts).toEqual([]);
     });
 
     it('a local file: the blob URL that was there is revoked at once, the new one has no fetch time; a copy the browser can play is not looked for', async () => {
@@ -606,8 +557,6 @@ describe('the audio address a restore writes, per kind of song', () => {
         ]);
         expect(restored).toBe('restored');
         expect(refs.blobUrlRef.current).toBe('blob:l1');
-        expect(env.routesAsked).toEqual(['local local:l1']);
-        expect(env.hifiStarts).toEqual([]);
     });
 
     it('a local file that cannot be read, or is no longer in the library: no address, and the listener is told which', async () => {
@@ -957,16 +906,6 @@ describe('a whole-queue write while the last session is read', () => {
         expect(persistLastPlaybackCache.mock.calls.every(([, queue]) => queue === modQueue)).toBe(true);
     });
 
-    it('the undo of the replacement puts back the remembered queue, not the empty one of launch, and saves it', async () => {
-        const saved: SongResult[][] = [];
-        await restoreWithReplacement(onlineSong, [onlineSong, otherSong], [], () => replaceAsAMod([otherSong], saved));
-        expect(usePlaybackStore.getState().playQueue.map(song => song.id)).toEqual(['y1']);
-
-        expect(undoFoliumQueueReplace()).toBe(true);
-
-        expect(usePlaybackStore.getState().playQueue.map(song => song.id)).toEqual(['x1', 'y1']);
-        expect(saved.at(-1)?.map(song => song.id)).toEqual(['x1', 'y1']);
-    });
 
     it('counts a whole-queue write made once the App mounted, before the restore could start (on the desktop it waits for the window handoff check)', async () => {
         const { refs, setLyrics } = watchWithRefs();
@@ -1019,258 +958,4 @@ describe('a whole-queue write while the last session is read', () => {
 
         expect(usePlaybackStore.getState().playQueue.map(song => song.id)).toEqual(['x1', 'y1']);
     });
-});
-
-describe('a local or Navidrome restore on the HiFi route', () => {
-    const status = () => useStatusMessageStore.getState().message;
-    const format = { contentType: 'audio/flac', bitDepth: 24, samplingRate: 96000, channelCount: 2 };
-    /** A restore of `song` on the HiFi route into a player that still holds a blob URL, a fetch time and maybe a time to resume at. */
-    const restoreOnHifi = async (song: SongResult, resumeAt: number | null = null) => {
-        const { refs, watch, setLyrics } = watchWithRefs({ address: true });
-        makeSongCurrent(song);
-        refs.blobUrlRef.current = 'blob:before';
-        refs.currentOnlineAudioUrlFetchedAtRef.current = 777;
-        refs.pendingResumeTimeRef.current = resumeAt;
-        env.route = 'hifi';
-        watch.take();
-        const restored = await restorePlaybackSourceForSong(song, {
-            ...sourceParams(refs, setLyrics, [song]) as object,
-            pendingResumeTimeRef: refs.pendingResumeTimeRef,
-        } as never);
-        return { refs, restored, log: watch.take() };
-    };
-
-    beforeEach(() => {
-        vi.spyOn(URL, 'revokeObjectURL').mockImplementation(url => env.detail(`revoke ${url}`));
-        vi.spyOn(console, 'warn').mockImplementation(() => {});
-    });
-
-    it('Navidrome: the stream of the original file, with the format and gain on the carrier, taken over or loaded at the resume time; no address', async () => {
-        const song = structuredClone(navidromeSong) as SongResult & { navidromeData: { navidromeData: Record<string, unknown> } };
-        song.navidromeData.navidromeData.coverArtUrl = 'https://navi.test/cover/n1';
-        env.serverSong = { replayGain: { trackGain: -4 }, ...format };
-
-        const { refs, restored, log } = await restoreOnHifi(song, 42);
-
-        expect(log).toEqual([
-            'cover=null key=navidrome:n1',
-            'wait navidrome song n1 | song=N key=navidrome:n1',
-            'hifi N navidrome from 42 adopt | song=N key=navidrome:n1',
-            'cover=https://navi.test/cover/n1 key=navidrome:n1',
-            'lyrics=null | song=N key=navidrome:n1',
-            'song=N key=navidrome:n1',
-        ]);
-        expect(restored).toBe('restored');
-        const [start] = env.hifiStarts;
-        expect(start.source).toEqual({ kind: 'navidrome', carrier: song.navidromeData, streamUrl: 'https://navi.test/stream/n1?format=raw' });
-        expect(start.navidromeData).toMatchObject({ replayGain: { trackGain: -4 }, ...format });
-        // The time to resume at is spent here: no <audio> loads to spend it.
-        expect(refs.pendingResumeTimeRef.current).toBeNull();
-        expect(refs.currentOnlineAudioUrlFetchedAtRef.current).toBeNull();
-        // As on the web route, a Navidrome restore leaves the blob URL alone.
-        expect(refs.blobUrlRef.current).toBe('blob:before');
-        expect(usePlaybackStore.getState().audioSrc).toBeNull();
-        expect(usePlaybackStore.getState().currentSong?.playbackSourceRevision).toBe('n1:::1000:https://navi.test/stream/n1');
-    });
-
-    it('a local file: the file itself, taken over or loaded from its beginning when no time was left; the blob URL that was there is revoked at once', async () => {
-        const { refs, restored, log } = await restoreOnHifi(localSong);
-
-        expect(log).toEqual([
-            'cover=null key=local:l1',
-            'wait the file itself l1 | song=L (remembered) key=local:l1',
-            'wait cover asset l1',
-            'song=L key=local:l1',
-            'revoke blob:before',
-            'hifi L local from 0 adopt | song=L key=local:l1',
-            'lyrics=null | song=L key=local:l1',
-            'cover=null key=local:l1',
-        ]);
-        expect(restored).toBe('restored');
-        expect(env.routesAsked).toEqual(['local local:l1']);
-        expect(env.hifiStarts).toEqual([expect.objectContaining({
-            song: expect.objectContaining({ name: 'L' }),
-            source: { kind: 'local', localSong: localRecord, file: { name: 'l1.flac' } },
-            startSec: 0,
-            adoptRunning: true,
-        })]);
-        expect(refs.blobUrlRef.current).toBeNull();
-        expect(refs.currentOnlineAudioUrlFetchedAtRef.current).toBeNull();
-    });
-
-    it('defers the load to the first play, and the track keeps the restore\'s answer to "still wanted"', async () => {
-        const { restored } = await restoreOnHifi(localSong, 42);
-
-        expect(restored).toBe('restored');
-        const [start] = env.hifiStarts as Array<{ startSec: number; adoptRunning?: boolean; deferLoad?: boolean; stillWanted?: () => boolean }>;
-        expect(start).toMatchObject({ startSec: 42, adoptRunning: true, deferLoad: true });
-        expect(start.stillWanted?.()).toBe(true);
-        askForSong(otherSong);
-        expect(start.stillWanted?.()).toBe(false);
-        // Taking over or deferring is the HiFi service's: nothing an earlier window left is stopped here.
-        expect(env.released).toEqual([]);
-    });
-
-    it('a Navidrome song defers its load the same way', async () => {
-        await restoreOnHifi(structuredClone(navidromeSong) as SongResult, 5);
-        expect(env.hifiStarts).toEqual([expect.objectContaining({ startSec: 5, adoptRunning: true, deferLoad: true })]);
-    });
-
-    it('a restore that takes nothing over (it failed, or was overtaken) stops what an earlier window left in mpv', async () => {
-        env.unreadable.add('l1');
-        expect((await restoreOnHifi(localSong)).restored).toBe('failed');
-        expect(env.released).toEqual(['restore failed']);
-
-        env.unreadable.clear();
-        env.released.length = 0;
-        const { refs, setLyrics } = watchWithRefs();
-        makeSongCurrent(localSong);
-        const restoring = restorePlaybackSourceForSong(localSong, sourceParams(refs, setLyrics, [localSong]));
-        askForSong(otherSong);
-        await expect(restoring).resolves.toBe('stale');
-        expect(env.released).toEqual(['restore stale']);
-    });
-
-    it('a restore that lands on the web route leaves the stopping to the route guard, which sees its address', async () => {
-        const { refs, setLyrics } = watchWithRefs();
-        makeSongCurrent(localSong);
-        await expect(restorePlaybackSourceForSong(localSong, sourceParams(refs, setLyrics, [localSong]))).resolves.toBe('restored');
-        expect(usePlaybackStore.getState().audioSrc).toBe('blob:l1');
-        expect(env.released).toEqual([]);
-    });
-
-    it('a local file found again under another id: the route is asked for the song it was found as', async () => {
-        const remembered = { ...localSong, id: 'gone', name: 'L', localRef: { songId: 'gone' }, sourceRef: { kind: 'local', mediaId: 'gone' } } as unknown as SongResult;
-
-        const { refs, restored } = await restoreOnHifi(remembered, 7);
-
-        expect(restored).toBe('restored');
-        expect(env.routesAsked).toEqual(['local local:l1']);
-        expect(env.hifiStarts.map(start => start.startSec)).toEqual([7]);
-        expect(refs.currentSongRef.current).toBe('local:l1');
-    });
-
-    it('a local file that cannot be read: nothing starts, and the listener is told as on the web route', async () => {
-        env.unreadable.add('l1');
-
-        const { refs, restored, log } = await restoreOnHifi(localSong, 42);
-
-        expect(log.filter(line => /^(audio|song|revoke|hifi)/.test(line))).toEqual([]);
-        expect(restored).toBe('failed');
-        expect(status()).toMatchObject({ type: 'info', text: 'status.localFileReauthorize' });
-        expect(env.hifiStarts).toEqual([]);
-        expect(refs.blobUrlRef.current).toBe('blob:before');
-    });
-
-    it('with HiFi on, waits for the first answer about the mpv runtime before it asks for the route', async () => {
-        useHifiSettingsStore.setState({ enabled: true });
-        let answer!: () => void;
-        env.hifiRuntimeKnown = new Promise<void>(resolve => { answer = resolve; });
-        const reached: string[] = [];
-        const { refs, setLyrics } = watchWithRefs();
-        env.reached = wait => { reached.push(wait); };
-        makeSongCurrent(localSong);
-        env.route = 'hifi';
-
-        const restoring = restorePlaybackSourceForSong(localSong, sourceParams(refs, setLyrics, [localSong]));
-        await vi.waitFor(() => expect(reached).toContain('hifi runtime'));
-        await settle();
-        expect(env.routesAsked).toEqual([]);
-        expect(reached).not.toContain('wait the file itself l1');
-
-        answer();
-        await expect(restoring).resolves.toBe('restored');
-        expect(env.routesAsked).toEqual(['local local:l1']);
-        expect(env.hifiStarts).toHaveLength(1);
-    });
-
-    it('with HiFi on, a song asked for during that wait ends the restore before the file is read', async () => {
-        useHifiSettingsStore.setState({ enabled: true });
-        let answer!: () => void;
-        env.hifiRuntimeKnown = new Promise<void>(resolve => { answer = resolve; });
-        const { refs, watch, setLyrics } = watchWithRefs();
-        makeSongCurrent(localSong);
-        env.route = 'hifi';
-        watch.take();
-
-        const restoring = restorePlaybackSourceForSong(localSong, sourceParams(refs, setLyrics, [localSong]));
-        await settle();
-        askForSong(otherSong);
-        answer();
-
-        await expect(restoring).resolves.toBe('stale');
-        expect(watch.take().filter(line => line.startsWith('wait the file itself'))).toEqual([]);
-        expect(env.hifiStarts).toEqual([]);
-    });
-
-    it('with HiFi off, does not wait for the runtime', async () => {
-        const reached: string[] = [];
-        const { refs, setLyrics } = watchWithRefs();
-        env.reached = wait => { reached.push(wait); };
-        makeSongCurrent(navidromeSong);
-
-        await expect(restorePlaybackSourceForSong(navidromeSong, sourceParams(refs, setLyrics, [navidromeSong]))).resolves.toBe('restored');
-
-        expect(reached).not.toContain('hifi runtime');
-        expect(env.routesAsked).toEqual(['navidrome navidrome:n1']);
-    });
-
-});
-
-describe('a new window with nothing to restore stops what an earlier window left playing in mpv', () => {
-    const stageSong = {
-        id: 's1', name: 'S', artists: [], album: { id: '', name: '' }, durationMs: 1000,
-        sourceRef: { kind: 'stage', mediaId: 's1' },
-    } as unknown as SongResult;
-
-    describe('the restore of the last session', () => {
-        const restoreSession = async (lastSong: SongResult | null, duringTheRead?: () => void) => {
-            const { refs, setLyrics } = watchWithRefs();
-            if (lastSong) env.cache.set('last_song', lastSong);
-            env.reached = wait => { if (wait === 'cache last_song') duringTheRead?.(); };
-            useSessionRestoreController({
-                blobUrlRef: refs.blobUrlRef,
-                currentOnlineAudioUrlFetchedAtRef: refs.currentOnlineAudioUrlFetchedAtRef,
-                setLyrics,
-                restoreCachedThemeForSong: vi.fn(async () => 'none'),
-                persistLastPlaybackCache: vi.fn(async () => undefined),
-
-                loadLocalSongs: vi.fn(async () => undefined),
-                loadLocalPlaylists: vi.fn(async () => undefined),
-                shouldAutoPlayRef: refs.shouldAutoPlay,
-            } as never);
-            vi.spyOn(console, 'log').mockImplementation(() => {});
-            effectNaming('last_song')();
-            await settle();
-        };
-
-        it('no song remembered', async () => {
-            await restoreSession(null);
-            expect(env.released).toEqual(['nothing to restore']);
-        });
-
-        it('a song asked for while the remembered one was read', async () => {
-            await restoreSession(onlineSong, () => askForSong(otherSong));
-            expect(env.released).toEqual(['nothing to restore']);
-        });
-
-        it('the remembered local file is gone from the library', async () => {
-            const gone = { ...localSong, id: 'gone', localRef: { songId: 'gone' }, sourceRef: { kind: 'local', mediaId: 'gone' } } as unknown as SongResult;
-            await restoreSession(gone);
-            expect(usePlaybackStore.getState().currentSong).toBeNull();
-            expect(env.released).toEqual(['nothing to restore']);
-        });
-
-        it('a Stage session was remembered', async () => {
-            await restoreSession(stageSong);
-            expect(env.released).toEqual(['nothing to restore']);
-        });
-
-        it('a song that is restored leaves it to the source\'s restore (which took it over, or stopped it)', async () => {
-            await restoreSession(onlineSong);
-            expect(usePlaybackStore.getState().audioSrc).toBe('https://audio.test/x1');
-            expect(env.released).toEqual([]);
-        });
-    });
-
 });

@@ -36,7 +36,6 @@ import { getSongResourceCacheKey } from '../../../../services/onlineMusic/resour
 import { getSongCacheWithLegacyMigration } from '../../../../services/onlineMusic/resourceCache';
 import { getProviderCacheKey } from '../../../../services/onlineMusic/providerStorage';
 import { getNavidromeConfig, navidromeApi } from '../../../../services/navidromeService';
-import { notifyPlaybackFailed, untransformedLyrics } from '../../../../services/hostExtensionHooks';
 import { lyricsBeforeRules } from '../../../../utils/lyrics/lyricLineRules';
 import { wholeQueueWritesSoFar } from '../../../../services/wholeQueueWrites';
 import { PlayerState } from '../../../../types';
@@ -57,9 +56,7 @@ import { setStatusMessage as setStatusMsg } from '../../../../stores/useStatusMe
 import { useLyricSettingsStore } from '../../../../stores/useLyricSettingsStore';
 import { setActiveLocalLyricsSource, setAudioSrc, setCachedCoverUrl, setCurrentLineIndex, setCurrentSong, setPlayerState, setPlayQueue, startLoadingToPlay } from '../../../../stores/usePlaybackStore';
 import { askedSongKeyRef, askForSong, playsDroppedSoFar, replaceShownSong, showSong, startPlay } from '../currentSong';
-import { loadLocalSongAudio, loadLocalSongHifiSource, loadNavidromeSongAudio } from '../source/songAudioSource';
-import { beginHifiTrack, hifiRouteFor } from '../../../../services/hifi/hifiPlayback';
-import { supplyLyricsAfterEmptyLoad } from '../createLyricsSetter';
+import { loadLocalSongAudio, loadNavidromeSongAudio } from '../source/songAudioSource';
 import { useStableActionSurface } from '../../../../hooks/useStableCallbacks';
 import { useTranslation } from 'react-i18next';
 import { usePlaybackStore } from '../../../../stores/usePlaybackStore';
@@ -74,16 +71,6 @@ import { createLikePresses } from '../../../../utils/likePresses';
 // src/components/app/playback/start/useLibraryPlaybackController.ts
 
 type SetState<T> = Dispatch<SetStateAction<T>>;
-
-// The song told to the extensions (hostExtensionHooks.notifyPlaybackFailed) when a local file cannot be
-// played: null where the record is too broken to build one, so the telling cannot throw on the failure path.
-const toReportedLocalSong = (localSong: LocalSong): SongResult | null => {
-    try {
-        return buildUnifiedLocalSong({ localSong, matchedSong: null, coverUrl: null, preferOnlineMetadata: false });
-    } catch {
-        return null;
-    }
-};
 
 // A broken sidecar lyric file is reported once per song per session; the Folder tab keeps the details.
 const reportedLyricFileIssueSongIds = new Set<string>();
@@ -126,12 +113,7 @@ const queueRewrittenFor = (options: PlaybackNavigationOptions): (() => boolean) 
     return () => options.unifiedQueue !== undefined && wholeQueueWritesSoFar() !== writesAtEntry;
 };
 
-/*
- * How a library play starts. Every play starts its song at the beginning and plays it, with its own
- * 'loading' / 'loaded' toasts; the HiFi bridge, when it moves the song it was playing to the other
- * engine, asks for the place it was at (`startAtSec`), the paused state it was in (`autoplay`) and for
- * the toast that says why to stay (`quietLoadedToast`).
- */
+/** 普通曲库播放保留调用方指定的位置、暂停状态与既有提示。 */
 const playStartOf = (options: PlaybackNavigationOptions) => ({
     startAtSec: typeof options.startAtSec === 'number' && Number.isFinite(options.startAtSec) && options.startAtSec > 0
         ? options.startAtSec
@@ -565,8 +547,8 @@ export function useLibraryPlaybackController({
         if (!currentSong) {
             return null;
         }
-        // The lyrics shown, as their source gave them: the filter rules and the mod transform are laid on at display.
-        const shownSource = lyricsBeforeRules(untransformedLyrics(lyrics));
+        // The lyrics shown, as their source gave them: the filter rules are laid on at display.
+        const shownSource = lyricsBeforeRules(lyrics);
 
         if (isLocalPlaybackSong(currentSong)) {
             const localData = resolveLocalSongRecord(currentSong);
@@ -695,38 +677,33 @@ export function useLibraryPlaybackController({
         const queueRewritten = queueRewrittenFor(options);
         const start = playStartOf(options);
 
-        // Asked before the file is read: on the HiFi route mpv reads the file itself, and no blob URL is made.
-        const onHifi = hifiRouteFor('local', `local:${localSong.id}`) === 'hifi';
-        const audio = onHifi ? await loadLocalSongHifiSource(localSong) : await loadLocalSongAudio(localSong);
+
+        const audio = await loadLocalSongAudio(localSong);
         if (!audio) {
             // Another song was asked for while the file was read: this failure is not the listener's
             // any more, and is neither said nor told.
             if (stillWanted()) {
                 setStatusMsg({ type: 'error', text: t('status.localFileAccessError') || '' });
-                notifyPlaybackFailed({ song: toReportedLocalSong(localSong), reason: null, phase: 'play', willAutoSkip: false });
             }
-            // The song before plays on: its play is no longer overtaken (`onceShown` in currentSong.ts).
-            stillWanted.abandon();
             return;
         }
 
         const { localSong: preparedLocalSong } = audio;
-        // null on the HiFi route, which makes none.
-        const blobUrl = 'blobUrl' in audio ? audio.blobUrl : null;
+
+        const blobUrl = audio.blobUrl;
         // A newer play started, or the plays in flight were dropped, while this one waited: nothing
         // of this song is written, and the blob URL just made for it is given back.
         const givesUp = () => {
             if (stillWanted()) return false;
             if (blobUrl) URL.revokeObjectURL(blobUrl);
-            stillWanted.abandon();
             return true;
         };
         if (givesUp()) return;
         const initialMeta = await resolveLocalMetadataUI(preparedLocalSong, null);
         if (givesUp()) return;
         const initialSongKey = getPlaybackSongKey(initialMeta.unifiedSong);
-        // The HiFi route looks for no copy the browser can play: mpv decodes every format itself.
-        const recoveredRepresentation = 'blobUrl' in audio ? audio.recoveredCopy(initialSongKey) : null;
+
+        const recoveredRepresentation = audio.recoveredCopy(initialSongKey);
         const playbackUrl = recoveredRepresentation?.url ?? blobUrl;
 
         // Handed over, not revoked here: a blend is still playing the song this replaces on the
@@ -741,25 +718,15 @@ export function useLibraryPlaybackController({
         shouldAutoPlayRef.current = start.autoplay;
         askForSong(initialMeta.unifiedSong);
         // A new song starts at its beginning: a time to resume at was left for another song. A play
-        // asked to start further in leaves its own for the deck's loadedmetadata; mpv loads there itself.
-        pendingResumeTimeRef.current = start.startAtSec > 0 && !onHifi ? start.startAtSec : null;
+
+        pendingResumeTimeRef.current = start.startAtSec > 0 ? start.startAtSec : null;
         lastAudioRecoverySourceRef.current = null;
         setLyrics(initialMeta.lyrics);
         setActiveLocalLyricsSource(initialMeta.lyricsSource);
         setCurrentLineIndex(-1);
         currentTime.set(start.startAtSec);
         showSong(initialMeta.unifiedSong);
-        if ('file' in audio) {
-            // Loaded paused from its beginning; the HiFi bridge starts it, as the web route's autoplay starts <audio>.
-            void beginHifiTrack({
-                song: initialMeta.unifiedSong,
-                source: { kind: 'local', localSong: preparedLocalSong, file: audio.file },
-                startSec: start.startAtSec,
-                stillWanted: stillWanted.onceShown,
-            });
-        } else {
-            setAudioSrc(playbackUrl);
-        }
+        setAudioSrc(playbackUrl);
 
         if (initialMeta.coverUrl) {
             loadCachedOrFetchCover(`cover_local_${preparedLocalSong.id}`, initialMeta.coverUrl).then((resolvedCoverUrl) => {
@@ -827,8 +794,6 @@ export function useLibraryPlaybackController({
                 setLyrics(updatedMeta.lyrics);
                 setActiveLocalLyricsSource(updatedMeta.lyricsSource);
                 setIsLyricsLoading(false);
-                // The load has ended; a song it left without lyrics may get some from a mod.
-                supplyLyricsAfterEmptyLoad();
 
                 if (updatedMeta.coverUrl && updatedMeta.coverUrl !== initialMeta.coverUrl) {
                     loadCachedOrFetchCover(`cover_local_${updatedLocalSong.id}`, updatedMeta.coverUrl).then((resolvedCoverUrl) => {
@@ -847,7 +812,6 @@ export function useLibraryPlaybackController({
                 console.warn('Local song match pipeline failed:', error);
                 if (!overtaken()) {
                     setIsLyricsLoading(false);
-                    supplyLyricsAfterEmptyLoad();
                 }
             } finally {
                 if (askedSongKeyRef.current === initialSongKey) {
@@ -891,15 +855,11 @@ export function useLibraryPlaybackController({
         const config = getNavidromeConfig();
         if (!config) {
             setStatusMsg({ type: 'error', text: 'Navidrome not configured' });
-            notifyPlaybackFailed({ song: navidromeSong, reason: null, phase: 'play', willAutoSkip: false });
-            stillWanted.abandon();
             return;
         }
 
         setIsLyricsLoading(true);
         const ownMark = lyricsLoadingWritesRef.current;
-        // Until the song is shown, a play that stops here gave up (see `abandon` in currentSong.ts).
-        let shown = false;
         // A newer play started, or the plays in flight were dropped, while this one waited: nothing
         // of this song is written. The loading mark set above does not stay behind, but it is
         // cleared only while it is still this play's: once anyone wrote the mark since (a newer
@@ -907,13 +867,12 @@ export function useLibraryPlaybackController({
         const givesUp = () => {
             if (stillWanted()) return false;
             if (lyricsLoadingWritesRef.current === ownMark) setIsLyricsLoading(false);
-            if (!shown) stillWanted.abandon();
             return true;
         };
 
         try {
             const navidromeId = navidromeSong.navidromeData.id;
-            const onHifi = hifiRouteFor('navidrome', `navidrome:${navidromeId}`) === 'hifi';
+
             const audio = loadNavidromeSongAudio(config, navidromeSong);
             const matchData = await getFromCacheWithMigration<NavidromeMatchData>(
                 getNavidromeMatchCacheKey(navidromeSong),
@@ -1062,8 +1021,7 @@ export function useLibraryPlaybackController({
                 coverUrl = getProviderSongMetadata(navidromeSong).coverUrl || navidromeApi.getCoverArtUrl(config, navidromeId);
             }
 
-            // The HiFi route also takes the file's format from the server's record: its signal path shows it.
-            await (onHifi ? audio.takeServerGainAndFormat() : audio.takeServerGain());
+            await audio.takeServerGain();
             if (givesUp()) return;
 
             const unifiedSong = buildUnifiedNavidromeSong(navidromeSong, {
@@ -1074,38 +1032,23 @@ export function useLibraryPlaybackController({
                 matchedLyricsSource: mutableSong.matchedLyricsSource || matchData?.matchedLyricsSource,
                 matchedLyricsProviderPlatform: mutableSong.matchedLyricsProviderPlatform || matchData?.matchedLyricsProviderPlatform,
             });
-            // The HiFi route looks for no copy the browser can play: mpv decodes every format itself.
-            const recoveredRepresentation = onHifi ? null : audio.recoveredCopy(unifiedSong);
+
+            const recoveredRepresentation = audio.recoveredCopy(unifiedSong);
 
             shouldAutoPlayRef.current = start.autoplay;
             askForSong(unifiedSong);
             // A new song starts at its beginning: a time to resume at was left for another song. A play
-            // asked to start further in leaves its own for the deck's loadedmetadata; mpv loads there itself.
-            pendingResumeTimeRef.current = start.startAtSec > 0 && !onHifi ? start.startAtSec : null;
+
+            pendingResumeTimeRef.current = start.startAtSec > 0 ? start.startAtSec : null;
             lastAudioRecoverySourceRef.current = null;
             setLyrics(nextLyrics);
             setCurrentLineIndex(-1);
             currentTime.set(start.startAtSec);
             showSong(unifiedSong);
-            shown = true;
             setManagedCachedCoverUrl(coverUrl ?? null);
-            if (onHifi) {
-                // No blob URL plays on this route: the one a local song before left is handed over now.
-                retireBlobUrl(blobUrlRef.current);
-                blobUrlRef.current = null;
-                // Loaded paused from its beginning; the HiFi bridge starts it, as the web route's autoplay starts <audio>.
-                void beginHifiTrack({
-                    song: unifiedSong,
-                    source: { kind: 'navidrome', carrier: navidromeSong, streamUrl: audio.rawStreamUrl() },
-                    startSec: start.startAtSec,
-                    stillWanted: stillWanted.onceShown,
-                });
-            } else {
-                setAudioSrc(recoveredRepresentation?.url ?? audio.streamUrl);
-            }
+            setAudioSrc(recoveredRepresentation?.url ?? audio.streamUrl);
             setIsLyricsLoading(false);
             // The lyrics came with the match data; a song without any may get some from a mod.
-            supplyLyricsAfterEmptyLoad();
 
             const landed = landingQueue(queueRewritten(), options.unifiedQueue
                 ? replacePlaybackSongInQueue(options.unifiedQueue, unifiedSong)
@@ -1132,12 +1075,8 @@ export function useLibraryPlaybackController({
             console.error('[App] Failed to play Navidrome song:', error);
             // No longer wanted: the failure is not said over the song that plays now, nor told.
             if (givesUp()) return;
-            if (!shown) stillWanted.abandon();
             setStatusMsg({ type: 'error', text: t('status.playbackFailed')});
             setIsLyricsLoading(false);
-            // The Navidrome carrier itself is told (it is the SongResult playSong knows): a unified song
-            // built here from the same broken record could throw again.
-            notifyPlaybackFailed({ song: navidromeSong, reason: null, phase: 'play', willAutoSkip: false });
         }
     }, [
         audioQuality,
@@ -1214,7 +1153,6 @@ export function useLibraryPlaybackController({
                 return { ...prev, isPureMusic: source === 'online' ? Boolean(updatedLocalSong.matchedIsPureMusic) : false };
             });
             // The lyrics are set; a song still playing that was left without any may get some from a mod.
-            if (isStillPlaying(currentSong)) supplyLyricsAfterEmptyLoad();
             await loadLocalSongs();
             setStatusMsg({ type: 'success', text: t('status.lyricsSourceSwitched')});
         } catch (error) {
@@ -1343,7 +1281,6 @@ export function useLibraryPlaybackController({
                 setLyrics(importedLyrics);
                 setCurrentLineIndex(-1);
                 // An imported file of only "instrumental" lines is set as none; a mod may supply some.
-                supplyLyricsAfterEmptyLoad();
                 await persistLastPlaybackCache(updatedSong, playQueue);
             }
             setStatusMsg({ type: 'success', text: 'Lyrics updated' });
@@ -1384,7 +1321,6 @@ export function useLibraryPlaybackController({
             setLyrics(nextLyrics);
             setCurrentLineIndex(-1);
             // The lyrics are set; a song still playing that was left without any may get some from a mod.
-            if (isStillPlaying(currentSong)) supplyLyricsAfterEmptyLoad();
             await persistLastPlaybackCache(updatedSong, playQueue);
             setStatusMsg({ type: 'success', text: t('status.lyricsSourceSwitched') || '' });
         } catch (error) {
@@ -1415,7 +1351,6 @@ export function useLibraryPlaybackController({
         setCurrentLineIndex(-1);
         // Still playing (checked after the wait above); a match to an instrumental leaves no lyrics,
         // and a mod may supply some.
-        supplyLyricsAfterEmptyLoad();
         await persistLastPlaybackCache(updatedSong, playQueue);
         setStatusMsg({ type: 'success', text: t('status.matchSuccessful') || 'Match successful' });
     }, [closeLyricMatchOf, currentSong, lyrics, persistLastPlaybackCache, playQueue, resolveOnlineSongLyricsState, setCurrentLineIndex, setCurrentSong, setLyrics, setStatusMsg]);
@@ -1438,7 +1373,6 @@ export function useLibraryPlaybackController({
             setLyrics(resolved.lyrics);
             setCurrentLineIndex(-1);
             // The lyrics are set; a song still playing that was left without any may get some from a mod.
-            if (isStillPlaying(currentSong)) supplyLyricsAfterEmptyLoad();
             await persistLastPlaybackCache(updatedSong, playQueue);
             setStatusMsg({ type: 'success', text: t('status.clearedManualLyrics') || '' });
         } catch (error) {
@@ -1475,7 +1409,6 @@ export function useLibraryPlaybackController({
                     setLyrics(resolvedUi.lyrics);
                     setActiveLocalLyricsSource(resolvedUi.lyricsSource);
                     // The lyrics are set; a song still playing that was left without any may get some from a mod.
-                    if (isStillPlaying(currentSong)) supplyLyricsAfterEmptyLoad();
                 }
             }
         }

@@ -11,14 +11,12 @@ import { getLyricSegmentationRecord } from '../../../stores/useLyricSegmentation
 import { applyDetectedChorusEffects, applyChorusRangesByTime } from '../../../utils/lyrics/chorusEffects';
 import type { ChorusRange } from '../../../utils/lyrics/chorusEffects';
 import { getPlaybackSongKey } from '../../../utils/appPlaybackGuards';
-import { applyLyricsTransform, lyricsForNoLyrics, untransformedLyrics } from '../../../services/hostExtensionHooks';
-import { setLyricsState as setPlaybackLyrics, usePlaybackStore } from '../../../stores/usePlaybackStore';
 
 // src/components/app/playback/createLyricsSetter.ts
 
 const getStoredNeteaseLyrics = (song: SongResult | null): LyricData | null => {
     if (!song) return null;
-    
+
     // Navidrome song
     if ((song as any).isNavidrome) {
         if ((song as any).matchedLyricsSource === 'netease' && (song as any).matchedLyrics) {
@@ -52,9 +50,8 @@ export const createLyricsSetter = (
 
     return (incomingLyrics: LyricData | null) => {
         // Lyrics already on screen (e.g. re-applied after an automix cancel) re-enter from their
-        // pre-transform source, so the extension transform below never stacks, and from the lines
-        // they had before the line rules, so the rules in force now run on them exactly once.
-        const nextLyrics = lyricsBeforeRules(untransformedLyrics(incomingLyrics));
+        // source before the line rules, so the rules in force now run on them exactly once.
+        const nextLyrics = lyricsBeforeRules(incomingLyrics);
         const currentSong = currentSongFullRef?.current ?? null;
         const currentSongId = currentSong ? getPlaybackSongKey(currentSong) : null;
 
@@ -108,8 +105,7 @@ export const createLyricsSetter = (
             // icu-folia's default split, for every line the saved one does not cover. A no-op until
             // its engines have loaded; useIcuFoliaSegmentation bakes it on afterwards in that case.
             processed = applyAutoWordSegmentation(processed);
-            // Extension layers (Folium `lyrics.transform`) see the finished lyrics once per load.
-            setLyricsState(applyLyricsTransform(rememberLyricsBeforeRules({ ...ensureLyricDataRenderHints(processed)! }, nextLyrics!)));
+            setLyricsState(rememberLyricsBeforeRules({ ...ensureLyricDataRenderHints(processed)! }, nextLyrics!));
         } else {
             setLyricsState(null);
         }
@@ -117,29 +113,16 @@ export const createLyricsSetter = (
 };
 
 /**
- * Called where a lyric load ends, after its check that the song is still the one asked for: when the
- * load left the song without lyrics (none found, an instrumental, a failed fetch), an extension
- * transform may supply some (lyricsForNoLyrics). Not in the setter above: setting null is also how
- * the app clears lyrics (song start, platform switch, stage reset), and a clear must stay a clear.
- */
-/**
  * `change` (a word split) made to lyrics already on screen as one more step of their layout: on the
- * lyrics before the extension transform, which runs again after it, and still leading back to the
- * lyrics before the line rules, so lyrics that come back to the setter are filtered once. The
+ * lyrics while retaining the source before the line rules, so lyrics that come back to the setter are filtered once. The
  * lyrics on screen come back as they are when `change` changes nothing.
  */
 export const reworkShownLyrics = (
     shown: LyricData | null,
     change: (lyrics: LyricData) => LyricData | null,
 ): LyricData | null => {
-    const source = untransformedLyrics(shown);
+    const source = shown;
     if (!source) return shown;
     const changed = change(source);
-    return !changed || changed === source ? shown : applyLyricsTransform(rememberLyricsBeforeRules(changed, source));
-};
-
-export const supplyLyricsAfterEmptyLoad = () => {
-    if (usePlaybackStore.getState().lyrics !== null) return;
-    const supplied = lyricsForNoLyrics();
-    if (supplied) setPlaybackLyrics(supplied);
+    return !changed || changed === source ? shown : rememberLyricsBeforeRules(changed, source);
 };

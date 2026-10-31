@@ -66,7 +66,7 @@ const ProbeBody: React.FC = () => {
     const store = useSettingsAnchorStore();
     const anchors = useSettingsAnchorList(store);
     const contentRef = useRef<HTMLDivElement>(null);
-    const [activeSection, setActiveSection] = useState<SettingsSectionId>('appearance');
+    const [activeSection, setActiveSection] = useState<SettingsSectionId>('display');
     const isWide = useMediaQuery('(min-width: 768px)');
     const showLate = useDelayedMount(4);
 

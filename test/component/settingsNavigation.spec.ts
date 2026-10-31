@@ -22,7 +22,7 @@ test.describe('settings navigation - wide layout', () => {
     test('groups the categories under their headings', async ({ mount, page }) => {
         await mount('settingsNavigation');
 
-        for (const heading of ['Interface', 'Music', 'App', 'Advanced']) {
+        for (const heading of ['App']) {
             await expect(page.getByText(heading, { exact: true })).toBeVisible();
         }
     });
@@ -33,7 +33,7 @@ test.describe('settings navigation - wide layout', () => {
         await expect(contentsEntry(page, 'Alpha Section')).toBeVisible();
         await expect(contentsEntry(page, 'Echo Section')).toBeVisible();
         await expect(page.locator('aside').getByRole('button', { name: 'Alpha Section' })).toHaveCount(0);
-        await expect(page.locator('aside').getByRole('button', { name: 'settingsPagePlayer', exact: true })).toBeVisible();
+        await expect(page.locator('aside').getByRole('button', { name: 'settingsPageDisplay', exact: true })).toBeVisible();
     });
 
     test('slots a late-arriving section into its document position', async ({ mount, page }) => {
@@ -81,8 +81,8 @@ test.describe('settings navigation - narrow layout', () => {
     test('turns the side list into one flat strip and keeps the contents line', async ({ mount, page }) => {
         await mount('settingsNavigation');
 
-        await expect(page.getByText('Interface', { exact: true })).toBeHidden();
-        await expect(page.locator('aside').getByRole('button', { name: 'settingsPagePlayer', exact: true })).toBeVisible();
+        await expect(page.getByText('App', { exact: true })).toBeHidden();
+        await expect(page.locator('aside').getByRole('button', { name: 'settingsPageDisplay', exact: true })).toBeVisible();
         await expect(contentsEntry(page, 'Alpha Section')).toBeVisible();
     });
 

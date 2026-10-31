@@ -75,10 +75,10 @@ export function androidLegacyStyles() {
             }
             if (legacy.nodes.length > 1 || initialValues) root.append(legacy);
 
-            // 播放器本来是 w-full；把动态 min(A, viewport) 拆成 width:viewport + max-width:A。
-            // 仅匹配现有播放器扩展宽度变量，避免改变其它组件的固有宽度或任意 clamp 语义。
+            // 播放器本来是 w-full；把现有 min(32rem, viewport) 拆成 width:viewport + max-width:32rem。
+            // 只匹配当前控制条，避免改变其它组件的固有宽度或任意 clamp 语义。
             for (const declaration of declarations) {
-                if (declaration.prop !== 'max-width' || !declaration.value.includes('--folium-player-bar-extra')) continue;
+                if (declaration.prop !== 'max-width') continue;
                 const value = parseValue(declaration.value).nodes.filter(node => node.type !== 'space');
                 if (value.length !== 1 || value[0].type !== 'function' || value[0].value !== 'min') continue;
                 const args = [[]];
@@ -88,6 +88,7 @@ export function androidLegacyStyles() {
                 if (args.length !== 2) continue;
                 const maximum = parseValue.stringify(args[0]).trim();
                 const width = parseValue.stringify(args[1]).trim();
+                if (maximum !== '32rem' || !width.includes('100vw')) continue;
                 const fallback = declaration.parent.clone({ nodes: [] });
                 fallback.append(declaration.clone({ prop: 'width', value: width }));
                 fallback.append(declaration.clone({ value: maximum }));

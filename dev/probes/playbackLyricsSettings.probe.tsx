@@ -43,7 +43,7 @@ const PlaybackLyricsSettingsProbe: React.FC = () => {
                 style={{ ...settingsTokens(false, DEFAULT_THEME), ...kitMotionTokens(false) }}
             >
                 <SettingsKitThemeContext.Provider value={kitTheme}>
-                    <SettingsAnchorProvider store={store} section="lyrics">
+                    <SettingsAnchorProvider store={store} section="playback">
                         <SettingsPageContext.Provider value={PAGE_CONTEXT}>
                             <LyricsPage />
                         </SettingsPageContext.Provider>

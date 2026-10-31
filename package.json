@@ -23,10 +23,6 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "codemap": "node dev/mcp/ts-code-map/codemap.mjs",
-    "folium:api": "node dev/folium/api-docs.mjs",
-    "folium:types": "node dev/folium/types.mjs",
-    "folium:new": "node dev/folium/new.mjs",
-    "folium:check": "node dev/folium/check.mjs",
     "codemap:check": "node dev/mcp/ts-code-map/codemap.mjs --check",
     "test": "vitest run -c vitest.config.ts",
     "test:unit": "vitest run -c vitest.config.ts",
@@ -86,7 +82,6 @@
       "build/miao.png"
     ],
     "asarUnpack": [
-      "node_modules/@koromix/koffi-*/**/*.node",
       "node_modules/@lox-audioserver/node-librespot/prebuilds/**/*.node"
     ],
     "extraResources": [
@@ -120,10 +115,6 @@
         "vi"
       ],
       "extraResources": [
-        {
-          "from": "build/koffi/darwin_${arch}",
-          "to": "koffi/darwin_${arch}"
-        },
         {
           "from": "build/mac-helper/darwin-${arch}",
           "to": "."
@@ -215,7 +206,6 @@
     "file-type": "^21.3.4",
     "fzstd": "0.1.1",
     "googlevideo": "4.1.1",
-    "koffi": "^3.3.1",
     "kugoumusicapi": "https://github.com/MakcRe/KuGouMusicApi/archive/refs/tags/v1.6.0.tar.gz",
     "music-metadata": "^11.16.1",
     "node-forge": "1.4.0",
@@ -239,7 +229,6 @@
     "@types/ws": "^8.18.1",
     "@vitejs/plugin-react": "^6.1.1",
     "@xmldom/xmldom": "^0.9.12",
-    "animejs": "^4.5.0",
     "autoprefixer": "^10.6.1",
     "baseline-browser-mapping": "^2.11.26",
     "blueimp-md5": "^2.19.0",

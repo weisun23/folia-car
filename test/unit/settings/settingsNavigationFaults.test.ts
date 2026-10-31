@@ -131,6 +131,39 @@ describe('a jump to a place the page does not draw', () => {
         return { id, label: id, node };
     };
 
+    it('opens advanced display and its inner group before landing on an old row', async () => {
+        const column = document.createElement('div');
+        column.innerHTML = '<div data-settings-fold="outer"><section data-settings-anchor="labPlayerUi"><div data-settings-fold="inner"><div data-settings-row="alwaysShowTrackSwitchButtons"></div></div></section></div>';
+        document.body.appendChild(column);
+        const opened: string[] = [];
+        column.querySelectorAll('[data-settings-fold]').forEach(fold => fold.addEventListener('settings-fold-open', event => {
+            opened.push(fold.getAttribute('data-settings-fold')!);
+            (event as CustomEvent<() => void>).detail();
+        }));
+        const row = column.querySelector<HTMLElement>('[data-settings-row]')!;
+        row.scrollIntoView = () => opened.push('row');
+        const anchor = column.querySelector<HTMLElement>('[data-settings-anchor]')!;
+        const scrolled: string[] = [];
+        await landOn({ id: 'alwaysShowTrackSwitchButtons', seq: 1 }, column, [{ id: 'labPlayerUi', label: 'player', node: anchor }], scrolled)();
+        expect(opened).toEqual(['outer', 'inner', 'row']);
+    });
+
+    it('opens advanced display before landing on a retained group anchor', async () => {
+        const column = document.createElement('div');
+        column.innerHTML = '<div data-settings-fold="outer"><section data-settings-anchor="graphicsPerformance"></section></div>';
+        document.body.appendChild(column);
+        const opened: string[] = [];
+        column.querySelector('[data-settings-fold]')!.addEventListener('settings-fold-open', event => {
+            opened.push('outer');
+            (event as CustomEvent<() => void>).detail();
+        });
+        const node = column.querySelector<HTMLElement>('[data-settings-anchor]')!;
+        const scrolled: string[] = [];
+        await landOn({ id: 'graphicsPerformance', seq: 2 }, column, [{ id: 'graphicsPerformance', label: 'graphics', node }], scrolled)();
+        expect(opened).toEqual(['outer']);
+        expect(scrolled).toEqual(['graphicsPerformance']);
+    });
+
     it('lands when the group is drawn a moment later, and is given up when it is drawn long after', async () => {
         const now = vi.spyOn(performance, 'now').mockReturnValue(0);
         const column = document.createElement('div');

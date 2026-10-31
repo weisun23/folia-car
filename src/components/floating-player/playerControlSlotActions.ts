@@ -1,7 +1,6 @@
 import { ChartBar, Crosshair, Heart, ListMusic, PanelsTopLeft, Repeat, Shuffle, SkipBack, SkipForward, Timer, Volume2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { PlayerControlSlotActionId } from '../../types/playerControlSlots';
-import { noteLoopButtonPress } from '../../services/ponder/loopShuffleHint';
 import { loopModeIcon, loopModeLabelName } from '../shared/loopModeDisplay';
 
 // src/components/floating-player/playerControlSlotActions.ts
@@ -84,9 +83,7 @@ export const resolvePlayerControlSlot = (
                 active: context.loopMode !== 'off',
                 disabled: false,
                 onActivate: () => {
-                    // 切循环本身会弹一条模式提示，这一条要在它之后才盖得住。
                     context.onToggleLoop();
-                    noteLoopButtonPress();
                 },
                 labelKey: `player.${loopModeLabelName(context.loopMode)}`,
             };

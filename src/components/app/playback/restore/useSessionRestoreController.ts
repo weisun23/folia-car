@@ -5,7 +5,7 @@ import { getFromCache, getLocalSongs, removeFromCache } from '../../../../servic
 import { getLocalLibraryCatalogSnapshot } from '../../../../services/localLibraryEntityRepository';
 import { buildLocalQueue } from '../../../../services/playbackAdapters';
 import { prefetchNearbySongs } from '../../../../services/prefetchService';
-import { reportYieldedQueue, wholeQueueWritesSoFar } from '../../../../services/wholeQueueWrites';
+import { wholeQueueWritesSoFar } from '../../../../services/wholeQueueWrites';
 import type { ThemeCacheSongKey } from '../../../../services/themeCache';
 import { useOnlineProviderAccountStore } from '../../../../stores/useOnlineProviderAccountStore';
 import { restorePlaybackSourceForSong, type RestorePlaybackSourceOutcome } from './restorePlaybackSource';
@@ -17,7 +17,6 @@ import { setPlayQueue, usePlaybackStore } from '../../../../stores/usePlaybackSt
 import { askedSongKeyRef, makeSongCurrent, startRestore } from '../currentSong';
 import { useAudioSettingsStore } from '../../../../stores/useAudioSettingsStore';
 import { isRestoredSongPlayable } from '../playableSong';
-import { releaseUnclaimedHifiTrack } from '../../../../services/hifi/hifiPlayback';
 
 // src/components/app/playback/restore/useSessionRestoreController.ts
 
@@ -62,9 +61,7 @@ export function useSessionRestoreController({
 
     const hasInitializedRef = useRef(false);
     const hasLoadedLocalLibraryRef = useRef(false);
-    // The whole-queue writes when the App first rendered, before the commit in which it hands mods
-    // replaceQueue (useFoliumHostActions). Not read when the restore starts: on the desktop that waits for
-    // the window handoff check, and a mod's replacement meanwhile would then be written over.
+    // 在首次渲染时记录队列版本，避免恢复开始前的新队列被旧会话覆盖。
     const queueWritesAtMountRef = useRef(wholeQueueWritesSoFar());
 
     useEffect(() => {
@@ -93,9 +90,6 @@ export function useSessionRestoreController({
             // itself is restored all the same.
             const writesAtStart = queueWritesAtMountRef.current;
             const rewritten = () => wholeQueueWritesSoFar() !== writesAtStart;
-            // Whether the remembered song went to restorePlaybackSourceForSong, which settles what an
-            // earlier window left playing in mpv itself (it takes it over, or stops it).
-            let handedToSourceRestore = false;
             try {
                 let lastSong = await getFromCache<SongResult>('last_song');
                 let lastQueue = await getFromCache<SongResult[]>('last_queue');
@@ -162,8 +156,6 @@ export function useSessionRestoreController({
                 if (rewritten()) {
                     // Saved again now that a song is current: the replacement's own save found none, so it kept nothing.
                     void persistLastPlaybackCache(lastSong, usePlaybackStore.getState().playQueue);
-                    // The remembered queue is the listener's: the replacement's undo puts it back.
-                    reportYieldedQueue({ queue: rememberedQueue, song: lastSong });
                 } else {
                     setPlayQueue(rememberedQueue);
                 }
@@ -179,7 +171,6 @@ export function useSessionRestoreController({
                 }
 
                 let outcome: RestorePlaybackSourceOutcome = 'failed';
-                handedToSourceRestore = true;
                 try {
                     outcome = await restorePlaybackSourceForSong(lastSong, {
                         audioQuality,
@@ -215,10 +206,6 @@ export function useSessionRestoreController({
                 void prefetchNearbySongs(lastSong, rewritten() ? usePlaybackStore.getState().playQueue : lastQueue || [lastSong], audioQuality, userId);
             } catch (error) {
                 console.error('Session restore failed', error);
-            } finally {
-                // Nothing to restore (no song remembered, a song already asked for, the file gone from the
-                // library, a Stage session): a track an earlier window left playing in mpv is nobody's now.
-                if (!handedToSourceRestore) releaseUnclaimedHifiTrack('nothing to restore');
             }
         };
 

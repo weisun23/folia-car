@@ -8,14 +8,12 @@ import { useTypographySettingsStore } from '../stores/useTypographySettingsStore
 import { resolveStoredCustomLyricsFont } from '../stores/useTypographySettingsStore';
 import { readSystemThemeIsDaylight } from '../stores/useThemeSettingsStore';
 import { useThemeSettingsStore } from '../stores/useThemeSettingsStore';
-import { useDesktopSettingsStore } from '../stores/useDesktopSettingsStore';
 
 export { resolveStoredCustomLyricsFont, resolveVisualizerBackgroundMode };
 
 export function useAppPreferences() {
     const followSystemTheme = useThemeSettingsStore(state => state.followSystemTheme);
 
-    const setDesktopPreferenceSnapshot = useDesktopSettingsStore(state => state.setDesktopPreferenceSnapshot);
     const clearLyricsCustomFontAfterRestoreFailure = useTypographySettingsStore(state => state.clearLyricsCustomFontAfterRestoreFailure);
     const lyricsCustomFont = useTypographySettingsStore(state => state.lyricsCustomFont);
     const isDaylight = useThemeSettingsStore(state => state.isDaylight);
@@ -63,29 +61,6 @@ export function useAppPreferences() {
         return () => mediaQuery.removeListener(handleSystemThemeChange);
     }, [followSystemTheme, setDaylightPreferenceFromSystem]);
 
-    useEffect(() => {
-        if (!window.electron?.getSettings) {
-            return;
-        }
-
-        let isCancelled = false;
-
-        const syncDesktopPreferences = async () => {
-            try {
-                const settings = await window.electron!.getSettings();
-                if (!isCancelled) {
-                    setDesktopPreferenceSnapshot(settings);
-                }
-            } catch {
-                // Ignore desktop preference sync failures and keep local fallback.
-            }
-        };
-
-        void syncDesktopPreferences();
-        return () => {
-            isCancelled = true;
-        };
-    }, [setDesktopPreferenceSnapshot]);
 
 
 

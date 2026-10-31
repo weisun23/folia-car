@@ -216,6 +216,8 @@ export const useSearchNavigationStore = create<SearchNavigationState>((set, get)
     restoreSearch: ({ query, sourceTab, returnView = 'home' }) => set(state => {
         const cached = state.searchCache[getSearchCacheKey(query, sourceTab)];
         return {
+            // 历史恢复／重新打开也是新的界面意图，旧请求不能在之后抢回导航。
+            requestId: state.requestId + 1,
             searchQuery: query,
             searchSourceTab: sourceTab,
             searchReturnView: returnView,
@@ -229,7 +231,12 @@ export const useSearchNavigationStore = create<SearchNavigationState>((set, get)
             isSearchOpen: true,
         };
     }),
-    hideSearchOverlay: () => set({ isSearchOpen: false, searchReturnView: 'home' }),
+    hideSearchOverlay: () => set(state => {
+        if (state.isSearchOpen || state.isSearching || state.isLoadingMore) {
+            console.info('[Search] 关闭当前搜索', { requestId: state.requestId });
+        }
+        return { isSearchOpen: false, searchReturnView: 'home', isSearching: false, isLoadingMore: false, requestId: state.requestId + 1 };
+    }),
     resetRuntime: (onlineProviderId) => set(state => ({
         searchQuery: '',
         searchSourceTab: onlineProviderId ?? state.searchSourceTab,
@@ -278,7 +285,7 @@ export const useSearchNavigationStore = create<SearchNavigationState>((set, get)
         try {
             const result = await executeSearch(trimmedQuery, sourceTab, 0, get().limit, deps);
             if (get().requestId !== requestId) {
-                return true;
+                return false;
             }
             set(state => ({
                 searchResults: result.results,
@@ -299,7 +306,7 @@ export const useSearchNavigationStore = create<SearchNavigationState>((set, get)
         } catch (error) {
             console.error('[SearchStore] submitSearch failed:', error);
             if (get().requestId !== requestId) {
-                return true;
+                return false;
             }
             set({
                 searchResults: [],

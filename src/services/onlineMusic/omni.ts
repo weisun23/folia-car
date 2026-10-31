@@ -38,8 +38,6 @@ import type {
     LoginState,
     LoginTexts,
     ProviderMark,
-    JsonValue,
-    ProviderRawEndpoint,
 } from '../../types/onlineMusic';
 import { resolveProviderLyricsChorus } from '../../utils/lyrics/chorusResolver';
 import { DEFAULT_ONLINE_PROVIDER_ID, OnlineProviderError } from '../../types/onlineMusic';
@@ -57,7 +55,6 @@ import {
     subscribeOnlineMusicProviderRegistry,
 } from './providerRegistry';
 import { saveProviderAccountSnapshot } from './providerAccountCache';
-import { applyOmniAudioHook, applyOmniLyricsHook } from '../hostExtensionHooks';
 import { createLikePresses } from '../../utils/likePresses';
 import type { LikePress, LikePresses } from '../../utils/likePresses';
 import { noteLoginFailure } from './login/loginFailureCase';
@@ -71,7 +68,6 @@ import type { SongInPlay } from './account/likedChecks';
 import { createAccountMoments } from './account/readMoments';
 import type { AccountMoment } from './account/readMoments';
 import { createAccountReads } from './account/accountRead';
-import { withoutCredentials } from './rawResponse';
 import { resolveSongCatalogRefSet } from './catalogRefs';
 import type { AccountReadOutcome, AccountReadReason } from './account/accountRead';
 
@@ -460,7 +456,7 @@ export const omni = {
         return activeRequestGeneration;
     },
 
-    // The provider list changes at runtime (Folium mods). A useSyncExternalStore pair for the UI.
+    // 通过useSyncExternalStore向界面提供平台注册表快照。
     subscribeProviders(listener: () => void): () => void {
         return subscribeOnlineMusicProviderRegistry(listener);
     },
@@ -932,25 +928,14 @@ export const omni = {
     async getAudioSource(song: SongResult, quality: AudioQualityPreference): Promise<OmniAudioSource | null> {
         const provider = providerForSong(song);
         const level = audioQualityFor(provider.id, quality);
-        let source: OmniAudioSource | null;
-        try {
-            source = await runRequest(provider, 'audio', async () => await (provider.playback?.getAudioSource(song, level) ?? null));
-        } catch (error) {
-            // The provider gave no address. An extension may still give one, as it may where the provider answers null;
-            // without one the very error goes on, for the caller to sort (failure/onlineFailureCase.ts).
-            const fromHook = await applyOmniAudioHook(song, null);
-            if (fromHook?.url) return fromHook;
-            throw error;
-        }
+        const source = await runRequest(provider, 'audio', async () => await (provider.playback?.getAudioSource(song, level) ?? null));
         // Written here rather than at either caller because this is the only moment a provider ever
         // states a track's ReplayGain, and both callers - the prefetch pass and playback itself -
         // may be the one that happens to see it. See getCachedSongReplayGain for what is lost
         // otherwise: the URL is never fetched again once the bytes are cached.
         if (source?.replayGain) void saveSongReplayGain(song, source.replayGain);
         // The level asked for, not `source.quality`: a provider may serve a lower one, and a reader
-        // of the media cache asks with the level the preference resolves to. Noted before the hook
-        // below, so a URL an extension swaps in stays of an unknown level, and is not known to be a
-        // clip: the mark is the provider's word about its own URL.
+        // of the media cache asks with the level the preference resolves to.
         // (A provider that lists the levels it tells apart is the exception: where it names another
         // of them, the file is that level's own, and a copy of it is kept as of that level. Kept as
         // of the level asked for, it would play in that level's place for good.)
@@ -963,8 +948,7 @@ export const omni = {
                     ? { clipStartMs: source.clipStartMs } : {}),
             });
         }
-        // Extension layers (Folium omni hooks) may swap the URL; the ReplayGain above stays the provider's.
-        return applyOmniAudioHook(song, source);
+        return source;
     },
 
     // The level a URL handed out by `getAudioSource` was asked for at. Undefined for any other URL
@@ -1006,21 +990,17 @@ export const omni = {
         await provider.playbackReports.reportPlayback(song, report);
     },
 
-    // `extensionHooks: false` answers the lyrics as the provider gave them, chorus marked, before any
-    // extension layer rewrites them: a reader that is itself such a layer would otherwise call itself.
-    async getLyrics(song: SongResult, context?: { userId?: MediaId | null; extensionHooks?: boolean }): Promise<OmniLyricsResult> {
+    async getLyrics(song: SongResult, context?: { userId?: MediaId | null }): Promise<OmniLyricsResult> {
         const provider = providerForSong(song);
         if (!provider.lyrics) return unsupported(provider.id, 'lyrics');
-        const { extensionHooks = true, ...providerContext } = context ?? {};
+        const providerContext = context ?? {};
         const providerUserId = useOnlineProviderAccountStore.getState().accounts[provider.id]?.user?.id ?? providerContext.userId;
         const providerResult = await provider.lyrics.getLyrics(song, { ...providerContext, userId: providerUserId });
         const resolved = (await resolveProviderLyricsChorus(providerResult, {
             providerId: provider.id,
             songId: song.id,
         })).result;
-        if (!extensionHooks) return resolved;
-        // Extension layers (Folium omni hooks) may rewrite the lyrics after the provider answered.
-        return applyOmniLyricsHook(song, resolved);
+        return resolved;
     },
 
     async getChorusRanges(song: SongResult): Promise<OmniChorusRange[]> {
@@ -1291,59 +1271,6 @@ export const omni = {
         return providerForSong(song).getSongPageUrl?.(song) ?? null;
     },
 
-    // ---- 平台后端的原始接口（OnlineRawRequestProvider）：调用平台专有能力的后备通道，只给 Folium 的
-    // 实验接口 platform.raw 用。omni 已有对应能力的接口，调用方应改用 omni（分类表的 `omni` 一列）。
-
-    // 这个平台能否直通：后端库的名字和版本，和宿主自己设置的参数名。不能直通回 null。
-    getRawRequestInfo(providerId: OmniProviderId): { backend: { name: string; version: string }; reservedParams: readonly string[] } | null {
-        const raw = getOnlineMusicProvider(providerId)?.raw;
-        return raw ? { backend: { name: raw.backend.name, version: raw.backend.version }, reservedParams: raw.reservedParams } : null;
-    },
-
-    // 一个接口在平台分类表里的那一行；不能直通的平台、表外的接口回 null。
-    describeRawEndpoint(providerId: OmniProviderId, endpoint: string): ProviderRawEndpoint | null {
-        return getOnlineMusicProvider(providerId)?.raw?.describeEndpoint(endpoint) ?? null;
-    },
-
-    // 参数的取值有没有问题（平台的 checkParams，比如会拼进上游路径的参数只收数字）：有回一句说明，没有回 null。
-    // 调用方在发请求之前问，把问题当作参数错误报给它的调用方；requestProviderRaw 自己也会再挡一次。
-    checkRawParams(providerId: OmniProviderId, endpoint: string, params: Record<string, JsonValue>): string | null {
-        return getOnlineMusicProvider(providerId)?.raw?.checkParams?.(endpoint, params) ?? null;
-    },
-
-    // 以当前登录的会话调用一个平台接口，回平台原始的 JSON，凭据字段（rawResponse.ts）已经剥掉。
-    // 权限由调用方查；这里再挡一次表外和永远拒绝的接口、宿主自己设置的参数、取值不合平台格式的参数（unsupported）。
-    // 分类表说接口要「当前用户」而调用方没给时，填上当前账号的用户 id；没有登录就是 auth-required。
-    async requestProviderRaw(
-        providerId: OmniProviderId,
-        endpoint: string,
-        params: Record<string, JsonValue>,
-        signal: AbortSignal,
-    ): Promise<JsonValue> {
-        const raw = getOnlineMusicProvider(providerId)?.raw;
-        if (!raw) return unsupported(providerId, 'raw-requests');
-        const rule = raw.describeEndpoint(endpoint);
-        if (!rule || rule.access === 'denied') {
-            throw new OnlineProviderError('unsupported', `${endpoint} is not open to raw requests`, providerId);
-        }
-        const reserved = Object.keys(params).find(name => raw.reservedParams.includes(name));
-        if (reserved !== undefined) {
-            throw new OnlineProviderError('unsupported', `The parameter ${reserved} is set by the host`, providerId);
-        }
-        const problem = raw.checkParams?.(endpoint, params) ?? null;
-        if (problem !== null) {
-            throw new OnlineProviderError('unsupported', `Refused parameters for ${endpoint}: ${problem}`, providerId);
-        }
-        let sent = params;
-        if (rule.selfParam && params[rule.selfParam] === undefined) {
-            const userId = useOnlineProviderAccountStore.getState().accounts[providerId]?.user?.id;
-            if (userId === undefined || userId === null) {
-                throw new OnlineProviderError('auth-required', `${endpoint} is about the signed-in account, and nobody is signed in`, providerId);
-            }
-            sent = { ...params, [rule.selfParam]: userId };
-        }
-        return withoutCredentials(await raw.request(endpoint, sent, signal), raw.credentialFields);
-    },
 };
 
 export type OmniService = typeof omni;

@@ -3,7 +3,6 @@ import { AlertCircle, CheckCircle2, Sparkles } from 'lucide-react';
 import { motion, useIsPresent } from 'framer-motion';
 import { PlatformMark } from '../../login/PlatformMark';
 import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
-import { usePlayerOverlayObstacle } from '../../../hooks/usePlayerOverlayLayout';
 import { holdStatusMessage } from '../../../stores/useStatusMessageStore';
 import type { AppStatusToast } from './buildAppDialogsModel';
 import './statusToast.css';
@@ -24,7 +23,6 @@ const EASE_IN = [0.4, 0, 1, 1] as const;
 export const StatusToast: React.FC<{ toast: AppStatusToast }> = ({ toast }) => {
     const calm = useReducedMotionFor('uiMicroMotion');
     const isPresent = useIsPresent();
-    const { ref: toastLayoutRef, invalidate: invalidateLayout } = usePlayerOverlayObstacle('status-toast', 'notification');
     const { quote, countdown, isDaylight } = toast;
 
     // A quote without a code of its own is all in the chip, unless the chip had to cut it short.
@@ -54,8 +52,6 @@ export const StatusToast: React.FC<{ toast: AppStatusToast }> = ({ toast }) => {
 
     return (
         <motion.div
-            ref={toastLayoutRef}
-            onUpdate={invalidateLayout}
             initial={calm ? { opacity: 0 } : { opacity: 0, y: -18 }}
             animate={calm ? { opacity: 1, transition: { duration: 0.15 } } : { opacity: 1, y: 0, transition: { duration: 0.32, ease: EASE_OUT } }}
             exit={calm ? { opacity: 0, transition: { duration: 0.15 } } : { opacity: 0, y: -10, transition: { duration: 0.22, ease: EASE_IN } }}

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import { isAndroidCar } from '../../../android/nativeBridge';
 import { List, useListRef } from 'react-window';
 import type { UnifiedSong } from '../../../types';
 import type { MediaId } from '../../../types/onlineMusic';
@@ -53,7 +54,7 @@ const SearchResultsList: React.FC<SearchResultsListProps> = ({
         <List
             listRef={listRef}
             rowCount={tracks.length}
-            rowHeight={76}
+            rowHeight={isAndroidCar() ? 128 : 76}
             rowComponent={Row as any}
             rowProps={stableRowProps}
             overscanCount={6}

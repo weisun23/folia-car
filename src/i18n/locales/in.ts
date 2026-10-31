@@ -2,6 +2,12 @@
 
 export default {
   "car": {
+    "navigation": "Navigasi musik",
+    "navPlayer": "Pemutar",
+    "navFavorites": "Favorit",
+    "navSearch": "Cari",
+    "navLocal": "Lokal",
+    "navSettings": "Setelan",
       "ytmAndroidOfficialMode": "YouTube Music · Pemutar resmi di latar depan",
       "settings": "Mobil dan tablet",
       "autoStart": "Mulai setelah boot",
@@ -1748,6 +1754,13 @@ export default {
     "lyricMatchPriorityDesc": "Saat beberapa sumber lirik memiliki kecocokan berkualitas tinggi, utamakan sumber ini terlebih dahulu."
   },
   "options": {
+    "settingsPageAccount": "Akun & layanan",
+    "settingsPageDisplay": "Tampilan & tema",
+    "settingsPageCache": "Cache & penyimpanan",
+    "settingsPageCar": "Mobil & diagnostik",
+    "settingsHeadingAdvancedDisplay": "Pengaturan tampilan lanjutan",
+    "settingsAccountAccess": "Akun musik",
+    "settingsAccountAccessDesc": "Masuk, ganti platform musik, atau kelola akun saat ini.",
     "aiProvider_gemini": "Google Gemini",
     "aiProvider_deepseek": "DeepSeek",
     "aiProvider_mimo": "Xiaomi MiMo",

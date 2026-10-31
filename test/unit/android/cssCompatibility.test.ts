@@ -12,7 +12,7 @@ const compile = async (css: string, android = true) => {
 };
 afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
 
-const playerTailwind = '@import "tailwindcss" source(none); @source inline("-translate-x-1/2 scale-90 w-full max-w-[min(calc(32rem_+_var(--folium-player-bar-extra,0px)),100vw)] md:max-w-[min(calc(32rem_+_var(--folium-player-bar-extra,0px)),calc(100vw-120px))]");';
+const playerTailwind = '@import "tailwindcss" source(none); @source inline("-translate-x-1/2 scale-90 w-full max-w-[min(32rem,100vw)] md:max-w-[min(32rem,calc(100vw-120px))]");';
 
 describe('Android 最终 CSS 兼容输出', () => {
     it('真实 Tailwind 工具类在旧核逐元素获得 @property 初值，不继承父元素的变换轴值', async () => {
@@ -47,7 +47,7 @@ describe('Android 最终 CSS 兼容输出', () => {
         }));
         expect(widths).toContain('100vw');
         expect(widths).toContain('calc(100vw - 120px)');
-        expect(maxima.map(value => value.replace(/\s/g, ''))).toContain('calc(32rem+var(--folium-player-bar-extra,0px))');
+        expect(maxima).toContain('32rem');
         expect(result.css).toContain('max-width: min(');
         expect(fallbacks.some(rule => rule.parent?.type === 'atrule' && rule.parent.name === 'media')).toBe(true);
     });

@@ -335,7 +335,7 @@ export interface NavidromeSong extends SongResult {
         path: string;
         bitRate?: number;
         suffix: string;
-        // The original file's format, for the HiFi signal path (services/hifi/sourceSpec.ts).
+        // 服务器返回的原始音频格式元信息。
         contentType?: string;
         bitDepth?: number;
         samplingRate?: number;

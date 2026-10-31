@@ -1,4 +1,5 @@
 import React from 'react';
+import { isAndroidCar } from '../../android/nativeBridge';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTrackTitlePreview, type TrackNavSide } from '../../hooks/useTrackTitlePreview';
@@ -57,7 +58,9 @@ const TrackTitleNavigator: React.FC<TrackTitleNavigatorProps> = ({
         leaveZone,
         beginSwitch,
     } = useTrackTitlePreview({ title, trackKey, prevTitle, nextTitle, disabled });
-    const alwaysShowArrows = usePlayerChromeSettingsStore(state => state.alwaysShowTrackSwitchButtons);
+    const isCar = isAndroidCar();
+    const storedArrows = usePlayerChromeSettingsStore(state => state.alwaysShowTrackSwitchButtons);
+    const alwaysShowArrows = isCar || storedArrows;
 
     const isPreview = previewTitle !== null;
     const zoneClass = 'absolute inset-y-0 flex items-center';
@@ -70,7 +73,8 @@ const TrackTitleNavigator: React.FC<TrackTitleNavigatorProps> = ({
     const textClass = 'w-full truncate text-center text-sm font-bold';
 
     const renderArrow = (side: TrackNavSide) => {
-        if (disabled || (side === 'prev' ? !canPrev : !canNext)) {
+        const unavailable = disabled || (side === 'prev' ? !canPrev : !canNext);
+        if (unavailable && !isCar) {
             return null;
         }
 
@@ -83,7 +87,8 @@ const TrackTitleNavigator: React.FC<TrackTitleNavigatorProps> = ({
                 type="button"
                 aria-label={label}
                 title={target || label}
-                className={arrowClass}
+                disabled={unavailable}
+                className={`${arrowClass} disabled:opacity-35`}
                 style={{ color }}
                 onClick={(e) => {
                     // 必须拦住冒泡：胶囊自身的 onClick 会导航到 player 页
@@ -102,15 +107,15 @@ const TrackTitleNavigator: React.FC<TrackTitleNavigatorProps> = ({
             {/* 感应区比箭头宽，指针「靠近」箭头即可预览；区内非箭头处的点击不拦截 */}
             <div
                 className={`${zoneClass} left-0 w-14 justify-start pl-1`}
-                onMouseEnter={() => enterZone('prev')}
-                onMouseLeave={leaveZone}
+                onMouseEnter={isCar ? undefined : () => enterZone('prev')}
+                onMouseLeave={isCar ? undefined : leaveZone}
             >
                 {renderArrow('prev')}
             </div>
             <div
                 className={`${zoneClass} right-0 w-14 justify-end pr-1`}
-                onMouseEnter={() => enterZone('next')}
-                onMouseLeave={leaveZone}
+                onMouseEnter={isCar ? undefined : () => enterZone('next')}
+                onMouseLeave={isCar ? undefined : leaveZone}
             >
                 {renderArrow('next')}
             </div>

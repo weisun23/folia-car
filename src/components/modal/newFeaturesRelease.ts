@@ -1,4 +1,4 @@
-import { AudioLines, Droplets, Languages, ListFilter, Sparkles, Volume2 } from 'lucide-react';
+import { Droplets, Languages, ListFilter, Sparkles, Volume2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 // src/components/modal/newFeaturesRelease.ts
@@ -15,11 +15,13 @@ type NewFeaturesRelease = {
     features: NewFeatureCard[];
 };
 
+/** 版本说明对应的发布版本，独立于已移除的操作教程。 */
+export const RELEASE_NOTES_AUTO_OPEN_VERSION: string | null = '0.7.23';
+
 // Defines the current release's cards; their localized text lives under i18nKey in every locale.
 export const NEW_FEATURES_RELEASE: NewFeaturesRelease = {
     i18nKey: 'releaseNotes.v0_7_23',
     features: [
-        { id: 'hifi', icon: AudioLines },
         { id: 'smartBalance', icon: Volume2 },
         { id: 'lyricFilter', icon: ListFilter },
         { id: 'temperaInk', icon: Droplets },

@@ -260,9 +260,6 @@ const installCrashHandlers = ({
     crashLog,
     isRendererCrashRecovered = () => false,
     flushStorage = flushPageStorage,
-    // Runs right before the exit below: app.exit() skips before-quit and will-quit, so children
-    // that would outlive the app (HiFi's mpv) are killed here.
-    beforeExit = () => {},
 }) => {
     // A shutdown is not a crash: renderers legitimately go away while the app exits, and a modal
     // put up over a closing window is one nobody can act on. Tracked here rather than read off
@@ -279,9 +276,6 @@ const installCrashHandlers = ({
         try {
             flushStorage();
         } catch { /* before the app is ready, or outside Electron: nothing to write */ }
-        try {
-            beforeExit();
-        } catch { /* the exit below must still happen */ }
         app.exit(1);
     });
 

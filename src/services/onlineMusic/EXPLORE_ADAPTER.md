@@ -11,7 +11,7 @@
    界面显示不了平台需要的东西时，停下来说明，不要为一个平台改各平台共用的规则。
 4. 单元测试放在平台自己的测试目录（例如 `test/unit/ytm/`），见下面“验收”。
 
-接入一整个平台的其他步骤见同目录 `README.md` 的“接入一个新平台”。由 mod 提供的平台怎么接探索页，见 [`docs/folium/api.md`](../../../docs/folium/api.md) 和 [`docs/folium/contributing.md`](../../../docs/folium/contributing.md)。
+接入一整个平台的其他步骤见同目录 `README.md` 的“接入一个新平台”。
 
 ## 接口
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AudioLines, Disc, SlidersHorizontal, ListMusic, FileAudio, FileText, Radio, Cloud, Puzzle } from 'lucide-react';
+import { AudioLines, Disc, SlidersHorizontal, ListMusic, FileAudio, FileText, Radio, Cloud } from 'lucide-react';
 import { locatePlayingSong } from './app/playing-song-locator/playingSongLocator';
 import { useTranslation } from 'react-i18next';
 import { Album, Artist, SongResult, Theme, PlayerState, ReplayGainMode, ThemeMode, VisualizerMode } from '../types';
@@ -24,7 +24,6 @@ import type { ThemeSourceModel } from '../hooks/themeControllerState';
 import { getPlaybackSourceRef } from '../utils/appPlaybackGuards';
 import { canSaveQueueAsLocalPlaylist } from '../utils/queueReorder';
 import { canDislikeCurrentSong, resolveLikeAvailability } from '../utils/playerLikeAvailability';
-import { FOLIUM_PANEL_TAB_PREFIX, FoliumPanelTabBody, useFoliumPanelTabs } from '../mods/folium/registries/playerPanelTabs';
 import { countRender } from '../dev/renderCount';
 import { useAppViewStore } from '../stores/useAppViewStore';
 
@@ -33,9 +32,7 @@ import { useAppViewStore } from '../stores/useAppViewStore';
 // How it looks is in panelTab/shell (the frame, the song at the top, the tab row, the handle) and
 // in the tabs themselves.
 
-export type PanelTab = 'cover' | 'controls' | 'queue' | 'account' | 'local' | 'navi' | 'onlineLyrics'
-    // Tabs registered by Folium mods (registries.playerPanelTabs).
-    | `folium:${string}`;
+export type PanelTab = 'cover' | 'controls' | 'queue' | 'account' | 'local' | 'navi' | 'onlineLyrics';
 
 type UnifiedPanelPlaybackProps = {
     isOpen: boolean;
@@ -237,7 +234,6 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
         : undefined;
     const likeDisabled = likeAvailability.disabled;
 
-    const foliumTabs = useFoliumPanelTabs();
     const tabs: { id: PanelTab; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
         { id: 'cover' as PanelTab, label: t('panel.cover'), icon: Disc },
         { id: 'controls' as PanelTab, label: t('panel.controls'), icon: SlidersHorizontal },
@@ -254,16 +250,6 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
     } else if (isOnline) {
         tabs.splice(1, 0, { id: 'onlineLyrics' as PanelTab, label: t('localMusic.lyrics'), icon: FileText });
     }
-
-    foliumTabs.forEach((tab) => tabs.push({ id: tab.id, label: tab.label, icon: Puzzle }));
-
-    // A mod tab can vanish while open (mod disabled or reloaded): fall back to the cover tab.
-    const currentTabExists = tabs.some((tab) => tab.id === currentTab);
-    React.useEffect(() => {
-        if (!currentTabExists && currentTab.startsWith(FOLIUM_PANEL_TAB_PREFIX)) {
-            onTabChange('cover');
-        }
-    }, [currentTabExists, currentTab, onTabChange]);
 
     // Theme Helper
     // const isDaylight = theme.name === 'Daylight Default'; // Deprecated
@@ -454,7 +440,6 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                     isDaylight={isDaylight}
                 />
             )}
-            <FoliumPanelTabBody tab={currentTab} theme={theme} isDaylight={isDaylight} />
             {currentTab === 'onlineLyrics' && isOnline && currentSong && (
                 <OnlineLyricsTab
                     song={currentSong}

@@ -20,6 +20,6 @@ AI 配色、保存主题、预置主题、封面取色和导入导出继续使�
 
 ## 注册与模组
 
-内建 id 的权威清单位于 `types/visualizerModes.ts`，两个 registry 启动时断言它与 `entry.tsx` 目录一致。模组模式和背景使用 `mod:` 前缀，继续通过 Folium registry 接入；模组系统未在本轮删除。
+内建 id 的权威清单位于 `types/visualizerModes.ts`，两个 registry 启动时断言它与 `entry.tsx` 目录一致。car.9 已移除模组执行层、扩展样式／背景注册与模组挂钩，保留 Classic、Still 和内置背景。
 
 相关回归位于 `test/unit/visualizer/`，其中 `car7Lightweight.test.ts` 覆盖模式清单、旧启动配置、JSON 与短码主题回退，其他测试继续覆盖 Classic 参数、预览、字幕、和声和过渡。

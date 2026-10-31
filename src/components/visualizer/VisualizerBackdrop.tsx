@@ -6,24 +6,11 @@ import VisualizerBackgroundRenderer from './backgrounds/VisualizerBackgroundRend
 import VisualizerBackgroundTransition from './styleTransition/VisualizerBackgroundTransition';
 import type { LayerTransition } from './styleTransition/layerTransition';
 import { getSizedCoverUrl } from '../../utils/coverUrl';
-import { isMainAppSurface } from '../../utils/appSurface';
-import { FoliumStageLayerSlot } from '../../mods/folium/registries/stageLayers';
 
 // src/components/visualizer/VisualizerBackdrop.tsx
-// What a lyric style is drawn over: the background, and the video layer above it. VisualizerRenderer
-// draws them once around whichever style is on screen, so a style switch keeps them; a new copy
-// would start again from its first frame (a WebGL context, an image that fades in, cover colours
-// read again). Where no renderer is around a style (the style pictures, the mod export window), the
-// style's VisualizerShell draws them itself, the same way. Mod stage layers are drawn here too, above
-// and below the style, so a style switch keeps them mounted as well. Where the renderer plays the style
-// switch's transition, a change of background plays it too (styleTransition/VisualizerBackgroundTransition).
+// 歌词样式共用的背景与透明度外壳，切换样式时保留背景实例和原有转场。
 
-/**
- * Set inside a VisualizerBackdrop: the shell of the style inside leaves the layers, the stage layers and
- * the opacity to it. The shell's own box lets the pointer through to the stage layers under the style,
- * so it reads the pointer on `pointerArea`, the backdrop's box (null until that is on the page, and
- * for a style that is leaving in a style switch).
- */
+/** 背景外壳的指针区域供当前样式监听原生返回与面板交互。 */
 export interface VisualizerBackdropFrame {
     pointerArea: HTMLElement | null;
 }
@@ -111,9 +98,6 @@ interface VisualizerBackdropProps {
 const VisualizerBackdrop: React.FC<VisualizerBackdropProps> = ({ entry, props, transition, waits, children }) => {
     const [pointerArea, setPointerArea] = useState<HTMLDivElement | null>(null);
     const frame = useMemo<VisualizerBackdropFrame>(() => ({ pointerArea }), [pointerArea]);
-    // Folium stage layers exist on the real player page only, never in previews.
-    const showStageLayers = !props.isPreviewMode && !props.staticMode;
-    const stageProps = { theme: props.theme, isDaylight: props.isDaylight ?? false, paused: props.paused ?? false };
 
     return (
         <div ref={setPointerArea} className="relative w-full h-full overflow-hidden" style={{ opacity: props.visualizerOpacity ?? 1 }}>
@@ -126,13 +110,9 @@ const VisualizerBackdrop: React.FC<VisualizerBackdropProps> = ({ entry, props, t
                 transition={transition}
                 waits={waits}
             />
-            {showStageLayers && <FoliumStageLayerSlot slot="player.stage.back" {...stageProps} />}
             <VisualizerBackdropContext.Provider value={frame}>
                 {children}
             </VisualizerBackdropContext.Provider>
-            {showStageLayers && (
-                <FoliumStageLayerSlot slot="player.stage.front" {...stageProps} className="absolute inset-0 pointer-events-none z-20" />
-            )}
         </div>
     );
 };

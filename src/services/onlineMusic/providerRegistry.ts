@@ -14,8 +14,7 @@ import { qishuiProvider } from './qishui/qishuiProvider';
 
 const providers = new Map<OnlineProviderId, OnlineMusicProvider>();
 
-// Folium mods register and remove providers at runtime, after the UI first read the list. The version
-// lets that UI (through omni, see useOnlineProviderPlatform) notice instead of keeping a stale list.
+// 平台注册表版本供omni与界面保持同一份平台快照。
 let registryVersion = 0;
 const registryListeners = new Set<() => void>();
 

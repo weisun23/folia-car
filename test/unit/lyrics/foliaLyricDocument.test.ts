@@ -1,14 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { LyricData } from '@/types';
-import {
-    buildFoliaLyricDocument,
-    parseFoliaLyricDocument,
-    serializeFoliaLyricDocument,
-} from '@/utils/lyrics/foliaLyricDocument';
+import { parseFoliaLyricDocument } from '@/utils/lyrics/foliaLyricDocument';
 import { buildLineRenderHints } from '@/utils/lyrics/renderHints';
 
 // test/unit/lyrics/foliaLyricDocument.test.ts
-// Verifies the .fia envelope round-trips LyricData and rejects anything it does not recognise.
+// 保留.fia导入、字段清洗及非法文件回退覆盖；导出序列化已随功能退役。
 
 const sampleLyrics = (): LyricData => ({
     isWordByWord: true,
@@ -26,46 +22,27 @@ const sampleLyrics = (): LyricData => ({
     }],
 });
 
+const sampleDocument = () => ({ format: 'folia-lyricdata', version: 1, lyrics: sampleLyrics() });
+
 describe('foliaLyricDocument', () => {
-    it('strips renderHints on export and restores them on import', () => {
-        const document = buildFoliaLyricDocument(sampleLyrics(), {
-            song: { key: 'online:netease:1', title: 'Song', artist: 'Artist', durationMs: 180000.4 },
-            source: 'online',
-            offsetMs: 120,
-            exportedAt: new Date('2026-01-01T00:00:00Z'),
-        });
-
-        expect(document.lyrics.lines[0].renderHints).toBeUndefined();
-        expect(document.song).toEqual({ key: 'online:netease:1', title: 'Song', artist: 'Artist', durationMs: 180000 });
-        expect(document.offsetMs).toBe(120);
-
-        const parsed = parseFoliaLyricDocument(serializeFoliaLyricDocument(document));
+    it('imports saved word segmentation, translation and render hints', () => {
+        const parsed = parseFoliaLyricDocument(JSON.stringify(sampleDocument()));
         expect(parsed?.lines[0].wordSegments).toEqual(['你好', '世界']);
         expect(parsed?.lines[0].translation).toBe('Hello world');
         expect(parsed?.lines[0].renderHints).toEqual(buildLineRenderHints(1, 2.5));
         expect(parsed?.isWordByWord).toBe(true);
     });
 
-    it('keeps icu-folia’s derived split out of the file, on export and on import', () => {
-        const lyrics = sampleLyrics();
-        lyrics.lines[0].autoWordSegments = ['你好', '世界'];
-        const document = buildFoliaLyricDocument(lyrics);
-        expect(document.lyrics.lines[0].autoWordSegments).toBeUndefined();
-        // The user's saved split is not derived and still goes into the file.
-        expect(document.lyrics.lines[0].wordSegments).toEqual(['你好', '世界']);
-
-        // A file that carries one anyway (hand-edited, third-party) does not bring it in.
+    it('drops a derived split from a hand-edited or third-party file', () => {
+        const document = sampleDocument();
         document.lyrics.lines[0].autoWordSegments = ['你', '好世界'];
-        const parsed = parseFoliaLyricDocument(serializeFoliaLyricDocument(document));
+        const parsed = parseFoliaLyricDocument(JSON.stringify(document));
         expect(parsed?.lines[0].autoWordSegments).toBeUndefined();
-    });
-
-    it('omits a zero offset', () => {
-        expect(buildFoliaLyricDocument(sampleLyrics(), { offsetMs: 0 }).offsetMs).toBeUndefined();
+        expect(parsed?.lines[0].wordSegments).toEqual(['你好', '世界']);
     });
 
     it('tolerates a UTF-8 BOM', () => {
-        const text = `\uFEFF${serializeFoliaLyricDocument(buildFoliaLyricDocument(sampleLyrics()))}`;
+        const text = `\uFEFF${JSON.stringify(sampleDocument())}`;
         expect(parseFoliaLyricDocument(text)?.lines).toHaveLength(1);
     });
 
@@ -78,7 +55,7 @@ describe('foliaLyricDocument', () => {
 
     it('rejects unknown versions and malformed payloads', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        const document = buildFoliaLyricDocument(sampleLyrics());
+        const document = sampleDocument();
 
         expect(parseFoliaLyricDocument(JSON.stringify({ ...document, version: 2 }))).toBeNull();
         expect(parseFoliaLyricDocument(JSON.stringify({ ...document, lyrics: { lines: [{ fullText: 'x' }] } }))).toBeNull();
@@ -87,7 +64,7 @@ describe('foliaLyricDocument', () => {
     });
 
     it('drops malformed optional fields instead of letting them reach rendering', () => {
-        const document = buildFoliaLyricDocument(sampleLyrics());
+        const document = sampleDocument();
         const [line] = document.lyrics.lines as unknown as Array<Record<string, unknown>>;
         Object.assign(line, {
             translation: 1,

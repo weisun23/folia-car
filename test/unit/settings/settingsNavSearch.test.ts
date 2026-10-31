@@ -23,8 +23,7 @@ const MEDIA: SettingsGroupDef = { id: 'mediaCache', titleKey: 'options.mediaCach
 // A group whose id is a place a command names (settingsAnchorModel).
 const SOUND: SettingsGroupDef = { id: 'audioOutputSettings', titleKey: 'options.settingsHeadingSound' };
 const PAGE_OPTIONS = {
-    home: [option(GRID, 'gridViewSquareCard', 'options.gridViewSquareCard')],
-    appearance: [option(AI, 'aiProvider', 'options.aiProvider')],
+    display: [option(GRID, 'gridViewSquareCard', 'options.gridViewSquareCard'), option(AI, 'aiProvider', 'options.aiProvider')],
     playback: [option(SOUND, 'audioOutputDevice', 'options.audioOutputDevice')],
     storage: [
         option(MEDIA, 'enableMediaCache', 'options.enableMediaCache'),
@@ -50,11 +49,11 @@ describe('searchSettings', () => {
 
     it('finds a single option and says where it is', () => {
         expect(hitsFor('正方形')).toEqual([{
-            sectionId: 'home',
+            sectionId: 'display',
             targetId: 'gridViewSquareCard',
             groupId: 'gridViewCardSettings',
             label: '正方形卡片',
-            path: '主页与歌单 › 网格卡片',
+            path: `${translate('options.settingsPageDisplay')} › 网格卡片`,
         }]);
     });
 
@@ -70,15 +69,15 @@ describe('searchSettings', () => {
     });
 
     it('finds a category through a command synonym no label spells out', () => {
-        expect(hitsFor('fps')).toContainEqual({ sectionId: 'graphics', targetId: null, label: '性能与动效', path: '应用' });
+        expect(hitsFor('fps')).toContainEqual({ sectionId: 'display', targetId: null, label: translate('options.settingsPageDisplay'), path: '应用' });
     });
 
     it('finds a category by the name of its side-list group', () => {
-        expect(hitsFor('高级')).toContainEqual({ sectionId: 'developer', targetId: null, label: '开发者', path: '高级' });
+        expect(hitsFor('应用').filter(hit => hit.targetId === null).map(hit => hit.sectionId)).toEqual(['account', 'playback', 'display', 'storage', 'car']);
     });
 
     it('finds a category through generated pinyin', () => {
-        expect(hitsFor('tuxing').map(hit => hit.sectionId)).toContain('graphics');
+        expect(hitsFor('tuxing').map(hit => hit.sectionId)).toContain('display');
     });
 
     it('finds the place a command names by its anchor', () => {
@@ -87,7 +86,7 @@ describe('searchSettings', () => {
     });
 
     it('never surfaces what the platform does not show', () => {
-        expect(hitsFor('模组').map(hit => hit.sectionId)).toContain('mods');
+        expect(hitsFor('模组').map(hit => hit.sectionId)).not.toContain('mods');
         expect(hitsFor('模组', webEntries).map(hit => hit.sectionId)).not.toContain('mods');
 
         expect(hitsFor('AI 供应商').map(hit => hit.targetId)).toContain('aiProvider');
@@ -136,7 +135,7 @@ describe('searchSettings', () => {
         const SERVICES: SettingsGroupDef = { id: 'services', titleKey: 'options.settingsHeadingServices' };
         const targets = buildSettingsSearchEntries(
             buildSettingsNavGroups(translate, { isElectron: false }),
-            { integration: [
+            { account: [
                 option(SERVICES, 'discordRichPresence', 'options.discordRichPresence', { electronOnly: true }),
                 option(SERVICES, 'navidrome', 'navidrome.enable'),
                 option(SERVICES, 'r2Sync', 'options.r2Sync'),

@@ -13,13 +13,11 @@ import packageJson from '../../../package.json';
 const require = createRequire(import.meta.url);
 const {
     resolveFfmpeg,
-    MODS_RUNTIME_DIR,
     TRANSCODE_RUNTIME_DIR,
     RUNTIME_SLOTS,
     FFMPEG_BINARY_NAME,
 } = require('../../../electron/ffmpeg.cjs') as {
     resolveFfmpeg: (options: { appGetAppPath: () => string; packagedDirName?: string; }) => Promise<{ candidates: string[]; }>;
-    MODS_RUNTIME_DIR: string;
     TRANSCODE_RUNTIME_DIR: string;
     RUNTIME_SLOTS: Record<string, { envVar: string; localDirName: string }>;
     FFMPEG_BINARY_NAME: string;
@@ -27,11 +25,10 @@ const {
 
 const RESOURCES = path.join('/tmp', 'folia-resources-fixture');
 const APP_PATH = path.join('/tmp', 'folia-app-fixture');
-const MODS_SLOT = RUNTIME_SLOTS[MODS_RUNTIME_DIR];
 const TRANSCODE_SLOT = RUNTIME_SLOTS[TRANSCODE_RUNTIME_DIR];
 const originalResourcesPath = process.resourcesPath;
 const originalOverrides = new Map(
-    [MODS_SLOT.envVar, TRANSCODE_SLOT.envVar].map(name => [name, process.env[name]] as const),
+    [TRANSCODE_SLOT.envVar].map(name => [name, process.env[name]] as const),
 );
 
 // `resourcesPath` only exists inside Electron, so the packaged candidate has to be simulated.
@@ -52,48 +49,16 @@ afterEach(() => {
 });
 
 describe('ffmpeg runtime slots', () => {
-    it('keeps the bundled audio-only runtime out of the mod exporters slot', () => {
-        expect(TRANSCODE_RUNTIME_DIR).not.toBe(MODS_RUNTIME_DIR);
-        expect(TRANSCODE_SLOT.envVar).not.toBe(MODS_SLOT.envVar);
-        expect(TRANSCODE_SLOT.localDirName).not.toBe(MODS_SLOT.localDirName);
-    });
-
-    it('offers the mods slot to a caller that does not ask for another', async () => {
+    it('默认解析音频转码运行时，并保留开发与打包路径', async () => {
         const candidates = await withResourcesPath(undefined);
-        expect(candidates).toContain(path.join(RESOURCES, MODS_RUNTIME_DIR, FFMPEG_BINARY_NAME));
-        expect(candidates).not.toContain(path.join(RESOURCES, TRANSCODE_RUNTIME_DIR, FFMPEG_BINARY_NAME));
-    });
-
-    it('offers only the audio runtime to the transcode fallback', async () => {
-        const candidates = await withResourcesPath(TRANSCODE_RUNTIME_DIR);
         expect(candidates).toContain(path.join(RESOURCES, TRANSCODE_RUNTIME_DIR, FFMPEG_BINARY_NAME));
-        expect(candidates).not.toContain(path.join(RESOURCES, MODS_RUNTIME_DIR, FFMPEG_BINARY_NAME));
+        expect(candidates).toContain(path.join(APP_PATH, TRANSCODE_SLOT.localDirName, FFMPEG_BINARY_NAME));
     });
 
-    it('gives each caller its own in-repo directory, which is what dev resolves from', async () => {
-        const modsCandidates = await withResourcesPath(MODS_RUNTIME_DIR);
-        const transcodeCandidates = await withResourcesPath(TRANSCODE_RUNTIME_DIR);
-        const modsLocal = path.join(APP_PATH, MODS_SLOT.localDirName, FFMPEG_BINARY_NAME);
-        const transcodeLocal = path.join(APP_PATH, TRANSCODE_SLOT.localDirName, FFMPEG_BINARY_NAME);
-
-        expect(modsCandidates).toContain(modsLocal);
-        expect(modsCandidates).not.toContain(transcodeLocal);
-        expect(transcodeCandidates).toContain(transcodeLocal);
-        expect(transcodeCandidates).not.toContain(modsLocal);
-    });
-
-    it('does not let one caller\'s environment override re-point the other', async () => {
-        const modsOverride = path.join('/tmp', 'folia-mods-ffmpeg');
-        const transcodeOverride = path.join('/tmp', 'folia-transcode-ffmpeg');
-        const env = { [MODS_SLOT.envVar]: modsOverride, [TRANSCODE_SLOT.envVar]: transcodeOverride };
-
-        const modsCandidates = await withResourcesPath(MODS_RUNTIME_DIR, env);
-        const transcodeCandidates = await withResourcesPath(TRANSCODE_RUNTIME_DIR, env);
-
-        expect(modsCandidates[0]).toBe(modsOverride);
-        expect(modsCandidates).not.toContain(transcodeOverride);
-        expect(transcodeCandidates[0]).toBe(transcodeOverride);
-        expect(transcodeCandidates).not.toContain(modsOverride);
+    it('音频转码环境覆盖路径优先于开发和打包目录', async () => {
+        const override = path.join('/tmp', 'folia-transcode-ffmpeg');
+        const candidates = await withResourcesPath(TRANSCODE_RUNTIME_DIR, { [TRANSCODE_SLOT.envVar]: override });
+        expect(candidates[0]).toBe(override);
     });
 
     it('packages the bundled runtime into the directory the transcode fallback reads', () => {

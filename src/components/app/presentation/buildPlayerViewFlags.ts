@@ -1,4 +1,3 @@
-import type { PlaybackRoute } from '../../../types/hifi';
 
 // src/components/app/presentation/buildPlayerViewFlags.ts
 
@@ -11,8 +10,6 @@ export const buildPlayerViewFlags = ({
     hidePlayerRightPanelButton,
     audioSrc,
     duration,
-    playbackRoute,
-    hasHifiTrack,
 }: {
     currentView: string;
     disableHomeDynamicBackground: boolean;
@@ -22,10 +19,6 @@ export const buildPlayerViewFlags = ({
 
     audioSrc: string | null;
     duration: number;
-    /** Which engine sounds the current song. On 'hifi' audioSrc is always null: mpv plays it. */
-    playbackRoute: PlaybackRoute;
-    /** useHifiTrackStore has a current track (loading, ready, or the one mpv still holds). */
-    hasHifiTrack: boolean;
 }) => {
     const isPlayerView = currentView === 'player';
     return {
@@ -34,9 +27,6 @@ export const buildPlayerViewFlags = ({
         shouldHidePlayerProgressBar: isPlayerView && hidePlayerProgressBar,
         shouldHidePlayerTranslationSubtitle: isPlayerView && hidePlayerTranslationSubtitle,
         shouldHidePlayerRightPanelButton: isPlayerView && hidePlayerRightPanelButton,
-        canToggleCurrentPlayback: Boolean(
-            audioSrc
-            || (playbackRoute === 'hifi' && hasHifiTrack),
-        ),
+        canToggleCurrentPlayback: Boolean(audioSrc),
     };
 };

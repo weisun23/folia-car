@@ -4,7 +4,7 @@ import { Sparkles } from 'lucide-react';
 import { NEW_FEATURES_RELEASE } from './newFeaturesRelease';
 
 // 在这里编辑当前版本的新功能介绍
-// 修改这里的介绍的同时，需要修改 src\components\modal\userGuideContent.ts 中的 USER_GUIDE_AUTO_OPEN_VERSION 到下一个发布版本号
+// 修改这里的介绍的同时，需要修改 src\components\modal\newFeaturesRelease.ts 中的 RELEASE_NOTES_AUTO_OPEN_VERSION 到下一个发布版本号
 // The intro, then the features as the rows of one card. A major update carries a tag above the
 // intro with its codename. It is drawn with the settings kit's variables, so it goes inside a
 // sheet (ReleaseNotesDialog) or the settings window.

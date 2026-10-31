@@ -2,10 +2,6 @@ import type { CommandPaletteContext } from '../../command-palette/types';
 import type { LyricStaffPolicy } from '../../../utils/lyrics/staffCreditsPolicy';
 import type { ThemeGenerationSource } from '../../../services/themePreferences';
 import { useAudioSettingsStore } from '../../../stores/useAudioSettingsStore';
-import { useHifiSettingsStore } from '../../../stores/useHifiSettingsStore';
-import { hifiEngine, useHifiEngineStore } from '../../../services/hifi/hifiEngine';
-import { HIFI_PLATFORM } from '../../modal/settings/pages/hifi/options';
-import { canOfferRuntimeDownload, isRuntimeInstalling } from '../../modal/settings/pages/hifi/runtimeState';
 import { useDesktopSettingsStore } from '../../../stores/useDesktopSettingsStore';
 import { useLocalLibrarySettingsStore } from '../../../stores/useLocalLibrarySettingsStore';
 import { isLocalLibraryAutoScanSupported } from '../../../services/localLibraryAutoScan';
@@ -15,7 +11,6 @@ import { useGridViewSettingsStore } from '../../../stores/useGridViewSettingsSto
 import { useMotionSettingsStore } from '../../../stores/useMotionSettingsStore';
 import { usePlaybackEntryViewStore } from '../../../stores/usePlaybackEntryViewStore';
 import { isGridLibraryActive } from '../../../library/app/gridLibraryActive';
-import { usePonderStore } from '../../../stores/usePonderStore';
 import { useHomeLayoutSettingsStore } from '../../../stores/useHomeLayoutSettingsStore';
 import { usePlayerChromeSettingsStore } from '../../../stores/usePlayerChromeSettingsStore';
 import { useSettingsModalStore } from '../../../stores/useSettingsModalStore';
@@ -60,7 +55,6 @@ export const buildSettingsCommandContext = (
     const modal = useSettingsModalStore.getState();
     const themeQuickEditor = useThemeQuickEditorStore.getState();
     const entryView = usePlaybackEntryViewStore.getState();
-    const ponder = usePonderStore.getState();
 
     return {
         openSettings: modal.openSettings,
@@ -80,12 +74,6 @@ export const buildSettingsCommandContext = (
         playbackEntryView: entryView.playbackEntryView,
         setPlaybackEntryView: entryView.setPlaybackEntryView,
         isGridLibraryActive,
-        ponderHintVisibility: ponder.ponderHintVisibility,
-        setPonderHintVisibility: ponder.setPonderHintVisibility,
-        togglePonderTouchButton: () => {
-            const state = usePonderStore.getState();
-            state.setShowPonderTouchButton(!state.showPonderTouchButton);
-        },
         toggleRememberHomeCardPosition: () => {
             const home = useHomeLayoutSettingsStore.getState();
             home.handleToggleRememberHomeCardPosition(!home.rememberHomeCardPosition);
@@ -145,7 +133,6 @@ export const buildSettingsCommandContext = (
         togglePlaybackReport: () => audio.handleToggleNeteaseScrobble(
             !useAudioSettingsStore.getState().neteaseScrobbleEnabled,
         ),
-        modSystemEnabled: desktop.modSystemEnabled,
         sleepTimerEnabled: sleepTimer.sleepTimerEnabled,
         setSleepTimerEnabled: sleepTimer.handleToggleSleepTimer,
         sleepTimerHours: sleepTimer.sleepTimerHours,
@@ -164,33 +151,5 @@ export const buildSettingsCommandContext = (
         cycleLyricStaffPolicy: deps.cycleLyricStaffPolicy,
         lyricStaffAbsorbMode: useLyricSettingsStore.getState().lyricStaffAbsorbMode,
         cycleLyricStaffAbsorbMode: deps.cycleLyricStaffAbsorbMode,
-        // Read at the press, like the settings page: none of these rebuild the context.
-        isHifiSupported: () => useHifiEngineStore.getState().supported,
-        isHifiEnabled: () => useHifiSettingsStore.getState().enabled,
-        isHifiVolumeConfirmed: () => useHifiSettingsStore.getState().volumeConfirmed,
-        setHifiEnabled: enabled => useHifiSettingsStore.getState().setEnabled(enabled),
-        toggleHifiExclusive: () => {
-            const hifi = useHifiSettingsStore.getState();
-            hifi.setExclusive(!hifi.exclusive);
-        },
-        toggleHifiNavidrome: () => {
-            const hifi = useHifiSettingsStore.getState();
-            hifi.setNavidrome(!hifi.navidrome);
-        },
-        toggleHifiSoftwareVolume: () => {
-            const hifi = useHifiSettingsStore.getState();
-            hifi.setSoftwareVolume(!hifi.softwareVolume);
-        },
-        // The HiFi page's runtime row asks the same questions (runtimeState.ts).
-        canRedetectHifiRuntime: () => {
-            const engine = useHifiEngineStore.getState();
-            return engine.supported && !isRuntimeInstalling(engine.runtime, engine.installProgress);
-        },
-        redetectHifiRuntime: () => hifiEngine.detect(),
-        canInstallHifiRuntime: () => {
-            const engine = useHifiEngineStore.getState();
-            return engine.supported && canOfferRuntimeDownload(engine.runtime, engine.installProgress, HIFI_PLATFORM);
-        },
-        installHifiRuntime: () => hifiEngine.install(),
     };
 };

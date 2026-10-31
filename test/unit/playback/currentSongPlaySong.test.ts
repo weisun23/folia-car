@@ -17,8 +17,6 @@ const env = vi.hoisted(() => ({
     lyricsStateFor: new Map<string, Promise<unknown>>(),
     /** Song ids whose audio address is held until the promise resolves. */
     audioGate: new Map<string, Promise<unknown>>(),
-    /** An installed `beforePlay` hook that answers when this resolves, or none. */
-    beforePlay: null as Promise<unknown> | null,
     detail: (_label: string) => {},
     /** What the audio source answers for a song id; a plain http address when nothing is set. */
     audioResultFor: new Map<string, unknown>(),
@@ -27,7 +25,6 @@ const env = vi.hoisted(() => ({
     /** Song ids whose lyric load is held until the promise resolves. */
     lyricsGate: new Map<string, Promise<unknown>>(),
     /** How often a load that ended without lyrics asked a mod for some. */
-    emptyLoadsSupplied: 0,
     lyricCallbacks: new Map<string, {
         isCurrent: () => boolean;
         onPureMusicChange: (isPureMusic: boolean) => void;
@@ -55,13 +52,6 @@ vi.mock('zustand', async importOriginal => {
 vi.mock('react-i18next', () => ({
     initReactI18next: { type: '3rdParty', init: vi.fn() },
     useTranslation: () => ({ t: (key: string) => key }),
-}));
-vi.mock('@/services/hostExtensionHooks', () => ({
-    hasBeforePlayHook: () => Boolean(env.beforePlay),
-    runBeforePlayHook: async (song: unknown) => { env.note('wait before-play hook'); await env.beforePlay; return song; },
-    lyricsForNoLyrics: () => { env.emptyLoadsSupplied += 1; return null; },
-    // A play that fails tells the extensions (Folium playback.failed); nothing listens here.
-    notifyPlaybackFailed: () => undefined,
 }));
 vi.mock('@/services/onlineMusic/omni', () => ({ omni: { canPlaySong: () => true, getProviderLabel: (id: string) => id } }));
 vi.mock('@/services/onlineMusic/songAvailability', () => ({ askPlayedSong: () => null, isSongUnavailable: () => false }));
@@ -130,10 +120,8 @@ beforeEach(() => {
     resetPlaybackStore();
     env.lyricsStateFor.clear();
     env.audioGate.clear();
-    env.beforePlay = null;
     env.lyricCallbacks.clear();
     env.lyricsGate.clear();
-    env.emptyLoadsSupplied = 0;
     env.audioResultFor.clear();
     env.prefetchedFor.clear();
     env.coverFor.clear();
@@ -180,21 +168,6 @@ const deferred = <T,>() => {
 };
 
 describe('playSong and the current song (online)', () => {
-    it('lets a mod supply lyrics when a load that found none ends, only for the song still asked for', async () => {
-        const { queue } = mount();
-        const lyricsA = deferred<void>();
-        env.lyricsGate.set('1', lyricsA.promise);
-        const playA = queue.playSong(songA, [songA, songB]);
-        await vi.waitFor(() => expect(env.lyricCallbacks.has('1')).toBe(true));
-
-        await queue.playSong(songB, [songA, songB]);
-        expect(env.emptyLoadsSupplied).toBe(1);
-
-        // A's load ends after B was asked for: nothing is supplied for A.
-        lyricsA.resolve();
-        await playA;
-        expect(env.emptyLoadsSupplied).toBe(1);
-    });
 
     it('asks for the song before it waits for the lyrics state, and shows it after', async () => {
         const { refs, watch, queue } = mount();
@@ -297,24 +270,6 @@ describe('playSong and the current song (online)', () => {
         setIsLyricsLoading: () => {},
     }, 'bodian');
 
-    it('writes nothing when the player was emptied while the play waited for the before-play hook', async () => {
-        const { refs, watch, queue, interruptStage } = mount();
-        const hook = deferred<void>();
-        env.beforePlay = hook.promise;
-
-        const play = queue.playSong(songA, [songA, songB]);
-        await vi.waitFor(() => expect(watch.log.at(-1)).toContain('wait before-play hook'));
-        emptyThePlayer(refs);
-        watch.take();
-
-        hook.resolve();
-        await play;
-
-        // It stops before its first step after the hook.
-        expect(interruptStage).not.toHaveBeenCalled();
-        expect(watch.take()).toEqual([]);
-        expect(usePlaybackStore.getState().currentSong).toBeNull();
-    });
 
     it('writes nothing when the player was emptied while the play was still fetching its address', async () => {
         const { refs, watch, queue } = mount();

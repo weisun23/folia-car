@@ -12,7 +12,13 @@ import { SETTINGS_NAV_GROUP_SPECS, type SettingsSectionId } from './settingsNavM
 
 export const SETTINGS_LAST_SECTION_STORAGE_KEY = 'folia_settings_last_section';
 
-export const DEFAULT_SETTINGS_SECTION: SettingsSectionId = 'appearance';
+export const DEFAULT_SETTINGS_SECTION: SettingsSectionId = 'account';
+
+// 保留已发布命令和上次页面记录的旧标识，统一落到实际存在的五类页面。
+const LEGACY_SETTINGS_SECTIONS: Record<string, SettingsSectionId> = {
+    appearance: 'display', player: 'display', home: 'display', interaction: 'display', graphics: 'display',
+    lyrics: 'playback', integration: 'account', general: 'car', desktop: 'car', developer: 'car', mods: 'car',
+};
 
 /** The slice of Storage this module touches; tests pass a plain object. */
 export type SettingsSectionStorage = Pick<Storage, 'getItem' | 'setItem'>;
@@ -39,15 +45,16 @@ export const sectionForSettingsSubview = (subview: SettingsSubviewId | null | un
         return null;
     }
     if (subview === 'globalLyricOffset' || subview === 'lyricFilter') {
-        return 'lyrics';
+        return 'playback';
     }
+    if (LEGACY_SETTINGS_SECTIONS[subview]) return LEGACY_SETTINGS_SECTIONS[subview];
     const isSection = SETTINGS_NAV_GROUP_SPECS.some(group => group.sections.some(section => section.id === subview));
     return isSection ? (subview as SettingsSectionId) : null;
 };
 
 /** True only when the subview IS a sidebar section, i.e. the user is really entering that page. */
-export const isSettingsSectionSubview = (subview: SettingsSubviewId | null | undefined): subview is SettingsSubviewId & SettingsSectionId => (
-    Boolean(subview) && sectionForSettingsSubview(subview) === subview
+export const isSettingsSectionSubview = (subview: SettingsSubviewId | null | undefined): boolean => (
+    Boolean(subview) && subview !== 'lyricFilter' && subview !== 'globalLyricOffset' && sectionForSettingsSubview(subview) !== null
 );
 
 // Reading window.localStorage can itself throw (blocked site data, sandboxed frames), so even
@@ -73,7 +80,8 @@ export const readLastSettingsSection = (
         if (!stored) {
             return null;
         }
-        return getAvailableSettingsSectionIds(availability).find(id => id === stored) ?? null;
+        const resolved = LEGACY_SETTINGS_SECTIONS[stored] ?? stored;
+        return getAvailableSettingsSectionIds(availability).find(id => id === resolved) ?? null;
     } catch {
         return null;
     }

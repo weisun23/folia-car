@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Stores read localStorage at import time; see foliumUiRegistries.test.ts.
+// store在导入时读取存储，因此先安装隔离的localStorage。
 const storage = vi.hoisted(() => {
     const items = new Map<string, string>();
     Object.defineProperty(globalThis, 'localStorage', {
@@ -23,8 +23,8 @@ import { useAudioSettingsStore } from '@/stores/useAudioSettingsStore';
 import { useStatusMessageStore } from '@/stores/useStatusMessageStore';
 
 // test/unit/stores/audioSettingsSetters.test.ts
-// The set-to-a-value forms of mute and repeat mode (Folium's playback.setMuted /
-// setLoopMode call them) and the toggles that now delegate to them: one place
+// 静音与循环的setter和toggle共用持久化入口；相同值不重复写入。
+// The toggles delegate to their setters: one place
 // persists and toasts, the value already in effect writes nothing and toasts
 // nothing, and the toggles behave exactly as before.
 
@@ -34,6 +34,15 @@ beforeEach(() => {
     useAudioSettingsStore.setState(initialAudio, true);
     useStatusMessageStore.setState({ message: null });
     storage.clear();
+});
+
+describe('已移除模组的存储兼容', () => {
+    it('应用普通音效时保留原有模组曲线数据', () => {
+        storage.set('folia_audio_equalizer_mod_curve', '旧版本保存的内容');
+        useAudioSettingsStore.getState().handleApplyAudioSoundPreset('bass');
+        expect(useAudioSettingsStore.getState().audioEqualizerSettings.preset).toBe('bass');
+        expect(storage.get('folia_audio_equalizer_mod_curve')).toBe('旧版本保存的内容');
+    });
 });
 
 describe('handleSetMuted', () => {

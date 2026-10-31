@@ -1,6 +1,5 @@
 import type { MutableRefObject } from 'react';
 import { AUDIO_EQUALIZER_BANDS, audioEqualizerBandShape, type AudioEqualizerSettings } from '../utils/audioEqualizer';
-import type { AudioEqualizerChangeOrigin } from '../utils/audioEqualizerModCurve';
 
 // src/services/audioEqualizerGraph.ts
 // Owns the Web Audio filter chain without introducing React updates into the audio path.
@@ -44,11 +43,6 @@ export const connectAudioEqualizerGraph = ({
 /** The time constant of a change that is not a mod's: a slider commit, a preset, the switch. */
 const EQUALIZER_TIME_CONSTANT_SECONDS = 0.015;
 
-/**
- * The time constant a mod's gains glide in with (Folium 1.7 `folium.equalizer`): about a second to arrive,
- * so a curve a mod puts in place between songs or after a blend does not jump.
- */
-export const MOD_EQUALIZER_GLIDE_SECONDS = 0.25;
 
 // Smoothly applies discrete slider commits while keeping React out of the audio processing loop.
 export const applyAudioEqualizerSettings = (
@@ -63,12 +57,3 @@ export const applyAudioEqualizerSettings = (
         filter.gain.setTargetAtTime(nextGain, context.currentTime, timeConstant);
     });
 };
-
-/** 模组曲线保留较长平滑时长，用户操作沿用较短平滑时长。 */
-export const planAudioEqualizerApply = ({ origin }: {
-    origin: AudioEqualizerChangeOrigin | undefined;
-}): { timeConstant: number } => (
-    origin?.kind === 'mod'
-        ? { timeConstant: MOD_EQUALIZER_GLIDE_SECONDS }
-        : { timeConstant: EQUALIZER_TIME_CONSTANT_SECONDS }
-);

@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Settings2, X, Command } from 'lucide-react';
 import type { Theme } from '../../../types';
 import { usePlayerBottomBarBottomPx } from '../../../hooks/usePlayerBottomBarBottomPx';
-import { usePlayerOverlayObstacle } from '../../../hooks/usePlayerOverlayLayout';
 
 // src/components/panelTab/shell/PanelHandle.tsx
 // The round button at the bottom right of the playing page that opens the panel and, white, closes
@@ -41,8 +40,6 @@ const PanelHandle: React.FC<PanelHandleProps> = ({
     const [isDragging, setIsDragging] = React.useState(false);
     const guideHideTimeoutRef = React.useRef<number | null>(null);
     const bottomBarBottomPx = usePlayerBottomBarBottomPx();
-    // The button is in the way of a mod's player layout, as the open panel above it is.
-    const { ref: layoutRef, invalidate: invalidateLayout } = usePlayerOverlayObstacle('panel-toggle', 'panel');
     const supportsHover = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     const commandSlideRef = React.useRef<{ startX: number; startY: number; triggered: boolean; } | null>(null);
     const suppressToggleClickRef = React.useRef(false);
@@ -322,8 +319,6 @@ const PanelHandle: React.FC<PanelHandleProps> = ({
                     }
                     transition={{ duration: 0.24, ease: 'easeOut' }}
                     data-testid="panel-toggle"
-                    ref={layoutRef}
-                    onUpdate={invalidateLayout}
                     style={{ bottom: bottomBarBottomPx }}
                     className="pointer-events-auto fixed right-0 z-[60] pr-4 md:pr-8 group w-20 flex justify-end"
                     onMouseEnter={handleToggleButtonMouseEnter}
@@ -349,7 +344,7 @@ const PanelHandle: React.FC<PanelHandleProps> = ({
                             }`}
                         >
                             {/* Semi-transparent command icon at the left end of the track */}
-                            <motion.div 
+                            <motion.div
                                 className="absolute left-3.5 top-[17px] w-3.5 h-3.5 pointer-events-none flex items-center justify-center"
                                 animate={isGuideLineVisible ? {
                                     x: [0, -4, 0],
@@ -366,7 +361,7 @@ const PanelHandle: React.FC<PanelHandleProps> = ({
                             >
                                 <div
                                     ref={trackEndIconRef}
-                                    style={{ 
+                                    style={{
                                         color: isDaylight ? '#000000' : '#ffffff',
                                     }}
                                     className="w-full h-full flex items-center justify-center"

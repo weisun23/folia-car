@@ -60,13 +60,9 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             setReplayGainMode: vi.fn(),
             openAudioEqualizer: vi.fn(),
             applyAudioSoundPreset: vi.fn(),
-            hasModEqualizerCurve: () => false,
-            releaseModEqualizerCurve: vi.fn(),
             runAutoMatchBestLyric: vi.fn(async () => true),
             toggleCurrentSongPureMusicMark: vi.fn(async () => true),
             canToggleCurrentSongPureMusicMark: true,
-            isHifiRoute: () => false,
-            openHifiSignalPath: vi.fn(),
         },
         navigation: {
         navigateToHome: vi.fn(),
@@ -95,9 +91,6 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             playbackEntryView: 'player' as const,
             setPlaybackEntryView: vi.fn(),
             isGridLibraryActive: vi.fn(() => true),
-            ponderHintVisibility: 'always' as const,
-            setPonderHintVisibility: vi.fn(),
-            togglePonderTouchButton: vi.fn(),
             startPlayerBottomBarPositioning: vi.fn(),
             canStartPlayerBottomBarPositioning: true,
             toggleAlwaysShowPlayerBackButton: vi.fn(),
@@ -120,7 +113,6 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             toggleLocalLibraryAutoScan: vi.fn(),
             canReportPlayback: vi.fn(() => false),
             togglePlaybackReport: vi.fn(),
-            modSystemEnabled: false,
             sleepTimerEnabled: false,
             setSleepTimerEnabled: vi.fn(),
             sleepTimerHours: 0,
@@ -142,17 +134,6 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
 
 
 
-            isHifiSupported: () => true,
-            isHifiEnabled: () => false,
-            isHifiVolumeConfirmed: () => false,
-            setHifiEnabled: vi.fn(),
-            toggleHifiExclusive: vi.fn(),
-            toggleHifiNavidrome: vi.fn(),
-            toggleHifiSoftwareVolume: vi.fn(),
-            canRedetectHifiRuntime: () => true,
-            redetectHifiRuntime: vi.fn(async () => null),
-            canInstallHifiRuntime: () => false,
-            installHifiRuntime: vi.fn(async () => null),
         },
         visualizer: {
             visualizerMode: 'classic',
@@ -247,7 +228,7 @@ describe('command palette registry', () => {
 
         // The top of the lyrics page is not the destination — the lyrics group on it is, which is
         // what an anchor-level command exists to reach.
-        expect(context.settings.openSettings).toHaveBeenCalledWith('options', 'lyrics', null, 'lyrics');
+        expect(context.settings.openSettings).toHaveBeenCalledWith('options', 'playback', null, 'lyrics');
     });
 
     it('switches ReplayGain modes from the command palette', () => {
@@ -394,7 +375,7 @@ describe('command palette registry', () => {
         playerControlSlotsCommand!.execute('', context);
         // 必须带上锚点：槽位选择器在「播放页」的控制栏那一组里，
         // 只传页面的话打开的是这一页的顶部，等于没跳过去。
-        expect(context.settings.openSettings).toHaveBeenLastCalledWith('options', 'player', null, 'bottomUiSettings');
+        expect(context.settings.openSettings).toHaveBeenLastCalledWith('options', 'display', null, 'bottomUiSettings');
 
         const [systemLanguageMatch] = getCommandPaletteMatches('跟随系统');
         expect(systemLanguageMatch.command.id).toBe('settings-language-system');

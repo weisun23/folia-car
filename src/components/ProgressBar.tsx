@@ -1,13 +1,8 @@
 import React, { useCallback, useLayoutEffect, useRef } from 'react';
 import { MotionValue, useMotionValueEvent } from 'framer-motion';
-import { FoliumProgressButtons, FoliumProgressLayers, useFoliumProgressContext } from '../mods/folium/registries/progress';
 import { getProgressFillStep, getProgressFillStepFraction } from './progressFillStep';
 
-// Folium public parts (mods/README.md): `data-folium-part` marks what mod CSS may
-// restyle — progress.root / track / fill / thumb / time / duration. Colors come
-// in as CSS custom properties rather than inline colors, so a mod stylesheet in
-// `@layer folium-mods` can override them without !important. Everything else
-// about this markup is not API.
+// 普通播放进度：高频时间写入DOM，拖动结束后提交跳转。
 
 interface ProgressBarProps {
     currentTime: MotionValue<number>;
@@ -20,8 +15,6 @@ interface ProgressBarProps {
     trackColor?: string;
     disabled?: boolean;
     edgeStyle?: 'rounded' | 'square';
-    /** The collapsed floating capsule: mod buttons with hideWhenCollapsed stay out. */
-    collapsed?: boolean;
 }
 
 
@@ -43,10 +36,8 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
     trackColor = 'rgba(255,255,255,0.1)',
     disabled = false,
     edgeStyle = 'rounded',
-    collapsed = false,
 }) => {
     const progressRef = useRef<HTMLDivElement>(null);
-    const thumbRef = useRef<HTMLDivElement>(null);
     const timeRef = useRef<HTMLSpanElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const isDraggingRef = useRef(false);
@@ -84,11 +75,6 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
             progressRef.current.style.clipPath = edgeStyle === 'square'
                 ? `inset(0 ${hiddenPercent}% 0 0)`
                 : `inset(0 ${hiddenPercent}% 0 0 round 999px)`;
-            // The thumb is invisible unless a mod styles it. Its full-width carrier moves by
-            // translateX (percent of its own width = the track), so this stays compositor-only.
-            if (thumbRef.current) {
-                thumbRef.current.style.transform = `translateX(${(progress * 100).toFixed(4)}%)`;
-            }
         }
 
         if (timeRef.current && (force || lastDisplayedSecondRef.current !== displayedSecond)) {
@@ -167,42 +153,30 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
         onSeekEnd?.();
     };
 
-    const foliumCtx = useFoliumProgressContext({
-        currentTime,
-        duration,
-        onSeek,
-        disabled,
-        colors: { fill: primaryColor, track: trackColor, text: secondaryColor },
-    });
 
     return (
         <div
             className="flex items-center gap-3 w-full select-none"
-            data-folium-part="progress.root"
             style={{
-                '--folium-progress-fill': primaryColor,
-                '--folium-progress-track': trackColor,
-                '--folium-progress-text': secondaryColor,
+                '--progress-fill': primaryColor,
+                '--progress-track': trackColor,
+                '--progress-text': secondaryColor,
             } as React.CSSProperties}
         >
-            <FoliumProgressButtons slot="progress.leading" ctx={foliumCtx} collapsed={collapsed} />
 
             <span
                 ref={timeRef}
-                className="text-[10px] font-mono font-medium opacity-60 w-8 text-right text-[var(--folium-progress-text)]"
-                data-folium-part="progress.time"
+                className="text-[10px] font-mono font-medium opacity-60 w-8 text-right text-[var(--progress-text)]"
             >
                 00:00
             </span>
 
             <div
-                className={`relative h-1.5 flex-1 flex items-center group bg-[var(--folium-progress-track)] ${edgeStyle === 'rounded' ? 'rounded-sm md:rounded-full' : ''} ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
-                data-folium-part="progress.track"
+                className={`relative h-1.5 flex-1 flex items-center group bg-[var(--progress-track)] ${edgeStyle === 'rounded' ? 'rounded-sm md:rounded-full' : ''} ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
             >
                 <div
                     ref={progressRef}
-                    className={`absolute top-0 left-0 h-full pointer-events-none bg-[var(--folium-progress-fill)] ${edgeStyle === 'rounded' ? 'rounded-sm md:rounded-full' : ''}`}
-                    data-folium-part="progress.fill"
+                    className={`absolute top-0 left-0 h-full pointer-events-none bg-[var(--progress-fill)] ${edgeStyle === 'rounded' ? 'rounded-sm md:rounded-full' : ''}`}
                     style={{
                         width: '100%',
                         clipPath: edgeStyle === 'square'
@@ -211,16 +185,6 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
                         willChange: 'clip-path',
                     }}
                 />
-                <div
-                    ref={thumbRef}
-                    className="absolute inset-0 pointer-events-none"
-                    style={{ transform: 'translateX(0%)', willChange: 'transform' }}
-                >
-                    <div
-                        className="absolute top-1/2 left-0 w-3 h-3 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-0 bg-[var(--folium-progress-fill)]"
-                        data-folium-part="progress.thumb"
-                    />
-                </div>
                 <input
                     ref={inputRef}
                     type="range"
@@ -236,17 +200,13 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
                     onClick={(e) => e.stopPropagation()}
                     className={`absolute inset-0 w-full h-full opacity-0 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
                 />
-                <FoliumProgressLayers ctx={foliumCtx} />
             </div>
 
             <span
-                className="text-[10px] font-mono font-medium opacity-60 w-8 text-[var(--folium-progress-text)]"
-                data-folium-part="progress.duration"
+                className="text-[10px] font-mono font-medium opacity-60 w-8 text-[var(--progress-text)]"
             >
                 {formatTime(duration)}
             </span>
-
-            <FoliumProgressButtons slot="progress.trailing" ctx={foliumCtx} collapsed={collapsed} />
         </div>
     );
 };

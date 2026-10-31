@@ -6,14 +6,9 @@ import { OnlineProviderError, type OnlineMusicProvider, type ProviderCapabilitie
 // provider 拒绝给音源时，已安装的音频钩子仍可补救；补救不了就原样重抛同一个错误实例，且不保存 ReplayGain。
 
 const mocks = vi.hoisted(() => ({
-    applyOmniAudioHook: vi.fn(),
     saveSongReplayGain: vi.fn(),
 }));
 
-vi.mock('@/services/hostExtensionHooks', () => ({
-    applyOmniAudioHook: mocks.applyOmniAudioHook,
-    applyOmniLyricsHook: vi.fn(async (_song: unknown, result: unknown) => result),
-}));
 
 vi.mock('@/services/onlineMusic/resourceCache', async importOriginal => ({
     ...(await importOriginal<typeof import('@/services/onlineMusic/resourceCache')>()),
@@ -61,21 +56,10 @@ describe('omni.getAudioSource when the provider refuses', () => {
         unregisterOnlineMusicProvider(providerId);
     });
 
-    it('returns the source an audio hook supplies instead', async () => {
-        const refusal = new OnlineProviderError('not-playable', 'No rights', providerId);
-        const rescued = { url: 'https://hook.example/song.mp3', fetchedAt: 1, quality: 'high' as const };
-        getAudioSource.mockRejectedValueOnce(refusal);
-        mocks.applyOmniAudioHook.mockResolvedValueOnce(rescued);
 
-        await expect(omni.getAudioSource(song, 'high')).resolves.toBe(rescued);
-        expect(mocks.applyOmniAudioHook).toHaveBeenCalledWith(song, null);
-        expect(mocks.saveSongReplayGain).not.toHaveBeenCalled();
-    });
-
-    it('rethrows the very same error instance when the hook has nothing', async () => {
+    it('原样传播平台错误并且不写ReplayGain', async () => {
         const refusal = new OnlineProviderError('network', 'offline', providerId);
         getAudioSource.mockRejectedValueOnce(refusal);
-        mocks.applyOmniAudioHook.mockResolvedValueOnce(null);
 
         const caught = await omni.getAudioSource(song, 'high').catch(error => error);
 
@@ -83,21 +67,12 @@ describe('omni.getAudioSource when the provider refuses', () => {
         expect(mocks.saveSongReplayGain).not.toHaveBeenCalled();
     });
 
-    it('rethrows when the hook returns a source without a URL', async () => {
-        const refusal = new OnlineProviderError('not-playable', 'empty', providerId);
-        getAudioSource.mockRejectedValueOnce(refusal);
-        mocks.applyOmniAudioHook.mockResolvedValueOnce({ url: '', fetchedAt: 1, quality: 'high' });
 
-        await expect(omni.getAudioSource(song, 'high')).rejects.toBe(refusal);
-    });
-
-    it('still saves ReplayGain and runs the hook on success', async () => {
+    it('成功获得音源后保留ReplayGain缓存', async () => {
         const source = { url: 'https://provider.example/song.flac', fetchedAt: 1, quality: 'high' as const, replayGain: { trackGain: -6 } };
         getAudioSource.mockResolvedValueOnce(source);
-        mocks.applyOmniAudioHook.mockImplementationOnce(async (_song, value) => value);
 
         await expect(omni.getAudioSource(song, 'high')).resolves.toBe(source);
         expect(mocks.saveSongReplayGain).toHaveBeenCalledWith(song, { trackGain: -6 });
-        expect(mocks.applyOmniAudioHook).toHaveBeenCalledWith(song, source);
     });
 });

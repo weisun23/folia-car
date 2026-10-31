@@ -3,21 +3,14 @@ import type { LocalSong, SongResult } from '@/types';
 import type { NavidromeSong } from '@/types/navidrome';
 
 // test/unit/playback/playSongMovedToOtherEngine.test.ts
-// Pins what playSong hands the library controller when the HiFi bridge moves the song it was playing
-// to the other engine (a HiFi failure, HiFi switched off, the replay after the queue ended): where the
 // song starts, whether it plays and whether it shows its own 'loaded' toast reach onPlayLocalSong and
 // onPlayNavidromeSong. A play this one defers (the timed skip after a failure) is another song's, and
 // starts as every play does.
 // Written like queueReplaceLibraryRaces.test.ts: the hooks run without a renderer, the store is the
-// real one; the library, the file access, the Navidrome server, the online services and the HiFi
 // service are stubs.
 
 const env = vi.hoisted(() => ({
     songs: [] as unknown[],
-    /** The engine the HiFi service picks for a local or Navidrome song. */
-    route: 'web' as 'web' | 'hifi',
-    /** What the HiFi service was asked to start. */
-    hifiStarts: [] as Array<{ song: { name: string }; startSec: number }>,
     /** What the audio source answers for an online song id; a plain http address when nothing is set. */
     audioResultFor: new Map<string, unknown>(),
 }));
@@ -85,12 +78,6 @@ vi.mock('@/utils/appNavidromeLyrics', () => ({
     hydrateNavidromeLyricPayload: async () => {},
     resolvePreferredNavidromeLyrics: async () => ({ lines: [{ fullText: 'la', startTime: 0, endTime: 1, words: [] }] }),
 }));
-vi.mock('@/services/hostExtensionHooks', () => ({
-    hasBeforePlayHook: () => false,
-    runBeforePlayHook: async (song: unknown) => song,
-    lyricsForNoLyrics: () => null,
-    notifyPlaybackFailed: () => undefined,
-}));
 vi.mock('@/services/prefetchService', async importOriginal => ({
     ...await importOriginal<typeof import('@/services/prefetchService')>(),
     getPrefetchedData: () => null,
@@ -111,16 +98,6 @@ vi.mock('@/services/onlinePlayback', () => ({
     loadOnlineSongLyrics: async () => {},
 }));
 vi.mock('@/utils/onlineLyricsState', () => ({ loadOnlineLyricsState: async () => null }));
-// The HiFi service: which engine a song plays on, and the start of a track on mpv, recorded.
-vi.mock('@/services/hifi/hifiPlayback', () => ({
-    hifiRouteFor: () => env.route,
-    beginHifiTrack: async (options: { song: { name: string }; startSec: number }) => {
-        env.hifiStarts.push({ song: options.song, startSec: options.startSec });
-        return 'ready';
-    },
-    isHifiRoute: () => false,
-    hifiTransport: { pause: vi.fn(), resume: vi.fn(), seek: vi.fn(), isPaused: () => true },
-}));
 
 const { useLibraryPlaybackController } = await import('@/components/app/playback/start/useLibraryPlaybackController');
 const { usePlaybackQueueController } = await import('@/components/app/playback/start/usePlaybackQueueController');
@@ -166,8 +143,8 @@ const x = online('x');
 
 /** The options the bridge's replay gives playSong for a paused song moved to the Web engine at 42.5 s. */
 const movedPaused = { shouldNavigateToPlayer: false, startAtSec: 42.5, autoplay: false, quietLoadedToast: true };
-/** The toast that says why the song left HiFi, showing when the replay starts. */
-const hifiToast = { type: 'error' as const, text: 'hifi.errors.DEVICE_BUSY' };
+/** 恢复音源时保留既有提示。 */
+const sourceNotice = { type: 'error' as const, text: '播放源恢复提示' };
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 const store = () => usePlaybackStore.getState();
@@ -178,8 +155,6 @@ beforeEach(() => {
     vi.stubGlobal('window', { setTimeout: vi.fn(() => 1), setInterval: vi.fn(() => 2), clearTimeout: vi.fn(), clearInterval: vi.fn() });
     resetPlaybackStore();
     env.songs = [localOne, localTwo];
-    env.route = 'web';
-    env.hifiStarts.length = 0;
     env.audioResultFor.clear();
     retireBlobUrl(null);
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
@@ -233,10 +208,10 @@ function mount() {
     return { refs, queue };
 }
 
-describe('a song the HiFi bridge replays through playSong on the other engine', () => {
-    it('a local file falling back to the Web engine starts where HiFi was, stays paused, and shows no "loaded" toast', async () => {
+describe('普通音源按指定位置与暂停状态恢复', () => {
+    it('本地音源恢复位置、保持暂停并保留原提示', async () => {
         const { refs, queue } = mount();
-        useStatusMessageStore.setState({ message: hifiToast });
+        useStatusMessageStore.setState({ message: sourceNotice });
 
         await queue.playSong(q1, [], false, movedPaused);
         await settle();
@@ -247,12 +222,12 @@ describe('a song the HiFi bridge replays through playSong on the other engine', 
         expect(currentTime.get()).toBe(42.5);
         expect(refs.shouldAutoPlay.current).toBe(false);
         expect(store()).toMatchObject({ playerState: PlayerState.PAUSED, isLoadingToPlay: false });
-        expect(status()).toEqual(hifiToast);
+        expect(status()).toEqual(sourceNotice);
     });
 
     it('a Navidrome song falling back to the Web engine does the same', async () => {
         const { refs, queue } = mount();
-        useStatusMessageStore.setState({ message: hifiToast });
+        useStatusMessageStore.setState({ message: sourceNotice });
 
         await queue.playSong(naviOne, [], false, movedPaused);
         await settle();
@@ -261,20 +236,9 @@ describe('a song the HiFi bridge replays through playSong on the other engine', 
         expect(refs.pendingResumeTimeRef.current).toBe(42.5);
         expect(refs.shouldAutoPlay.current).toBe(false);
         expect(store().playerState).toBe(PlayerState.PAUSED);
-        expect(status()).toEqual(hifiToast);
+        expect(status()).toEqual(sourceNotice);
     });
 
-    it('the replay after the queue ended, still on HiFi, loads mpv at the place it was sought to', async () => {
-        const { refs, queue } = mount();
-        env.route = 'hifi';
-
-        await queue.playSong(q2, [], false, { shouldNavigateToPlayer: false, startAtSec: 61 });
-        await settle();
-
-        expect(env.hifiStarts).toEqual([expect.objectContaining({ song: expect.objectContaining({ name: 'L2' }), startSec: 61 })]);
-        // Not given: it plays, as every play does.
-        expect(refs.shouldAutoPlay.current).toBe(true);
-    });
 
     it('a play this one defers (the timed skip after a failure) starts at the beginning, plays, and says it loaded', async () => {
         const { refs, queue } = mount();

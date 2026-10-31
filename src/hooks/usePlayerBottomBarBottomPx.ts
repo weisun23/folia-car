@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { isAndroidCar } from '../android/nativeBridge';
 import { useSpring, useTransform, type MotionValue } from 'framer-motion';
 import { playerBottomBarLiveOffset } from '../stores/motionSignals';
 import { usePlayerChromeSettingsStore } from '../stores/usePlayerChromeSettingsStore';
@@ -22,11 +23,11 @@ export const usePlayerBottomBarBottomPx = (
 ): MotionValue<number> => (
     useTransform(
         playerBottomBarLiveOffset,
-        value => resolvePlayerBottomComponentBottomPx(value, componentBaseBottomPx),
+        value => resolvePlayerBottomComponentBottomPx(isAndroidCar() ? PLAYER_BOTTOM_BAR_BASE_OFFSET_PX : value, componentBaseBottomPx),
     )
 );
 
-/** 原来的 `bottom-28 sm:bottom-6`，即 sm 断点上下各自的底距。 */
+/** 普通布局沿用原底距；车机列表为常驻播放栏保留完整净空。 */
 const SIDE_PANEL_BASE_BOTTOM_PX = { wide: 24, narrow: 112 } as const;
 
 /**
@@ -38,7 +39,7 @@ const SIDE_PANEL_BASE_BOTTOM_PX = { wide: 24, narrow: 112 } as const;
 export const useSidePanelBottomPx = (): MotionValue<number> => {
     const isWideLayout = useMediaQuery('(min-width: 640px)');
     return usePlayerBottomBarBottomPx(
-        isWideLayout ? SIDE_PANEL_BASE_BOTTOM_PX.wide : SIDE_PANEL_BASE_BOTTOM_PX.narrow,
+        isAndroidCar() ? (isWideLayout ? 128 : 192) : (isWideLayout ? SIDE_PANEL_BASE_BOTTOM_PX.wide : SIDE_PANEL_BASE_BOTTOM_PX.narrow),
     );
 };
 
@@ -62,7 +63,7 @@ export const usePlayerSubtitleBottomPx = (isPlayerChromeHidden: boolean): Motion
     const previewOffset = usePreviewBottomBarOffset();
     const isControlBarHidden = usePlayerChromeSettingsStore(state => state.hidePlayerProgressBar);
     // 底栏被整条关掉只对播放页成立；预览里那个全局开关和它无关。
-    const isControlBarAbsent = isPlayerChromeHidden || (isBottomBarHost && isControlBarHidden);
+    const isControlBarAbsent = !isAndroidCar() && (isPlayerChromeHidden || (isBottomBarHost && isControlBarHidden));
     const controlBarPresence = useSpring(isControlBarAbsent ? 0 : 1, SUBTITLE_PRESENCE_SPRING);
 
     useEffect(() => {
@@ -73,7 +74,7 @@ export const usePlayerSubtitleBottomPx = (isPlayerChromeHidden: boolean): Motion
     return useTransform(
         [controlBarPresence, playerBottomBarLiveOffset],
         ([presence, offset]: number[]) => resolvePlayerSubtitleBottomFromPresence(
-            isBottomBarHost ? offset : previewOffset,
+            isBottomBarHost ? isAndroidCar() ? 16 : offset : previewOffset,
             presence,
         ),
     );

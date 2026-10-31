@@ -101,6 +101,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
         <AnimatePresence>
             {isSearchOpen && (
                 <motion.section
+                    data-car-search-workspace
                     initial={{ opacity: 0, y: 28 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 28 }}

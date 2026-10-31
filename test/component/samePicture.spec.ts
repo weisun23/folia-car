@@ -11,8 +11,8 @@ import { expect, test } from './fixtures';
 const ARTWORKS = [
     '/assets/placeholder_cover.jpg', '/assets/placeholder_cover-2.jpg', '/img/preview-cappella.jpg', '/img/preview-diorama.png',
     '/img/preview-fume.png', '/img/preview-lumi.png', '/img/preview-pat.png', '/img/preview-pendolo.png', '/img/preview-tilt.png',
-    '/img/visualizer.png', '/mods/k3panel/preview.jpg', '/mods/more-progress-buttons/preview.jpg', '/mods/sample-aurora-visualizer/preview.jpg',
-    '/mods/sample-progress-bar/preview.jpg', '/mods/sample-rickroll/preview.jpg', '/mods/visualizer52hz/preview.jpg',
+    '/img/visualizer.png',
+    '/mods/sample-progress-bar/preview.jpg',
 ];
 
 type Hooks = { __picturesLookAlike: (first: string, second: string) => Promise<boolean> };

@@ -4,7 +4,6 @@ import SearchWorkspace from '../search/SearchWorkspace';
 import DevDebugOverlay from '../../DevDebugOverlay';
 import MemoryMonitorWindow from '../../debug/MemoryMonitorWindow';
 import NowPlayingToast from './NowPlayingToast';
-import HifiSignalPathPanel from '../../hifi/HifiSignalPathPanel';
 import type { AppOverlaysModel } from './buildAppOverlaysModel';
 import { countRender } from '../../../dev/renderCount';
 
@@ -35,8 +34,6 @@ const AppOverlays: React.FC<AppOverlaysProps> = ({ model }) => {
 
             {nowPlayingToast && <NowPlayingToast {...nowPlayingToast} />}
 
-            {/* The one HiFi signal-path sheet: the badge, the controls tab tile and the palette command open it through hifiPanelStore. */}
-            <HifiSignalPathPanel />
         </>
     );
 };

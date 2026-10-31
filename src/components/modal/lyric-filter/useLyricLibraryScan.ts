@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { collectOnlineLyrics } from '../../../services/lyricExport/collectOnlineLyrics';
+import { readCachedLibraryLyrics } from './cachedLibraryLyrics';
 import { lyricLineRuleHits, type CompiledLyricLineRule, type LyricLineRule } from '../../../utils/lyrics/lyricLineRules';
-import { isInterludeLine } from '../../../utils/lyrics/parserCore';
 import { startLibraryScan, type LibraryRuleStats, type LibraryScan, type LibraryScanRequest, type LibrarySong } from './lyricLibraryScan';
 
 export type { LibraryHit, LibraryRuleStats, LibraryScan, LibrarySong, LibrarySongHits } from './lyricLibraryScan';
 
 // src/components/modal/lyric-filter/useLyricLibraryScan.ts
 // What the draft rules would remove in the songs the listener has heard: the songs whose lyrics are
-// in the lyric_ cache, read once when the window opens (through collectOnlineLyrics, so each song
+// in the lyric_ cache, read once when the window opens (through readCachedLibraryLyrics, so each song
 // counts with the lyrics playback would choose for it). The check runs again 150 ms after the rules
 // stop changing, in a worker, which is stopped after a few seconds with what it has: a badly written
 // expression must not freeze the window. The current song's lines are still tested on the window's
@@ -33,13 +32,8 @@ export const useLibrarySongs = (isOpen: boolean): LibrarySong[] | null => {
             return undefined;
         }
         let active = true;
-        collectOnlineLyrics()
-            .then((result) => {
-                const next = result.entries.map(entry => ({
-                    key: entry.songKey,
-                    title: entry.song.title || null,
-                    lines: entry.lyrics.lines.filter(line => !isInterludeLine(line)).map(line => line.fullText),
-                }));
+        readCachedLibraryLyrics()
+            .then((next) => {
                 console.info(`[LyricFilter] heard songs with cached lyrics: ${next.length}`);
                 if (active) setSongs(next);
             })

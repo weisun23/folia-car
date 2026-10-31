@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { selectDisplayLyrics, selectDisplayPlayerState, usePlaybackStore } from '../stores/usePlaybackStore';
 import { setIsPanelOpen, setPanelTab, useAppViewStore } from '../stores/useAppViewStore';
 import { useGridSurfaceStore } from '../stores/useGridSurfaceStore';
+import { useSearchNavigationStore } from '../stores/useSearchNavigationStore';
+import type { LibraryHomeTabKey } from '../library/core/home/homeModel.contract';
 import { useLibraryDirectorySurfaceStore } from '../library/core/directory/useLibraryDirectorySurfaceStore';
 import { useLibraryArtistSurfaceStore } from '../library/core/artist/useLibraryArtistSurfaceStore';
 import { useLibrarySuiteChromeStore } from '../library/core/suite/useLibrarySuiteChromeStore';
@@ -23,7 +25,6 @@ import { buildSettingsCommandContext, type SettingsCommandContextDeps } from '..
 import { buildVisualizerCommandContext } from '../components/app/command-palette-context/buildVisualizerCommandContext';
 import { useAddToPlaylistStore } from '../stores/useAddToPlaylistStore';
 import { useAudioSettingsStore } from '../stores/useAudioSettingsStore';
-import { useDesktopSettingsStore } from '../stores/useDesktopSettingsStore';
 import { useLyricSettingsStore } from '../stores/useLyricSettingsStore';
 import { usePersonalFmModeStore } from '../stores/usePersonalFmModeStore';
 import { useOnlineProviderAccountStore } from '../stores/useOnlineProviderAccountStore';
@@ -34,7 +35,6 @@ import { useVisualizerSettingsStore } from '../stores/useVisualizerSettingsStore
 import { useLyricSegmentationStore } from '../stores/useLyricSegmentationStore';
 import { useInteractionSettingsStore } from '../stores/useInteractionSettingsStore';
 import type { LyricSegmentationActions } from '../components/app/playback/createLyricSegmentationActions';
-import { selectNativeHomeTabWithoutSurface } from '../components/app/home/foliumHomePageDismissal';
 
 // src/hooks/useCommandPaletteContext.ts
 // Assembles the command palette's namespaced context.
@@ -92,8 +92,7 @@ export const useCommandPaletteContext = (
         playerState,
         queue,
         isFmMode,
-        // 首页 surface 不在时选原生页签：写 homeViewTab，并关掉开着的模组首页页面（见 foliumHomePageDismissal）。
-        selectHomeViewTab: selectNativeHomeTabWithoutSurface,
+        selectHomeViewTab: (key: LibraryHomeTabKey) => useSearchNavigationStore.getState().setHomeViewTab(key),
         setPanelTab,
         setIsPanelOpen,
     }), [t, currentSong, lyrics, playerState, queue, isFmMode]);
@@ -105,9 +104,6 @@ export const useCommandPaletteContext = (
     const chromeSignals = usePlayerChromeSettingsStore(useShallow(state => ({
 
         hidePlayerProgressBar: state.hidePlayerProgressBar,
-    })));
-    const desktopSignals = useDesktopSettingsStore(useShallow(state => ({
-        modSystemEnabled: state.modSystemEnabled,
     })));
     const sleepTimerSignals = useSleepTimerStore(useShallow(state => ({
         sleepTimerEnabled: state.sleepTimerEnabled,
@@ -196,7 +192,7 @@ export const useCommandPaletteContext = (
         ...valueDeps,
         ambient,
         queuePaletteKeepOpen,
-        settingsSignals, chromeSignals, desktopSignals,
+        settingsSignals, chromeSignals,
         sleepTimerSignals, audioSignals, visualizerSignals,
         lyricStaffPolicy, lyricStaffAbsorbMode, personalFmSelection, personalFmCatalogs, providerFmSelections, activeProviderId, view, commandFilter, gridSurface, directorySurface, artistSurface, suiteChrome, canAddCurrentSongToPlaylist,
         lyricSegmentationRecord, lyricSegmentationActions,

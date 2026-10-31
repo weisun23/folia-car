@@ -1,16 +1,13 @@
-const { app, BrowserWindow, ipcMain, session, screen, dialog, shell, nativeImage, webContents: electronWebContents, nativeTheme, safeStorage, protocol, crashReporter, net: electronNet } = require('electron');
+const { app, BrowserWindow, ipcMain, session, screen, dialog, shell, nativeImage, nativeTheme, safeStorage, protocol, crashReporter, net: electronNet } = require('electron');
 // 必须先于其它模块加载：TEMP / TMP 里没展开的 %USERPROFILE% 会让 os.tmpdir() 变成相对路径（#690）。
 for (const repair of require('./tempDirEnvironment.cjs').repairTempDirEnvironment()) {
   console.warn(`[TempDir] expanded ${repair.key}: ${repair.from} -> ${repair.to}`);
 }
 const fs = require('fs');
-const http = require('http');
 const path = require('path');
 const Store = require('electron-store').default || require('electron-store');
 const crypto = require('crypto');
 
-const { createModSystem } = require('./modSystem/modSystem.cjs');
-const { MOD_PROTOCOL_PRIVILEGED_SCHEME } = require('./modSystem/modProtocol.cjs');
 
 const { applyTileMemoryBudget } = require('./tileMemoryBudget.cjs');
 
@@ -40,14 +37,6 @@ const { resolveLinuxVulkanChoice, logLinuxVulkanChoice } = require('./linuxVulka
 
 const { createTranscodeService } = require('./transcode/service.cjs');
 const { TRANSCODE_PROTOCOL_SCHEME } = require('./transcode/protocol.cjs');
-const { createMpvRuntime } = require('./hifi/mpvRuntime.cjs');
-const { createMpvRuntimeInstaller } = require('./hifi/mpvRuntimeInstaller.cjs');
-const { createSourceBridge } = require('./hifi/sourceBridge.cjs');
-const { createMpvSession } = require('./hifi/mpvSession.cjs');
-const { registerHifiIpc } = require('./hifi/hifiIpc.cjs');
-const { createPipewireProbe, collectOwnPids } = require('./hifi/pipewireProbe.cjs');
-const { createApprovedMpvPathStore, isReservedHifiSettingKey } = require('./hifi/approvedMpvPath.cjs');
-const { registerMprisIpc } = require('./hifi/mpris/mprisIpc.cjs');
 const { sanitizeDualTheme: sanitizeGeneratedDualTheme } = require('../shared/themeSanitizer.cjs');
 const {
   aiProviderLabel,
@@ -100,7 +89,6 @@ protocol.registerSchemesAsPrivileged([
       stream: true,
     },
   },
-  MOD_PROTOCOL_PRIVILEGED_SCHEME,
   YTM_AUDIO_PRIVILEGED_SCHEME,
   SPOTIFY_AUDIO_PRIVILEGED_SCHEME,
 ]);
@@ -206,78 +194,6 @@ const transcodeService = createTranscodeService({
   net: electronNet,
   onCacheWrite: pruneMediaCache,
 });
-// HiFi: an mpv child plays local and Navidrome songs bit-perfectly. Main only spawns it, relays the
-// main window's commands and pushes state back, with error codes and no text of its own. The
-// 127.0.0.1 source bridge starts on the first load, mpv on the first load or device listing.
-let hifiIpc = null;
-const hifiRuntimeManifest = require('../shared/mpvRuntimeManifest.json');
-const getHifiUserDataPath = () => app.getPath('userData');
-const hifiSystemVersion = process.platform === 'darwin' ? process.getSystemVersion() : null;
-const hifiInstaller = createMpvRuntimeInstaller({
-  manifest: hifiRuntimeManifest,
-  getUserDataPath: getHifiUserDataPath,
-  fetchFn: (url, options) => electronNet.fetch(url, options),
-  systemVersion: hifiSystemVersion,
-  onProgress: progress => hifiIpc?.broadcastInstallProgress(progress),
-});
-const hifiRuntime = createMpvRuntime({
-  manifest: hifiRuntimeManifest,
-  getUserDataPath: getHifiUserDataPath,
-  isInstalling: () => hifiInstaller.isInstalling(),
-  systemVersion: hifiSystemVersion,
-});
-const hifiBridge = createSourceBridge({
-  http,
-  fetchFn: (url, options) => electronNet.fetch(url, options),
-  requestRead: (ownerId, request) => hifiIpc.requestRead(ownerId, request),
-  randomBytes: crypto.randomBytes,
-});
-const hifiSession = createMpvSession({
-  resolveRuntime: () => hifiIpc.resolveRuntime(),
-  bridge: hifiBridge,
-  randomBytes: crypto.randomBytes,
-  onState: state => hifiIpc?.broadcastState(state),
-  onClock: update => hifiIpc?.broadcastClock(update),
-  onError: event => hifiIpc?.broadcastError(event),
-});
-// The manual mpv path main itself got from the system file dialog. The renderer can only use or
-// clear it through hifi:configure, never name a program for main to run. It lives in a file of its
-// own under userData/hifi-runtime/, out of the shared store that save-settings writes.
-const hifiApprovedMpvPath = createApprovedMpvPathStore({ getUserDataPath: getHifiUserDataPath });
-// Linux: what PipeWire reports (pw-dump) about mpv's stream on its way to the device. Only what
-// PipeWire says; whether the DAC really gets that rate is for a person to confirm on the hardware.
-// Folia's own processes (main plus every Electron child) mark its own streams, such as the web
-// engine's.
-const hifiOutputProbe = createPipewireProbe({
-  getOwnPids: () => collectOwnPids(process.pid, app.getAppMetrics()),
-});
-hifiIpc = registerHifiIpc({
-  ipcMain,
-  isTrustedSender: event => isTrustedMainWindowContents(event.sender),
-  session: hifiSession,
-  runtime: hifiRuntime,
-  installer: hifiInstaller,
-  outputProbe: hifiOutputProbe,
-  dialog,
-  getMainWindow: () => mainWindow,
-  webContentsFromId: id => electronWebContents.fromId(id),
-  getApprovedMpvPath: () => hifiApprovedMpvPath.get(),
-  setApprovedMpvPath: value => hifiApprovedMpvPath.set(value),
-});
-// Linux: while HiFi plays, main registers MPRIS on the session bus itself. A silent keep-alive in
-// the page would be a Chromium stream on the same PipeWire device, and PipeWire switches the
-// device's sample rate only while nothing else plays on it (#835). Windows and macOS keep the
-// keep-alive: their shared outputs never switch rates.
-const hifiMpris = process.platform === 'linux'
-  ? registerMprisIpc({
-    ipcMain,
-    isTrustedSender: event => isTrustedMainWindowContents(event.sender),
-    getMainWindow: () => mainWindow,
-    getArtworkDirectory: () => path.join(app.getPath('userData'), 'mpris-artwork'),
-  })
-  : null;
-// Last resort for every way out, app.exit() included: an mpv left behind would keep playing.
-process.on('exit', () => hifiSession.killSync());
 // KuGou credentials stay inside the main process and are encrypted lazily after Electron is ready.
 // The bridge refuses Linux's plaintext `basic_text` fallback and degrades to an in-memory session.
 const kugouApiBridge = createKugouApiBridge({ store, safeStorage });
@@ -517,83 +433,17 @@ function shouldReloadMainRenderer(win, details) {
   return win.__rendererCrashReloads.length < MAX_RENDERER_CRASH_RELOADS;
 }
 
-// A window that stays stuck after "keep waiting" is asked about again after this long: the
-// `unresponsive` event itself comes once per time the window stops answering.
-const UNRESPONSIVE_ASK_AGAIN_MS = 30_000;
-
-/*
- * The main window stopped answering while mods are running: one of them may be stuck, and a
- * stuck page cannot ask anything itself. Offers to keep waiting or to reopen the window without
- * mods. "Reopen" holds for this run of the app only and writes no setting (safeStart.cjs).
- */
-async function offerReopenWithoutMods(win) {
-  if (win !== mainWindow || win.isDestroyed() || win.__unresponsivePrompt || !modSystem?.hasRunningMods()) {
-    return;
-  }
-  const prompt = new AbortController();
-  win.__unresponsivePrompt = prompt;
-  let reopen = false;
-  try {
-    reopen = await modSystem.askReopenWithoutMods(win, prompt.signal);
-  } catch (error) {
-    console.warn('[Mods] Could not ask about the window that stopped answering', error);
-  }
-  win.__unresponsivePrompt = null;
-  // Answering again in the meantime (the question was closed for the user), or gone.
-  if (win.isDestroyed() || prompt.signal.aborted) {
-    return;
-  }
-  if (reopen) {
-    console.log('[Mods] Reopening the window without mods for this run');
-    modSystem.skipForThisRun();
-    // Electron's own recipe for a page that no longer answers: end its process, then load it
-    // again in a new one. This is not a crash to announce or to recover from by other means.
-    win.__reopeningWithoutMods = true;
-    win.webContents.once('did-finish-load', () => {
-      win.__reopeningWithoutMods = false;
-    });
-    win.webContents.forcefullyCrashRenderer();
-    win.webContents.reload();
-    return;
-  }
-  // One timer per window: a second stall inside the wait must not make the question come early.
-  clearTimeout(win.__unresponsiveAskAgain);
-  win.__unresponsiveAskAgain = setTimeout(() => {
-    win.__unresponsiveAskAgain = null;
-    if (!win.isDestroyed() && win.__stoppedAnswering) {
-      void offerReopenWithoutMods(win);
-    }
-  }, UNRESPONSIVE_ASK_AGAIN_MS);
-}
-
-/*
- * The page of this window is no longer stuck: it answers again, or its process has ended (a crash,
- * a kill from outside, the reopen above) and there is nothing left to wait for. An open question
- * about it is taken down, and it is not asked again. Without the second case a page that crashed
- * while stuck, and was loaded again, would be asked about every 30 seconds for good: Electron
- * need not send `responsive` for a page whose process is gone.
- */
-function noteWindowNotStuck(win) {
-  win.__stoppedAnswering = false;
-  clearTimeout(win.__unresponsiveAskAgain);
-  win.__unresponsiveAskAgain = null;
-  win.__unresponsivePrompt?.abort();
-}
-
 installCrashHandlers({
   app,
   crashLog,
   isRendererCrashRecovered: (details, contents) => (
-    (contents === mainWindow?.webContents && mainWindow?.__reopeningWithoutMods === true)
-    || (details?.reason === 'crashed' && (
+    (details?.reason === 'crashed' && (
       contents === mainWindow?.webContents && shouldReloadMainRenderer(mainWindow, details)
     ))
   ),
-  beforeExit: () => hifiSession.killSync(),
 });
 
 let mainWindow = null;
-let modSystem = null;
 
 
 // Chromium's fragmented MP4 leaves the movie duration at the first fragment (#549); patch it
@@ -614,7 +464,6 @@ const CACHE_DIRECTORY_SETTING_KEY = 'CACHE_DIRECTORY';
 // Master switch for the experimental mod system. Off by default: with it off no
 // mod is discovered, activated or reachable over IPC, so the mod system costs
 // nothing to anyone who has not opted in.
-const MOD_SYSTEM_ENABLED_SETTING_KEY = 'MOD_SYSTEM_ENABLED';
 
 
 const WINDOWS_APP_USER_MODEL_ID = 'top.izuna.foliamajor';
@@ -655,7 +504,6 @@ function getPublicSettings() {
 
 
 
-    [MOD_SYSTEM_ENABLED_SETTING_KEY]: readStoredBoolean(MOD_SYSTEM_ENABLED_SETTING_KEY, false),
 
 
 
@@ -1824,53 +1672,13 @@ function createWindow(options = {}) {
 
 
 
-  // A window that stops answering: with mods running, offer to wait or to reopen without them.
-  win.on('unresponsive', () => {
-    win.__stoppedAnswering = true;
-    void offerReopenWithoutMods(win);
-  });
-  win.on('responsive', () => {
-    // It answers again: the question is no longer true, so it is taken down.
-    noteWindowNotStuck(win);
-  });
-  // Windows ends the session (shutdown, restart, log-off) without `before-quit`: for the start
-  // note this is that normal way out (see `before-quit`).
-  win.on('session-end', () => {
-    modSystem?.noteNormalQuit();
-  });
-  // The page itself did not load (-3 is a load given up for another, such as a reload): for the
-  // start note that start went wrong, like a page whose process ended (below).
-  win.webContents.on('did-fail-load', (_event, errorCode, _errorDescription, _url, isMainFrame) => {
-    if (isMainFrame && errorCode !== -3 && win === mainWindow) {
-      modSystem?.notePageFailed();
-    }
-  });
-
   win.webContents.on('render-process-gone', (_event, details) => {
-    // Whatever ended it, the page that may have been stuck is gone.
-    noteWindowNotStuck(win);
-    if (win.__reopeningWithoutMods) {
-      // Ended on purpose by offerReopenWithoutMods, which loads the page again itself.
-      win.__reopeningWithoutMods = false;
-      return;
-    }
-    if (win === mainWindow) {
-      // For the mods' start note: a start during which the page's process ended went wrong,
-      // also when the app is then left the normal way (safeStart.cjs).
-      modSystem?.notePageFailed();
-    }
-
     if (win === mainWindow && shouldReloadMainRenderer(win, details)) {
       win.__rendererCrashReloads.push(Date.now());
       win.webContents.reload();
       return;
     }
 
-    // The main page is gone and nothing loads it again (killed, out of memory, crashed past the
-    // reload limit): mpv must not play on behind a dead window. A reloaded page (above) adopts it.
-    if (win === mainWindow) {
-      void hifiSession.stop();
-    }
   });
 
   loadAppEntry(win);
@@ -1912,19 +1720,7 @@ function createWindow(options = {}) {
   win.on('closed', () => {
     if (mainWindow === win) {
       mainWindow = null;
-      // macOS keeps the app running when its window is closed, so no `before-quit` follows: for
-      // the mods' start note, closing the window is the normal way out there (see `before-quit`).
-      // Not for a page that had stopped answering: that is what the note is for.
-      if (process.platform === 'darwin' && !win.__stoppedAnswering) {
-        modSystem?.noteNormalQuit();
-      }
 
-      // HiFi: mpv plays on in its own process, with no page left to pause it, move to the next
-      // song or let the device go (macOS keeps the app running here). A window rebuild hands mpv
-      // over to the new page and has replaced mainWindow before the old one closes, so this only
-      // runs when the page that drove it is gone for good: stop it, as the Web engine stops with
-      // its page.
-      void hifiSession.stop();
 
 
       // The hidden YouTube Music sandbox window would otherwise keep the app from quitting.
@@ -1948,12 +1744,6 @@ app.whenReady().then(async () => {
     app.quit();
     return;
   }
-  // Partial mpv downloads and half-extracted runtimes that an exit cut off (app.exit, a crash, a
-  // forced kill) go once per launch, also for someone who never downloads again. Only the instance
-  // holding the single-instance lock sweeps them: a second launch on its way out would delete the
-  // download the first one is still writing into the shared userData folder.
-  hifiInstaller.pruneLeftovers()
-    .catch(error => console.warn('[HiFi] could not remove leftover mpv downloads', error));
 
   if (process.platform === 'win32') {
     app.setAppUserModelId(WINDOWS_APP_USER_MODEL_ID);
@@ -2024,24 +1814,6 @@ app.whenReady().then(async () => {
   createWindow();
   focusMainWindow();
 
-  try {
-    modSystem = createModSystem({
-      app,
-      BrowserWindow,
-      getMainWindow: () => mainWindow,
-      getLocaleKey: getMainLocaleKey,
-      isFeatureEnabled: () => readStoredBoolean(MOD_SYSTEM_ENABLED_SETTING_KEY, false),
-    });
-    modSystem.registerIpc();
-    // Loads the enabled mods. If the last start never got to its end, it asks first whether to
-    // start without mods this time, and loads once the answer is in (modSystem.cjs `start`).
-    modSystem.start();
-    if (readStoredBoolean(MOD_SYSTEM_ENABLED_SETTING_KEY, false)) {
-      void modSystem.probeFfmpeg();
-    }
-  } catch (error) {
-    console.error('[Mods] Failed to initialize the mod system', error);
-  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -2082,26 +1854,7 @@ app.on('before-quit', (event) => {
   }
   isQuitHeldForAccounts = false;
   transcodeService.dispose();
-  hifiSession.killSync();
-  // An mpv download the quit cuts off is stopped: its partial files go now if there is time, or
-  // with the installer's sweep of leftovers next time.
-  hifiInstaller.cancel();
 
-
-  // A question about a window that stopped answering is taken down: the app is leaving.
-  mainWindow?.__unresponsivePrompt?.abort();
-  if (modSystem) {
-    try {
-      modSystem.noteNormalQuit();
-    } catch (error) {
-      console.error('[Mods] Failed to take up the start note', error);
-    }
-    try {
-      modSystem.dispose();
-    } catch (error) {
-      console.error('[Mods] Failed to dispose the mod system', error);
-    }
-  }
 
   void qqBackend.stop();
 
@@ -2134,9 +1887,7 @@ ipcMain.handle('save-settings', (event, key, value) => {
   if (typeof key !== 'string') {
     return getPublicSettings();
   }
-  // The HiFi key is the old home of the approved mpv path (now in a file of main's own): nothing
-  // reads it any more, and the renderer has no business writing it.
-  if (isReservedAiCredentialKey(key) || isReservedHifiSettingKey(key)) {
+  if (isReservedAiCredentialKey(key)) {
     return getPublicSettings();
   }
   if (isAiCredentialKey(key)) {
@@ -2152,16 +1903,6 @@ ipcMain.handle('save-settings', (event, key, value) => {
 
   store.set(key, nextValue);
 
-  if (key === MOD_SYSTEM_ENABLED_SETTING_KEY && modSystem) {
-    // Turning the switch off deactivates every running mod immediately rather
-    // than only hiding the UI; turning it on discovers and activates whatever
-    // the user had already confirmed.
-    try {
-      modSystem.loadAll();
-    } catch (error) {
-      console.error('[Mods] Failed to apply the mod system switch', error);
-    }
-  }
 
 
 
@@ -2430,12 +2171,6 @@ ipcMain.handle('window-is-fullscreen', (event) => {
 
 
 
-app.on('will-quit', () => {
-
-  hifiSession.killSync();
-  hifiMpris?.dispose();
-  hifiInstaller.cancel();
-});
 
 
 // The export file is written chunk by chunk while recording (see videoExportFileWriter.cjs);

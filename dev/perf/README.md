@@ -465,7 +465,7 @@ What the outside numbers do and do not see:
   format being decoded. Here one WAV goes straight into the analyser.
 - Electron's preload bridge and the IPC traffic (media session, remote window, stage API), and
   the transparent-window and native-blur modes.
-- Mods (Folium stage layers are mounted but empty), a video layer with a video in it, a user
+- A video layer with a video in it, a user
   cover picture pool, uploaded fonts.
 - The web font for Chinese serif text: the shell refuses every request beyond this machine, so
   the system's fallback font is drawn.

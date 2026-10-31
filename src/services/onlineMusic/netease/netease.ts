@@ -208,7 +208,7 @@ const fetchWithCreds = async (endpoint: string, options: RequestInit = {}, limit
   }
 
   // Note: For Vercel hosted APIs, we rely on the `cookie` query param if cross-site cookies are blocked,
-  // or `credentials: 'include'` if the server allows it. 
+  // or `credentials: 'include'` if the server allows it.
 
   const storedCookie = readProviderSessionValue('netease', 'cookie', ['netease_cookie']);
 
@@ -284,14 +284,6 @@ const fetchWithCreds = async (endpoint: string, options: RequestInit = {}, limit
   return data;
 };
 
-/**
- * One request of the platform's raw endpoints (neteaseRaw.ts): `route` is the local backend's route
- * (`/user/record`), `query` the parameters already written as a query string. The session is added like
- * for every other request; it gets the limit of online requests, and `signal` aborts it as well.
- */
-export const requestNeteaseRoute = (route: string, query: string, signal: AbortSignal) => (
-  fetchWithCreds(query ? `${route}?${query}` : route, { signal }, 'online')
-);
 
 const toHttps = (url?: unknown) => {
   if (typeof url !== 'string' || !url) return '';

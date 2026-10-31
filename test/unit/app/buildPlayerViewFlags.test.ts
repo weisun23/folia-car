@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildPlayerViewFlags } from '@/components/app/presentation/buildPlayerViewFlags';
 
 // test/unit/app/buildPlayerViewFlags.test.ts
-// Whether the capsule's and the Lattice's play/pause can act on the current song. On the HiFi route
-// audioSrc is always null (mpv plays the song), so the current HiFi track has to count too (finding #29).
+// 只有普通音源可用时才允许播放控制。
 
 type FlagInput = Parameters<typeof buildPlayerViewFlags>[0];
 
@@ -16,8 +15,6 @@ const input = (overrides: Partial<FlagInput> = {}): FlagInput => ({
 
     audioSrc: null,
     duration: 0,
-    playbackRoute: 'web',
-    hasHifiTrack: false,
     ...overrides,
 });
 
@@ -29,13 +26,6 @@ describe('canToggleCurrentPlayback', () => {
         expect(canToggle({ audioSrc: null })).toBe(false);
     });
 
-    it('is on for the current HiFi track though audioSrc is null', () => {
-        expect(canToggle({ playbackRoute: 'hifi', hasHifiTrack: true, audioSrc: null })).toBe(true);
-    });
 
-    it('is off on the HiFi route with no HiFi track, and for a leftover track once the route is web', () => {
-        expect(canToggle({ playbackRoute: 'hifi', hasHifiTrack: false })).toBe(false);
-        expect(canToggle({ playbackRoute: 'web', hasHifiTrack: true })).toBe(false);
-    });
 
 });

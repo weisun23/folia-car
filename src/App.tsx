@@ -3,6 +3,7 @@ import { motion, useMotionValueEvent } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft } from 'lucide-react';
 import { isAndroidCar } from './android/nativeBridge';
+import CarNavigation from './android/CarNavigation';
 import { loadCachedOrFetchCover } from './services/coverCache';
 import VisualizerRenderer from './components/visualizer/VisualizerRenderer';
 import CommandPalette from './components/command-palette/CommandPalette';
@@ -19,9 +20,9 @@ import { useProviderSignOut } from './components/app/dialogs/useProviderSignOut'
 import LoginHost from './components/login/LoginHost';
 import { useSettingsDialogModel } from './components/app/dialogs/useSettingsDialogModel';
 import AppOverlays from './components/app/overlays/AppOverlays';
-import PonderHost from './components/ponder/PonderHost';
 
-import { UserGuideModal } from './components/modal/UserGuideModal';
+
+
 import ReleaseNotesDialog from './components/modal/ReleaseNotesDialog';
 import { PlaybackEntryViewPrompt } from './components/modal/playback-entry-view/PlaybackEntryViewPrompt';
 
@@ -74,15 +75,6 @@ import { createLibraryAccountSwitchCleanupPort } from './library/app/createLibra
 import { useLibraryAccountProviders } from './library/core/account/useLibraryAccount';
 import { resolveActiveProviderSummary } from './library/core/account/accountRules';
 import { useAppPreferences } from './hooks/useAppPreferences';
-import { useHifiPlaybackBridge } from './components/hifi/useHifiPlaybackBridge';
-import { seekHifiRoute } from './components/hifi/hifiRouteTransport';
-import { useWebEngineYield } from './components/hifi/useWebEngineYield';
-import { useHifiMediaSessionKeepAlive } from './components/hifi/useHifiMediaSessionKeepAlive';
-import { useHifiMpris } from './components/hifi/useHifiMpris';
-import { useHifiWebRouteNotice } from './components/hifi/useHifiWebRouteNotice';
-import { isHifiRoute, useHifiTrackStore } from './services/hifi/hifiPlayback';
-import { hifiEngine } from './services/hifi/hifiEngine';
-import { selectHifiEngineConfig, useHifiSettingsStore } from './stores/useHifiSettingsStore';
 import { useSleepTimer } from './hooks/useSleepTimer';
 import { useProviderNotices } from './components/app/useProviderNotices';
 import { useLocalLibraryAutoScan } from './hooks/useLocalLibraryAutoScan';
@@ -132,7 +124,7 @@ import { selectThemeSettingsSnapshot, useThemeSettingsStore } from './stores/use
 import { selectSleepTimerSnapshot, useSleepTimerStore } from './stores/useSleepTimerStore';
 import { selectStageSettingsSnapshot, useStageSettingsStore } from './stores/useStageSettingsStore';
 import { selectAudioSettingsSnapshot, useAudioSettingsStore } from './stores/useAudioSettingsStore';
-import { useSettingsModalStore } from './stores/useSettingsModalStore';
+import { openSettings, useSettingsModalStore } from './stores/useSettingsModalStore';
 import { audioBands, audioPower, bass, currentTime, lowMid, lyricCurrentTime, mid, spectrum, treble, vocal } from './stores/motionSignals';
 import { useAppChromeStore } from './stores/useAppChromeStore';
 import { useAppViewStore } from './stores/useAppViewStore';
@@ -151,10 +143,7 @@ import { useThemeQuickEditorContext } from './hooks/useThemeQuickEditorContext';
 import { usePlayerBottomBarOffset } from './hooks/usePlayerBottomBarOffset';
 import { usePlayerBottomBarPositioningEntry } from './hooks/usePlayerBottomBarPositioningEntry';
 import { PlayerBottomBarLayoutContext } from './components/floating-player/PlayerBottomBarLayoutContext';
-import { useFoliumHostBridge } from './mods/runtime/hostBridge';
-import { useFoliumHostActions } from './mods/runtime/hostActions';
 import { refreshPrefetchAfterQueueEdit } from './services/prefetchService';
-import { FoliumStageLayerSlot } from './mods/folium/registries/stageLayers';
 import { errorFields } from './utils/errorText';
 import { runsOnWindows } from './utils/platform';
 
@@ -222,13 +211,13 @@ export default function App() {
     const {
         isTitlebarRevealed,
 
-        setIsPlayerPanelGuideHotspotActive,
+
         isPlayerChromeHidden, setIsPlayerChromeHidden,
         isDevDebugOverlayVisible,
     } = useAppChromeStore(useShallow(state => ({
         isTitlebarRevealed: state.isTitlebarRevealed,
 
-        setIsPlayerPanelGuideHotspotActive: state.setIsPlayerPanelGuideHotspotActive,
+
         isPlayerChromeHidden: state.isPlayerChromeHidden,
         setIsPlayerChromeHidden: state.setIsPlayerChromeHidden,
         isDevDebugOverlayVisible: state.isDevDebugOverlayVisible,
@@ -523,11 +512,6 @@ export default function App() {
             const nextVolume = pendingVolumePreviewRef.current;
             if (nextVolume !== null) {
                 syncOutputGain(nextVolume, 0.015);
-                // On HiFi with software volume the drag is heard from mpv; the engine skips a config it already has.
-                const hifiSettings = useHifiSettingsStore.getState();
-                if (isHifiRoute() && hifiSettings.softwareVolume) {
-                    void hifiEngine.configure(selectHifiEngineConfig(hifiSettings, nextVolume, isMuted));
-                }
             }
         });
     }, [isMuted, syncOutputGain]);
@@ -597,9 +581,6 @@ export default function App() {
         handleSongThemeAutoGenerateChange,
         handleThemeGenerationSourceChange,
     } = themeController;
-    // Folium: publish what is on screen to the main process (runtime snapshot
-    // for main-side mods and the export service).
-    useFoliumHostBridge(theme, isDaylight);
 
     useThemeQuickEditorContext({
         aiTheme,
@@ -644,11 +625,7 @@ export default function App() {
         }
     }, [currentView, isPanelOpen]);
 
-    useEffect(() => {
-        if (isPanelOpen) {
-            setIsPlayerPanelGuideHotspotActive(previous => previous ? false : previous);
-        }
-    }, [isPanelOpen]);
+
 
     const {
         isSearchOpen,
@@ -931,7 +908,6 @@ export default function App() {
     const loopPositionRef = useRef<{ src: string; time: number } | null>(null);
 
     const playbackDeck = usePlaybackDeck(audioRef, audioContextRef);
-    useWebEngineYield({ audioRef, audioContextRef });
 
     const displaySong = usePlaybackStore(selectDisplaySong);
     const displayCoverUrl = usePlaybackStore(selectDisplayCoverUrl);
@@ -1043,7 +1019,6 @@ export default function App() {
         recoverOnlinePlaybackSource,
 
     });
-    useHifiPlaybackBridge({ handleNextTrack, playSong, shouldAutoPlayRef: shouldAutoPlay, isLyricsLoading, effectiveLoopMode, isFmMode });
     useNavidromeScrobbleReporter({
         audioRef,
         currentSong,
@@ -1079,10 +1054,6 @@ export default function App() {
         mediaSessionNextRef,
     };
     useMediaSessionBridge(mediaSessionOptions);
-    // Linux: on the HiFi route the system media controls come from main's MPRIS, fed the same.
-    useHifiMpris(mediaSessionOptions);
-    useHifiMediaSessionKeepAlive();
-    useHifiWebRouteNotice();
 
     usePlaybackVisualizerBridge({
         audioRef,
@@ -1157,8 +1128,7 @@ export default function App() {
         theme,
         visualizerMode,
     ]);
-    const playbackRoute = usePlaybackStore(state => state.playbackRoute);
-    const hasHifiTrack = useHifiTrackStore(state => state.current !== null);
+
 
     const {
         isPlayerView,
@@ -1176,20 +1146,18 @@ export default function App() {
 
         audioSrc,
         duration,
-        playbackRoute,
-        hasHifiTrack,
+
     }), [
 
         audioSrc,
         currentView,
         disableHomeDynamicBackground,
         duration,
-        hasHifiTrack,
         hidePlayerProgressBar,
         hidePlayerRightPanelButton,
         hidePlayerTranslationSubtitle,
 
-        playbackRoute,
+
     ]);
     // 播放页空闲时连指针一起隐藏。复用控制栏的自动隐藏时钟（3 秒无鼠标移动），不新开计时器：
     // 只有「自动隐藏」模式下才成立，`always-hidden` 是常驻隐藏、没有唤回时机，不参与。
@@ -1389,9 +1357,6 @@ export default function App() {
         if (resumedFromFade) {
             setPlayerState(PlayerState.PLAYING);
         }
-        if (seekHifiRoute(time, { resume: true })) {
-            return;
-        }
         if (audioRef.current) {
             audioRef.current.currentTime = time;
             if (audioRef.current.paused) {
@@ -1418,28 +1383,6 @@ export default function App() {
         seekMainAudio,
     ]);
 
-    // Folium services (folium.playback / folium.ui) call through to these App handlers.
-    useFoliumHostActions({
-        play: resumePlayback,
-        pause: pausePlayback,
-        toggle: () => togglePlay(),
-        seek: seekMainAudio,
-        seekToLyricTime: handleLyricLineSeek,
-        next: () => { void handleNextTrack(); },
-        previous: handlePrevTrack,
-        playSong: (song) => playSong(song),
-        playQueueSong: (song, queue, isFm) => playSong(song, queue, isFm),
-        enqueue: addOnlineSongToQueue,
-        navigateToPlayer,
-        navigateToHome,
-        shuffleQueue,
-        toggleLike: handleLike,
-        openVolume: () => commandPalette.invokeCommandById('playback-volume'),
-        isLiked: commandPaletteContext.playback.isSongLiked,
-        isLyricsLoading,
-        persistQueue: persistLastPlaybackCache,
-        refreshQueuePrefetch: (song, previous, next) => refreshPrefetchAfterQueueEdit(song, previous, next, audioQuality, user?.id),
-    });
 
     const visualizerRendererModel = useVisualizerRendererModel({
         theme: visualizerTheme,
@@ -1691,12 +1634,11 @@ export default function App() {
         <audio
             ref={playbackDeck.registerAudio}
             data-playback-deck="A"
-            src={playbackRoute === 'hifi' ? undefined : audioSrc ?? undefined}
+            src={audioSrc ?? undefined}
             preload="auto"
             crossOrigin="anonymous"
             loop={effectiveLoopMode === 'one'}
             onPlay={(e) => {
-                if (isHifiRoute()) return;
                 shouldAutoPlay.current = false;
                 // The same split onTimeUpdate, onSeeked and onLoadedMetadata all make, and the two
                 // handlers that were missing it: while the picture is held this deck is the track
@@ -1705,7 +1647,6 @@ export default function App() {
                 setPlayerState(PlayerState.PLAYING);
             }}
             onPlaying={(e) => {
-                if (isHifiRoute()) return;
                 shouldAutoPlay.current = false;
                 currentTime.set(e.currentTarget.currentTime);
                 setupAudioAnalyzer();
@@ -1721,8 +1662,6 @@ export default function App() {
                 // A pause that flushing a fade-out made, while a new song is already being set up:
                 // the transport state and play intent belong to that song now.
                 if (consumeProgrammaticPause(e.currentTarget)) return;
-                // The Web engine yielding to mpv pauses the deck: the HiFi song's autoplay intent stays.
-                if (isHifiRoute()) return;
                 // A deck whose source failed fires `pause` immediately AFTER `error` - Chromium
                 // clears the play state as part of failing the load - and that is not the listener
                 // pausing. Read as one, it dropped the transport to PAUSED and spent the autoplay
@@ -1737,7 +1676,6 @@ export default function App() {
                 }
             }}
             onTimeUpdate={(e) => {
-                if (isHifiRoute()) return;
                 const audioElement = e.currentTarget;
                 if (!audioElement.paused && !audioElement.ended) currentTime.set(audioElement.currentTime);
                 // Single loop: a wrap from the end back to the start is this track played in full,
@@ -1764,7 +1702,6 @@ export default function App() {
                 if (!audioElement.ended) setPlayerState(PlayerState.PLAYING);
             }}
             onSeeked={(e) => {
-                if (isHifiRoute()) return;
                 // Same split as onTimeUpdate: whichever deck the bar is showing is the one a seek
                 // on it has to be reflected from.
                 currentTime.set(e.currentTarget.currentTime);
@@ -1796,8 +1733,6 @@ export default function App() {
             //     }
             // }}
             onEnded={(e) => {
-                // mpv's own end advances the queue on the HiFi route (useHifiPlaybackBridge).
-                if (isHifiRoute()) return;
                 // Cache if playing fully
                 if (audioSrc && !audioSrc.startsWith('blob:') && currentSong) {
                     cacheSongAssets();
@@ -1817,7 +1752,6 @@ export default function App() {
                 }
             }}
             onLoadedMetadata={(e) => {
-                if (isHifiRoute()) return;
                 const audioElement = e.currentTarget;
                 setDuration(audioElement.duration);
 
@@ -1836,7 +1770,6 @@ export default function App() {
                 currentTime.set(isAndroidCar() ? audioElement.currentTime : 0); // Ensure currentTime is reset when new audio loads
             }}
             onError={(e) => {
-                if (isHifiRoute()) return;
                 const audioElement = e.currentTarget;
                 const reportedDuration = Number.isFinite(audioElement.duration) && audioElement.duration > 0
                     ? audioElement.duration
@@ -1895,6 +1828,13 @@ export default function App() {
         />
     );
     return (
+        <>
+        {isAndroidCar() && <CarNavigation theme={theme} active={isSettingsModalOpen ? 'settings' : isSearchOpen ? 'search' : currentView === 'player' ? 'player' : homeViewTab === 'local' ? 'local' : homeViewTab === 'playlist' ? 'favorites' : undefined}
+            onOpenPlayer={() => { if (isSearchOpen) closeSearchView(); navigateToPlayer(); }}
+            onOpenFavorites={() => { navigateDirectHome(); setHomeViewTab('playlist'); }}
+            onOpenSearch={() => navigateToSearch({ query: '', sourceTab: homeViewTab === 'local' ? 'local' : homeViewTab === 'navidrome' ? 'navidrome' : activeProviderId })}
+            onOpenLocal={() => { navigateDirectHome(); setHomeViewTab('local'); }}
+            onOpenSettings={() => openSettings('options', 'car')} />}
         <AppShell
             appStyle={appStyle}
             isElectronWindow={isElectronWindow}
@@ -1955,20 +1895,6 @@ export default function App() {
                 </PlayerBottomBarLayoutContext.Provider>
             </div>
 
-            {/* Folium `app.overlay` stage layers: above the whole app, inert unless a layer opts in. */}
-            <FoliumStageLayerSlot
-                slot="app.overlay"
-                theme={theme}
-                isDaylight={isDaylight}
-                paused={displayPlayerState !== PlayerState.PLAYING}
-                className="fixed inset-0 pointer-events-none z-[1000]"
-            />
-
-            {}
-
-            {/* 思索教程。常驻的只有悬停探测和提示胶囊；教程层自己走 React.lazy，
-                animejs 不进 bootstrap chunk。 */}
-            <PonderHost theme={theme} isDaylight={isDaylight} />
 
             {currentView === 'player' && !(isLyricMatchOpen && isLocalPlaybackSong(currentSong)) && (
                 <PlayerPanel model={playerPanelModel} />
@@ -2031,9 +1957,10 @@ export default function App() {
                 isDaylight={isDaylight}
                 onClose={startupExperience.closeReleaseNotes}
             />
-            <UserGuideModal theme={theme} />
+
             <PlaybackEntryViewPrompt theme={theme} />
 
         </AppShell>
+        </>
     );
 }

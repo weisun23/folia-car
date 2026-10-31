@@ -90,12 +90,6 @@ vi.mock('@/utils/appNavidromeLyrics', () => ({
     hydrateNavidromeLyricPayload: async () => {},
     resolvePreferredNavidromeLyrics: async () => ({ lines: [{ fullText: 'la', startTime: 0, endTime: 1, words: [] }] }),
 }));
-vi.mock('@/services/hostExtensionHooks', () => ({
-    hasBeforePlayHook: () => false,
-    runBeforePlayHook: async (song: unknown) => song,
-    lyricsForNoLyrics: () => null,
-    notifyPlaybackFailed: () => undefined,
-}));
 const { prefetchNearbySongs } = vi.hoisted(() => ({ prefetchNearbySongs: vi.fn(async () => {}) }));
 vi.mock('@/services/prefetchService', async importOriginal => ({
     ...await importOriginal<typeof import('@/services/prefetchService')>(),

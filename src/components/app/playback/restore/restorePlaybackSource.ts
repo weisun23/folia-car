@@ -6,7 +6,6 @@ import { applyLocalLibraryEntityDisplay, buildUnifiedLocalSong } from '../../../
 import { getLocalLibraryCatalogSnapshot } from '../../../../services/localLibraryEntityRepository';
 import { getNavidromeConfig } from '../../../../services/navidromeService';
 import { applyOnlineAudioSourceMetadata } from '../../../../services/onlinePlayback';
-import { notifyPlaybackFailed } from '../../../../services/hostExtensionHooks';
 import { wholeQueueWritesSoFar } from '../../../../services/wholeQueueWrites';
 import type { ThemeCacheSongKey } from '../../../../services/themeCache';
 import type { LyricData, LocalSong, SongResult, StatusMessage } from '../../../../types';
@@ -37,11 +36,8 @@ import { setStatusMessage as setStatusMsg, useStatusMessageStore } from '../../.
 import { setActiveLocalLyricsSource, setAudioSrc, setCachedCoverUrl, setCurrentSong, usePlaybackStore } from '../../../../stores/usePlaybackStore';
 import { askedSongKeyRef, replaceShownSong } from '../currentSong';
 import { onlineFailureToast } from '../source/onlineFailureToast';
-import { loadLocalSongAudio, loadLocalSongHifiSource, loadNavidromeSongAudio, loadOnlineSongAudio } from '../source/songAudioSource';
+import { loadLocalSongAudio, loadNavidromeSongAudio, loadOnlineSongAudio } from '../source/songAudioSource';
 import { useLyricSettingsStore } from '../../../../stores/useLyricSettingsStore';
-import { useHifiSettingsStore } from '../../../../stores/useHifiSettingsStore';
-import { beginHifiTrack, hifiRouteFor, releaseUnclaimedHifiTrack, whenHifiRuntimeKnown } from '../../../../services/hifi/hifiPlayback';
-import type { PlaybackRoute } from '../../../../types/hifi';
 
 // src/components/app/playback/restore/restorePlaybackSource.ts
 // Rehydrates playable audio and lyrics for a remembered song without reusing stale blob URLs.
@@ -87,15 +83,10 @@ type RestorePlaybackSourceParams = {
      * now with the restored song swapped in where it holds it, never put in front, instead of `queue`.
      */
     queueWritesAtStart?: number;
-    /**
-     * The time to resume at that the caller left (the window hand-off's position). On the web route
-     * <audio>'s loadedmetadata spends it; a local or Navidrome song restored on the HiFi route starts
-     * there and spends it here. Not given: it starts at its beginning.
-     */
+    /** 由普通音频 loadedmetadata 消费的恢复位置。 */
     pendingResumeTimeRef?: MutableRefObject<number | null>;
 };
 
-// null on the HiFi route, which makes no blob URL: the one that was there is revoked all the same.
 const replaceBlobUrl = (
     blobUrlRef: MutableRefObject<string | null>,
     nextBlobUrl: string | null,
@@ -105,34 +96,6 @@ const replaceBlobUrl = (
     }
     blobUrlRef.current = nextBlobUrl;
 };
-
-/**
- * The engine a restored local or Navidrome song plays on. A restore runs at launch, often before the
- * mpv runtime was first asked about: with HiFi on, that answer is waited for, or the song would go to
- * the web engine for want of it. With HiFi off nothing is waited for: the route is web whatever it says.
- */
-const restoredSongRoute = async (kind: 'local' | 'navidrome', songKey: string): Promise<PlaybackRoute> => {
-    if (useHifiSettingsStore.getState().enabled) await whenHifiRuntimeKnown();
-    return hifiRouteFor(kind, songKey);
-};
-
-/** The time a HiFi restore starts at: what the caller left to resume at, spent here. */
-const takeResumeTime = (pendingResumeTimeRef: MutableRefObject<number | null> | undefined): number => {
-    const startSec = pendingResumeTimeRef?.current ?? 0;
-    if (pendingResumeTimeRef) pendingResumeTimeRef.current = null;
-    return startSec;
-};
-
-/*
- * A HiFi restore that does not take over a running mpv is not loaded yet: until the first play (or a seek,
- * or an intent to play left by the caller, which the HiFi bridge acts on), mpv does not open the output
- * device, so a session restored paused does not hold an exclusive DAC. Its HiFi failure falls back to
- * the web route only while the restore is still wanted.
- */
-const deferredHifiLoad = (overtaken: () => boolean) => ({
-    deferLoad: true,
-    stillWanted: () => !overtaken(),
-});
 
 // A failed restore shows its one message, with no countdown and no buttons. It never takes the place
 // of a toast that stays (a newer play's retry or countdown, which the store cannot tell apart from
@@ -144,12 +107,8 @@ const showRestoreMessage = (message: StatusMessage): boolean => {
     return true;
 };
 
-/**
- * The restore itself (see restorePlaybackSourceForSong). A window that took nothing over from mpv and
- * whose restore lands on the web route, fails or is overtaken leaves the track an earlier window left
- * playing to nobody: restorePlaybackSourceForSong stops it then.
- */
-const restoreSourceForSong = async (
+/** 恢复上次普通音频源，保留异步覆盖检查。 */
+export const restorePlaybackSourceForSong = async (
     song: SongResult,
     {
         audioQuality,
@@ -164,7 +123,6 @@ const restoreSourceForSong = async (
         stillWanted,
         hasFallbackSource = false,
         queueWritesAtStart,
-        pendingResumeTimeRef,
     }: RestorePlaybackSourceParams,
 ): Promise<RestorePlaybackSourceOutcome> => {
     let restoredSongKey = getPlaybackSongKey(song);
@@ -202,22 +160,10 @@ const restoreSourceForSong = async (
 
         currentOnlineAudioUrlFetchedAtRef.current = null;
         const audio = loadNavidromeSongAudio(config, navidromeSongToRestore);
-        const onHifi = await restoredSongRoute('navidrome', `navidrome:${navidromeId}`) === 'hifi';
-        // The HiFi route also takes the file's format from the server's record: its signal path shows it.
-        await (onHifi ? audio.takeServerGainAndFormat() : audio.takeServerGain());
+
+        await audio.takeServerGain();
         if (overtaken()) return 'stale';
-        if (onHifi) {
-            // Taken over where mpv still plays it (a rebuilt window), else held at the resume time and loaded on the first play.
-            void beginHifiTrack({
-                song,
-                source: { kind: 'navidrome', carrier: navidromeSongToRestore, streamUrl: audio.rawStreamUrl() },
-                startSec: takeResumeTime(pendingResumeTimeRef),
-                adoptRunning: true,
-                ...deferredHifiLoad(overtaken),
-            });
-        } else {
-            setAudioSrc(audio.streamUrl);
-        }
+        setAudioSrc(audio.streamUrl);
         const restoredCoverUrl = getSongCoverUrl(song) || navidromeSongToRestore.navidromeData.coverArtUrl;
         if (restoredCoverUrl) {
             setCachedCoverUrl(restoredCoverUrl);
@@ -254,9 +200,7 @@ const restoreSourceForSong = async (
         // A local file that cannot be restored has no case of its own: told to the extensions with none,
         // and only where the listener sees the message.
         const tellLocalFailure = (textKey: 'status.localSongNotInLibrary' | 'status.localFileReauthorize') => {
-            if (showRestoreMessage({ type: 'info', text: i18n.t(textKey) })) {
-                notifyPlaybackFailed({ song, reason: null, phase: 'restore', willAutoSkip: false });
-            }
+            showRestoreMessage({ type: 'info', text: i18n.t(textKey) });
         };
         const songs = await getLocalSongs();
         if (overtaken()) return 'stale';
@@ -278,10 +222,9 @@ const restoreSourceForSong = async (
             return 'failed';
         }
 
-        // Asked before the file is read: on the HiFi route mpv reads the file itself, and no blob URL is made.
-        const onHifi = await restoredSongRoute('local', `local:${songToRestore.id}`) === 'hifi';
+
         if (overtaken()) return 'stale';
-        const audio = onHifi ? await loadLocalSongHifiSource(songToRestore) : await loadLocalSongAudio(songToRestore);
+        const audio = await loadLocalSongAudio(songToRestore);
         if (overtaken()) {
             // Never played: nothing holds this URL.
             if (audio && 'blobUrl' in audio) URL.revokeObjectURL(audio.blobUrl);
@@ -293,8 +236,7 @@ const restoreSourceForSong = async (
             return 'failed';
         }
 
-        // null on the HiFi route.
-        const blobUrl = 'blobUrl' in audio ? audio.blobUrl : null;
+        const blobUrl = audio.blobUrl;
         songToRestore = audio.localSong;
         const localCoverUrl = getLocalCoverAssetUrl(songToRestore.localCoverAssetId, 1024);
         const catalog = await getLocalLibraryCatalogSnapshot();
@@ -315,18 +257,7 @@ const restoreSourceForSong = async (
         restoredSongKey = getPlaybackSongKey(restoredSong);
         replaceBlobUrl(blobUrlRef, blobUrl);
         currentOnlineAudioUrlFetchedAtRef.current = null;
-        if ('file' in audio) {
-            // Taken over where mpv still plays it (a rebuilt window), else held at the resume time and loaded on the first play.
-            void beginHifiTrack({
-                song: restoredSong,
-                source: { kind: 'local', localSong: songToRestore, file: audio.file },
-                startSec: takeResumeTime(pendingResumeTimeRef),
-                adoptRunning: true,
-                ...deferredHifiLoad(overtaken),
-            });
-        } else {
-            setAudioSrc(audio.blobUrl);
-        }
+        setAudioSrc(audio.blobUrl);
 
         const resolvedLyrics = await resolveLocalSongLyrics(
             songToRestore,
@@ -362,9 +293,7 @@ const restoreSourceForSong = async (
     // song the listener has left).
     const tellFailure = (shown: OnlineFailure) => {
         if (hasFallbackSource) console.warn('[restorePlaybackSourceForSong] Source not refreshed; the caller falls back to its own', shown.case);
-        else if (showRestoreMessage(onlineFailureToast(shown, i18n.t))) {
-            notifyPlaybackFailed({ song, reason: shown.case, phase: 'restore', willAutoSkip: false });
-        }
+        else showRestoreMessage(onlineFailureToast(shown, i18n.t));
     };
 
     const onlineLyricsState = await loadOnlineLyricsState(song);
@@ -457,21 +386,5 @@ const restoreSourceForSong = async (
         if (overtaken()) return 'stale';
         console.warn('[restorePlaybackSourceForSong] Lyrics could not be restored after the source landed', error);
         return 'restored';
-    }
-};
-
-export const restorePlaybackSourceForSong = async (
-    song: SongResult,
-    params: RestorePlaybackSourceParams,
-): Promise<RestorePlaybackSourceOutcome> => {
-    let outcome: RestorePlaybackSourceOutcome | 'threw' = 'threw';
-    try {
-        outcome = await restoreSourceForSong(song, params);
-        return outcome;
-    } finally {
-        // A restore that landed on the web route has set its address, and the route guard has stopped
-        // mpv then; this covers the restores that set none. Nothing happens where this window holds a
-        // HiFi track of its own (it took the running one over, or its own load replaces it).
-        if (outcome !== 'restored') releaseUnclaimedHifiTrack(`restore ${outcome}`);
     }
 };

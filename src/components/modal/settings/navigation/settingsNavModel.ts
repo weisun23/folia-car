@@ -1,22 +1,10 @@
-import { Boxes, Contrast, Database, Gauge, Hand, LayoutGrid, Link2, MonitorPlay, PlayCircle, SlidersHorizontal, Terminal, TextAlignStart, type LucideIcon } from 'lucide-react';
+import { Car, Contrast, Database, PlayCircle, UserRound, type LucideIcon } from 'lucide-react';
 // src/components/modal/settings/navigation/settingsNavModel.ts
 // Single source of truth for the settings categories: their order in the side list, their grouping,
 // icons and names. A category is cut by what the listener is looking at or doing, so each page holds
 // one subject; which page an option is on is settingsAnchorModel's and the page files' to say.
 
-export type SettingsSectionId =
-    | 'appearance'
-    | 'player'
-    | 'home'
-    | 'playback'
-    | 'lyrics'
-    | 'general'
-    | 'interaction'
-    | 'integration'
-    | 'storage'
-    | 'graphics'
-    | 'mods'
-    | 'developer';
+export type SettingsSectionId = 'account' | 'playback' | 'display' | 'storage' | 'car';
 
 export interface SettingsNavItem {
     id: SettingsSectionId;
@@ -48,40 +36,14 @@ interface GroupSpec {
 
 export const SETTINGS_NAV_GROUP_SPECS: GroupSpec[] = [
     {
-        id: 'interface',
-        labelKey: 'options.settingsGroupInterface',
-        sections: [
-            { id: 'appearance', icon: Contrast, labelKey: 'options.settingsPageAppearance' },
-            { id: 'player', icon: MonitorPlay, labelKey: 'options.settingsPagePlayer' },
-            { id: 'home', icon: LayoutGrid, labelKey: 'options.settingsPageHome' },
-        ],
-    },
-    {
-        id: 'music',
-        labelKey: 'options.settingsGroupMusic',
-        sections: [
-            { id: 'playback', icon: PlayCircle, labelKey: 'options.settingsPagePlayback' },
-            { id: 'lyrics', icon: TextAlignStart, labelKey: 'options.settingsPageLyrics' },
-        ],
-    },
-    {
-        id: 'app',
+        id: 'common',
         labelKey: 'options.settingsGroupApp',
         sections: [
-            { id: 'general', icon: SlidersHorizontal, labelKey: 'options.settingsPageGeneral' },
-            { id: 'interaction', icon: Hand, labelKey: 'options.settingsPageInteraction' },
-            { id: 'integration', icon: Link2, labelKey: 'options.settingsPageIntegration' },
-            { id: 'storage', icon: Database, labelKey: 'options.settingsPageStorage' },
-            { id: 'graphics', icon: Gauge, labelKey: 'options.settingsPageGraphics' },
-        ],
-    },
-    {
-        id: 'advanced',
-        labelKey: 'options.settingsGroupAdvanced',
-        sections: [
-            // The loader only exists in the desktop main process; on web there is nothing to switch on.
-            { id: 'mods', icon: Boxes, labelKey: 'options.settingsPageMods', electronOnly: true },
-            { id: 'developer', icon: Terminal, labelKey: 'options.settingsPageDeveloper' },
+            { id: 'account', icon: UserRound, labelKey: 'options.settingsPageAccount' },
+            { id: 'playback', icon: PlayCircle, labelKey: 'options.settingsPagePlayback' },
+            { id: 'display', icon: Contrast, labelKey: 'options.settingsPageDisplay' },
+            { id: 'storage', icon: Database, labelKey: 'options.settingsPageCache' },
+            { id: 'car', icon: Car, labelKey: 'options.settingsPageCar' },
         ],
     },
 ];

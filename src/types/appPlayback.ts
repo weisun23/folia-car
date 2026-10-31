@@ -12,13 +12,7 @@ export type PlaybackNavigationOptions = {
      * the play waited and the play's queue was the store's, so the landing leaves the new queue standing.
      */
     queueRewritten?: () => boolean;
-    /**
-     * Where a local or Navidrome song starts, in seconds, instead of its beginning: the web route's
-     * deck seeks there once its metadata is in, the HiFi route loads mpv there. Set by the HiFi bridge
-     * when it moves the song it was playing to the other engine (a HiFi failure, HiFi switched off, a
-     * replay after the queue ended), so the listener keeps their place. Only onPlayLocalSong and
-     * onPlayNavidromeSong read it.
-     */
+    /** 普通音频开始播放的位置，元数据就绪后恢复进度。 */
     startAtSec?: number;
     /**
      * false: the song is loaded and left paused, as a paused song moved to the other engine stays
@@ -27,7 +21,7 @@ export type PlaybackNavigationOptions = {
     autoplay?: boolean;
     /**
      * The play's own progress and success toasts ('loading', 'loaded') are not shown: the toast that
-     * is showing (why the song left HiFi) stays. Only onPlayLocalSong and onPlayNavidromeSong read it.
+     * is showing stays. Only onPlayLocalSong and onPlayNavidromeSong read it.
      */
     quietLoadedToast?: boolean;
 };

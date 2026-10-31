@@ -2,8 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // test/unit/playback/libraryPlaybackFailureNotice.test.ts
-// 本地与 Navidrome 点歌失败各自弹一条错误消息；这里锁定它们同样报告一次
-// （hostExtensionHooks.notifyPlaybackFailed → Folium playback.failed），phase 'play'，没有原因码，不自动跳过。
+// 本地与Navidrome播放失败应显示错误；陈旧请求的异常不能覆盖较新的播放提示。
 
 const env = vi.hoisted(() => {
     const entries = new Map<string, string>();
@@ -64,7 +63,6 @@ import React, { act, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { useLibraryPlaybackController } from '@/components/app/playback/start/useLibraryPlaybackController';
 import { startPlay } from '@/components/app/playback/currentSong';
-import { installPlaybackFailedListener } from '@/services/hostExtensionHooks';
 import { getAudioFromLocalSong } from '@/services/localMusicService';
 import { useStatusMessageStore } from '@/stores/useStatusMessageStore';
 import type { LocalSong } from '@/types';
@@ -108,7 +106,6 @@ const deferred = <T,>() => {
 };
 const naviConfig = { serverUrl: 'https://navidrome.example', username: 'u', password: 'p' };
 
-const listener = vi.fn();
 let controller: Controller;
 let root: Root;
 
@@ -138,36 +135,25 @@ beforeEach(async () => {
     env.navidromeConfig = null;
     env.streamUrlError = null;
     env.matchLookup = null;
-    listener.mockReset();
-    installPlaybackFailedListener(listener);
     useStatusMessageStore.setState({ message: null });
     root = createRoot(document.createElement('div'));
     await act(async () => { root.render(React.createElement(Probe)); });
 });
 
 afterEach(async () => {
-    installPlaybackFailedListener(null);
     await act(async () => { root.unmount(); });
     vi.restoreAllMocks();
 });
 
-describe('library playback failure reports', () => {
+describe('本地与Navidrome播放失败提示', () => {
     it('reports a local song whose file cannot be read', async () => {
         await act(async () => { await controller.onPlayLocalSong(localSong); });
         expect(useStatusMessageStore.getState().message).toMatchObject({ type: 'error', text: expect.any(String) });
-        expect(listener).toHaveBeenCalledOnce();
-        expect(listener).toHaveBeenCalledWith({
-            song: expect.objectContaining({ name: 'Local Song', localRef: expect.objectContaining({ songId: 'local-1' }) }),
-            reason: null,
-            phase: 'play',
-            willAutoSkip: false,
-        });
     });
 
     it('reports a Navidrome song when Navidrome is not configured', async () => {
         await act(async () => { await controller.onPlayNavidromeSong(navidromeSong); });
-        expect(listener).toHaveBeenCalledOnce();
-        expect(listener).toHaveBeenCalledWith({ song: navidromeSong, reason: null, phase: 'play', willAutoSkip: false });
+        expect(useStatusMessageStore.getState().message).toMatchObject({ type: 'error' });
     });
 
     it('reports a Navidrome song whose load threw, with the carrier itself', async () => {
@@ -175,8 +161,7 @@ describe('library playback failure reports', () => {
         env.navidromeConfig = naviConfig;
         env.streamUrlError = new Error('stream url failed');
         await act(async () => { await controller.onPlayNavidromeSong(navidromeSong); });
-        expect(listener).toHaveBeenCalledOnce();
-        expect(listener).toHaveBeenCalledWith({ song: navidromeSong, reason: null, phase: 'play', willAutoSkip: false });
+        expect(useStatusMessageStore.getState().message).toMatchObject({ type: 'error' });
     });
 });
 
@@ -192,7 +177,6 @@ describe('library playback failures of a replaced pick', () => {
         startPlay();
         await act(async () => { read.resolve(null); await playing; });
         expect(useStatusMessageStore.getState().message).toBeNull();
-        expect(listener).not.toHaveBeenCalled();
     });
 
     it('reports only the latest of two overlapping library plays', async () => {
@@ -201,10 +185,8 @@ describe('library playback failures of a replaced pick', () => {
         let first!: Promise<void>;
         act(() => { first = controller.onPlayLocalSong(localSong); });
         await act(async () => { await controller.onPlayLocalSong(localSong); });
-        expect(listener).toHaveBeenCalledOnce();
 
         await act(async () => { firstRead.resolve(null); await first; });
-        expect(listener).toHaveBeenCalledOnce();
     });
 
     it.each([
@@ -220,7 +202,6 @@ describe('library playback failures of a replaced pick', () => {
 
         if (!stillCurrent) startPlay();
         await act(async () => { lookup.reject(new Error('cache read failed')); await playing; });
-        expect(listener).toHaveBeenCalledTimes(reports);
         expect(useStatusMessageStore.getState().message).toEqual(
             reports ? expect.objectContaining({ type: 'error' }) : null,
         );

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { isAndroidCar } from '../../../../android/nativeBridge';
 import type { MutableRefObject, RefObject } from 'react';
 import { PlayerState } from '../../../../types';
@@ -6,7 +6,7 @@ import type { ReplayGainInfo, ReplayGainMode, SongResult, StatusMessage } from '
 import type { LocalSong } from '../../../../types';
 import { resolveNavidromePlaybackCarrier } from '../../../../utils/appPlaybackGuards';
 import { calculateReplayGain } from '../../../../utils/replayGain';
-import { applyAudioEqualizerSettings, planAudioEqualizerApply } from '../../../../services/audioEqualizerGraph';
+import { applyAudioEqualizerSettings } from '../../../../services/audioEqualizerGraph';
 import { type AudioEffectChain } from '../../../../services/audioEffects/effectChain';
 import { buildPlaybackGraph } from '../../../../services/playbackGraph';
 import { cachePlayedTrackAssets } from '../../../../services/playedTrackCache';
@@ -20,7 +20,6 @@ import { useAudioSettingsStore } from '../../../../stores/useAudioSettingsStore'
 import { setPlayerState, setReplayGainAppliedDb, setReplayGainEstimated } from '../../../../stores/usePlaybackStore';
 import { useTranslation } from 'react-i18next';
 import { usePlaybackStore } from '../../../../stores/usePlaybackStore';
-import { resolveHeardAudioEqualizerSettings } from '../../../../utils/audioEqualizerModCurve';
 
 // src/components/app/playback/bridges/usePlaybackAudioBridge.ts
 
@@ -74,15 +73,6 @@ export function usePlaybackAudioBridge({
     const equalizerNodesRef = useRef<BiquadFilterNode[]>([]);
     const effectChainRef = useRef<AudioEffectChain | null>(null);
     const audioEqualizerSettings = useAudioSettingsStore(state => state.audioEqualizerSettings);
-    // What is heard: the listener's own settings with a mod's curve over the gains (Folium 1.7). Worked out
-    // here rather than in a selector, which would hand useSyncExternalStore a new object on every read.
-    const modCurve = useAudioSettingsStore(state => state.audioEqualizerModCurve);
-    const modCurveSuspended = useAudioSettingsStore(state => state.audioEqualizerModCurveSuspended);
-    const equalizerOrigin = useAudioSettingsStore(state => state.audioEqualizerChangeOrigin);
-    const heardEqualizerSettings = useMemo(
-        () => resolveHeardAudioEqualizerSettings(audioEqualizerSettings, modCurve, modCurveSuspended),
-        [audioEqualizerSettings, modCurve, modCurveSuspended],
-    );
     // Recalculates source-specific gain after the audio graph or playback settings become ready.
     const applyReplayGain = useCallback(() => {
         if (!currentSong || !gainNodeRef.current || !audioContextRef.current) return;
@@ -172,7 +162,7 @@ export function usePlaybackAudioBridge({
                 analyser,
                 connectSource,
                 equalizerNodesRef,
-                settings: heardEqualizerSettings,
+                settings: audioEqualizerSettings,
             });
             gainNodeRef.current = gainNode;
             // Hands the transport its own fade node; until this runs (or if setup fails) pause and
@@ -187,7 +177,7 @@ export function usePlaybackAudioBridge({
         } catch (error) {
             console.error('Audio Context Setup Failed:', error);
         }
-    }, [analyserRef, applyReplayGain, audioContextRef, audioRef, connectSource, gainNodeRef, getTargetPlaybackVolume, heardEqualizerSettings, syncOutputGain]);
+    }, [analyserRef, applyReplayGain, audioContextRef, audioRef, connectSource, gainNodeRef, getTargetPlaybackVolume, audioEqualizerSettings, syncOutputGain]);
 
     /** 将普通完整播放的音频、封面按现有缓存设置保存。 */
     const cacheSongAssetsFor = useCallback(async (
@@ -234,18 +224,18 @@ export function usePlaybackAudioBridge({
         };
     }, [applyReplayGain, replayGainMode]);
 
-    // 保留用户与模组各自的均衡器平滑时长，单路播放无需等待歌曲交接。
+    // 用户音效提交沿用短平滑时长，避免增益变化产生爆音。
     useEffect(() => {
         const context = audioContextRef.current;
         if (!context || equalizerNodesRef.current.length === 0) {
             return;
         }
-        const apply = (settings: typeof heardEqualizerSettings) => {
-            applyAudioEqualizerSettings(context, equalizerNodesRef.current, settings, planAudioEqualizerApply({ origin: equalizerOrigin }).timeConstant);
+        const apply = (settings: typeof audioEqualizerSettings) => {
+            applyAudioEqualizerSettings(context, equalizerNodesRef.current, settings);
             effectChainRef.current?.apply(settings.effects, settings.enabled);
         };
-        apply(heardEqualizerSettings);
-    }, [audioContextRef, heardEqualizerSettings, equalizerOrigin]);
+        apply(audioEqualizerSettings);
+    }, [audioContextRef, audioEqualizerSettings]);
 
     useEffect(() => () => {
         effectChainRef.current?.dispose();

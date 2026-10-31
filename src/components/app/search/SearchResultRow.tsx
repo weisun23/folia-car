@@ -83,6 +83,7 @@ const SearchResultRow: React.FC<SearchResultRowProps> = ({
                 <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                         <button
+                            data-car-track-title
                             type="button"
                             disabled={isUnavailable}
                             onClick={() => onPlayTrack(track)}
@@ -97,7 +98,7 @@ const SearchResultRow: React.FC<SearchResultRowProps> = ({
                             </span>
                         )}
                     </div>
-                    <div className="mt-1 flex min-w-0 items-center gap-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
+                    <div data-car-track-meta className="mt-1 flex min-w-0 items-center gap-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
                         <span className="min-w-0 truncate">
                             {artists.map((artist, index) => {
                                 const canOpenArtist = Boolean(

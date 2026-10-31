@@ -5,7 +5,6 @@ import {
     resolveLyricSubtitleTracks,
     resolveSingleTrackSubtitleMode,
 } from '@/utils/lyrics/alternateText';
-import { resolveFoliumDisplay } from '@/mods/folium/registries/stageContext';
 import type { Line } from '@/types';
 
 // test/unit/lyrics/alternateText.test.ts
@@ -89,11 +88,6 @@ describe('single-track fallback for modes with their own lyric layout', () => {
         expect(resolveLyricAlternateText(null, 'both')).toBeNull();
     });
 
-    it('hands Folium mods a single-track mode, keeping the public contract unchanged', () => {
-        expect(resolveFoliumDisplay({ subtitleContentMode: 'both' }).subtitleContentMode).toBe('translation');
-        expect(resolveFoliumDisplay({ subtitleContentMode: 'romanization' }).subtitleContentMode).toBe('romanization');
-        expect(resolveFoliumDisplay({}).subtitleContentMode).toBe('translation');
-    });
 
     it('keeps the Lattice translation row enabled under both', () => {
 

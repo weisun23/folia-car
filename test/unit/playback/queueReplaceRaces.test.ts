@@ -34,8 +34,6 @@ const env = vi.hoisted(() => {
         fmBatch: null as Promise<unknown[]> | null,
         /** Holds the Stage API's lookup of a song's details. */
         detailGate: null as Promise<unknown> | null,
-        /** An installed `beforePlay` hook (a mod's) that answers when this resolves, or none. */
-        beforePlay: null as Promise<unknown> | null,
         effects: [] as Array<() => unknown>,
         slots: [] as Array<{ current: unknown }>,
         slotAt: 0,
@@ -80,12 +78,6 @@ vi.mock('zustand', async importOriginal => {
 vi.mock('react-i18next', () => ({
     initReactI18next: { type: '3rdParty', init: vi.fn() },
     useTranslation: () => ({ t: (key: string) => key }),
-}));
-vi.mock('@/services/hostExtensionHooks', () => ({
-    hasBeforePlayHook: () => Boolean(env.self.beforePlay),
-    runBeforePlayHook: async (song: unknown) => { await env.self.beforePlay; return song; },
-    lyricsForNoLyrics: () => null,
-    notifyPlaybackFailed: () => undefined,
 }));
 vi.mock('@/services/onlineMusic/omni', () => ({
     omni: {
@@ -192,7 +184,6 @@ beforeEach(() => {
     env.self.replacementFor.clear();
     env.self.fmBatch = null;
     env.self.detailGate = null;
-    env.self.beforePlay = null;
     env.self.effects.length = 0;
     env.self.slots.length = 0;
     Object.values(prefetch).forEach(fn => fn.mockClear());
@@ -370,62 +361,7 @@ describe('Personal FM and a play that does not land', () => {
         expect(store().isFmMode).toBe(false);
     });
 
-    it('an FM play from the queue that waited for a mod\'s beforePlay hook while the queue was replaced does not turn FM back on', async () => {
-        playerWith([f1, f2, f3], f1, true);
-        const { queue } = mount();
-        const hook = deferred();
-        env.self.beforePlay = hook.promise;
-        const play = queue.playSong(f2, store().playQueue, true);
-        await settle();
 
-        const replaced = [x, y];
-        replaceWhole(replaced);
-        hook.resolve();
-        await play;
-
-        // The song plays on outside the new queue; FM stays as the replacement left it.
-        expect(store().currentSong).toMatchObject({ id: 'f2' });
-        expect(store().isFmMode).toBe(false);
-        expect(store().playQueue).toBe(replaced);
-    });
-
-    it('nor does one that waited for the hook and then fails', async () => {
-        playerWith([f1, f2, f3], f1, true);
-        const { queue } = mount();
-        env.self.audioResultFor.set('f2', unavailable('sign-in-needed'));
-        const hook = deferred();
-        env.self.beforePlay = hook.promise;
-        const play = queue.playSong(f2, store().playQueue, true);
-        await settle();
-
-        replaceWhole([x, y]);
-        hook.resolve();
-        await play;
-
-        expect(store().isFmMode).toBe(false);
-        expect(keys(store().playQueue)).toEqual(keys([x, y]));
-    });
-
-    it('a play that does not land puts FM back as it was when the play wrote it, a replacement during the hook\'s wait included', async () => {
-        // Personal FM started with a batch of its own (a list the store does not hold): after the hook it
-        // still turns FM on, as the user asked, over the replacement during the wait. Its address is refused.
-        playerWith([a, b, c], a);
-        const { queue } = mount();
-        env.self.audioResultFor.set('f1', unavailable('sign-in-needed'));
-        const hook = deferred();
-        env.self.beforePlay = hook.promise;
-        const play = queue.playSong(f1, [f1, f2], true);
-        await settle();
-
-        const replaced = [x, y];
-        replaceWhole(replaced);
-        hook.resolve();
-        await play;
-
-        // Nothing landed: FM goes back off, as the replacement had left it, under the queue the play never wrote.
-        expect(store().isFmMode).toBe(false);
-        expect(store().playQueue).toBe(replaced);
-    });
 });
 
 describe('the failure buttons after the queue was replaced whole', () => {

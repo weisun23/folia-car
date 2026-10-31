@@ -1,12 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { LyricData } from '@/types';
 import { LocalFileLyricAdapter } from '@/utils/lyrics/adapters/LocalFileLyricAdapter';
-import { serializeEnhancedLrc } from '@/utils/lyrics/enhancedLrcSerializer';
-import { buildFoliaLyricDocument, serializeFoliaLyricDocument } from '@/utils/lyrics/foliaLyricDocument';
 
 // test/unit/lyrics/awlrcExportRoundTrip.test.ts
 // An LX Music / KuGou LRC with an `[awlrc:...]` container, imported through the local-file adapter,
-// must survive export as enhanced LRC and as .fia and read back identically.
+// 继续支持原文、翻译、罗马音和逐字时间导入。
 
 // The adapter hands parsing to the worker; run the same parser inline instead.
 vi.mock('@/utils/lyrics/workerClient', async () => {
@@ -45,7 +43,7 @@ const summarize = (lyrics: LyricData | null) => lyrics?.lines
 
 const importFile = (content: string) => new LocalFileLyricAdapter().parse({ type: 'local', lrcContent: content });
 
-describe('awlrc export round trip', () => {
+describe('awlrc import', () => {
     it('imports the container as word-timed lyrics with both alternate tracks', async () => {
         const parsed = await importFile(LX_FILE);
 
@@ -66,22 +64,4 @@ describe('awlrc export round trip', () => {
         ]);
     });
 
-    it('reads back identically after exporting as enhanced LRC', async () => {
-        const parsed = await importFile(LX_FILE);
-        const exported = serializeEnhancedLrc(parsed!);
-
-        expect(exported).toContain('[00:01.00]<00:01.000>君<00:01.400>が<00:01.600>好き<00:02.300>\n[00:01.00]我喜欢你\n[00:01.00]kimi ga suki\n');
-        const reimported = await importFile(exported);
-        expect(reimported?.isWordByWord).toBe(true);
-        expect(summarize(reimported)).toEqual(summarize(parsed));
-    });
-
-    it('reads back identically after exporting as .fia', async () => {
-        const parsed = await importFile(LX_FILE);
-        const exported = serializeFoliaLyricDocument(buildFoliaLyricDocument(parsed!));
-
-        const reimported = await importFile(exported);
-        expect(reimported?.isWordByWord).toBe(true);
-        expect(summarize(reimported)).toEqual(summarize(parsed));
-    });
 });

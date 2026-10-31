@@ -29,7 +29,6 @@ import {
     samePlaybackKeySequence,
 } from '../../../../utils/appPlaybackGuards';
 import { isQueueSongPlayable } from '../playableSong';
-import { supplyLyricsAfterEmptyLoad } from '../createLyricsSetter';
 import {
     canShuffleQueue,
     fmNeedsTopUpAt,
@@ -62,11 +61,9 @@ import { setIsPanelOpen, setPanelTab } from '../../../../stores/useAppViewStore'
 import { useAudioSettingsStore } from '../../../../stores/useAudioSettingsStore';
 import { useSearchNavigationStore } from '../../../../stores/useSearchNavigationStore';
 import { useStableActionSurface } from '../../../../hooks/useStableCallbacks';
-import { hasBeforePlayHook, notifyPlaybackFailed, runBeforePlayHook } from '../../../../services/hostExtensionHooks';
 import { wholeQueueWritesSoFar } from '../../../../services/wholeQueueWrites';
 import { noteQueueStart } from './queueStarts';
 import { errorMessage } from '../../../../utils/errorText';
-import { hifiTransport, isHifiRoute } from '../../../../services/hifi/hifiPlayback';
 
 // src/components/app/playback/start/usePlaybackQueueController.ts
 
@@ -148,11 +145,9 @@ const isPassingFailure = (shown: OnlineFailure) => (
     shown.case === 'unreachable' || shown.case === 'retry-later' || shown.case === 'local-service-stopped'
 );
 
-// The stops that leave the current song where it is pause what actually sounds it. On the HiFi route that
-// is mpv: the deck there has no source, so pausing it alone left the song playing under a stopped player.
+// 停止保留当前歌曲，只暂停普通音频。
 const pauseWhatIsSounding = (audio: HTMLAudioElement | null) => {
     audio?.pause();
-    if (isHifiRoute()) void hifiTransport.pause();
 };
 
 // A sign-in that has run out comes with the button that opens the sign-in window for that platform.
@@ -214,11 +209,10 @@ export function usePlaybackQueueController({
 }: UsePlaybackQueueControllerParams) {
     // Owned here, not passed in: nothing outside this hook reads or writes them. They were declared
     // in App.tsx only because everything about playback used to be.
-    /** Rising id per playSong call: a newer call supersedes an older one still awaiting `beforePlay`. */
+    /** 点播序号使等待平台歌曲转换的旧请求失效。 */
     const playSongCallIdRef = useRef(0);
     /** FM state from before the oldest play that has not shown its song yet; a play that does not land puts it back. */
-    // `queueWrites`: the whole-queue writes when it was kept. One that came since (a mod's replaceQueue ended FM)
-    // makes it stale: no later play puts FM back to it.
+    // 整队列被替换后，不能恢复旧请求记录的FM状态。
     const fmModeBeforePendingPlayRef = useRef<{ isFm: boolean; queueWrites: number } | null>(null);
     const pendingUnavailableSkipTimerRef = useRef<number | null>(null);
     const pendingUnavailableSkipIntervalRef = useRef<number | null>(null);
@@ -418,19 +412,15 @@ export function usePlaybackQueueController({
         isFmCall: boolean = false,
         options: PlaybackNavigationOptions = {}
     ) => {
-        // Extension layers (Folium `playback.beforePlay`) may cancel or redirect this play.
-        // Without an installed hook this is skipped entirely, so the common path stays synchronous.
-        // The hook is async, so a later playSong may finish its hook first; this call then drops
-        // out instead of replacing the song the user picked last.
-        // An automix advance skips the hook (see `isAutomixAdvance`).
+        // 新的点播请求使仍在等待平台转换或音源的旧请求失效。
         const playSongCallId = ++playSongCallIdRef.current;
         // A route that empties the player while this play waits drops it too (`dropPlaysInFlight`).
         const droppedAtStart = playsDroppedSoFar();
-        // No queue given, or the store's own (next / previous, a mod's playQueueItem, the FM top-up): the
+        // No queue given, or the store's own (next / previous, the FM top-up): the
         // buttons of a failure play from the queue as it is when they are pressed. Only a queue not yet in
         // the store (a playlist's song) is kept as it was given. The queue panel hands a copy with the local
         // library's display (playerDisplayQueue, a new array each time), so it is kept too. Read before the
-        // hook's wait, as the caller saw it.
+        // request starts, as the caller saw it.
         const queueFollowsStore = queue.length === 0 || queue === usePlaybackStore.getState().playQueue;
         // A play of a queue of its own, or one that turns Personal FM on or off, starts something new: the FM
         // batches still on their way (a mode switch, a home card) are dropped for it. See queueStarts.ts.
@@ -439,16 +429,14 @@ export function usePlaybackQueueController({
             || !(queueFollowsStore || samePlaybackKeySequence(queue, storeAtCall.playQueue))) {
             noteQueueStart();
         }
-        // Read before the hook's wait too: the whole-queue writes this play must not write over.
+        // 等待平台转换前记录队列版本，保护等待期间的新队列。
         const queueWritesAtStart = wholeQueueWritesSoFar();
         const storeQueueAtStart = usePlaybackStore.getState().playQueue;
         // The queue this play was given is the store's, or a copy of it (the queue panel's display copy, the Stage API's select).
         const yieldsToStore = () => queue.length === 0 || queue === storeQueueAtStart || samePlaybackKeySequence(queue, storeQueueAtStart);
-        // A whole-queue write (a mod's replaceQueue, its undo) came while this play waited, and this play's queue was the store's.
+        // 整队列在等待期间被替换时，当前请求继续读取较新的队列。
         const queueRewritten = () => wholeQueueWritesSoFar() !== queueWritesAtStart && yieldsToStore();
-        const allowedSong = hasBeforePlayHook()
-            ? await runBeforePlayHook(requestedSong)
-            : requestedSong;
+        const allowedSong = requestedSong;
         if (!allowedSong || playSongCallIdRef.current !== playSongCallId || playsDroppedSoFar() !== droppedAtStart) {
             return;
         }
@@ -490,7 +478,7 @@ export function usePlaybackQueueController({
         const keptFmMode = fmModeBeforePendingPlayRef.current;
         const fmModeToRestore = keptFmMode && keptFmMode.queueWrites === wholeQueueWritesSoFar() ? keptFmMode.isFm : wasFmMode;
         fmModeBeforePendingPlayRef.current = { isFm: fmModeToRestore, queueWrites: wholeQueueWritesSoFar() };
-        // A whole-queue write during the hook's wait has set Personal FM for the store's queue (a replacement
+        // A whole-queue write during the wait has set Personal FM for the store's queue (a replacement
         // ends it): a play from that queue keeps it so, instead of the FM state it was called with.
         const playsAsFm = queueRewritten() ? wasFmMode : isFmCall;
         setIsFmMode(playsAsFm);
@@ -512,7 +500,7 @@ export function usePlaybackQueueController({
             fmModeBeforePendingPlayRef.current = null;
             // A whole-queue write while this play waited has ended Personal FM already: put back, the radio's
             // songs would be added after that queue. This holds whatever queue the play was given.
-            // Counted from this play's own FM write: one during the hook's wait came before it, and
+            // Counted from this play's own FM write: one during the wait came before it, and
             // `fmModeToRestore` was read after it, so putting that back is right.
             if (wholeQueueWritesSoFar() !== queueWritesAtFmWrite) return;
             if (usePlaybackStore.getState().isFmMode !== fmModeToRestore) setIsFmMode(fmModeToRestore);
@@ -544,7 +532,6 @@ export function usePlaybackQueueController({
             quietLoadedToast: undefined,
         };
         // Where a local or Navidrome song starts, whether it plays and whether it shows its own toasts:
-        // the HiFi bridge asks for them when it moves the song it was playing to the other engine.
         const startOptions: Pick<PlaybackNavigationOptions, 'startAtSec' | 'autoplay' | 'quietLoadedToast'> = {
             startAtSec: options.startAtSec,
             autoplay: options.autoplay,
@@ -560,9 +547,6 @@ export function usePlaybackQueueController({
             return liveQueue.length > 0 ? liveQueue : null;
         };
         const readClickTimeQueue = (): SongResult[] | null => (queueFollowsStore ? readLiveQueue() : null);
-        const tellFailure = (shown: OnlineFailure | null, willAutoSkip: boolean) => {
-            notifyPlaybackFailed({ song, reason: shown?.case ?? null, phase: 'play', willAutoSkip });
-        };
 
         // How a failure of this play is shown. The refusals the listener can act on (sign in, a
         // membership, a purchase, a region) stop here; with 「无法播放时自动跳过」 on, those of only this
@@ -572,9 +556,6 @@ export function usePlaybackQueueController({
         // quality, the stage and the queue of the moment they are pressed).
         const presentOnlineFailure = (shown: OnlineFailure) => {
             restoreFmModeIfNotLanded();
-            // Whatever is shown below, this play gave up: the song before it, still playing, is no longer
-            // overtaken (`onceShown` in currentSong.ts). Its own answer stays, for the countdown's skip and its cancel.
-            isLatestPlaybackRequest.abandon();
             setIsLyricsLoading(false);
             const said = onlineFailureToast(shown, t);
             const stopHere = () => {
@@ -585,7 +566,6 @@ export function usePlaybackQueueController({
             };
             if (stopsPlayback(shown, readAutoSkipUnplayable())) {
                 stopHere();
-                tellFailure(shown, false);
                 return;
             }
             const nextSong = getNextPlayableQueueSong(queueContext, song, isFmCall);
@@ -612,7 +592,6 @@ export function usePlaybackQueueController({
                         unavailableSkipCount: skipCount + 1,
                     });
                 }, stopsPlayback(shown) ? () => { if (isLatestPlaybackRequest()) stopHere(); } : undefined);
-                tellFailure(shown, true);
                 return;
             }
             if (stopsPlayback(shown)) {
@@ -633,7 +612,6 @@ export function usePlaybackQueueController({
                     },
                 } : said);
             }
-            tellFailure(shown, false);
         };
 
         // A song taken down (the platform's record says so) looks for another version first: found, the
@@ -651,7 +629,6 @@ export function usePlaybackQueueController({
                 lookupFailure = onlineFailureOf({ operation: 'audio', providerId }, { error });
             }
             if (!isLatestPlaybackRequest()) {
-                isLatestPlaybackRequest.abandon();
                 return;
             }
 
@@ -659,7 +636,6 @@ export function usePlaybackQueueController({
                 restoreFmModeIfNotLanded();
                 // The other version, if the listener takes it, is a play of its own: this one ends here,
                 // and the dialog closed leaves the song before it playing.
-                isLatestPlaybackRequest.abandon();
                 setStatusMsg(null);
                 setPendingUnavailableReplacement({
                     originalSong: song,
@@ -676,7 +652,6 @@ export function usePlaybackQueueController({
                     },
                 });
                 // A dialog shows instead of a failure, but this song itself cannot play: told once, with no countdown.
-                tellFailure(shown, false);
                 return;
             }
             presentOnlineFailure(lookupFailure && isPassingFailure(lookupFailure) ? lookupFailure : shown);
@@ -696,15 +671,12 @@ export function usePlaybackQueueController({
                 ?? localSongs.find(ls => ls.id === song.localRef.songId)
                 ?? null;
             if (!isLatestPlaybackRequest()) {
-                isLatestPlaybackRequest.abandon();
                 return;
             }
 
             if (!localData) {
                 restoreFmModeIfNotLanded();
-                isLatestPlaybackRequest.abandon();
                 setStatusMsg({ type: 'error', text: t('status.localFilePlaybackError') });
-                tellFailure(null, false);
                 return;
             }
             const resolvedLocalData = localData;
@@ -718,7 +690,6 @@ export function usePlaybackQueueController({
             fmModeBeforePendingPlayRef.current = null;
             // Handed over: onPlayLocalSong takes a play of its own, and whether the song before it is
             // overtaken is that play's to say now.
-            isLatestPlaybackRequest.abandon();
             await onPlayLocalSong(resolvedLocalData, localQueue, {
                 ...startOptions,
                 shouldNavigateToPlayer,
@@ -732,9 +703,7 @@ export function usePlaybackQueueController({
             const navidromeSong = resolveNavidromePlaybackCarrier(song);
             if (!navidromeSong) {
                 restoreFmModeIfNotLanded();
-                isLatestPlaybackRequest.abandon();
                 setStatusMsg({ type: 'error', text: t('status.playbackError') });
-                tellFailure(null, false);
                 return;
             }
 
@@ -743,7 +712,6 @@ export function usePlaybackQueueController({
                 .filter((queuedSong): queuedSong is NavidromeSong => Boolean(queuedSong));
             fmModeBeforePendingPlayRef.current = null;
             // Handed over, as to onPlayLocalSong above.
-            isLatestPlaybackRequest.abandon();
             await onPlayNavidromeSong(navidromeSong, navidromeQueue, {
                 ...startOptions,
                 shouldNavigateToPlayer,
@@ -764,7 +732,6 @@ export function usePlaybackQueueController({
             : await hasCachedSongAudio(song);
 
         if (!isLatestPlaybackRequest()) {
-            isLatestPlaybackRequest.abandon();
             return;
         }
 
@@ -787,7 +754,6 @@ export function usePlaybackQueueController({
             });
             if (!isLatestPlaybackRequest()) {
                 giveBackUnusedCopy();
-                isLatestPlaybackRequest.abandon();
                 return;
             }
 
@@ -799,7 +765,6 @@ export function usePlaybackQueueController({
             }
         } catch (error) {
             if (!isLatestPlaybackRequest()) {
-                isLatestPlaybackRequest.abandon();
                 return;
             }
             console.error('[App] Failed to fetch song URL:', error);
@@ -822,7 +787,6 @@ export function usePlaybackQueueController({
             // The play that overtook this one may end without asking for a song of its own.
             withdrawAsk(song);
             giveBackUnusedCopy();
-            isLatestPlaybackRequest.abandon();
             return;
         }
         // The song before may have failed while this one loaded (its countdown, its toast that stays):
@@ -924,12 +888,10 @@ export function usePlaybackQueueController({
                 onDone: () => setIsLyricsLoading(false),
             });
             // The load has ended; a song still asked for that it left without lyrics may get some from a mod.
-            if (askedSongKeyRef.current === songKey) supplyLyricsAfterEmptyLoad();
         } catch (error) {
             console.warn('[App] Lyric fetch failed', error);
             setLyrics(null);
             setIsLyricsLoading(false);
-            if (askedSongKeyRef.current === songKey) supplyLyricsAfterEmptyLoad();
         }
 
         try {
@@ -1103,7 +1065,6 @@ export function usePlaybackQueueController({
             setStatusMsg({ type: 'error', text: t('status.playbackError') });
             // playSong shows and tells the failures it knows of itself; this is a throw it did not catch
             // (the desktop cache, a cache entry moved). The listener sees the other version fail: told once.
-            notifyPlaybackFailed({ song: replacementSong, reason: null, phase: 'play', willAutoSkip: false });
         }
     }, [buildQueueWithReplacementSong, pendingUnavailableReplacement, playSong, setStatusMsg, t]);
 
@@ -1246,9 +1207,6 @@ export function usePlaybackQueueController({
         const currentIndex = queueIndexOf(playQueue, currentSong);
         const hasNextTrack = hasTrackToSkipTo(playQueue.length, currentIndex, loopMode, isFmMode);
         const said: StatusMessage = shown ? onlineFailureToast(shown, t) : { type: 'error', text: t('status.playbackError') };
-        const tell = (willAutoSkip: boolean) => {
-            notifyPlaybackFailed({ song: currentSong, reason: shown?.case ?? null, phase: 'mid-playback', willAutoSkip });
-        };
         // A refusal the listener can act on stops the song where it is: it was playing, so PAUSED.
         const stopHere = (stopped: OnlineFailure) => {
             shouldAutoPlayRef.current = false;
@@ -1259,14 +1217,12 @@ export function usePlaybackQueueController({
 
         if (shown && stopsPlayback(shown, readAutoSkipUnplayable())) {
             stopHere(shown);
-            tell(false);
             return;
         }
 
         if (!hasNextTrack || skipCount >= MAX_UNAVAILABLE_AUTO_SKIP_COUNT) {
             if (shown && stopsPlayback(shown)) {
                 stopHere(shown);
-                tell(false);
                 return;
             }
             setPlayerState(PlayerState.IDLE);
@@ -1286,7 +1242,6 @@ export function usePlaybackQueueController({
                     if (isFailedPlaybackCurrent()) retryPlay();
                 },
             } : said);
-            tell(false);
             return;
         }
 
@@ -1303,7 +1258,6 @@ export function usePlaybackQueueController({
                 fromSong: currentSong ?? undefined,
             });
         }, shown && stopsPlayback(shown) ? () => { if (isFailedPlaybackCurrent()) stopHere(shown); } : undefined);
-        tell(true);
     }, [audioRef, clearPendingUnavailableSkip, currentSong, isFmMode, loopMode, playQueue, playbackAutoSkipCountRef, setPlayerState, shouldAutoPlayRef, showTimedSkipPrompt, t]);
 
     const shuffleQueue = useCallback(() => {

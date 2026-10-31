@@ -219,7 +219,6 @@ const startupRecord = (running, startup, tree, resources, serviceWorkers) => {
     const tasks = startup.longTasks;
     const sumOf = list => round(list.reduce((sum, task) => sum + task.duration, 0));
     const evaluated = first('main-script-evaluated');
-    const mods = running.events.find(event => event.kind === 'ipc' && event.channel === 'folia-mods:list');
     const ipcBefore = running.events.filter(event => event.kind === 'ipc' && event.t <= startup.timeOrigin + mounted);
     const scripts = (resources?.frameTree?.resources ?? []).filter(resource => resource.type === 'Script' || /\.js(\?|$)/.test(resource.url))
         .map(resource => ({ name: resource.url.replace(/^.*\/dist\//, ''), bytes: sizeOfAsset(resource.url) }))
@@ -256,8 +255,6 @@ const startupRecord = (running, startup, tree, resources, serviceWorkers) => {
             longTasksBeforeFirstScreen: sumOf(tasks.filter(task => task.start < mounted)),
             longTasksAfterFirstScreen: sumOf(tasks.filter(task => task.start >= mounted && task.start < usableAt)),
             longestTask: round(Math.max(0, ...tasks.map(task => task.duration))),
-            modsListAnsweredAt: mods ? round(mods.t + mods.ms - startup.timeOrigin) : null,
-            modsListTook: mods?.ms ?? null,
             ipcCallsBeforeFirstScreen: ipcBefore.length,
             ipcTimeBeforeFirstScreen: round(ipcBefore.reduce((sum, event) => sum + event.ms, 0)),
             scriptsLoaded: scripts.length,

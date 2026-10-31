@@ -23,11 +23,11 @@ const requestPrompt = (page: Page) => page.evaluate(async () => {
     return requestPlaybackEntryViewPrompt({ withLibrarySuite: true }) as boolean;
 });
 
-/** 这个构建会不会自动跑启动顺序（USER_GUIDE_AUTO_OPEN_VERSION 是当前版本时才跑）。 */
+/** 这个构建会不会自动跑启动顺序（RELEASE_NOTES_AUTO_OPEN_VERSION 是当前版本时才跑）。 */
 const runsStartupSequence = (page: Page) => page.evaluate(async (appVersion) => {
-    const modulePath = '/src/components/modal/userGuideContent.ts';
-    const { USER_GUIDE_AUTO_OPEN_VERSION } = await import(/* @vite-ignore */ modulePath);
-    return USER_GUIDE_AUTO_OPEN_VERSION === appVersion;
+    const modulePath = '/src/components/modal/newFeaturesRelease.ts';
+    const { RELEASE_NOTES_AUTO_OPEN_VERSION } = await import(/* @vite-ignore */ modulePath);
+    return RELEASE_NOTES_AUTO_OPEN_VERSION === appVersion;
 }, APP_VERSION);
 
 /** 起应用；`seed` 在基础状态之后再改 localStorage（基础状态把思索引导记成当前版本已看过，启动顺序因此不动）。 */
@@ -89,7 +89,7 @@ test('the two-page prompt moves back and forth and writes each pick as it is mad
     expect(await requestPrompt(page)).toBe(false);
 });
 
-test('a fresh install is asked after the release notes, and the sequence moves on to Ponder', async ({ page }) => {
+test('a fresh install is asked after the release notes, and finishes without a tutorial', async ({ page }) => {
     await boot(page, ({ guideKey, releaseKey, appVersion }) => {
         localStorage.removeItem(guideKey);
         localStorage.removeItem('library_suite_prompt_seen');
@@ -105,7 +105,7 @@ test('a fresh install is asked after the release notes, and the sequence moves o
     expect(await storageOf(page, 'playback_entry_view_chosen')).toBe('true');
     // 没点过卡片也算选了：关掉时把生效的界面（测试构建钉在 grid）记下来，之后改初始选择不会把人带走。
     expect(await storageOf(page, 'library_suite')).toBe('grid');
-    await expect(page.getByTestId('ponder-onboarding')).toBeVisible();
+    await expect(page.getByTestId('ponder-onboarding')).toHaveCount(0);
 });
 
 test('an install that answered the old single-page prompt is asked for the library interface once, whatever the release', async ({ page }) => {

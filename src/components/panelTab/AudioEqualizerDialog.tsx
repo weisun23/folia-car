@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     AUDIO_EQUALIZER_CUSTOM_SLOT_IDS,
@@ -12,15 +12,11 @@ import {
 } from '../../utils/audioEqualizer';
 import { AUDIO_SOUND_PRESETS, AUDIO_SOUND_PRESET_IDS } from '../../utils/audioPresets';
 import { createNeutralAudioEffects, type AudioEffectId, type AudioEffectSettings } from '../../utils/audioEffects';
-import { resolveHeardAudioEqualizerSettings } from '../../utils/audioEqualizerModCurve';
 import Sheet from '../shared/Sheet';
 import { Toggle } from '../modal/settings/kit';
 import AudioEffectGrid from './equalizer/AudioEffectGrid';
 import EqualizerBandGrid from './equalizer/EqualizerBandGrid';
 import PresetChips from './equalizer/PresetChips';
-import ModCurveNotice from './equalizer/ModCurveNotice';
-import HifiBypassNotice from '../hifi/HifiBypassNotice';
-import { useIsHifiRoute } from '../hifi/useHifiSignalPath';
 import { useAudioSettingsStore } from '../../stores/useAudioSettingsStore';
 
 // src/components/panelTab/AudioEqualizerDialog.tsx
@@ -37,21 +33,11 @@ const PRESET_IDS: AudioEqualizerModeId[] = [...AUDIO_SOUND_PRESET_IDS, ...AUDIO_
 const AudioEqualizerDialog: React.FC<AudioEqualizerDialogProps> = ({ isDaylight }) => {
     const { t } = useTranslation();
     const ownSettings = useAudioSettingsStore(state => state.audioEqualizerSettings);
-    const modCurve = useAudioSettingsStore(state => state.audioEqualizerModCurve);
-    const modCurveSuspended = useAudioSettingsStore(state => state.audioEqualizerModCurveSuspended);
     const isOpen = useAudioSettingsStore(state => state.isAudioEqualizerOpen);
     const close = useAudioSettingsStore(state => state.closeAudioEqualizer);
     const commitSettings = useAudioSettingsStore(state => state.handleSetAudioEqualizerSettings);
     const commitEnabled = useAudioSettingsStore(state => state.handleSetAudioEqualizerEnabled);
-    // What is heard: the listener's own settings, with a mod's curve over the gains while it plays (Folium 1.7).
-    const settings = useMemo(
-        () => resolveHeardAudioEqualizerSettings(ownSettings, modCurve, modCurveSuspended),
-        [ownSettings, modCurve, modCurveSuspended],
-    );
-    const curveHeard = Boolean(modCurve) && !modCurveSuspended;
-    // On the HiFi route mpv plays the song and none of this is heard: the window only shows the settings, kept for the web engine.
-    const isHifiRoute = useIsHifiRoute();
-    const readOnly = curveHeard || isHifiRoute;
+    const settings = ownSettings;
     const [draft, setDraft] = useState<AudioEqualizerSettings>(settings);
     const draftRef = useRef(draft);
     const mountedRef = useRef(false);
@@ -73,13 +59,7 @@ const AudioEqualizerDialog: React.FC<AudioEqualizerDialogProps> = ({ isDaylight 
         }
     }, [isOpen, settings]);
 
-    /*
-     * The window is drawn only while the controls tab is up, and the tab can be switched away under it (a
-     * Personal FM start, the now-playing card, a mod opening another tab), which leaves the open flag up and
-     * every mod write refused `panel-open`. So going away closes it. A microtask later, and only if it did
-     * not come back: development's StrictMode unmounts and remounts at once, and the "Audio effects" command
-     * raises the flag before the window mounts.
-     */
+    // 面板卸载后清除打开状态；延迟一个微任务，以保留StrictMode的立即重挂载。
     useEffect(() => {
         mountedRef.current = true;
         return () => {
@@ -156,15 +136,12 @@ const AudioEqualizerDialog: React.FC<AudioEqualizerDialogProps> = ({ isDaylight 
     // The switch stops the processing and keeps every value.
     const setEnabled = (enabled: boolean) => {
         updateDraft({ ...draftRef.current, enabled });
-        // Only the switch: a mod's curve stays, and nothing else in the draft is written by it.
+        // 开关只改启用状态，不覆盖尚未提交的推子草稿。
         commitEnabled(enabled);
     };
 
-    // While a mod's curve plays the bands and effects are read-only; this keeps a stray commit from writing it into a slot.
-    // A let-go with nothing edited (a key, focus passing through, a press on a thumb) writes nothing either: any
-    // write ends a curve on hold, and only an edit of the listener's own sound is meant to.
+    // 只有实际编辑音效时才写入，避免焦点或按键提交重复落盘。
     const commitDraft = () => {
-        if (readOnly) return;
         if (areAudioEqualizerSettingsEqual(resolveAudioEqualizerSettings(draftRef.current), ownSettings)) return;
         commitSettings(draftRef.current);
     };
@@ -172,9 +149,9 @@ const AudioEqualizerDialog: React.FC<AudioEqualizerDialogProps> = ({ isDaylight 
     const presetChips = (
         <PresetChips
             presetIds={PRESET_IDS}
-            chosen={curveHeard ? null : draft.preset}
+            chosen={draft.preset}
             onChoose={applyPreset}
-            canReset={!curveHeard && isAudioEqualizerCustomSlotId(draft.preset)}
+            canReset={isAudioEqualizerCustomSlotId(draft.preset)}
             onReset={resetActiveCustomSlot}
         />
     );
@@ -193,26 +170,20 @@ const AudioEqualizerDialog: React.FC<AudioEqualizerDialogProps> = ({ isDaylight 
                     <span className="whitespace-nowrap text-xs text-[color:var(--st-t2)] max-sm:sr-only">
                         {t(draft.enabled ? 'ui.equalizerEnabled' : 'ui.equalizerDisabled')}
                     </span>
-                    <Toggle checked={draft.enabled} onChange={setEnabled} disabled={isHifiRoute} />
+                    <Toggle checked={draft.enabled} onChange={setEnabled} />
                 </label>
             )}
         >
             {/* 这一层排窗口里的内容（至少和窗口一样高，多出的高度给推子），也让这扇对话框自己能被思索命中。 */}
-            <div data-ponder="audio-equalizer" className="flex min-h-full flex-col">
-                <HifiBypassNotice />
-                <ModCurveNotice />
-                {isHifiRoute ? (
-                    // Out of reach on HiFi as well: a preset would write a sound that is not heard.
-                    <div inert className="opacity-40">{presetChips}</div>
-                ) : presetChips}
+            <div className="flex min-h-full flex-col">
+                {presetChips}
                 {/* Dimmed while processing is off, and still in reach: an edit turns processing on. */}
-                {/* While a mod's curve plays they are read-only: keep it as a custom slot first. */}
                 {/* The grids take the faders and sliders out of reach themselves: a narrow window must still scroll the bands sideways to show them all. */}
                 <div
-                    className={`st-t-move flex flex-1 flex-col transition-opacity${draft.enabled && !readOnly ? '' : ' opacity-40'}`}
+                    className={`st-t-move flex flex-1 flex-col transition-opacity${draft.enabled ? '' : ' opacity-40'}`}
                 >
-                    <EqualizerBandGrid gains={draft.gains} onBandChange={updateBandDraft} onCommit={commitDraft} readOnly={readOnly} />
-                    <AudioEffectGrid effects={draft.effects} onEffectChange={updateEffectDraft} onCommit={commitDraft} readOnly={readOnly} />
+                    <EqualizerBandGrid gains={draft.gains} onBandChange={updateBandDraft} onCommit={commitDraft} />
+                    <AudioEffectGrid effects={draft.effects} onEffectChange={updateEffectDraft} onCommit={commitDraft} />
                 </div>
             </div>
         </Sheet>

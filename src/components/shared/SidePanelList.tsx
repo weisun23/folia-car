@@ -70,17 +70,17 @@ export function SidePanelList<T>({
             // Use a small timeout to ensure the list has rendered first
                 const isInitialOpen = lastScrollTargetRef.current === null;
                 const delay = isInitialOpen ? 50 : 350; // Debounce subsequent scroll updates
-                
+
                 const timer = setTimeout(() => {
                     const list = virtualListRef.current;
                     if (!list) return;
-    
+
                     // If opening panel for the first time
                     if (isInitialOpen) {
                         // Start from nearby (e.g. 8 items above) to create a short smooth scroll effect
                         const jumpIndex = Math.max(0, focusedIndex - 8);
                         list.scrollToRow({ index: jumpIndex, align: 'start', behavior: 'auto' });
-                        
+
                         setTimeout(() => {
                             list.scrollToRow({ index: focusedIndex, align: 'center', behavior: 'smooth' });
                         }, 50);
@@ -88,7 +88,7 @@ export function SidePanelList<T>({
                         // If already open, just smoothly scroll to the target directly
                         list.scrollToRow({ index: focusedIndex, align: 'center', behavior: 'smooth' });
                     }
-                    
+
                     lastScrollTargetRef.current = focusedIndex;
                 }, delay);
                 return () => clearTimeout(timer);
@@ -115,7 +115,7 @@ export function SidePanelList<T>({
                 >
                     {/* Header */}
                     <div className="flex items-center justify-between gap-2 mb-4 shrink-0">
-                        <div className="min-w-0 flex-1">
+                        <div data-car-list-heading className="min-w-0 flex-1">
                             {headerLeadingActions}
                             {!hideTitle && (
                                 <h3 className="font-bold text-lg tracking-tight truncate pr-2">
@@ -172,17 +172,18 @@ export const TrackListItem = React.memo<{
     const { t } = useTranslation();
     const coverUrl = getSongCoverUrl(track) || '';
     const artistName = getSongArtistLabel(track).split(',')[0]?.trim() || 'Unknown Artist';
-    
+
     return (
-        <div 
-            style={style} 
+        <div
+            style={style}
             className="px-2 py-1"
         >
-            <div 
+            <div
+                data-car-track-row
                 onClick={isUnavailable ? undefined : onPlay}
                 className={`flex items-center gap-3 p-2 rounded-lg transition-colors w-full h-full ${
-                    isUnavailable 
-                        ? 'opacity-40 cursor-not-allowed' 
+                    isUnavailable
+                        ? 'opacity-40 cursor-not-allowed'
                         : isActive
                             ? 'bg-black/10 dark:bg-white/10 cursor-pointer group'
                             : 'hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer group'
@@ -190,8 +191,8 @@ export const TrackListItem = React.memo<{
             >
                 <div className="relative w-10 h-10 shrink-0 rounded overflow-hidden bg-zinc-200 dark:bg-zinc-800">
                     {coverUrl && (
-                        <img 
-                            src={getSizedCoverUrl(coverUrl, 50)} 
+                        <img
+                            src={getSizedCoverUrl(coverUrl, 50)}
                             alt={track.name}
                             className="w-full h-full object-cover"
                             loading="lazy"
@@ -205,14 +206,14 @@ export const TrackListItem = React.memo<{
                 </div>
                 <div className="flex flex-col min-w-0 flex-1 justify-center">
                     <div className="flex min-w-0 items-baseline gap-1.5 leading-tight">
-                        <span className="text-sm font-semibold truncate">{track.name}</span>
+                        <span data-car-track-title className="text-sm font-semibold truncate">{track.name}</span>
                         {albumTrackLabel && (
                             <span className="shrink-0 text-[10px] font-medium tabular-nums opacity-45">
                                 {albumTrackLabel}
                             </span>
                         )}
                     </div>
-                    <div className="text-[10px] opacity-60 truncate leading-tight mt-0.5">{artistName}</div>
+                    <div data-car-track-meta className="text-[10px] opacity-60 truncate leading-tight mt-0.5">{artistName}</div>
                 </div>
                 {!isUnavailable && onAddToQueue && (
                     <button
@@ -241,11 +242,11 @@ export const CollectionListItem = React.memo<{
     isActive?: boolean;
 }>(({ item, index, style, onClick, isActive }) => {
     return (
-        <div 
-            style={style} 
+        <div
+            style={style}
             className="px-2 py-1"
         >
-            <div 
+            <div
                 onClick={onClick}
                 className={`flex items-center gap-3 p-2 rounded-lg transition-colors w-full h-full ${
                     isActive
@@ -255,7 +256,7 @@ export const CollectionListItem = React.memo<{
             >
                 <div className="w-10 h-10 shrink-0 rounded overflow-hidden bg-zinc-200 dark:bg-zinc-800 relative">
                     {item.coverUrl && (
-                        <img 
+                        <img
                             src={getSizedCoverUrl(item.coverUrl, 512)}
                             alt={item.name}
                             className="w-full h-full object-cover"

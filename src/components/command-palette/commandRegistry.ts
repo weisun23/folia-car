@@ -25,8 +25,7 @@ let installedSuiteChromeCommands: readonly CommandPaletteCommand[] = [];
  * before anything renders. The static list's invariants are re-checked over the combined list here, the
  * same way commands/index.ts checks them at module load: a duplicate id throws, and the list is left as it was.
  *
- * Mutated in place rather than reassigned, because every consumer imported the array itself (mod
- * commands are mirrored in the same way, see mods/folium/commandPaletteSync.ts).
+ * 原位更新数组，让已经导入命令表的调用方继续读取同一引用。
  */
 export const setSuiteChromeCommands = (commands: readonly CommandPaletteCommand[]) => {
     const rest = COMMAND_PALETTE_COMMANDS.filter(command => !installedSuiteChromeCommands.includes(command));

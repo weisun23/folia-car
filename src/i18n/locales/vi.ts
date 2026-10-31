@@ -2,6 +2,12 @@
 
 export default {
   "car": {
+    "navigation": "Điều hướng nhạc",
+    "navPlayer": "Phát nhạc",
+    "navFavorites": "Yêu thích",
+    "navSearch": "Tìm kiếm",
+    "navLocal": "Cục bộ",
+    "navSettings": "Cài đặt",
       "ytmAndroidOfficialMode": "YouTube Music · Trình phát chính thức ở chế độ nền trước",
     "settings": "Xe và máy tính bảng",
     "autoStart": "Chạy sau khi khởi động máy",
@@ -1748,6 +1754,13 @@ export default {
     "lyricMatchPriorityDesc": "Khi nhiều nguồn lời đều có kết quả khớp độ tin cậy cao, ưu tiên nguồn này trước."
   },
   "options": {
+    "settingsPageAccount": "Tài khoản và dịch vụ",
+    "settingsPageDisplay": "Hiển thị và chủ đề",
+    "settingsPageCache": "Bộ nhớ đệm và lưu trữ",
+    "settingsPageCar": "Xe và chẩn đoán",
+    "settingsHeadingAdvancedDisplay": "Cài đặt hiển thị nâng cao",
+    "settingsAccountAccess": "Tài khoản nhạc",
+    "settingsAccountAccessDesc": "Đăng nhập, đổi nền tảng nhạc hoặc quản lý tài khoản hiện tại.",
     "aiProvider_gemini": "Google Gemini",
     "aiProvider_deepseek": "DeepSeek",
     "aiProvider_mimo": "Xiaomi MiMo",

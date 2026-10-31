@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { isAndroidCar } from '../../../../android/nativeBridge';
 import { RotateCcw, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
@@ -30,22 +31,22 @@ const PLAYER_UI: SettingsGroupDef = { id: 'labPlayerUi', titleKey: 'options.labP
 
 const O = {
     entryView: option(VIEW, 'playbackEntryViewChoice', 'options.playbackEntryView'),
-    autoHide: option(BAR, 'autoHidePlayerChrome', 'options.autoHidePlayerChrome'),
-    autoHideCursor: option(BAR, 'autoHideCursorWithPlayerChrome', 'options.autoHideCursorWithPlayerChrome'),
-    idleCursorHide: option(BAR, 'hideCursorWhenIdle', 'options.hideCursorWhenIdle'),
-    barOffset: option(BAR, 'playerBottomBarOffset', 'options.playerBottomBarOffset'),
-    barReposition: option(BAR, 'playerBottomBarReposition', 'options.playerBottomBarReposition'),
+    autoHide: option(BAR, 'autoHidePlayerChrome', 'options.autoHidePlayerChrome', { available: () => !isAndroidCar() }),
+    autoHideCursor: option(BAR, 'autoHideCursorWithPlayerChrome', 'options.autoHideCursorWithPlayerChrome', { available: () => !isAndroidCar() }),
+    idleCursorHide: option(BAR, 'hideCursorWhenIdle', 'options.hideCursorWhenIdle', { available: () => !isAndroidCar() }),
+    barOffset: option(BAR, 'playerBottomBarOffset', 'options.playerBottomBarOffset', { available: () => !isAndroidCar() }),
+    barReposition: option(BAR, 'playerBottomBarReposition', 'options.playerBottomBarReposition', { available: () => !isAndroidCar() }),
     controlSlots: option(BAR, 'playerControlSlots', 'options.playerControlSlots'),
     cardMode: option(CARD, 'stageTrackPillMode', 'options.stageTrackPillMode'),
     cardTimeout: option(CARD, 'stageTrackPillTimeout', 'options.stageTrackPillTimeout'),
     cardPosition: option(CARD, 'stageTrackPillReposition', 'options.stageTrackPillReposition'),
     cardOnHome: option(CARD, 'stageTrackPillOnHome', 'options.stageTrackPillOnHome'),
     cardCloseButton: option(CARD, 'showOpenPanelCloseButton', 'options.showOpenPanelCloseButton'),
-    hideProgressBar: option(PLAYER_UI, 'hidePlayerProgressBar', 'options.hidePlayerProgressBar'),
+    hideProgressBar: option(PLAYER_UI, 'hidePlayerProgressBar', 'options.hidePlayerProgressBar', { available: () => !isAndroidCar() }),
     hideSubtitle: option(PLAYER_UI, 'hidePlayerTranslationSubtitle', 'options.hidePlayerTranslationSubtitle'),
     hidePanelButton: option(PLAYER_UI, 'hidePlayerRightPanelButton', 'options.hidePlayerRightPanelButton'),
     alwaysBackButton: option(PLAYER_UI, 'alwaysShowPlayerBackButton', 'options.alwaysShowPlayerBackButton'),
-    alwaysTrackSwitch: option(PLAYER_UI, 'alwaysShowTrackSwitchButtons', 'options.alwaysShowTrackSwitchButtons'),
+    alwaysTrackSwitch: option(PLAYER_UI, 'alwaysShowTrackSwitchButtons', 'options.alwaysShowTrackSwitchButtons', { available: () => !isAndroidCar() }),
     // The titlebar it sits behind is only drawn by the desktop window.
     headerBlur: option(PLAYER_UI, 'playerHeaderBlur', 'options.playerHeaderBlur', { electronOnly: true }),
 };

@@ -10,7 +10,6 @@ export const useNowPlayingCardPosition = (
     size: { width: number; height: number },
     bottom: MotionValue<number>,
     visible: boolean,
-    invalidate: () => void,
 ) => {
     const saved = useStageSettingsStore(state => state.stageTrackPillPosition);
     const positioning = useNowPlayingCardLayoutStore(state => state.isPositioning);
@@ -27,7 +26,6 @@ export const useNowPlayingCardPosition = (
         const clamped = clampCardPoint(point, viewport());
         left.set(clamped.x);
         top.set(clamped.y);
-        invalidate();
         return clamped;
     };
     const apply = () => move(resolveCardPoint(positioning ? draft.current : saved, viewport(), bottom.get()));

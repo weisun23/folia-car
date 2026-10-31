@@ -54,6 +54,32 @@ describe('useSearchNavigationStore', () => {
         });
     });
 
+    it.each(['closed', 'reopened'])('离开后迟到成功不能抢回界面：%s', async mode => {
+        let finish!: (value: any) => void;
+        cloudSearchMock.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+        const pending = useSearchNavigationStore.getState().submitSearch({ query: 'old', sourceTab: 'netease', deps });
+        useSearchNavigationStore.getState().hideSearchOverlay();
+        if (mode === 'reopened') useSearchNavigationStore.getState().restoreSearch({ query: '', sourceTab: 'netease' });
+        finish({ result: { songs: [{ id: 99, name: 'late', artists: [], album: { name: '' } }], songCount: 1 } });
+        expect(await pending).toBe(false);
+        const state = useSearchNavigationStore.getState();
+        expect(state.isSearchOpen).toBe(mode === 'reopened');
+        expect(state.isSearching).toBe(false);
+        expect(state.searchResults).toBeNull();
+        if (mode === 'reopened') expect(state.searchQuery).toBe('');
+    });
+
+    it('离开后迟到失败不能发布错误或要求重新导航', async () => {
+        let fail!: (error: Error) => void;
+        cloudSearchMock.mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = reject; }));
+        const pending = useSearchNavigationStore.getState().submitSearch({ query: 'old', sourceTab: 'netease', deps });
+        useSearchNavigationStore.getState().hideSearchOverlay();
+        fail(new Error('expected late network failure'));
+        expect(await pending).toBe(false);
+        expect(useSearchNavigationStore.getState().searchError).toBeNull();
+        expect(useSearchNavigationStore.getState().isSearchOpen).toBe(false);
+    });
+
     it('uses the active online provider for command palette searches', () => {
         expect(resolveCommandPaletteSearchSource({
             id: 1,

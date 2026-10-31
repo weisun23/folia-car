@@ -181,8 +181,7 @@ DevTools protocol), which hands the page the same kind of handle the dialog woul
 and the stored library are the app's.
 
 **The prepared profiles.** `template-songs`: a first launch gone through as a person would (the
-release notes closed, the choice of the view Play opens left at its default, the Ponder
-introduction opened and left), the 24 songs imported, the app closed and started twice more.
+release notes closed, the choice of the view Play opens left at its default), the 24 songs imported, the app closed and started twice more.
 `template-large`: the same with the 300 short tracks imported as well. Every measured launch
 starts from a fresh copy of one of them. They are made again when the app is rebuilt or the music
 files change.
@@ -237,8 +236,7 @@ are in every run.
 
 `where` holds the lengths of the stretches between them, and: `mainScript` (the evaluation of
 main.cjs alone, with its slowest `require` calls in `detail.slowestRequires`), the long tasks
-before and after the first screen, the longest task, how long the main process took to answer
-`folia-mods:list` (the IPC call `bootFolium()` waits for) and when the answer came, how many IPC
+before and after the first screen, the longest task, how many IPC
 calls the main process handled before the first screen and their time, how many script files the
 page had loaded and their size (`detail.scripts` names them), and how many service workers are
 registered.
@@ -438,8 +436,7 @@ DevTools connection itself costs.
 
 Nothing was added to the app. These would each need a `performance.mark` in it:
 
-- how long `bootFolium()` and `initializeLocalCoverRuntime()` take on their own
-  (`src/bootstrap.tsx:69-73` and `:76-78`; from outside only the IPC call inside the first is seen);
+- how long `initializeLocalCoverRuntime()` takes on its own;
 - when the lyric-loading flag is set and cleared around a song change
   (`src/components/app/playback/start/useLibraryPlaybackController.ts:628` and `:659`), and how long
   the match step and the second lyric parse between them take (`:651` and `:655`); from outside

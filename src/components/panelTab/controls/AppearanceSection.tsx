@@ -196,7 +196,7 @@ const AppearanceSection: React.FC<AppearanceSectionProps> = ({
     return (
         <div>
             {/* 思索「歌词样式」的埋点：两行一起算，因为那一章讲的就是歌词和背景各选各的。 */}
-            <div data-ponder="lyric-style">
+            <div>
                 <LyricPreviewProvider
                     clock={previewClock}
                     theme={pictureTheme.theme}
