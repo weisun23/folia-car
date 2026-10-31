@@ -94,6 +94,11 @@ html[data-folia-car='true'] [data-car-list-heading] {
     gap: 8px !important;
 }
 
+/* 列表切回网格后，重新打开列表的按钮仍在播放栏上方可点击。 */
+html[data-folia-car='true'] [data-testid='grid-list-search-button'] {
+    bottom: 128px !important;
+}
+
 html[data-folia-car='true'] [data-car-search-workspace] {
     left: calc(var(--car-inset-left) + 88px) !important;
     right: var(--car-inset-right) !important;
@@ -110,6 +115,10 @@ html[data-folia-car='true'] .st-window input {
     /* 控制条是 fixed，不能只靠 AppShell 的底部留白避开导航。 */
     html[data-folia-car='true'] [data-car-player-controls] {
         bottom: calc(var(--car-inset-bottom) + 96px) !important;
+    }
+
+    html[data-folia-car='true'] [data-testid='grid-list-search-button'] {
+        bottom: calc(var(--car-inset-bottom) + 288px) !important;
     }
 
     html[data-folia-car='true'] #root > .fixed.inset-0,
