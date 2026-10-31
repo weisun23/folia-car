@@ -6,7 +6,6 @@ import { COMMAND_PALETTE_COMMANDS } from '../../../command-palette/commandRegist
 import { getCommandTitle } from '../../../command-palette/commandText';
 import { useInteractionSettingsStore } from '../../../../stores/useInteractionSettingsStore';
 import { useSettingsModalStore } from '../../../../stores/useSettingsModalStore';
-import { PRIMARY_MODIFIER_LABEL } from '../../../../utils/platform';
 import { Group, Row, Segmented, Select, option, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
 
 // src/components/modal/settings/pages/InteractionPage.tsx
@@ -65,7 +64,7 @@ const InteractionPage: React.FC = () => {
                         option={O.slideTarget}
                         hint={interaction.slideTarget === 'filter'
                             ? t('options.gridSlideTargetFilterDesc')
-                            : t('options.gridSlideTargetCommandPaletteDesc', { modifier: PRIMARY_MODIFIER_LABEL })}
+                            : t('options.gridSlideTargetCommandPaletteDesc')}
                         note={t('options.gridSlideTargetDesc')}
                     >
                         <Segmented
