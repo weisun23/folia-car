@@ -5,9 +5,6 @@ import { useTranslation } from 'react-i18next';
 import VisualizerRenderer from '../../visualizer/VisualizerRenderer';
 import {
     AudioBands,
-    CappellaAvatarImage,
-    CappellaEmojiImage,
-    MonetPortraitImage,
     SubtitleContentMode,
     Theme,
     VisualizerMode,
@@ -89,9 +86,6 @@ const ThemePreview: React.FC<{
     staticMode: boolean;
     visualizerOpacity: number;
     backgroundConfig?: VisualizerBackgroundConfig;
-    cappellaCustomEmojiImages: CappellaEmojiImage[];
-    cappellaCustomAvatarImages: CappellaAvatarImage[];
-    monetPortraitImage?: MonetPortraitImage | null;
     showSubtitleTranslation: boolean;
     subtitleContentMode?: SubtitleContentMode;
     lyricsFontScale: number;
@@ -118,9 +112,6 @@ const ThemePreview: React.FC<{
     staticMode,
     visualizerOpacity,
     backgroundConfig,
-    cappellaCustomEmojiImages,
-    cappellaCustomAvatarImages,
-    monetPortraitImage,
     showSubtitleTranslation,
     subtitleContentMode,
     lyricsFontScale,
@@ -174,9 +165,6 @@ const ThemePreview: React.FC<{
                             lyricsFontScale={lyricsFontScale}
                             showSubtitleTranslation={showSubtitleTranslation}
                             subtitleContentMode={subtitleContentMode}
-                            cappellaCustomEmojiImages={cappellaCustomEmojiImages}
-                            cappellaCustomAvatarImages={cappellaCustomAvatarImages}
-                            monetPortraitImage={monetPortraitImage}
                             seed={getVisualizerScopedSeed(visualizerMode, liveContent ? liveContent.seed : `theme-park-${mode}`)}
                         />
                     </div>

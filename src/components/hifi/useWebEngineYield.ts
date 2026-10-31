@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import type { MutableRefObject, RefObject } from 'react';
 import { usePlaybackStore } from '../../stores/usePlaybackStore';
 import type { PlaybackRoute } from '../../types/hifi';
@@ -13,14 +13,11 @@ export const PLAYBACK_DECK_ATTRIBUTE = 'data-playback-deck';
 type UseWebEngineYieldParams = {
     audioRef: RefObject<HTMLAudioElement | null>;
     audioContextRef: MutableRefObject<AudioContext | null>;
-    /** 只用它停掉进行中的过渡；App 每次渲染给的对象都不同，这里读最新的那个。 */
-    automix: { abortTransition: () => void };
 };
 
 type WebEngineYieldPorts = {
     decks: () => HTMLAudioElement[];
     audioContext: () => AudioContext | null;
-    abortTransition: () => void;
 };
 
 /** 页面上的两个 deck，再加上 audioRef 指着的那个（属性还没写上时也不漏）。 */
@@ -44,12 +41,7 @@ const unloadDeck = (deck: HTMLAudioElement) => {
 };
 
 /** 切到 HiFi：过渡先停（它会再动 deck），再把两个 deck 都停下卸空，最后挂起 AudioContext。 */
-export const yieldWebEngine = ({ decks, audioContext, abortTransition }: WebEngineYieldPorts) => {
-    try {
-        abortTransition();
-    } catch (error) {
-        console.warn('[HiFi] could not stop the automix transition before handing over to mpv', error);
-    }
+export const yieldWebEngine = ({ decks, audioContext }: WebEngineYieldPorts) => {
     const unloaded = decks();
     unloaded.forEach(unloadDeck);
     const context = audioContext();
@@ -85,15 +77,9 @@ export const installWebEngineYield = (ports: WebEngineYieldPorts) => {
 };
 
 // 挂在 App 里一次。
-export function useWebEngineYield({ audioRef, audioContextRef, automix }: UseWebEngineYieldParams) {
-    const automixRef = useRef(automix);
-    useEffect(() => {
-        automixRef.current = automix;
-    });
-
+export function useWebEngineYield({ audioRef, audioContextRef }: UseWebEngineYieldParams) {
     useEffect(() => installWebEngineYield({
         decks: () => findPlaybackDecks(audioRef.current),
         audioContext: () => audioContextRef.current,
-        abortTransition: () => automixRef.current.abortTransition(),
     }), [audioContextRef, audioRef]);
 }

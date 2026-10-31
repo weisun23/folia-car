@@ -91,7 +91,7 @@ describe('suite chrome commands', () => {
         // 另一套 suite 的外观在前台：这套的动作一律不可用，哪怕动作 id 相同。
         expect(enabledIds(commands, contextWith(handle('fixture-tiles', { 'locate-playing': true })))).toEqual(['fixture-tiles-locate-playing']);
         // 外观只在首页视图成立：离开首页时（还没来得及注销）也不提供。
-        for (const view of ['player', 'lattice'] as const) {
+        for (const view of ['player'] as const) {
             expect(enabledIds(commands, contextWith(handle('fixture-wall', { 'seam-spine': true }), view))).toEqual([]);
         }
         // 没有 context（契约测试、固定命令选择器）时不可用，与 grid / artist surface 的命令一致。
@@ -145,12 +145,11 @@ describe('installing suite chrome commands', () => {
         ])).toThrow(/Duplicate command id "fixture-wall-seam-spine"/);
     });
 
-    it('installs what the real registry declares (B6: five bravais actions, B6b③: three see-through ones), idempotently', () => {
+    it('单一网格注册不再安装墙面命令，重复安装保持幂等', () => {
         const before = COMMAND_PALETTE_COMMANDS.map(command => command.id);
         installLibrarySuiteChromeCommands();
         installLibrarySuiteChromeCommands();
-        const bravais = ['seam-full', 'seam-spine', 'seam-hide', 'seam-here', 'list', 'directory', 'locate-playing', 'wall-look', 'more-windows', 'fewer-windows'].map(id => `bravais-${id}`);
-        expect(COMMAND_PALETTE_COMMANDS.map(command => command.id)).toEqual([...before, ...bravais]);
+        expect(COMMAND_PALETTE_COMMANDS.map(command => command.id)).toEqual(before);
         setSuiteChromeCommands([]);
         expect(COMMAND_PALETTE_COMMANDS.map(command => command.id)).toEqual(before);
     });

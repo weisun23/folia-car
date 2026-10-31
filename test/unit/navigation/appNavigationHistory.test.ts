@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-    blockLatticeNavigationInFm,
-    isStartupLatticeDeferred,
     resolveStartupView,
     resolvePlayerCapsuleNavigationTarget,
     shouldNavigatePlayerBackThroughHistory,
@@ -52,69 +50,21 @@ describe('player navigation history', () => {
     });
 });
 
-describe('Lattice navigation availability', () => {
-    it('allows normal queues without emitting a toast', () => {
-        usePlaybackStore.setState({ isFmMode: false });
-        useStatusMessageStore.setState({ message: null });
-
-        expect(blockLatticeNavigationInFm()).toBe(false);
-        expect(useStatusMessageStore.getState().message).toBeNull();
-    });
-
-    it('blocks Personal FM and explains why in the status toast', () => {
-        usePlaybackStore.setState({ isFmMode: true });
-        useStatusMessageStore.setState({ message: null });
-
-        expect(blockLatticeNavigationInFm()).toBe(true);
-        expect(useStatusMessageStore.getState().message).toEqual({
-            type: 'info',
-            text: i18n.t('status.latticeUnavailableInFm'),
-        });
-    });
-});
-
 describe('player capsule navigation', () => {
-    it('opens Lattice from any non-Lattice page when it is the configured entry view', () => {
-        expect(resolvePlayerCapsuleNavigationTarget('home', 'lattice', false)).toBe('lattice');
-        expect(resolvePlayerCapsuleNavigationTarget('player', 'lattice', false)).toBe('lattice');
-    });
-
-    it('opens the standard player for Personal FM even when Lattice is configured', () => {
-        expect(resolvePlayerCapsuleNavigationTarget('home', 'lattice', true)).toBe('player');
-    });
-
-    it('does not navigate away when the progress bar already belongs to Lattice', () => {
-        expect(resolvePlayerCapsuleNavigationTarget('lattice', 'lattice', false)).toBeNull();
+    it('显式入口打开播放器，包括留在原处的偏好', () => {
+        for (const view of ['home', 'player'] as const) {
+            for (const entry of ['player', 'stay'] as const) expect(resolvePlayerCapsuleNavigationTarget(view, entry, false)).toBe('player');
+        }
     });
 });
 
 describe('startup view resolution', () => {
-    const base = { openPlayerOnLaunch: true, playbackEntryView: 'player' as const, isFmMode: false, queueLength: 3 };
-
-    it('opens home when the setting is off, whatever the entry preference is', () => {
-        expect(resolveStartupView({ ...base, openPlayerOnLaunch: false, playbackEntryView: 'lattice' })).toBe('home');
-    });
-
-    it('opens the player when the preference is player', () => {
-        expect(resolveStartupView(base)).toBe('player');
-    });
-
-    it('opens Lattice when the preference is Lattice and the queue has songs', () => {
-        expect(resolveStartupView({ ...base, playbackEntryView: 'lattice' })).toBe('lattice');
-    });
-
-    it('falls back to the player in FM mode', () => {
-        expect(resolveStartupView({ ...base, playbackEntryView: 'lattice', isFmMode: true })).toBe('player');
-    });
-
-    it('falls back to the player on an empty queue', () => {
-        expect(resolveStartupView({ ...base, playbackEntryView: 'lattice', queueLength: 0 })).toBe('player');
-    });
-
-    it('marks only a Lattice launch outside FM as deferrable', () => {
-        expect(isStartupLatticeDeferred({ openPlayerOnLaunch: true, playbackEntryView: 'lattice', isFmMode: false })).toBe(true);
-        expect(isStartupLatticeDeferred({ openPlayerOnLaunch: true, playbackEntryView: 'player', isFmMode: false })).toBe(false);
-        expect(isStartupLatticeDeferred({ openPlayerOnLaunch: false, playbackEntryView: 'lattice', isFmMode: false })).toBe(false);
-        expect(isStartupLatticeDeferred({ openPlayerOnLaunch: true, playbackEntryView: 'lattice', isFmMode: true })).toBe(false);
+    it('仅随启动偏好进入首页或播放器，空队列和 FM 均可启动', () => {
+        for (const entry of ['player', 'stay'] as const) {
+            for (const isFmMode of [false, true]) {
+                expect(resolveStartupView({ openPlayerOnLaunch: true, playbackEntryView: entry, isFmMode, queueLength: 0 })).toBe('player');
+                expect(resolveStartupView({ openPlayerOnLaunch: false, playbackEntryView: entry, isFmMode, queueLength: 3 })).toBe('home');
+            }
+        }
     });
 });

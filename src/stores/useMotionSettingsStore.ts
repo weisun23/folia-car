@@ -18,18 +18,14 @@ import { getStoredBoolean, setStoredBoolean } from './storagePrimitives';
 
 /** 一个可以单独降级的动效面。每个 id 对应一组用户能指认出来的界面动画。 */
 export type MotionSurfaceId =
-    | 'lattice'
     | 'transitionOverlay'
     | 'collectionMorph'
-    | 'monetBackground'
     | 'uiMicroMotion'
     | 'settingsScroll';
 
 export const MOTION_SURFACE_IDS = [
-    'lattice',
     'transitionOverlay',
     'collectionMorph',
-    'monetBackground',
     'uiMicroMotion',
     'settingsScroll',
 ] as const satisfies readonly MotionSurfaceId[];
@@ -39,18 +35,14 @@ export const SYSTEM_REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 // 每个 key 都写成独立常量而不是模板拼出来：test/unit/stores/storeContract.test.ts 的快照靠扫描
 // 源码里的字面量来盯住改名，拼出来的 key 它看不见，而看不见的改名会静默丢掉用户的选择。
 const FOLLOW_SYSTEM_KEY = 'reduce_motion_follow_system';
-const LATTICE_KEY = 'reduce_motion_lattice';
 const TRANSITION_OVERLAY_KEY = 'reduce_motion_transitionOverlay';
 const COLLECTION_MORPH_KEY = 'reduce_motion_collectionMorph';
-const MONET_BACKGROUND_KEY = 'reduce_motion_monetBackground';
 const UI_MICRO_MOTION_KEY = 'reduce_motion_uiMicroMotion';
 const SETTINGS_SCROLL_KEY = 'reduce_motion_settingsScroll';
 
 const SURFACE_STORAGE_KEYS: Record<MotionSurfaceId, string> = {
-    lattice: LATTICE_KEY,
     transitionOverlay: TRANSITION_OVERLAY_KEY,
     collectionMorph: COLLECTION_MORPH_KEY,
-    monetBackground: MONET_BACKGROUND_KEY,
     uiMicroMotion: UI_MICRO_MOTION_KEY,
     settingsScroll: SETTINGS_SCROLL_KEY,
 };

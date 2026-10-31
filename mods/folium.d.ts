@@ -293,20 +293,16 @@ export interface FoliumQueueChange {
 
 /**
  * Folium 1.7: why `replaceQueue` left the queue as it was.
- * `transition`: an automix blend is under way (a few seconds, rarely more than half a minute); try again
- * after a `playback.queueChanged`. One is also fired when the blend ends, and one that comes during the
- * blend (the arriving song landing in the queue, say) may be refused `transition` again: keep waiting.
  * `stale-version`: the queue is no longer the one `expectedVersion` names (the user, the host or a mod
  * changed it); read it again and decide anew rather than replacing blindly.
  * `stale-ref`: the song DTO at `index` has a `ref` that no longer resolves; read that song again.
  * `not-queueable`: the song at `index` cannot be in the play queue (a song of external Stage playback).
  * `rate-limited`: this mod replaced the queue a moment ago; try again after `retryAfterMs`.
- * Checked in this order: transition, stale-version, then the songs from first to last (stale-ref or
+ * Checked in this order: stale-version, then the songs from first to last (stale-ref or
  * not-queueable for the first song that fails, with its index), then rate-limited. Later minors may add
- * reasons: treat one you do not know like `transition`.
+ * reasons: read the current queue again before retrying an unknown refusal.
  */
 export type FoliumQueueReplaceRefusal =
-    | 'transition'
     | 'stale-version'
     | 'stale-ref'
     | 'not-queueable'
@@ -790,7 +786,7 @@ export interface FoliumVisualizerDef {
 export interface FoliumTuningDef {
     /** Local id. */
     id: string;
-    /** A builtin visualizer mode that declares `foliumTunables`, e.g. "sonnet". */
+    /** 目标模式须声明 foliumTunables；车机版已删除的模式不再接受调参扩展。 */
     target: string;
     /** Card title. */
     label: FoliumLabel;
@@ -1094,7 +1090,6 @@ export interface FoliumNotificationEvents {
     /**
      * The queue changed, or the displayed song moved within it. Only the outline: call
      * `playback.getQueue()` for the songs. Changes made in one task arrive as one event.
-     * Folium 1.7: also fired when an automix blend ends, so a replaceQueue refused `transition` can try again.
      */
     'playback.queueChanged': FoliumQueueChange;
     /**
@@ -1151,8 +1146,7 @@ export interface FoliumNotificationEvents {
  */
 export interface FoliumLyricsTransformEvent {
     /**
-     * The song the lyrics belong to: the player's current song. During an automix blend that is the track
-     * the blend goes to, while the one it leaves is still the displayed song (`playback.getState().song`).
+     * The song the lyrics belong to: the player's current song.
      */
     readonly song: FoliumSong | null;
     /** Assign a new array to rewrite the lyrics. Empty when the song's lyric load ended with none. */
@@ -1161,9 +1155,7 @@ export interface FoliumLyricsTransformEvent {
 
 /**
  * Async hook: runs before a song starts. Handlers may cancel it or play
- * another song instead. Not run for the track an automix blend advances to:
- * the blend starts that track seconds early on a fixed schedule and cannot
- * wait for handlers.
+ * another song instead.
  */
 export interface FoliumBeforePlayEvent {
     /** The song about to play. */
@@ -1895,8 +1887,7 @@ export type FoliumEqualizerWriteResult =
  * Currently a mod may make one such write a second and 20 a minute; past that a write is refused
  * `rate-limited`. A write changes nothing when the user's settings it would leave and the curve in place
  * are the same as now; such a write is accepted, does not count, and is never refused `panel-open` or
- * `rate-limited`. During an automix blend the host holds a mod's change back from the sound until the blend
- * has ended (`getState` reports it at once), and it glides a mod's gains in rather than switching them.
+ * `rate-limited`. The host glides a mod's gains in rather than switching them.
  *
  * Main window only: in the export window every method throws an Error whose message is
  * `equalizer-unavailable-in-export-context`. The main entry has no `equalizer`; ask the client over `rpc`.

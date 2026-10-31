@@ -1,6 +1,6 @@
 /**
  * Song Prefetch Service
- * 
+ *
  * Prefetches nearby songs in the queue to enable smooth transitions.
  * Handles URL expiration (1200s TTL) and re-prefetches on queue changes.
  */
@@ -12,20 +12,15 @@ import { autoMatchBestLyric } from '../utils/lyrics/autoMatchBestLyric';
 import { getPlatformLyricSource } from '../utils/lyrics/lyricSources';
 import { loadOnlineLyricsState, markOnlineLyricsPureMusic, resolveOnlineLyrics, saveOnlineLyricsState } from '../utils/onlineLyricsState';
 import type { AudioQualityPreference, MediaId } from '../types/onlineMusic';
-import { getPlaybackSongKey, getPlaybackSourceRef, resolveNavidromePlaybackCarrier } from '../utils/appPlaybackGuards';
+import { getPlaybackSongKey, getPlaybackSourceRef } from '../utils/appPlaybackGuards';
 import { nextTransitionSong, queueIndexOf } from '../utils/playbackNeighbors';
 import { omni } from './onlineMusic/omni';
 import { getSongResourceCacheKey } from './onlineMusic/resourceKeys';
 import { getSongCacheWithLegacyMigration, hasCachedSongAudio } from './onlineMusic/resourceCache';
 import { toPlayableAudioUrl, toSafePlaybackUrl } from '../utils/appPlaybackHelpers';
 import { getProviderSongMetadata } from './onlineMusic/songMetadata';
-import { ensureTrackProfile, setAnalysisScope } from './automix/profileService';
 import { loadBalanceRecord } from './volumeBalance/balanceRecords';
-import { getNavidromeConfig, navidromeApi } from './navidromeService';
-import { onPlaybackRepresentationRegistered } from './playbackRecovery/representationRegistry';
-import { modeNeedsBeatGrid } from './automix/transitionStrategy';
 import { useLyricSettingsStore } from '../stores/useLyricSettingsStore';
-import { useAutomixSettingsStore } from '../stores/useAutomixSettingsStore';
 import { useAudioSettingsStore } from '../stores/useAudioSettingsStore';
 import { onlineFailureOf } from './onlineMusic/failure/onlineFailureCase';
 import { noteOnlineRequestCooldown, onlineRequestCooldown } from './onlineMusic/failure/onlineRequestCooldown';
@@ -37,97 +32,10 @@ import { usePlaybackStore } from '../stores/usePlaybackStore';
 // resources: a resolved URL, a lyric set and a cover URL, so a normal next/previous keypress lands on
 // something already fetched rather than a fresh network round-trip.
 //
-// The heavy automix work - the full decode and the beat-model pass - does NOT scale with this window.
-// It is capped separately to the current track plus the immediate next by `setAnalysisScope` below
-// (and gated off entirely when blending is disabled, in `analyseForAutomix`). So widening the playback
-// window back out costs a URL and some lyrics per extra track, not a decode - the memory the old
-// one-ahead value was protecting was already protected a layer down.
 const PREFETCH_COUNT_NEXT = 2;  // The next two songs' light resources (URL + lyrics + cover)
 const PREFETCH_COUNT_PREV = 1;  // One behind, so "previous" is instant rather than a refetch
 const URL_TTL_MS = 1200 * 1000; // 1200 seconds = 20 minutes
 const MAX_PREFETCH_CACHE_SIZE = 200; // Evict least recently used entries beyond this limit
-
-/**
- * Hands a track to the automix analyser with whatever URL this file resolved for it.
- *
- * 'CACHED_IN_DB' is this file's sentinel for "the bytes are in the media cache rather than at a
- * URL", and the analyser finds those on its own - so it gets a null instead of a string it would
- * try to fetch. Never awaited: a slow decode must not hold up the song after this one.
- */
-const analyseForAutomix = (song: SongResult, audioUrl: string | null | undefined) => {
-  const settingsAudioSettings = useAudioSettingsStore.getState();
-  const settingsAutomixSettings = useAutomixSettingsStore.getState();
-  const settingsLyricSettings = useLyricSettingsStore.getState();
-    // Nothing reads a profile while blending is switched off, and this is not a cheap thing to
-    // produce for nobody: the whole file is read, decoded, and put through the beat model in the
-    // inference process - per prefetched track, and a prefetch pass covers three of them. Blending
-    // is off by default, so without this gate every listener paid for a feature they never enabled.
-    //
-    // Off is the only state where the profile itself is never wanted, so that is what gates the
-    // call. The mode does not: the crossfade planner reads the profile's SILENCE EDGES - `leadIn`
-    // and `leadOut` - so a master with eight seconds of padding does not spend the whole fade
-    // blending into nothing. Gating the analysis on `transitionMode` would take the silence trim
-    // away from crossfade.
-    //
-    // The BEAT MODEL is a different question, and it is not this file's to answer. Which modes read
-    // a grid is a property of the planners, so it is asked of them - `modeNeedsBeatGrid` - rather
-    // than restated here. It was restated here once: crossfade ran the model on every prefetched
-    // track and threw the answer away, because a comment in this file said crossfade did "beat
-    // alignment" and nothing next to the planner could contradict it.
-    //
-    // The volume balance (ReplayGain 'auto') reads the profile's loudness too, so it asks for one with
-    // blending off - without the beat model, which only a blend reads.
-    const balancing = usePlaybackStore.getState().replayGainMode === 'auto';
-    // The balance's own record is read straight from the cache, not behind the analysis queue.
-    if (balancing) void loadBalanceRecord(song);
-    if (!settingsAutomixSettings.automixEnabled && !balancing) return;
-    void ensureTrackProfile({
-        song,
-        audioUrl: audioUrl === 'CACHED_IN_DB' ? null : audioUrl ?? null,
-        enableMediaCache: settingsAudioSettings.enableMediaCache,
-        wantGrid: settingsAutomixSettings.automixEnabled && modeNeedsBeatGrid(settingsAutomixSettings.transitionMode),
-    });
-};
-
-/**
- * Where the analyser may read a library song from: a Navidrome song's stream, built from the
- * configuration of now as playback builds it (songAudioSource.ts) - not the address stored on the
- * queued song, which a restored queue may carry from a server since moved. A local file has no URL
- * to give - the analyser reads it off its own handle (analysis/trackAudio.ts).
- */
-const libraryAudioUrl = (song: SongResult): string | null => {
-    const carrier = resolveNavidromePlaybackCarrier(song);
-    const config = carrier ? getNavidromeConfig() : null;
-    if (!carrier || !config) return null;
-    try {
-        return navidromeApi.getStreamUrl(config, carrier.navidromeData.id);
-    } catch {
-        // A server address that is not a URL: playback says so; the prefetch of the songs around is not stopped for it.
-        return null;
-    }
-};
-
-/**
- * The tracks the analysis scope was last set to - the current one and the one after it - kept to answer
- * a transcode registering for one of them (below).
- */
-let analysisScopeSongs: readonly SongResult[] = [];
-
-// A transcode registering for a track in scope moves its analysis to the transcode's key, and nothing
-// asks about that key on its own: the request made at the track change went out under the original's
-// key and read the file the browser could not play, and the next prefetch pass comes with a queue
-// edit, a shuffle or the next track change - usually the last, by when this track has left the scope.
-// So it is asked here - a read of the transcode, which is on this machine, or of the profile an
-// earlier session stored under its key. Matched on the source revision as well as the song, as the
-// registry matches it, and compared here rather than looked up: a lookup that misses the revision
-// drops the registration (representationRegistry.ts).
-onPlaybackRepresentationRegistered(representation => {
-    const song = analysisScopeSongs.find(candidate => (
-        getPlaybackSongKey(candidate) === representation.songKey
-        && candidate.playbackSourceRevision === representation.sourceRevision
-    ));
-    if (song) analyseForAutomix(song, libraryAudioUrl(song));
-});
 
 export interface PrefetchedSongData {
     songKey: string;
@@ -151,12 +59,6 @@ export interface PrefetchedSongData {
 const prefetchCache = new Map<string, PrefetchedSongData>();
 
 const getPrefetchSongKey = (song: SongResult): string => getSongResourceCacheKey('audio', song);
-
-// Switched on mid-song: the playing and the next track are measured now, not from the next song change.
-usePlaybackStore.subscribe((state, previous) => {
-    if (state.replayGainMode !== 'auto' || previous.replayGainMode === 'auto') return;
-    analysisScopeSongs.forEach(song => analyseForAutomix(song, prefetchCache.get(getPrefetchSongKey(song))?.audioUrl ?? libraryAudioUrl(song)));
-});
 
 const touchPrefetchCacheEntry = (songKey: string, data: PrefetchedSongData): PrefetchedSongData => {
     prefetchCache.delete(songKey);
@@ -276,13 +178,12 @@ const prefetchSong = async (
     userId?: MediaId | null
 ): Promise<void> => {
     if (signal.aborted) return;
+    // 仅读取独立响度缓存，不解码整曲或触发节拍模型。
+    if (usePlaybackStore.getState().replayGainMode === 'auto') void loadBalanceRecord(song);
 
     const sourceRef = getPlaybackSourceRef(song);
     if (sourceRef.kind === 'local' || sourceRef.kind === 'navidrome') {
-        // Nothing light to fetch for a library song - its lyrics and cover come with the record - but
-        // the automix analysis is owed to it like to any track. Skipping it here left every library
-        // transition with no profile at either end, so each one came out a plain fade.
-        analyseForAutomix(song, libraryAudioUrl(song));
+        // 本地与 Navidrome 的歌词、封面随曲库记录加载。
         return;
     }
     if (sourceRef.kind !== 'online') {
@@ -308,7 +209,6 @@ const prefetchSong = async (
     if (existing && lyricPreferenceMatches && existing.audioUrl && isUrlValid(existing.audioUrlFetchedAt) && (existing.lyrics || existing.lyricRaw?.isPureMusic)) {
         console.log(`[Prefetch] Already cached: ${song.name}`);
         touchPrefetchCacheEntry(songKey, existing);
-        analyseForAutomix(song, existing.audioUrl);
         return;
     }
 
@@ -379,8 +279,6 @@ const prefetchSong = async (
                 const onlineLyricsState = await loadOnlineLyricsState(song);
                 const resolvedLyrics = resolveOnlineLyrics(onlineLyricsState, parsedLyrics);
 
-  const settingsAudioSettings = useAudioSettingsStore.getState();
-  const settingsAutomixSettings = useAutomixSettingsStore.getState();
   const settingsLyricSettings = useLyricSettingsStore.getState();
                 const autoUseBest = settingsLyricSettings.autoUseBestLyric;
                 const preferredSource = settingsLyricSettings.preferredAlternativeLyricSource;
@@ -480,7 +378,6 @@ const prefetchSong = async (
     // Measured here because this is where the bytes are cheapest: the track is about to be cached
     // anyway, so with song caching on it is one download feeding both the cache and the analysis,
     // and with it off nothing is fetched at all.
-    analyseForAutomix(song, data.audioUrl);
 };
 
 export const updatePrefetchedAudioUrl = (
@@ -530,23 +427,6 @@ export const prefetchNearbySongs = async (
     const currentSongKey = getPrefetchSongKey(currentSong);
     const currentIndex = queueIndexOf(queue, currentSong);
 
-    // Told before anything is asked for, so the analyser can drop work it has queued for tracks that
-    // are no longer either half of the next transition. This function is called when a track
-    // starts playing, when a session is restored, when the queue is shuffled and when an edit changes
-    // what is next (refreshPrefetchAfterQueueEdit) - analysis is serial, so a stale entry does not merely
-    // waste itself, it delays the track the listener just chose. It is not called when the repeat mode
-    // changes: the scope follows that at the next track change.
-    // The next half is the track automix would blend into, by the same function automix asks: in
-    // repeat-all the last track's is the queue's first, and the last Personal FM track has none.
-    const nextSong = nextTransitionSong(
-        queue,
-        currentSong,
-        useAudioSettingsStore.getState().loopMode,
-        usePlaybackStore.getState().isFmMode,
-    );
-    analysisScopeSongs = nextSong ? [currentSong, nextSong] : [currentSong];
-    setAnalysisScope(analysisScopeSongs);
-
     if (currentIndex === -1) {
         console.log('[Prefetch] Current song not in queue, skipping prefetch');
         return;
@@ -582,6 +462,7 @@ export const prefetchNearbySongs = async (
     // transition's other half (the queue's first track) is not in it. Being in the analysis scope
     // measures nothing by itself: a track is only analysed once it is prefetched. Compared by key:
     // a song queued twice is two objects, and its other entry may already be in the window.
+    const nextSong = nextTransitionSong(queue, currentSong, useAudioSettingsStore.getState().loopMode, usePlaybackStore.getState().isFmMode);
     if (nextSong) {
         const nextSongKey = getPrefetchSongKey(nextSong);
         if (!songsToPrefetch.some(song => getPrefetchSongKey(song) === nextSongKey)) {
@@ -594,7 +475,6 @@ export const prefetchNearbySongs = async (
     // The track playing right now is the other half of every transition it is about to be in, and
     // it is not in the prefetch set, so it would otherwise only ever be analysed on a second
     // listen. Its own prefetch entry usually still holds the URL it was resolved from.
-    analyseForAutomix(currentSong, prefetchCache.get(currentSongKey)?.audioUrl ?? libraryAudioUrl(currentSong));
 
     // Prefetch using requestIdleCallback for non-blocking execution
     const prefetchWithIdle = (songs: SongResult[], index: number) => {
@@ -645,7 +525,6 @@ export const clearPrefetchRuntime = (): void => {
     currentPrefetchAbortController?.abort();
     currentPrefetchAbortController = null;
     prefetchCache.clear();
-    analysisScopeSongs = [];
 };
 
 /**
@@ -680,7 +559,7 @@ export const shouldRefreshPrefetchAfterQueueEdit = (
 };
 
 /**
- * 队列就地编辑之后：预取窗口变了就与洗牌一样重新预取。automix 与「下一首」提示每次都读 store 里最新的队列，能感知顺序
+ * 队列就地编辑之后：预取窗口变了就与洗牌一样重新预取。「下一首」提示每次都读 store 里最新的队列，能感知顺序
  * 变化；但下一首的地址与歌词只在切歌与洗牌时预取，不补这一步的话，刚挪到下一首的那首到交叉淡入时还没有预取数据
  * （混音只能盲排、不能预热）。所有就地编辑都经这里（createQueueMutations.updateQueueOrder 与舞台的队列请求）。
  */

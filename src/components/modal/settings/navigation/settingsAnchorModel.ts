@@ -16,16 +16,11 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
 
     // pages/PlayerPage
     playbackEntryView: { section: 'player' },
-    latticeSettings: { section: 'player' },
     bottomUiSettings: { section: 'player' },
     stageTrackPill: { section: 'player' },
-    videoLayerSettings: { section: 'player' },
     labPlayerUi: { section: 'player' },
 
-    // pages/HomePage; the library UI is drawn only where there is more than one to choose from, and
-    // the Bravais group only while bravais is the one in effect.
-    librarySuite: { section: 'home' },
-    bravaisSettings: { section: 'home' },
+    // pages/HomePage：只保留网格触控曲库的实际设置。
     homeTabsVisibility: { section: 'home' },
     grid3dCardStyle: { section: 'home' },
     rememberHomeCardPosition: { section: 'home' },
@@ -36,7 +31,6 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
 
     // pages/PlaybackPage, pages/LyricsPage, and the listening report on pages/IntegrationPage
     queueSettings: { section: 'playback' },
-    transitionSettings: { section: 'playback' },
     replayGainSettings: { section: 'playback' },
     audioOutputSettings: { section: 'playback' },
     lyrics: { section: 'lyrics' },

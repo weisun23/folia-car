@@ -9,7 +9,6 @@ import type { PonderTargetId } from '../../types/ponder';
 const PAGE_TARGET_BY_VIEW: Record<AppView, PonderTargetId> = {
     home: 'grid-page',
     player: 'player-page',
-    lattice: 'lattice-page',
 };
 
 const PAGE_SCOPE_TARGETS = new Set<PonderTargetId>([
@@ -17,11 +16,9 @@ const PAGE_SCOPE_TARGETS = new Set<PonderTargetId>([
     'grid-view-page',
     'local-grid-map-page',
     'player-page',
-    'lattice-page',
     'help-page',
     'settings-page',
     // bravais 的首页 / 集合 / 歌手页：墙是页面教程，信息条（bravais-seam）作为本页组件挂在它下面。
-    'bravais-wall',
 ]);
 
 /** A rendered page explicitly opts out; missing or unknown scopes still use the view fallback. */

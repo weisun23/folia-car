@@ -1,4 +1,4 @@
-import { rampGain } from './automix/crossfadeGraph';
+import { rampGain } from './playbackDeckGraph';
 import { useAudioSettingsStore } from '../stores/useAudioSettingsStore';
 
 // src/services/playbackFade.ts

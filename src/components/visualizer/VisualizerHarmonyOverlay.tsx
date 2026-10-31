@@ -3,7 +3,7 @@ import { AnimatePresence, motion, type MotionValue, useMotionValueEvent, useTran
 import type { Line, LyricBackgroundVocal, SubtitleContentMode, Theme, Word } from '../../types';
 import { resolveThemeFontStack, resolveThemeFontWeight, resolveThemeTranslationFontStack } from '../../utils/fontStacks';
 import { buildLineGraphemeTimeline } from '../../utils/lyrics/graphemeTiming';
-import { measureMonetGraphemeOffsets, resolveClampFontPx } from './monet/monetLyricsModel';
+import { measureHarmonyGraphemeOffsets } from './harmonyRuntime';
 import { colorWithAlpha } from './colorMix';
 import { resolveWordColor } from './wordColoring';
 import {
@@ -85,14 +85,14 @@ const HarmonyGlowText: React.FC<{
     theme: Theme;
     subtitleFontScale: number;
 }> = ({ vocal, currentTime, theme, subtitleFontScale }) => {
-    const fontPx = resolveClampFontPx(0.95, 1.8, 1.3) * subtitleFontScale;
+    const fontPx = Math.min(1.3 * 16, Math.max(0.95 * 16, (typeof window !== 'undefined' ? window.innerWidth : 1280) * 0.018)) * subtitleFontScale;
     const fontWeight = resolveThemeFontWeight(theme, 500);
     const fontFamily = resolveThemeFontStack(theme);
     const fontSpec = `${fontWeight} ${fontPx}px ${fontFamily}`;
     const parts = useMemo(() => buildHarmonyTextParts(vocal), [vocal]);
     const graphemeTimings = useMemo(() => buildLineGraphemeTimeline(createHarmonyLine(vocal)), [vocal]);
     const graphemeOffsets = useMemo(
-        () => measureMonetGraphemeOffsets(vocal.text, fontPx, fontSpec),
+        () => measureHarmonyGraphemeOffsets(vocal.text, fontPx, fontSpec),
         [fontPx, fontSpec, vocal.text],
     );
     const fillWidth = useTransform(currentTime, latest => {

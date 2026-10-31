@@ -50,7 +50,7 @@ import '../../dev/probes/homeBehavior/probeApi';
 // 探针页开着 StrictMode：首页挂载时的请求会出现两次，分页断言看去重后的 offset 序列。
 // test.fixme 记录的是现状缺陷，注释里写明由哪一步转正。
 
-const SUITES = ['grid', 'tui', 'bravais'] as const;
+const SUITES = ['grid'] as const;
 type Suite = (typeof SUITES)[number];
 const A = PROBE_PROVIDER_A;
 const B = PROBE_PROVIDER_B;
@@ -71,17 +71,17 @@ const mountHome = async (mount: (id: string) => Promise<unknown>, page: Page, su
     await mount('homeBehavior');
     await expect.poll(() => page.evaluate(() => window.__homeProbe?.ready() ?? false), { timeout: 30_000 }).toBe(true);
     await expect.poll(() => itemIds(page)).toEqual(['public', 'cloud', 'owned', 'big', 'same']);
-    if (suite !== 'grid') await setSuite(page, suite);
+
 };
 
 /** 换 suite（与首页上 DEV 浮层同一条路径），等新 suite 的首页挂上、列表交给首页 surface 句柄。 */
 const setSuite = async (page: Page, suite: Suite) => {
     await page.evaluate(id => window.__homeProbe!.setSuite(id), suite);
     await expect.poll(() => page.evaluate(() => window.__homeProbe!.homeSuite())).toBe(suite);
-    await expect(page.locator('[data-library-home="tui"]')).toHaveCount(suite === 'tui' ? 1 : 0);
+    await expect(page.locator('[data-library-home="tui"]')).toHaveCount(0);
     // bravais 的首页与 stage 是 lazy chunk：加载完之前网格的首页还在，等墙上出现首页层。
-    await expect(page.locator('[data-library-home="bravais"]')).toHaveCount(suite === 'bravais' ? 1 : 0);
-    if (suite === 'bravais') await expect(page.locator('[data-library-stage="bravais"]')).toHaveAttribute('data-bravais-layer', /^home:/);
+    await expect(page.locator('[data-library-home="bravais"]')).toHaveCount(0);
+
 };
 
 const setTab = (page: Page, tab: HomeTabKey) => page.evaluate(key => window.__homeProbe!.setTab(key), tab);
@@ -185,11 +185,7 @@ const hideMap = async (page: Page) => {
     await expectDirectoryClosed(page);
 };
 const expectDirectoryClosed = async (page: Page) => {
-    if (await page.evaluate(() => window.__homeProbe!.homeSuite()) !== 'grid') {
-        await expect.poll(() => getQuery(page)).toBe('');
-        expect(await isMapOpen(page)).toBe(true);
-        return;
-    }
+
     await expect.poll(() => isMapOpen(page)).toBe(false);
     await expect.poll(() => getQuery(page)).toBeNull();
 };
@@ -329,7 +325,7 @@ test.describe(`[${suite}] online tabs`, () => {
         });
         await expect(page.locator('[data-library-renderer]')).toHaveCount(0);
         expect(await stack(page)).toEqual([]);
-        if (suite === 'grid') {
+        {
             // 关掉后马上再打开同一个集合（AnimatePresence 复用正在退场的那层网格）：列表按钮照常在。
             expect(await open(page, 'owned')).toBe(true);
             await expect.poll(async () => (await stack(page)).length).toBe(1);
@@ -573,22 +569,7 @@ test.describe(`[${suite}] directory filter`, () => {
 
     test('closing the map drops the query; reopening starts unfiltered', async ({ mount, page }) => {
         await mountHome(mount, page, suite);
-        if (suite === 'bravais') {
-            // 每面墙都注册了当前页过滤（设计稿 §7.6）：在线页签上也能过滤，过滤词是目录会话的 query；关闭目录丢掉它。
-            expect(await setQuery(page, 'owned')).toBe(true);
-            await expect.poll(() => mapIds(page)).toEqual(['owned']);
-            await hideMap(page);
-            expect(await mapIds(page)).toEqual(['public', 'cloud', 'owned', 'big', 'same']);
-            // 本地的目录树面板里是同一个过滤（同一个目录 query）。
-            await showList(page, 'local');
-            await showMap(page);
-            expect(await setQuery(page, 'beta')).toBe(true);
-            await expect.poll(() => mapIds(page)).toEqual([homeFolderId('Music/Beta')]);
-            await hideMap(page);
-            await showMap(page);
-            expect(await mapIds(page)).toEqual(HOME_LOCAL_FOLDER_IDS);
-            return;
-        }
+
         await showMap(page);
         expect(await setQuery(page, 'owned')).toBe(true);
         await expect.poll(() => mapIds(page)).toEqual(['owned']);
@@ -798,7 +779,7 @@ test.describe(`[${suite}] directory commands`, () => {
     // 能不能做与批量面板的按钮同源。
     test('directory commands exist only while the directory is open and follow what the section supports', async ({ mount, page }) => {
         await mountHome(mount, page, suite);
-        const closedCommands = suite === 'grid' ? [] : ['directory-manage-hidden'];
+        const closedCommands: string[] = [];
         await expect.poll(() => scopeCommands(page)).toEqual(closedCommands);
         await showMap(page);
         // 在线歌单没有批量，可隐藏：只有「管理隐藏」。
@@ -818,7 +799,7 @@ test.describe(`[${suite}] directory commands`, () => {
             'directory-clear-selection',
         ]);
         await hideMap(page);
-        await expect.poll(() => scopeCommands(page)).toEqual(suite === 'grid' ? [] : ['directory-select-all']);
+        await expect.poll(() => scopeCommands(page)).toEqual([]);
 
         // 专辑：没有删除。
         await showList(page, 'local', 'albums');
@@ -896,7 +877,7 @@ test.describe(`[${suite}] hidden items`, () => {
         await expect.poll(() => mapIds(page)).toEqual(['public', 'cloud', 'big', 'same']);
         expect(await storedHidden(page)).toEqual({ [`online:${A}`]: ['owned'] });
         // bravais 的在线页签没有目录过滤（首页不注册过滤）。
-        if (suite !== 'bravais') {
+        {
             await setQuery(page, 'owned');
             await expect.poll(() => mapIds(page)).toEqual([]);
             await setQuery(page, '');
@@ -1192,211 +1173,11 @@ test.describe('[grid-only] directory interactions', () => {
 // ---- 在两套 suite 之间切换（P3.4） ----
 // 首页数据与目录会话的寿命跟语义走：换 suite 不重新请求；目录会话（筛选词、选择、管理隐藏视图）跟着
 // 「目录打开 / 关闭」，换 suite 不丢，关闭目录在两套里都丢掉会话。
-const tuiHome = (page: Page) => page.locator('[data-library-home="tui"]');
-const tuiRows = (page: Page) => tuiHome(page).locator('[data-tui-home-row]');
-const tuiRowOf = (page: Page, itemId: string) => tuiHome(page).locator(`[data-library-entry="${itemId}"]`);
-const focusedTuiRow = (page: Page) => tuiHome(page).locator('[data-tui-home-row][aria-selected="true"]');
+
+
 const blur = (page: Page) => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 const playAllIds = async (page: Page) => (await calls(page, 'playAll')).map(call => call.ids);
 const ALPHA = homeFolderId('Music/Alpha');
 const LIVE = homeFolderId('Music/Alpha/Live');
 const BETA = homeFolderId('Music/Beta');
 const EXTRA = homeFolderId('Extra');
-
-test.describe('[switch] grid and TUI share the home', () => {
-    test('filter and selection made in GridMap carry over to the TUI and back; batch play is the same; nothing is refetched', async ({ mount, page }) => {
-        await mountHome(mount, page);
-        await showList(page, 'local');
-        await showMap(page);
-        expect(await setQuery(page, 'music')).toBe(true);
-        await expect.poll(() => mapIds(page)).toEqual([ALPHA, LIVE, BETA]);
-        expect(await openPanel(page)).toBe(true);
-        await batchSelect(page, [BETA, ALPHA]);
-        await expect.poll(async () => (await batchScope(page))?.itemIds).toEqual([ALPHA, BETA]);
-        await clearLog(page);
-        expect(await runBatch(page, 'play')).toBe(true);
-        const gridPlay = await playAllIds(page);
-        expect(gridPlay).toEqual([localKeys([...homeLocalSongsIn('Music/Alpha'), ...homeLocalSongsIn('Music/Beta')])]);
-        await clearLog(page);
-
-        await setSuite(page, 'tui');
-        await expect.poll(() => getQuery(page)).toBe('music');
-        await expect.poll(async () => (await batchScope(page))?.itemIds).toEqual([ALPHA, BETA]);
-        expect(await mapIds(page)).toEqual([ALPHA, LIVE, BETA]);
-        await expect(tuiHome(page).locator('[data-tui-filter]')).toContainText('music');
-        expect(await runBatch(page, 'play')).toBe(true);
-        // TUI 的键：Ctrl+Enter 播放选中的范围，与网格的面板按钮同一份歌。
-        await blur(page);
-        await page.keyboard.press('Control+Enter');
-        await expect.poll(() => playAllIds(page)).toEqual([...gridPlay, ...gridPlay]);
-        expect(await page.evaluate(() => window.__homeProbe!.requests())).toEqual([]);
-        expect(await serviceCalls(page)).toEqual([]);
-
-        await setSuite(page, 'grid');
-        // 网格挂载时目录还开着、会话有筛选与选择：GridMap 与批量面板直接开着把它们显示出来。
-        await expect.poll(() => isMapOpen(page)).toBe(true);
-        await expect.poll(async () => (await batchScope(page))?.itemIds).toEqual([ALPHA, BETA]);
-        expect(await getQuery(page)).toBe('music');
-        expect(await mapIds(page)).toEqual([ALPHA, LIVE, BETA]);
-        expect(await page.evaluate(() => window.__homeProbe!.requests())).toEqual([]);
-    });
-
-    test('switching suites on the home requests nothing again: favorite albums, radio feed, Navidrome overview', async ({ mount, page }) => {
-        await mountHome(mount, page);
-        for (const tab of ['albums', 'radio', 'navidrome'] as const) {
-            await showList(page, tab);
-            await expect.poll(() => page.evaluate(() => window.__homeProbe!.isLoading())).toBe(false);
-            const before = await itemIds(page);
-            await page.waitForTimeout(200);
-            await clearLog(page);
-
-            await setSuite(page, 'tui');
-            await expect.poll(() => itemIds(page)).toEqual(before);
-            await setSuite(page, 'grid');
-            await expect.poll(() => itemIds(page)).toEqual(before);
-            await page.waitForTimeout(200);
-            expect(await page.evaluate(() => window.__homeProbe!.requests()), tab).toEqual([]);
-        }
-    });
-
-    test('closing the directory drops the query and the selection in both suites', async ({ mount, page }) => {
-        await mountHome(mount, page, 'tui');
-        await showList(page, 'local');
-        expect(await setQuery(page, 'alpha')).toBe(true);
-        await expect.poll(() => mapIds(page)).toEqual([ALPHA, LIVE]);
-        await batchSelect(page, [ALPHA]);
-        await expect.poll(async () => (await batchScope(page))?.itemIds).toEqual([ALPHA]);
-        await hideMap(page);
-        expect((await batchScope(page))?.itemIds).toEqual([]);
-
-        // 关掉之后还是空会话：切到网格时地图不会自己打开。
-        await setSuite(page, 'grid');
-        await page.waitForTimeout(200);
-        expect(await isMapOpen(page)).toBe(false);
-
-        await showMap(page);
-        expect(await setQuery(page, 'beta')).toBe(true);
-        await expect.poll(() => mapIds(page)).toEqual([BETA]);
-        await hideMap(page);
-        await setSuite(page, 'tui');
-        await expect.poll(() => getQuery(page)).toBe('');
-        expect(await mapIds(page)).toEqual(HOME_LOCAL_FOLDER_IDS);
-    });
-});
-
-test.describe('[tui-only] directory keys', () => {
-    test('Insert selects and moves down, Ctrl+A selects the filtered rows, Ctrl+Enter plays the selection or the focused row', async ({ mount, page }) => {
-        await mountHome(mount, page, 'tui');
-        await showList(page, 'local');
-        await expect(tuiRowOf(page, EXTRA)).toHaveCount(1);
-        await tuiRowOf(page, EXTRA).click();
-        await expect(tuiRowOf(page, EXTRA)).toHaveAttribute('aria-selected', 'true');
-        await blur(page);
-
-        await page.keyboard.press('Insert');
-        await expect.poll(async () => (await batchScope(page))?.itemIds).toEqual([EXTRA]);
-        // 下一行是没有直属歌曲的 Music：Insert 选中它下面显示着的全部文件夹。
-        await expect(focusedTuiRow(page)).toHaveAttribute('data-tui-home-key', /^node:/);
-        await page.keyboard.press('Insert');
-        await expect.poll(async () => (await batchScope(page))?.itemIds).toEqual([EXTRA, ALPHA, LIVE, BETA]);
-
-        await clearLog(page);
-        await page.keyboard.press('Control+Enter');
-        await expect.poll(() => playAllIds(page)).toEqual([localKeys([
-            ...homeLocalSongsIn('Extra'), ...homeLocalSongsIn('Music/Alpha'), ...homeLocalSongsIn('Music/Alpha/Live'), ...homeLocalSongsIn('Music/Beta'),
-        ])]);
-
-        await page.keyboard.press('Control+a');
-        await expect.poll(async () => (await batchScope(page))?.itemIds).toEqual(HOME_LOCAL_FOLDER_IDS);
-
-        // Esc（没有筛选词时）关闭目录：选择丢掉。之后 Ctrl+Enter 播放焦点那一行，Ctrl+Shift+Enter 入队。
-        await page.keyboard.press('Escape');
-        await expect.poll(async () => (await batchScope(page))?.itemIds).toEqual([]);
-        await tuiRowOf(page, BETA).click();
-        await blur(page);
-        await clearLog(page);
-        await page.keyboard.press('Control+Enter');
-        await expect.poll(() => playAllIds(page)).toEqual([localKeys(homeLocalSongsIn('Music/Beta'))]);
-        // 批量动作同一时间只做一个：等播放做完（批量控制器不再忙）再入队。
-        await expect(tuiHome(page).locator('[data-tui-busy]')).toHaveCount(0);
-        await page.keyboard.press('Control+Shift+Enter');
-        await expect.poll(async () => (await calls(page, 'addAllToQueue')).map(call => call.ids)).toEqual([localKeys(homeLocalSongsIn('Music/Beta'))]);
-    });
-
-    test('the folder tree folds with arrows; Enter opens the TUI collection and Back returns with the focus kept', async ({ mount, page }) => {
-        await mountHome(mount, page, 'tui');
-        await showList(page, 'local');
-        await tuiRowOf(page, ALPHA).click();
-        await blur(page);
-        await page.keyboard.press('ArrowLeft');
-        await expect(tuiRowOf(page, LIVE)).toHaveCount(0);
-        await page.keyboard.press('ArrowRight');
-        await expect(tuiRowOf(page, LIVE)).toHaveCount(1);
-
-        await page.keyboard.press('Enter');
-        await expect.poll(async () => (await lastOpened(page))?.key).toBe(`local:folder:${ALPHA}`);
-        await expect(page.locator('[data-library-renderer="tui"]')).toHaveCount(1);
-        await page.waitForTimeout(250);
-        await page.locator('[data-library-renderer="tui"]').getByRole('button', { name: /Back/ }).click();
-        await expect(page.locator('[data-library-renderer]')).toHaveCount(0);
-        await expect(focusedTuiRow(page)).toHaveAttribute('data-library-entry', ALPHA);
-        await blur(page);
-        await page.keyboard.press('ArrowDown');
-        await expect(focusedTuiRow(page)).toHaveAttribute('data-library-entry', LIVE);
-    });
-
-    test('commands on the focused row: hide a playlist, rescan or remove a root, restore an ignored folder; removals ask first', async ({ mount, page }) => {
-        await mountHome(mount, page, 'tui');
-        await tuiRowOf(page, 'owned').click();
-        await expect.poll(() => directoryCommands(page)).toEqual(['directory-manage-hidden', 'directory-toggle-hidden']);
-        expect(await runDirectoryCommand(page, 'directory-toggle-hidden')).toBe(true);
-        await expect.poll(() => storedHidden(page)).toEqual({ [`online:${A}`]: ['owned'] });
-        await expect(tuiRowOf(page, 'owned')).toHaveCount(0);
-
-        await showList(page, 'local');
-        const musicRow = tuiHome(page).locator('[data-tui-home-key^="node:"]', { hasText: 'Music' }).first();
-        await musicRow.click();
-        await expect.poll(() => directoryCommands(page)).toEqual(['directory-select-all', 'directory-rescan-root', 'directory-remove-root']);
-        await clearLog(page);
-        expect(await runDirectoryCommand(page, 'directory-rescan-root')).toBe(true);
-        await expect.poll(() => serviceCalls(page)).toEqual([{ name: 'resyncFolder', args: ['Music'] }]);
-
-        await tuiRows(page).filter({ hasText: 'Hidden' }).click();
-        await expect.poll(() => directoryCommands(page)).toContain('directory-clear-ignore');
-        await clearLog(page);
-        expect(await runDirectoryCommand(page, 'directory-clear-ignore')).toBe(true);
-        await expect.poll(() => serviceCalls(page)).toEqual([{ name: 'clearFolderIgnore', args: [HOME_LOCAL_IGNORED_FOLDER] }]);
-
-        // 新建歌单的行内输入；从曲库删除选中的先确认。
-        await tuiRowOf(page, BETA).click();
-        await blur(page);
-        await page.keyboard.press('Insert');
-        await expect.poll(async () => (await batchScope(page))?.itemIds).toEqual([BETA]);
-        await tuiHome(page).locator('[data-tui-create-playlist]').click();
-        await page.locator('[data-tui-prompt="create-playlist"] input').fill('Inline Mix');
-        await page.keyboard.press('Enter');
-        await expect.poll(async () => (await localPlaylists(page)).find(playlist => playlist.name === 'Inline Mix')?.songIds)
-            .toEqual(homeLocalSongIds(homeLocalSongsIn('Music/Beta')));
-        await expect(page.locator('[data-tui-prompt]')).toHaveCount(0);
-
-        await clearLog(page);
-        expect(await runDirectoryCommand(page, 'directory-remove-selection')).toBe(true);
-        await expect(page.locator('[data-tui-prompt="remove-selection"]')).toBeFocused();
-        await page.waitForTimeout(200);
-        expect(await serviceCalls(page)).toEqual([]);
-        await page.keyboard.press('Enter');
-        await expect.poll(() => serviceCalls(page)).toEqual([
-            { name: 'deleteFolderSongs', args: ['Music/Beta'] },
-            { name: 'deleteSongsByIds', args: [homeLocalSongIds(homeLocalSongsIn('Music/Beta'))] },
-        ]);
-
-        await tuiRowOf(page, EXTRA).click();
-        await expect.poll(() => directoryCommands(page)).toContain('directory-remove-root');
-        await clearLog(page);
-        expect(await runDirectoryCommand(page, 'directory-remove-root')).toBe(true);
-        await expect(page.locator('[data-tui-prompt="remove-root:Extra"]')).toBeFocused();
-        expect(await serviceCalls(page)).toEqual([]);
-        await page.keyboard.press('Enter');
-        await expect.poll(async () => (await serviceCalls(page))[0]).toEqual({ name: 'removeImportedRoot', args: ['Extra'] });
-    });
-});

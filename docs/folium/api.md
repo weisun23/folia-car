@@ -218,7 +218,7 @@ Extra tuning knobs for a builtin visualizer mode that declares Folium tunables.
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
 | `id` | `string` | Local id. |
-| `target` | `string` | A builtin visualizer mode that declares `foliumTunables`, e.g. "sonnet". |
+| `target` | `string` | 目标模式须声明 foliumTunables；车机版已删除的模式不再接受调参扩展。 |
 | `label` | `FoliumLabel` | Card title. |
 | `settings` | `FoliumSetting[]` | Number fields only; keys and ranges are checked against the target's whitelist. |
 
@@ -760,7 +760,7 @@ Read-only notifications, emitted after the fact.
 | `playback.likeChanged` | `{ readonly liked: boolean }` | `playback.getState().liked` changed (a like or unlike, or a new song). |
 | `playback.volumeChanged` | `{ readonly volume: number; readonly muted: boolean }` | The volume or the mute switch changed, whoever changed it. |
 | `playback.loopModeChanged` | `{ readonly mode: FoliumLoopMode }` | The repeat mode changed. |
-| `playback.queueChanged` | `FoliumQueueChange` | The queue changed, or the displayed song moved within it. Only the outline: call `playback.getQueue()` for the songs. Changes made in one task arrive as one event. Folium 1.7: also fired when an automix blend ends, so a replaceQueue refused `transition` can try again. |
+| `playback.queueChanged` | `FoliumQueueChange` | The queue changed, or the displayed song moved within it. Only the outline: call `playback.getQueue()` for the songs. Changes made in one task arrive as one event. |
 | `playback.failed` | `{ readonly song: FoliumSong \| null; readonly reason: FoliumPlaybackFailureReason; readonly phase: 'play' \| 'restore' \| 'mid-playback'; readonly willAutoSkip: boolean; }` | A song failed to play; reported once, after the host's own retries. `phase` says where it failed: `play`, the host got no playable source for the song just picked (sign-in, membership, taken down, the address lookup failed, a missing local file); `restore`, the same while restoring the last session; `mid-playback`, the player failed on the media itself (it would not load, decode or keep streaming). Every media error is `mid-playback`, so a song just picked or restored that fails before any sound is reported as `mid-playback` too. `willAutoSkip`: the host is counting down to skip it (its policy or the user's "skip unplayable songs" setting), so do not call `next()` yourself. Not emitted in the export window. |
 | `account.changed` | `FoliumAccountState` | Folium 1.7: someone signed in to an online source, signed out, or another account took the place of the one there (`accountKey` changed); the payload is the source's new state, as `folium.account.getState(providerId)` reads it. One event per source for all the changes of one task; a source whose status and key end where they began fires none, and a new nickname or avatar alone fires none either. A status that settles from `unknown` (the host finished asking the platform, usually soon after start) fires too, for the same account as before: compare `accountKey` before dropping data. Not emitted in the export window. |
 | `equalizer.changed` | `{ readonly state: FoliumEqualizerState; readonly origin: FoliumEqualizerChangeOrigin }` | Folium 1.7: the equalizer changed: anything `folium.equalizer.getState()` reports (the switch, the mode, the gains, `writable`). One event for all the changes of one task; its origin is the last of them that was not `host`, or `host` when all of them were. Changes that end where they began fire none. Not emitted in the export window. |
@@ -787,7 +787,7 @@ on "the last thing I parsed".
 
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
-| `readonly song` | `FoliumSong \| null` | The song the lyrics belong to: the player's current song. During an automix blend that is the track the blend goes to, while the one it leaves is still the displayed song (`playback.getState().song`). |
+| `readonly song` | `FoliumSong \| null` | The song the lyrics belong to: the player's current song. |
 | `lines` | `readonly FoliumLine[]` | Assign a new array to rewrite the lyrics. Empty when the song's lyric load ended with none. |
 
 相关：[FoliumSong](#foliumsong) · [FoliumLine](#foliumline)
@@ -795,9 +795,7 @@ on "the last thing I parsed".
 ### FoliumBeforePlayEvent
 
 Async hook: runs before a song starts. Handlers may cancel it or play
-another song instead. Not run for the track an automix blend advances to:
-the blend starts that track seconds early on a fixed schedule and cannot
-wait for handlers.
+another song instead.
 
 | 成员 | 类型 | 说明 |
 | --- | --- | --- |
@@ -1331,8 +1329,7 @@ Every write that changes something is saved: write what you settled on rather th
 Currently a mod may make one such write a second and 20 a minute; past that a write is refused
 `rate-limited`. A write changes nothing when the user's settings it would leave and the curve in place
 are the same as now; such a write is accepted, does not count, and is never refused `panel-open` or
-`rate-limited`. During an automix blend the host holds a mod's change back from the sound until the blend
-has ended (`getState` reports it at once), and it glides a mod's gains in rather than switching them.
+`rate-limited`. The host glides a mod's gains in rather than switching them.
 
 Main window only: in the export window every method throws an Error whose message is
 `equalizer-unavailable-in-export-context`. The main entry has no `equalizer`; ask the client over `rpc`.
@@ -1727,20 +1724,17 @@ Folium 1.7: what a `playback.queueChanged` event carries. Frozen. Only the outli
 ### FoliumQueueReplaceRefusal
 
 Folium 1.7: why `replaceQueue` left the queue as it was.
-`transition`: an automix blend is under way (a few seconds, rarely more than half a minute); try again
-after a `playback.queueChanged`. One is also fired when the blend ends, and one that comes during the
-blend (the arriving song landing in the queue, say) may be refused `transition` again: keep waiting.
 `stale-version`: the queue is no longer the one `expectedVersion` names (the user, the host or a mod
 changed it); read it again and decide anew rather than replacing blindly.
 `stale-ref`: the song DTO at `index` has a `ref` that no longer resolves; read that song again.
 `not-queueable`: the song at `index` cannot be in the play queue (a song of external Stage playback).
 `rate-limited`: this mod replaced the queue a moment ago; try again after `retryAfterMs`.
-Checked in this order: transition, stale-version, then the songs from first to last (stale-ref or
+Checked in this order: stale-version, then the songs from first to last (stale-ref or
 not-queueable for the first song that fails, with its index), then rate-limited. Later minors may add
-reasons: treat one you do not know like `transition`.
+reasons: read the current queue again before retrying an unknown refusal.
 
 ```ts
-type FoliumQueueReplaceRefusal = | 'transition' | 'stale-version' | 'stale-ref' | 'not-queueable' | 'rate-limited'
+type FoliumQueueReplaceRefusal = | 'stale-version' | 'stale-ref' | 'not-queueable' | 'rate-limited'
 ```
 
 ### FoliumQueueReplaced

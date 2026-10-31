@@ -25,53 +25,7 @@ export default {
     "deviceError": "Không thể đọc chẩn đoán thiết bị. Hãy làm mới để thử lại.",
     "systemLimitHint": "Quyền của Android và hệ thống xe giới hạn tự khởi động, phát nhạc nền và hiển thị ứng dụng. Bạn có thể cần cấp quyền trong cài đặt hệ thống."
   },
-  "libraryBravais": {
-    "suiteName": "Không gian Bravais",
-    "homeTitle": "Thư viện",
-    "wallLabel": "Không gian thư viện",
-    "seamLabel": "Thanh thông tin",
-    "emptyCollection": "Chưa có gì ở đây",
-    "trackCount_one": "{{count}} bài hát",
-    "trackCount_other": "{{count}} bài hát",
-    "playNow": "Phát ngay",
-    "addToQueue": "Thêm vào hàng đợi",
-    "inQueue": "Trong hàng đợi",
-    "insertIntoQueue": "Chèn vào hàng đợi",
-    "pausePlayback": "Tạm dừng",
-    "resumePlayback": "Tiếp tục",
-    "enterPlayer": "Mở trình phát",
-    "enterLattice": "Mở Lattice",
-    "playAll": "Phát tất cả",
-    "enqueueAll": "Thêm vào hàng đợi",
-    "seamBack": "Quay lại",
-    "seamCollapseStrip": "Thu gọn thanh thông tin",
-    "seamFoldStrip": "Gập thanh thông tin",
-    "seamFold": "Gập",
-    "seamExpand": "Mở rộng",
-    "seamRestore": "Mở rộng thanh thông tin",
-    "seamReopenHere": "Mở thanh thông tin tại đây",
-    "crumbMore": "Hiện toàn bộ đường dẫn",
-    "crumbSearch": "Tìm kiếm",
-    "crumbPlayer": "Đang phát",
-    "tools": "Công cụ thư viện",
-    "toolsLattice": "Đến Lattice",
-    "toolsAppearance": "Giao diện thư viện",
-    "helpMove": "Di chuyển tiêu điểm (thư viện hoặc thanh thông tin)",
-    "helpOpen": "Mở thẻ bài hát hoặc bộ sưu tập",
-    "helpPlay": "Phát bài hát trong thẻ đang mở",
-    "helpEnqueue": "Thêm bài hát được chọn vào hàng đợi",
-    "helpBack": "Quay lại một cấp",
-    "helpSeam": "Chuyển giữa thư viện và thanh thông tin",
-    "helpTabs": "Chuyển thẻ trang chủ",
-    "helpLocate": "Định vị bài đang phát",
-    "helpShuffle": "Xáo trộn hàng đợi phát",
-    "helpLattice": "Đến Lattice (hàng đợi 3D)",
-    "helpCommands": "Mở bảng lệnh",
-    "helpFilter": "Nhập để lọc trang này",
-    "helpSearch": "Tìm kiếm trực tuyến (trang chủ)",
-    "filterPlaceholder": "Lọc trang này",
-    "kind": {"track": "Bài hát", "playlist": "Danh sách phát", "album": "Album", "artist": "Nghệ sĩ", "folder": "Thư mục", "feed": "Radio"}
-  },
+
   "wallTools": {
     "shuffle": "Xáo trộn hàng đợi phát",
     "shuffleUnavailable": "Cần từ hai bài trở lên trong hàng đợi (không khả dụng trong FM cá nhân)",
@@ -103,41 +57,7 @@ export default {
     "goHome": "Về trang chủ",
     "wallSection": "Không gian tường"
   },
-  "libraryBravaisHome": {
-    "hide": "Ẩn",
-    "unhide": "Bỏ ẩn",
-    "directory": "Thư mục",
-    "directoryCrumb": "Thư mục",
-    "clearSelection": "Bỏ chọn",
-    "manageHidden": "Quản lý mục ẩn",
-    "hiddenOnly": "Chỉ mục ẩn",
-    "manageDone": "Xong",
-    "search": "Tìm kiếm",
-    "searchPlaceholder": "Tìm kiếm trực tuyến",
-    "searchHint": "Tìm bài hát, nghệ sĩ và album trực tuyến; kết quả mở ở trang tìm kiếm và không thu hẹp giao diện này.",
-    "searchOnline": "Tìm kiếm trực tuyến",
-    "searchSubmit": "Tìm kiếm",
-    "searchClose": "Đóng tìm kiếm",
-    "backToPlayer": "Về trình phát",
-    "stagePlayer": "Trình phát sân khấu",
-    "stageShort": "Sân khấu",
-    "settings": "Cài đặt",
-    "more": "Thêm",
-    "scanProgress": "Đang quét {{percent}}%",
-    "connect": "Kết nối dịch vụ trực tuyến",
-    "noMatch": "Không có mục phù hợp",
-    "shortcuts": "Đi tới",
-    "wallHint": {
-      "guestTitle": "Chưa kết nối dịch vụ nhạc trực tuyến",
-      "guestBody": "Chọn “{{connect}}” trên thanh thông tin để đăng nhập; danh sách phát, radio và album đã lưu của bạn sẽ lấp đầy bức tường này.",
-      "guestBodyWithLocal": "Chọn “{{connect}}” trên thanh thông tin để đăng nhập; danh sách phát, radio và album đã lưu của bạn sẽ lấp đầy bức tường này. Hoặc nhập thư mục nhạc trên tab {{local}}.",
-      "reloginTitle": "Phiên đăng nhập {{provider}} đã hết hạn",
-      "reloginBody": "Chọn “{{connect}}” trên thanh thông tin để đăng nhập lại; danh sách phát của bạn sẽ hiển thị trở lại trên tường.",
-      "localTitle": "Chưa nhập nhạc cục bộ",
-      "localBody": "Chọn “{{action}}” dưới mục “⋯” trên thanh thông tin; thư mục, album và nghệ sĩ của bạn sẽ lấp đầy bức tường này."
-    },
-    "special": {"liked": "Bài hát yêu thích", "cloud": "Ổ đám mây", "personal-fm": "FM cá nhân", "daily": "Gợi ý hàng ngày", "all-songs": "Tất cả bài hát", "local-favorites": "Yêu thích", "navidrome-random": "Ngẫu nhiên", "navidrome-favorites": "Đã gắn sao"}
-  },
+
   "libraryTui": {
     "back": "Quay lại",
     "sourceOnline": "trực tuyến · {{provider}}",
@@ -216,29 +136,7 @@ export default {
     "columnYear": "Năm",
     "artistHints": "↑↓ di chuyển · Tab bài hát/album · Enter phát/mở · Shift+Enter thêm hàng đợi · Ctrl+Enter phát tất cả · Ctrl+Shift+Enter thêm bài nổi bật vào hàng đợi · Esc quay lại"
   },
-  "libraryBravaisCollection": {
-    "matchCount": "{{matches}} / {{total}}",
-    "clearFilter": "Xóa bộ lọc",
-    "more": "Thêm",
-    "list": "Danh sách",
-    "listCrumb": "Danh sách",
-    "panelTitle": "Bài hát",
-    "removeEntry": "Xóa khỏi danh sách phát",
-    "dislike": "Không quan tâm",
-    "rename": "Đổi tên",
-    "renameTitle": "Đổi tên danh sách phát này",
-    "save": "Lưu",
-    "cancel": "Hủy",
-    "createPlaylistEntry": "Danh sách phát mới…",
-    "noPlaylists": "Không có danh sách phát để thêm vào",
-    "actionFailed": "Không thành công",
-    "actionStale": "Mục này đã di chuyển; thử lại",
-    "actionUnsupported": "Bộ sưu tập này không hỗ trợ thao tác này"
-  },
-  "libraryBravaisAccount": {
-    "notSignedIn": "Chưa đăng nhập",
-    "notConfigured": "Chưa cấu hình"
-  },
+
   "notifications": {
     "coverColorAdded": "Đã thêm màu ảnh bìa",
     "coverColorDefault": "Dùng màu mặc định",
@@ -432,8 +330,7 @@ export default {
     "confirm": "Xác nhận",
     "stageWaiting": "Đang chờ tín hiệu Stage",
     "stageActionUnavailable": "Thao tác không hỗ trợ trong chế độ Stage",
-    "latticeUnavailableInFm": "Lattice không hỗ trợ chế độ FM cá nhân",
-    "latticeFmOpenedInPlayer": "Lattice không hỗ trợ chế độ FM cá nhân. Đã mở bằng trình phát chuẩn",
+
     "noPlayableSongs": "Không có bài hát khả dụng trong danh sách",
     "songUnavailableTag": "Không khả dụng",
     "songVideoTag": "MV",
@@ -568,7 +465,7 @@ export default {
     "sleepTimerHoursLabel": "Giờ",
     "sleepTimerMinutesLabel": "Phút",
     "sleepTimerInputPlaceholder": "Nhập số phút, --on hoặc --off",
-    "latticePosterTintPlaceholder": "Điều chỉnh bằng bộ điều khiển bên dưới",
+
     "gridViewCardsPlaceholder": "Điều chỉnh bằng bộ điều khiển bên dưới",
     "reduceMotionPlaceholder": "Điều chỉnh bằng bộ điều khiển bên dưới",
     "lyricExportPlaceholder": "Chọn nội dung cần xuất bên dưới",
@@ -659,9 +556,9 @@ export default {
       "settings-local-lyrics-priority": { "title": "Độ ưu tiên lời bài hát nội bộ", "description": "Chọn ưu tiên lời nội bộ hay trực tuyến cho bài hát nội bộ" },
       "settings-local-lyric-format-order": { "title": "Độ ưu tiên định dạng tệp lời nội bộ", "description": "Chọn định dạng ưu tiên khi bài hát có nhiều tệp lời" },
       "settings-integration": { "title": "Cài đặt tích hợp", "description": "Mở cài đặt Stage, Đang phát và Navidrome" },
-      "automix-toggle": { "title": "Chuyển tiếp thông minh", "description": "Bật hoặc tắt chuyển tiếp thông minh FOLIA" },
+
       "transition-mode-crossfade": { "title": "Chế độ chuyển tiếp: Folia Crossfade", "description": "Dùng hiệu ứng chuyển mờ đơn giản ra/vào" },
-      "transition-mode-automix": { "title": "Chế độ chuyển tiếp: Folia Automix", "description": "Phân tích cả hai bài và tự động phối trộn" },
+
       "transition-performance-toggle": { "title": "Chế độ hiệu ứng chuyển tiếp", "description": "Bật/tắt chuyển tiếp táo bạo hơn (cần mô hình tách stem)" },
       "settings-discord-presence": { "title": "Trạng thái phát Discord", "description": "Mở cài đặt Discord Rich Presence" },
       "lyric-staff-policy-cycle": { "title": "Xử lý thông tin sản xuất (Credits)", "description": "Chuyển đổi cách xử lý khối thông tin sản xuất (Credits) ở đầu bài" },
@@ -711,19 +608,9 @@ export default {
       "sleep-timer": { "title": "Hẹn giờ ngủ", "description": "Tạm dừng phát sau khoảng thời gian đã chọn hoặc đóng ứng dụng" },
       "navigate-home": { "title": "Về trang chủ", "description": "Quay lại màn hình trang chủ" },
       "navigate-player": { "title": "Đến trình phát", "description": "Quay lại màn hình trình phát" },
-      "lattice-focus-current": { "title": "Lattice: Tiêu điểm bài hát hiện tại", "description": "Căn giữa bài hát đang phát trong hàng đợi Lattice" },
+
       "locate-playing-song": { "title": "Định vị bài hát đang phát", "description": "Mở album hoặc danh sách phát chứa bài hát và cuộn đến giữa màn hình" },
-      "bravais-list": { "title": "Mở danh sách bài hát", "description": "Mở rộng thanh thông tin thành danh sách bài hát của tuyển tập này" },
-      "bravais-directory": { "title": "Mở thư mục", "description": "Mở rộng thanh thông tin thành cây thư mục để chọn hàng loạt" },
-      "bravais-seam-full": { "title": "Mở rộng thanh thông tin", "description": "Mở rộng hoàn toàn thanh thông tin trong Không gian Bravais" },
-      "bravais-seam-spine": { "title": "Thu gọn thanh thông tin", "description": "Thu gọn thanh thông tin thành cột hẹp" },
-      "bravais-seam-hide": { "title": "Gập thanh thông tin", "description": "Gập thanh thông tin và chỉ giữ lại một thẻ ở cạnh màn hình" },
-      "bravais-seam-here": { "title": "Mở thanh thông tin tại đây", "description": "Mở lại thanh thông tin trong khung nhìn hiện tại sau khi thanh cũ trượt khỏi màn hình" },
-      "bravais-locate-playing": { "title": "Định vị bài đang phát", "description": "Di chuyển tiêu điểm đến bài hát đang phát trong thư viện" },
-      "bravais-wall-look": { "title": "Độ trong suốt thư viện Bravais", "description": "Chuyển giao diện Bravais giữa đục, mờ và trong suốt" },
-      "bravais-more-windows": { "title": "Thêm khung (Bravais)", "description": "Thêm một khung trong suốt vào mỗi khối Không gian Bravais" },
-      "bravais-fewer-windows": { "title": "Bỏ bớt khung (Bravais)", "description": "Bỏ một khung trong suốt ở mỗi khối Không gian Bravais" },
-      "navigate-lattice": { "title": "Mở Lattice", "description": "Hiển thị hàng đợi phát dưới dạng queue collage" },
+
       "browser-fullscreen": { "title": "Toàn màn hình", "description": "Bật/tắt toàn màn hình trình duyệt" },
       "home-playlist": { "title": "Mở danh sách phát", "description": "Mở tab trang chủ danh sách phát" },
       "home-local": { "title": "Mở nhạc nội bộ", "description": "Mở tab nhạc nội bộ" },
@@ -771,13 +658,13 @@ export default {
       "home-card-position-toggle": { "title": "Ghi nhớ vị trí thẻ trang chủ", "description": "Bật/tắt khôi phục từng mục trang chủ về thẻ gần nhất" },
       "settings-playback-entry-view": { "title": "Khi phát sẽ mở", "description": "Đi đến cài đặt giao diện mở ra khi nhấn phát" },
       "playback-entry-view-player": { "title": "Khi phát mở: Hiệu ứng thị giác", "description": "Nhấn phát để mở trình phát và hiệu ứng thị giác" },
-      "playback-entry-view-lattice": { "title": "Khi phát mở: Lattice", "description": "Nhấn phát để mở hàng đợi Lattice" },
+
       "playback-entry-view-stay": { "title": "Khi phát: Ở lại đây", "description": "Nhấn phát chỉ bắt đầu bài hát và giữ nguyên vị trí hiện tại" },
       "settings-library-suite": { "title": "Giao diện thư viện", "description": "Đi đến cài đặt giao diện sử dụng cho thư viện" },
       "library-suite-picker": { "title": "Chọn giao diện thư viện", "description": "Chuyển đổi giao diện dùng để duyệt thư viện" },
       "library-wall-look-picker": { "title": "Chọn độ trong suốt thư viện", "description": "Chọn mức độ hiệu ứng thị giác hiển thị xuyên qua thư viện" },
       "library-wall-windows-picker": { "title": "Số ô cửa sổ mỗi khối", "description": "Chọn số ô trong suốt làm cửa sổ trong mỗi khối Không gian Bravais" },
-      "settings-bravais": { "title": "Cài đặt Không gian Bravais", "description": "Đi đến các cài đặt chỉ áp dụng cho Không gian Bravais" },
+
       "library-wall-stack-edges-toggle": { "title": "Viền xếp chồng bộ sưu tập", "description": "Hiện hoặc ẩn mép trang trên các ô album, danh sách phát và thư mục" },
       "library-wall-seam-clear-toggle": { "title": "Thanh thông tin trong suốt", "description": "Cho phép thanh thông tin hiển thị hiệu ứng thị giác phía sau thư viện" },
       "library-wall-seam-style-picker": { "title": "Chọn kiểu thanh thông tin", "description": "Chọn giao diện cho thanh thông tin dạng khối đặc" },
@@ -873,11 +760,9 @@ export default {
       "settings-gridview-cards": { "title": "Giao diện thẻ lưới", "description": "Chỉnh bìa tràn viền và mức thu nhỏ, làm mờ thẻ lưới theo khoảng cách" },
       "settings-toggle-gridview-full-bleed-cover": { "title": "Bìa lưới tràn viền", "description": "Bật/tắt bìa lấp đầy toàn bộ thẻ lưới" },
       "settings-toggle-gridview-square-cards": { "title": "Thẻ lưới vuông", "description": "Bật/tắt thẻ tràn viền dạng vuông thay vì poster" },
-      "settings-toggle-lattice-vignette": { "title": "Tối viền (Lattice & Thư viện)", "description": "Bật/tắt viền tối trên hàng đợi Lattice và Không gian Bravais" },
-      "settings-toggle-lattice-auto-focus": { "title": "Tự động lấy nét Lattice", "description": "Bật/tắt Lattice cuộn theo bài hát đang phát khi đổi bài" },
-      "lattice-poster-tint": { "title": "Màu phủ làm dịu (Lattice & Thư viện)", "description": "Chỉnh lớp phủ làm dịu ảnh bìa ngoài tiêu điểm trên Lattice và Không gian Bravais" },
+
       "settings-reduce-motion": { "title": "Giảm chuyển động", "description": "Giảm hoạt ảnh trên từng bề mặt hoặc theo cài đặt hệ thống" },
-      "settings-toggle-reduce-lattice-motion": { "title": "Giảm chuyển động trong Lattice", "description": "Chuyển hiệu ứng mở rộng, lia góc nhìn và xuất hiện ô thành tức thì" },
+
       "settings-toggle-follow-system-reduced-motion": { "title": "Theo cài đặt giảm chuyển động hệ thống", "description": "Bật/tắt cho phép cài đặt hoạt ảnh hệ thống giảm chuyển động trong ứng dụng" },
       "settings-toggle-track-switch-buttons": { "title": "Luôn hiện mũi tên chuyển bài", "description": "Bật/tắt hiển thị cố định mũi tên chuyển bài cạnh tiêu đề trên thanh tiến trình" },
       "settings-toggle-main-window-titlebar": { "title": "Luôn hiển thị nút điều khiển cửa sổ", "description": "Bật/tắt hiển thị cố định các nút điều khiển cửa sổ chính" },
@@ -937,18 +822,7 @@ export default {
     "visualizerStill": "Still",
     "visualizerClassic": "Classic",
     "visualizerCadenze": "Cadenza",
-    "visualizerPartita": "Partita",
-    "visualizerFume": "Fume",
-    "visualizerMonet": "Monet",
-    "visualizerCappella": "Cappella",
-    "visualizerTilt": "Tilt",
-    "visualizerCladdagh": "Claddagh",
-    "visualizerDiorama": "Diorama",
-    "visualizerPendolo": "Pendolo",
-    "visualizerSonnet": "Sonnet",
-    "visualizerTempera": "Tempera",
-    "visualizerLumiere": "Lumiere",
-    "visualizerHanabi": "Hanabi",
+
     "cadenzeTuning": "Hiệu chỉnh Tâm cảnh",
     "resetVisualizerTuning": "Đặt lại thông số hiệu ứng lời",
     "cadenzeOnly": "Chỉ ở Tâm cảnh",
@@ -970,7 +844,7 @@ export default {
     "pause": "Tạm dừng",
     "close": "Đóng",
     "volume": "Âm lượng",
-    "automix": "Chuyển tiếp thông minh",
+
     "equalizerTitle": "Hiệu ứng âm thanh",
     "equalizerDescription": "Cân bằng dải tần và hiệu ứng âm thanh",
     "equalizerEnabled": "Bật xử lý âm",
@@ -1477,29 +1351,7 @@ export default {
   },
   "home": {
     "welcome": "Chào mừng đến với Folia",
-    "lattice": "Lattice",
-    "latticeLabel": "Lattice",
-    "latticeExplore": "Ghép hình khám phá",
-    "latticeSections": "Chuyên mục",
-    "latticeBack": "Nút trên cùng bên trái để quay lại. {{mod}} + B cũng đóng Lattice; Escape thu gọn poster hoặc bỏ tiêu điểm bàn phím trước, sau đó quay lại ở lần nhấn tiếp.",
-    "latticePlay": "PHÁT",
-    "latticeLights": "Ánh sáng poster",
-    "latticeLightsOn": "Bật đèn",
-    "latticeLightsOff": "Tắt đèn",
-    "latticeTools": "Công cụ Lattice",
-    "latticeHelp": "Hướng dẫn thao tác",
-    "latticeHelpPoster": "Nhấn Enter để mở rộng bài hát đã chọn, nhấn Enter lần nữa để phát",
-    "latticeHelpReturn": "Quay lại",
-    "latticeHelpMove": "Dùng phím mũi tên để di chuyển vùng chọn",
-    "latticeHelpCommands": "Mở bảng lệnh",
-    "latticeHelpOpen": "Thoát Lattice",
-    "latticePlaybackControls": "Điều khiển phát",
-    "latticeOpenPlayer": "MỞ TRÌNH PHÁT",
-    "latticeOpenCollection": "MỞ",
-    "latticeClose": "Thu gọn poster",
-    "latticeEmptyTitle": "HÀNG ĐỢI TRỐNG",
-    "latticeEmptyText": "Phát một bài hát bất kỳ và hàng đợi sẽ hiển thị tại đây.",
-    "latticeBadgeNow": "ĐANG PHÁT",
+
     "loginPrompt": "Đăng nhập Netease Cloud Music để truy cập danh sách phát.",
     "loginBtn": "Đăng nhập qua mã QR",
     "yourPlaylists": "Danh sách phát",
@@ -2042,12 +1894,11 @@ export default {
     "transitionMode": "Chế độ chuyển tiếp",
     "transitionCrossfade": "Folia Crossfade",
     "transitionCrossfadeDesc": "Bài cũ mờ dần và bài mới rõ dần.",
-    "transitionAutomix": "Folia Automix",
-    "transitionAutomixDesc": "Phân tích và tự động hòa âm giữa hai bài hát.",
+
     "transitionFellBack": "Dùng crossfade",
     "crossfadeMaxSeconds": "Thời lượng chuyển tiếp tối đa",
     "crossfadeSecondsValue": "{{seconds}}s",
-    "transitionAutomixUnavailable": "Automix không khả dụng trong môi trường này: không thể giải mã âm thanh để phân tích, chuyển bài sẽ chuyển về crossfade ổn định.",
+
     "transitionEngineFull": "Đầy đủ",
     "transitionEngineLite": "Tương thích",
     "transitionEngineLiteDesc": "Giới hạn trình duyệt khiến chất lượng hòa âm chỉ bằng khoảng một nửa so với bản máy tính.",
@@ -2068,8 +1919,7 @@ export default {
     "transitionAnimationRingDesc": "Hiển thị giữa màn hình. Nhấn phím bất kỳ để đóng.",
     "transitionAnimationCard": "Viền thẻ",
     "transitionAnimationCardDesc": "Hiển thị trên viền thẻ bài hát tại các trang có thẻ này.",
-    "transitionAutomixNeedsCache": "Bộ nhớ đệm bài hát đang tắt nên nhạc trực tuyến không được phân tích. Hiệu quả Automix giảm khoảng 50%.",
-    "transitionAutomixEnableCache": "Bật bộ nhớ đệm bài hát",
+
     "lyricApi": "API lời bài hát",
     "lyricApiDesc": "Mở endpoint nội bộ cố định không cần xác thực để ứng dụng ngoài đọc lời bài hát hiện tại. Chỉ lắng nghe trên 127.0.0.1.",
     "lyricApiAddress": "Endpoint",
@@ -2104,36 +1954,7 @@ export default {
     "libraryWallWindows": "Cửa sổ mỗi khối",
     "libraryWallWindowsDesc": "Số ô là cửa sổ trong 12 ô của mỗi khối.",
     "libraryWallWindowsOption": "{{count}}/12 ô ({{percent}}%)",
-    "bravaisSettings": "Không gian Bravais",
-    "bravaisSettingsDesc": "Cài đặt chỉ áp dụng khi thư viện dùng giao diện Không gian Bravais.",
-    "bravaisStackEdges": "Viền chồng bộ sưu tập",
-    "bravaisStackEdgesDesc": "Album, danh sách phát và thư mục hiện các mép so le ở góc dưới phải như chồng đĩa hát. Khi tắt sẽ hiển thị dạng poster thường; số bài hát vẫn ở trên nhãn.",
-    "bravaisSeamClear": "Thanh thông tin trong suốt",
-    "bravaisSeamClearDesc": "Thanh thông tin (thanh trang chủ, thanh thu gọn, thanh bộ sưu tập và nghệ sĩ, các bảng điều khiển) bỏ nền đặc để lộ hiệu ứng thị giác phía sau qua lớp phủ mờ, kể cả khi giao diện ở dạng màu đặc. Các kiểu thanh thông tin bên dưới không áp dụng khi bật tùy chọn này.",
-    "bravaisSeamStyle": "Kiểu thanh thông tin",
-    "bravaisSeamStyleDesc": "Mặt giấy của thanh thông tin nền đặc. Kiểu chủ đề theo màu sắc giao diện; kiểu in dùng giấy và mực cố định. Độ trong suốt của Không gian Bravais không làm thay đổi các kiểu này.",
-    "bravaisSeamStyleDisabled": "Thanh thông tin đang đặt trong suốt nên không áp dụng các kiểu này. Tắt “Thanh thông tin xuyên thấu” để sử dụng.",
-    "bravaisSeamStylePaper": "Giấy chủ đề",
-    "bravaisSeamStyleWhite": "In trắng",
-    "bravaisSeamStyleBlack": "In đen",
-    "bravaisSeamStyleFrost": "Mờ điểm nhấn",
-    "bravaisSeamStyleDots": "Lưới chấm",
-    "bravaisSeamStyleHatch": "Gạch chéo",
-    "bravaisSeamStyleContour": "Đường đồng mức",
-    "bravaisSeamStyleCheck": "Caro",
-    "bravaisSeamSwatchGlyph": "Aa",
-    "bravaisBackdropLyrics": "Lời bài hát sau nền thư viện",
-    "bravaisBackdropLyricsDesc": "Hiển thị lời bài hát trong hiệu ứng thị giác qua các ô cửa sổ và thanh thông tin trong suốt. Tắt đi giúp trang chủ gọn mắt hơn; trang trình phát luôn hiển thị.",
-    "bravaisBackdropBlur": "Làm mờ nền sau thư viện",
-    "bravaisBackdropBlurDesc": "Làm mờ hiệu ứng thị giác hiển thị xuyên qua Không gian Bravais hoặc thanh thông tin. Đây là hiệu ứng làm mờ toàn màn hình trên lớp hiệu ứng thị giác và có thể giảm khung hình trên máy cấu hình yếu có tần số quét cao. Chỉ áp dụng khi có phần tử xuyên thấu.",
-    "bravaisSeamDirection": "Hướng dải thông tin",
-    "bravaisSeamDirectionDesc": "Theo chiều dọc sẽ mở dải thông tin giữa hai cột khối, tách bức tường sang trái và phải. Theo chiều ngang sẽ mở giữa hai hàng khối, tách bức tường lên trên và xuống dưới với dải chạy ngang màn hình. Bảng danh sách, biểu mẫu và áp phích nghệ sĩ / album luôn giữ nguyên chiều dọc.",
-    "bravaisSeamDirectionAuto": "Tự động",
-    "bravaisSeamDirectionAutoDesc": "Hiển thị dạng hàng trên màn hình dọc (điện thoại cầm đứng, cửa sổ hẹp cao), dạng cột trên màn hình rộng; tự động chuyển đổi khi xoay màn hình.",
-    "bravaisSeamDirectionVertical": "Dọc",
-    "bravaisSeamDirectionVerticalDesc": "Mở giữa hai cột khối; bức tường tách sang trái và phải.",
-    "bravaisSeamDirectionHorizontal": "Ngang",
-    "bravaisSeamDirectionHorizontalDesc": "Mở giữa hai hàng khối; bức tường tách lên trên và xuống dưới.",
+
     "homeTabsVisibility": "Thanh điều hướng Trang chủ",
     "rememberHomeCardPosition": "Nhớ vị trí thẻ trang chủ",
     "rememberHomeCardPositionDesc": "Quay lại thẻ cuối cùng trong từng phần khi chuyển tab hoặc rời trình phát. Vị trí được lưu cho đến khi đóng hoặc tải lại ứng dụng.",
@@ -2260,8 +2081,7 @@ export default {
     "reduceMotionFollowSystemDesc": "Để cài đặt hiệu ứng của hệ điều hành giảm chuyển động toàn bộ, như các phiên bản trước.",
     "reduceMotionForcedBySystem": "Hiện đang bị giảm bởi cài đặt hệ thống phía trên.",
     "reduceMotionForcedNotice": "Hệ thống đang yêu cầu giảm hiệu ứng chuyển động: các mục dưới đây đã được giảm tải",
-    "reduceMotionLattice": "Ảnh ghép hàng đợi",
-    "reduceMotionLatticeDesc": "Mở rộng poster, góc máy lướt, sóng mở màn, quán tính kéo và hiệu ứng mờ lời trên Queue collage.",
+
     "reduceMotionTransitionOverlay": "Chuyển tiếp hòa âm",
     "reduceMotionTransitionOverlayDesc": "Vòng tiến trình automix và viền tiến trình hiển thị quanh thẻ đang phát.",
     "reduceMotionCollectionMorph": "Hiệu ứng mở bộ sưu tập",
@@ -2367,15 +2187,7 @@ export default {
     "disableVisualizerVignette": "Tắt làm tối góc",
     "visualizerVignette": "Làm tối bốn góc",
     "disableVisualizerVignetteDesc": "Chỉ loại bỏ viền tối ở rìa nền hình học. Nền trong suốt và các khối hình học vẫn tách biệt.",
-    "latticeSettings": "Giao diện Lattice & Thư viện",
-    "latticeVignette": "Viền tối cạnh",
-    "latticeVignetteDesc": "Làm tối viền xung quanh hàng đợi Lattice và thư viện album để tập trung ánh nhìn vào giữa.",
-    "latticePosterTint": "Màu phủ làm nổi poster",
-    "latticePosterTintDesc": "Phủ màu poster không hoạt động để poster đang phát, được chọn hoặc rê chuột nổi bật hơn.",
-    "latticePosterTintCustomColor": "Bắt buộc dùng màu tùy chỉnh",
-    "latticePosterTintCustomColorDesc": "Thay dải màu gradient theo chủ đề bằng một màu phủ cố định.",
-    "latticePosterTintColor": "Màu lớp phủ",
-    "latticePosterTintIntensity": "Độ đậm lớp phủ",
+
     "gridViewCardSettings": "Thẻ dạng lưới",
     "gridViewFullBleedCover": "Bìa tràn viền",
     "gridViewFullBleedCoverHint": "Ảnh bìa lấp đầy toàn bộ thẻ; tên bài hát và nghệ sĩ hiển thị đè lên ảnh bìa",
@@ -2670,22 +2482,11 @@ export default {
     "sonnetPostProcessLensDispersion": "Tán sắc thấu kính",
     "sonnetPostProcessHalftone": "Lưới chấm Halftone",
     "sonnetPostProcessVignette": "Tối góc",
-    "smartBeat": "Chế độ nhịp thông minh",
-    "smartBeatMode": "Chế độ",
-    "smartBeatOn": "Bật",
-    "smartBeatCached": "Chỉ bài đã phân tích",
-    "smartBeatOff": "Tắt",
-    "smartBeatModeOn": "Bật",
-    "smartBeatModeCached": "Chỉ bài đã phân tích",
-    "smartBeatModeOff": "Tắt",
-    "smartBeatDesc_on": "Các hiệu ứng nhịp được liệt kê trong cài đặt riêng của từng kiểu lời bài hát sẽ điều khiển khung hình theo âm nhạc, mỗi hiệu ứng có công tắc và độ mạnh riêng. Hiệu ứng nhịp chuyển động theo các nhịp do beat_this phát hiện, hiệu ứng trống theo các tiếng trống do HTDemucs tách, mỗi mô hình chỉ phân tích khi có hiệu ứng đang hiển thị trên màn hình sử dụng. Bài hát cục bộ được phân tích trong vài giây ở lần phát đầu tiên; bài hát trực tuyến được phân tích từ luồng phát ở lần phát đầu tiên. Các bài hát đã phân tích sẽ được ghi nhớ.",
-    "smartBeatDesc_cached": "Các hiệu ứng nhịp vẫn hoạt động, nhưng chỉ từ những bài mà máy tính này đã phân tích trước đó: bản thân tính năng nhịp thông minh sẽ không phân tích bài mới và không tải GPU; bài hát chưa phân tích sẽ giữ nguyên khung hình ban đầu. Cài đặt này không ảnh hưởng đến tính năng chuyển bài tự động (automix), và các nhịp do automix phân tích cũng sẽ được tận dụng.",
-    "smartBeatDesc_off": "Mọi khung hình giữ nguyên phản hồi phổ âm thanh ban đầu; tính năng nhịp thông minh không đọc và không chạy phân tích nào. Cài đặt này không ảnh hưởng đến automix.",
+
     "beatFxUnavailable_noGpu": "Không tìm thấy WebGPU khả dụng trên thiết bị này, do đó các hiệu ứng nhịp sẽ không có tác dụng.",
     "beatFxUnavailable_desktopOnly": "Hiệu ứng nhịp chỉ khả dụng trên ứng dụng máy tính.",
     "beatEffects": "Hiệu ứng nhịp",
-    "beatEffectsNeedSmartBeat": "Bật chế độ nhịp thông minh trong thẻ «Cài đặt chung» để các hiệu ứng này hoạt động.",
-    "beatEffectsOpenSmartBeat": "Đến thẻ «Cài đặt chung»",
+
     "beatEffectStrength": "Độ mạnh",
     "beatEffectNeedsDrums": "Thiếu mô hình HTDemucs trong bản cài đặt này; vui lòng cài đặt lại Folia. Đối với bài hát không có tiếng trống, hiệu ứng cũng sẽ không hiển thị.",
     "beatEffect_sonnetLensTear": "Xé ống kính",
@@ -3296,10 +3097,7 @@ export default {
     },
     "v0_7_1": {
       "intro": "Chào mừng đến với 0.7.1, Bản cập nhật Pleiades—bản phát hành lớn bao quát khả năng phát nhạc, tiện ích mở rộng, tích hợp desktop và hiệu ứng thị giác.",
-      "pleiadesAutomix": {
-        "title": "Chuyển bài thông minh Folia Automix",
-        "description": "Folia phân tích nhịp, tốc độ, tông, độ lớn và cấu trúc bài hát để chọn cắt nhịp, đổi âm trầm, nối đoạn kết hoặc hòa trộn. Bản máy tính hỗ trợ tải mô hình tùy chọn để căn nhịp chính xác hơn, tách dải âm (stem) và mở chế độ Hiệu năng."
-      },
+
       "modsPlatform": {
         "title": "Hệ thống Mod kiểu Forge (Thử nghiệm)",
         "description": "Người dùng máy tính có thể kéo thả tệp zip vào bảng Mod, quản lý lệnh mod, hiệu ứng thị giác và tính năng xuất tệp với cơ chế kiểm tra phụ thuộc, quyền hạn và thay đổi nội dung. Mod mặc định bị tắt và chạy với toàn quyền ứng dụng, chỉ nên bật mod từ nguồn đáng tin cậy."
@@ -3335,10 +3133,7 @@ export default {
         "title": "Phân cảnh nguyên câu cho Tempera",
         "description": "Tempera có thể hiển thị trọn vẹn một dòng lời bài hát trong một phân cảnh và tự động thu nhỏ cỡ chữ với các câu dài. Tắt tùy chọn này nếu muốn giữ bố cục chữ lớn ngắt theo từng cụm từ."
       },
-      "independentAutomixVisuals": {
-        "title": "Tùy biến độc lập hiệu ứng thị giác Automix",
-        "description": "Vòng tròn trung tâm và viền thẻ Đang phát nay có công tắc và phần xem trước riêng biệt, đồng thời cải thiện khả năng đồng bộ khi điều hướng hoặc khi mở giao diện giữa lúc chuyển bài. Các đoạn chuyển ngắn hơn 5 giây sẽ chủ động không hiển thị hoạt ảnh."
-      }
+
     },
     "v0_7_3": {
       "intro": "Phiên bản 0.7.3 giúp các lệnh, tinh chỉnh lời bài hát, điều khiển trình phát và tài nguyên Tempera trở nên linh hoạt hơn, đồng thời bổ sung tùy chọn tự động phát tiếp khi khởi chạy.",
@@ -3369,10 +3164,7 @@ export default {
     },
     "v0_7_4": {
       "intro": "Phiên bản 0.7.4 bổ sung hàng đợi Lattice, chế độ hình nền trên macOS và tính năng tự động chuyển đổi định dạng âm thanh mà trình duyệt không thể giải mã.",
-      "latticeQueueCollage": {
-        "title": "Hàng đợi Lattice (chế độ xem poster)",
-        "description": "Mở từ bảng lệnh hoặc nút cạnh thanh tiến trình để trải rộng toàn bộ hàng đợi phát thành một lưới poster: kéo rê hoặc di chuyển bằng các phím mũi tên, nhấn Enter để mở rộng bài hát và nhấn Enter lần nữa để phát, đi kèm lời bài hát chạy chữ trên poster mở rộng. Tính năng tự căn chỉnh có thể đưa poster đang phát về giữa màn hình mỗi khi chuyển bài, cùng với khả năng chỉnh hiệu ứng tối góc và ám màu poster. Phím tắt Ctrl/Cmd+B để bật/tắt trực tiếp; không khả dụng ở chế độ FM riêng tư."
-      },
+
       "macWallpaperMode": {
         "title": "Chế độ hình nền trên macOS",
         "description": "Người dùng Mac nay có thể đặt Folia xuống dưới các biểu tượng màn hình làm hình nền lời bài hát, chuyển đổi ngay lập tức mà không cần khởi động lại, cùng tùy chọn tự ẩn thanh Dock khi bật. Tính năng chuyển tiếp chuột yêu cầu cấp quyền cho Folia trong Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Giám sát đầu vào; chế độ này không hỗ trợ bàn phím."
@@ -3435,10 +3227,7 @@ export default {
         "title": "Bản dịch và phiên âm nhúng rõ ràng hơn",
         "description": "Lời bài hát nhúng song ngữ và tam ngữ nay giữ các dòng dịch và phiên âm được căn chỉnh chính xác thay vì trộn lẫn vào lời chính hoặc làm mất phần phiên âm."
       },
-      "latticeArtworkEfficiency": {
-        "title": "Tải ảnh bìa Lattice nhẹ hơn",
-        "description": "Lattice nay tải kích thước ảnh bìa phù hợp với từng poster và tải trước ảnh lớn khi mở bài hát, giúp giảm giải mã hình ảnh không cần thiết trong khi vẫn giữ hiệu ứng mở rộng mượt mà và sắc nét."
-      }
+
     },
     "v0_7_8": {
       "intro": "Phiên bản 0.7.8 giới thiệu hướng dẫn tương tác Khám phá và hiệu ứng chuyển cảnh khi mở bộ sưu tập, cho phép giảm chuyển động theo từng khu vực, mở rộng chế độ hình nền sang nhiều màn hình và hỗ trợ QQ Music đọc danh sách phát riêng tư.",
@@ -3531,10 +3320,7 @@ export default {
         "title": "Khám phá",
         "description": "Màn hình chính có thêm tab Khám phá mới với các danh sách phát gợi ý, bảng xếp hạng, bài hát mới và album mới từ NetEase Cloud Music, QQ Music, Spotify và YouTube Music, cùng với các bài hát phát gần đây và \"Phát lại lần nữa\" được lưu trên thiết bị này, kèm theo nút tải thêm lượt mới. Bravais cũng có thêm tab Khám phá, và việc mở Lattice từ Khám phá sẽ trình bày toàn bộ dưới dạng bức tường áp phích. Bạn có thể tắt tính năng này trong Cài đặt → Trang chủ & danh sách phát; mục Khám phá của QQ Music yêu cầu qq-music-api 3.3.3 trở lên ở backend."
       },
-      "smartBeat": {
-        "title": "Chế độ nhịp thông minh",
-        "description": "Các kiểu lời bài hát trên máy tính có thêm chế độ Nhịp thông minh: Sonnet đẩy camera lại gần theo từng nhịp và lóe sáng ở nhịp đầu tiên của ô nhịp, các hạt của Diorama gợn sóng theo nhịp trong khi từ đang hát nảy lên, và mặt số của Pendolo phồng lên theo tiếng trống bass, trống snare và chũm chọe đã được tách riêng. Mỗi hiệu ứng có công tắc và độ mạnh riêng, và toàn bộ chế độ có thể bật/tắt nhanh từ bảng lệnh. Tính năng yêu cầu GPU hỗ trợ WebGPU; bài hát được phân tích trong giây lát ở lần phát đầu tiên và được ghi nhớ về sau. Các mô hình hiện được phân phối kèm bộ cài đặt, vì vậy tính năng automix cũng không cần tải xuống mô hình riêng nữa."
-      },
+
       "qqMusic": {
         "title": "QQ Music: Đăng nhập qua ứng dụng và nhiều cải tiến",
         "description": "QQ Music hiện có thể đăng nhập bằng cách quét mã bằng ứng dụng QQ Music (trên desktop, Docker và Node, cùng mã nguồn cũng hoạt động với QQ di động và WeChat); trên phiên bản web với backend Serverless, đăng nhập sẽ tự động làm mới tối đa 30 ngày. Tìm kiếm khi đã đăng nhập ổn định hơn, và khi nền tảng từ chối tìm kiếm bạn sẽ thấy thông báo lỗi thay vì \"không có kết quả\". Điểm mới: ổ đĩa đám mây âm nhạc (chỉ các bài hát có thể phát), cấp độ thành viên, số lượt nghe danh sách phát và tạo danh sách phát trống; khi không có nguồn phát đầy đủ, Folia sẽ phát bản nghe thử và thông báo rõ. Các tính năng này yêu cầu qq-music-api 3.3.3 ở backend."
@@ -3558,10 +3344,7 @@ export default {
         "title": "Xuất video đáng tin cậy hơn",
         "description": "Xuất video trên máy tính giờ đây ghi trực tiếp vào đĩa trong khi quay, giúp các tệp lớn như 4K không còn bị lỗi ở bước cuối cùng. Cơ chế mới quay trực tiếp trang của Folia: trên Linux (gồm Wayland) không còn lỗi mất nguồn quay, các cửa sổ bị che khuất vẫn ghi hình chính xác, và quay 4K đạt tốc độ khung hình cao hơn nhiều. Tệp MP4 xuất ra hiện đã hiển thị chính xác thời lượng."
       },
-      "automixIntelMac": {
-        "title": "Hỗ trợ tách giọng hát trên Mac Intel",
-        "description": "Mô hình tách giọng hát dùng trong automix giờ đây có thể chạy trên máy Mac chip Intel (macOS 13 trở lên), và tốc độ tách trên các nền tảng khác cũng được tăng tốc nhẹ."
-      },
+
       "modHomePages": {
         "title": "Mod có thể thêm trang vào trang chủ",
         "description": "Folium 1.5: các mod có thể thêm trang riêng vào màn hình chính, đặt cạnh các tab tích hợp sẵn. Mod có thể đọc và điều chỉnh âm lượng, chế độ tắt tiếng và lặp lại, xem và phát bài từ hàng đợi, cũng như nhận biết khi phát nhạc thất bại. Bảng điều khiển mod hiển thị dung lượng bộ nhớ mỗi mod sử dụng và cho phép xóa bộ nhớ đệm; các menu thả xuống trong cài đặt mod giờ đây đồng bộ giao diện với phần còn lại của Folia. Mod từ kênh Beta cộng đồng được đánh dấu màu tím và cảnh báo trước khi bật."
@@ -3627,10 +3410,7 @@ export default {
     },
     "v0_7_17": {
       "intro": "Chào mừng bạn đến với 0.7.17, bản cập nhật Spica — một bản phát hành lớn. Thư viện sở hữu giao diện Bravais hoàn toàn mới: không gian poster 3D cho phép kéo duyệt linh hoạt. Sau khi cập nhật, Folia sẽ hỏi một lần để bạn chọn Bravais hay dạng lưới cổ điển; chế độ xem mở khi phát nhạc có thêm tùy chọn \"Ở lại đây\", cùng khả năng đánh dấu bài hát nội bộ là nhạc không lời.",
-      "bravais": {
-        "title": "Bravais, giao diện thư viện mới",
-        "description": "Thư viện hóa thành không gian poster 3D: mở danh sách phát, album hoặc nghệ sĩ sẽ lật poster sang nội dung mới, thông tin trang và các thao tác nằm gọn trong thanh thông tin mở trên giao diện. Kéo để duyệt, di chuyển bằng phím mũi tên hoặc gõ phím để lọc trang hiện tại. Dạng lưới cổ điển vẫn khả dụng tại Cài đặt → Giao diện → Giao diện thư viện."
-      },
+
       "chooseLibrary": {
         "title": "Chọn giao diện, giữ nguyên vị trí",
         "description": "Sau khi cập nhật, Folia sẽ hỏi một lần để bạn chọn Bravais hay dạng lưới cổ điển (bản cài mới cũng được hỏi thêm chế độ xem mở khi phát nhạc). Tùy chọn \"Ở lại đây\" mới giúp bạn giữ nguyên vị trí khi nhấn Phát, và thẻ đang phát sẽ chuyển thành nút tạm dừng / tiếp tục."
@@ -4335,26 +4115,7 @@ export default {
     "nowPlayingStageDescription": "Now Playing do trình phát ngoài điều khiển. Folia chỉ hiển thị lời bài hát và hiệu ứng thị giác.",
     "stageLocalInputDescription": "Stage đang ở chế độ nhập nội bộ đơn luồng. Thiết bị ngoài có thể đẩy lời hoặc phương tiện, nhưng Folia sẽ tự kiểm soát phát và hiển thị.",
   },
-  "libraryBravaisArtist": {
-    "playTopSongs": "Phát bài nổi bật",
-    "songCount_one": "{{count}} bài hát",
-    "songCount_other": "{{count}} bài hát",
-    "albumCount_one": "{{count}} album",
-    "albumCount_other": "{{count}} album",
-    "aliases": "Tên khác: {{names}}",
-    "filterPlaceholder": "Lọc album",
-    "albumMatchCount": "{{matches}} / {{total}} album",
-    "noMatchingAlbums": "Không có album phù hợp",
-    "albumsSyncing": "Đang tải album {{loaded}} / {{total}}",
-    "albumsSyncingOpen": "Đang tải album… {{loaded}}",
-    "albumsInterrupted": "Dừng tải album ở mốc {{loaded}}",
-    "panelTitle": "Bài hát nổi bật và album",
-    "posterLabel": "Áp phích nghệ sĩ",
-    "posterTopSongs": "Bài hát nổi bật"
-  },
-  "libraryBravaisAlbum": {
-    "posterLabel": "Áp phích album"
-  },
+
   "artistGrid": {
     "localArtist": "Nghệ sĩ nội bộ: {{artistName}}",
     "popularSongs": "Nổi bật / POPULAR",
@@ -4439,10 +4200,7 @@ export default {
       "title": "Hiệu ứng thị giác",
       "description": "Chế độ xem lời bài hát đơn có thể tùy biến, kết hợp nhiều hoạt ảnh lời và hình nền."
     },
-    "lattice": {
-      "title": "Không gian Poster",
-      "description": "Toàn bộ hàng đợi phát xếp thành không gian poster 3D, bài đang phát được phóng to nổi bật."
-    },
+
     "stay": {
       "title": "Ở lại vị trí hiện tại",
       "description": "Nút Phát chỉ bắt đầu phát nhạc. Bạn vẫn ở lại thư viện, thẻ bài hát chuyển thành tạm dừng / tiếp tục."
@@ -4457,11 +4215,7 @@ export default {
       "tag": "Cổ điển",
       "description": "Lưới thẻ gọn gàng: tìm kiếm và điều hướng ở phía trên, nhấp thẻ để mở danh sách bài hát."
     },
-    "bravais": {
-      "title": "Bravais",
-      "tag": "Vô tận",
-      "description": "Không gian album vô tận để kéo duyệt. Nội dung lật mở trực quan trên giao diện, thông tin chi tiết và thao tác được gom gọn trong thanh thông tin ở giữa."
-    }
+
   },
   "userGuide": {
     "title": "Chào mừng đến với Folia",
@@ -4605,7 +4359,7 @@ export default {
       "seen": "Đã xem"
     },
     "summaries": {
-      "bravais_seam": "Thanh thông tin Bravais: ba nấc độ rộng, thẻ trang chủ & công cụ, lọc và tìm kiếm.",
+
       "queue_shuffle": "Folia không có chế độ xáo trộn mà xáo trộn hàng đợi. Bốn cách để thao tác.",
       "audio_equalizer": "Mười dải tần và chuỗi hiệu ứng — kéo thanh trượt sẽ ghi đè ô tùy chỉnh.",
       "vis_playground": "Ba vùng nhấp chuột ẩn trên màn hình xem trước.",
@@ -4626,10 +4380,7 @@ export default {
       "grid_view_edit_mode": "Thay đổi trên thẻ và thời điểm việc đổi tên có hiệu lực.",
       "grid_view_page": "Trang bộ sưu tập: cấu trúc, kéo thả, di chuyển bằng phím, bộ lọc.",
       "help_page": "Khám phá, bảng lệnh, các ví dụ thường dùng và tài liệu chính thức.",
-      "lattice_chrome": "Thanh điều khiển dưới poster mở rộng; hai ô ở giữa dùng chung với thanh đáy.",
-      "lattice_page": "Trải toàn bộ hàng đợi phát thành một lưới poster 3D.",
-      "bravais_wall": "Kéo không gian vô tận, lật lớp mới, phân biệt ô thẻ, thẻ tiêu điểm, độ trong suốt và vào Lattice.",
-      "lattice_style_settings": "Hiệu ứng tối góc và sắc thái poster mở khóa từng lớp.",
+
       "local_folder_actions": "Quét lại, dọn dẹp thẻ thông tin và nút đỏ dùng để xóa.",
       "local_grid_controls": "Chuyển thư mục nội bộ, album, nghệ sĩ, playlist; nhập hoặc làm mới thư viện.",
       "online_collection_actions": "Các tác vụ khả dụng cho bộ sưu tập trực tuyến hoặc máy chủ.",
@@ -4639,7 +4390,7 @@ export default {
       "local_track_sorting": "Chỉ sắp xếp thư mục nội bộ, lựa chọn được giữ qua các phiên.",
       "lyrics_animation_settings": "Nơi đổi hiệu ứng động lời bài hát, cùng hai công tắc đổi giao diện.",
       "panel_account_tab": "Đăng nhập, chất lượng âm thanh và đồng bộ hóa cho nguồn hiện tại.",
-      "panel_controls_tab": "Ba nút lớn, âm lượng và hai hàng khung ngắm chế độ.",
+      "panel_controls_tab": "Âm lượng, chế độ lặp, hiệu ứng âm thanh, kiểu lời và hình nền.",
       "panel_cover_actions": "Bốn nút chỉ xuất hiện khi di chuột qua ảnh bìa.",
       "panel_cover_tab": "Tên bài hát, nghệ sĩ, album đang phát và thao tác khi nhấp.",
       "panel_queue_tab": "Danh sách chờ: tác vụ từng dòng, xáo trộn, hiển thị hàng đợi Lattice.",
@@ -4719,48 +4470,10 @@ export default {
       "openGridActionButton": "Đổi mục tiêu trượt",
       "openGrid3dCardStyle": "Mở kiểu thẻ trang chủ",
       "openGridViewCard": "Mở cài đặt thẻ lưới",
-      "openBravaisSettings": "Mở cài đặt Không gian Bravais",
-      "openLatticeSettings": "Mở cài đặt Lattice"
+
     },
     "anchors": {
-      "bravaisSeam": {
-        "collectionPage": "Trang bộ sưu tập",
-        "strip": "Thanh thông tin",
-        "crumbs": "Quay lại & breadcrumb",
-        "title": "Khu vực tiêu đề",
-        "about": "Mô tả",
-        "actions": "Phát & yêu thích",
-        "list": "Danh sách",
-        "more": "⋯ Thêm",
-        "menuFold": "Thu gọn thanh thông tin",
-        "spine": "Cột hẹp (thanh thu gọn)",
-        "spineTitle": "Tiêu đề dọc",
-        "edgeTab": "Tab cạnh",
-        "panel": "Bảng danh sách",
-        "hoverRow": "Dòng trỏ chuột",
-        "linkedTile": "Cùng bài hát trên không gian album",
-        "homePage": "Trang chủ",
-        "homeSeam": "Thanh trang chủ",
-        "tabs": "Tab chính",
-        "tabLocal": "Nội bộ",
-        "sections": "Phân mục",
-        "shortcuts": "Lối tắt",
-        "account": "Mục tài khoản",
-        "tools": "Lưới công cụ",
-        "searchTool": "Tìm trên nền tảng trực tuyến",
-        "homeMore": "⋯",
-        "menuPopup": "Menu ⋯",
-        "stageRow": "Sân khấu",
-        "filter": "Ô bộ lọc",
-        "wall": "Không gian album",
-        "searchSeam": "Tìm kiếm",
-        "searchBox": "Ô tìm kiếm",
-        "toolsButton": "Công cụ giao diện",
-        "toolsPanel": "Bảng công cụ",
-        "toolsQuick": "Thao tác nhanh",
-        "toolsVolume": "Âm lượng",
-        "toolsAppearance": "Giao diện không gian"
-      },
+
       "audioEqualizer": {
         "panel": "Hiệu ứng âm thanh",
         "enable": "Bật / tắt",
@@ -4867,7 +4580,7 @@ export default {
         "grid": "Lưới poster",
         "gridView": "Lưới bộ sưu tập",
         "player": "Trình phát",
-        "lattice": "Lattice",
+
         "help": "Trợ giúp",
         "settings": "Tùy chọn",
         "commandPalette": "Bảng lệnh"
@@ -4885,51 +4598,8 @@ export default {
         "results": "Danh sách kết quả",
         "firstResult": "Kết quả hiện tại"
       },
-      "latticeChrome": {
-        "card": "Poster mở rộng",
-        "chrome": "Điều khiển phát",
-        "play": "Phát / Tạm dừng",
-        "prev": "Bài trước",
-        "slotPrimary": "Ô thứ nhất",
-        "slotSecondary": "Ô thứ hai",
-        "next": "Bài tiếp",
-        "time": "Thời gian",
-        "openPlayer": "Về trình phát",
-        "progress": "Thanh tiến trình",
-        "bottomBar": "Thanh điều khiển dưới"
-      },
-      "bravaisWall": {
-        "page": "Không gian Bravais",
-        "wall": "Không gian album",
-        "seam": "Thanh thông tin",
-        "seamTab": "Thẻ khác",
-        "song": "Bài hát",
-        "collection": "Bộ sưu tập",
-        "artist": "Nghệ sĩ",
-        "special": "Bộ sưu tập đặc biệt",
-        "fm": "FM cá nhân",
-        "origin": "Bộ sưu tập đã chọn",
-        "focusSong": "Một bài hát",
-        "block": "Khối chứa bài hát",
-        "focusCard": "Thẻ tiêu điểm",
-        "focusPlay": "Phát ngay",
-        "focusQueue": "Thêm vào hàng đợi",
-        "focusEnter": "Mở giao diện phát",
-        "window": "Cửa sổ",
-        "tools": "Công cụ giao diện",
-        "toolsPanel": "Bảng công cụ",
-        "toolsLattice": "Đến Lattice",
-        "toolsLook": "Xuyên thấu"
-      },
-      "transition": {
-        "panel": "Cài đặt · Chuyển bài",
-        "enable": "Công tắc chuyển bài",
-        "crossfade": "Crossfade",
-        "automix": "Automix",
-        "badge": "Đang dùng / Đã quay về",
-        "detail": "Thông số chế độ này",
-        "notice": "Thông báo thiếu điều kiện"
-      },
+
+
       "libraryWatch": {
         "panel": "Cài đặt · Theo dõi thư mục nội bộ",
         "enable": "Tự động quét",
@@ -5052,14 +4722,7 @@ export default {
         "minOpacity": "Độ mờ thẻ tối thiểu",
         "reset": "Đặt lại độ suy giảm"
       },
-      "latticeStyle": {
-        "panel": "Cài đặt · Giao diện Lattice",
-        "vignette": "Tối góc",
-        "tint": "Phủ màu poster",
-        "customColor": "Màu cố định",
-        "picker": "Bộ chọn màu",
-        "intensity": "Cường độ phủ màu"
-      },
+
       "lyricsAnimation": {
         "panel": "Cài đặt · Hiệu ứng lời bài hát",
         "entry": "Kiểu hiệu ứng lời bài hát",
@@ -5132,15 +4795,7 @@ export default {
         "focusedCard": "Poster đang chọn",
         "focusedCopy": "Chi tiết bộ sưu tập đang chọn"
       },
-      "lattice": {
-        "back": "Quay lại",
-        "wall": "Lưới poster hàng đợi",
-        "poster": "Poster hàng đợi",
-        "expanded": "Bài hát đã mở rộng",
-        "chrome": "Điều khiển phát",
-        "tools": "Công cụ Lattice",
-        "toolsPanel": "Bảng công cụ"
-      },
+
       "gridView": {
         "back": "Quay lại một cấp",
         "title": "Tiêu đề & bật tắt thông tin bộ sưu tập",
@@ -5175,7 +4830,7 @@ export default {
       }
     },
     "targets": {
-      "bravaisSeam": "Thanh thông tin Bravais",
+
       "queueShuffle": "Nút xáo trộn ở đâu",
       "audioEqualizer": "Hộp thoại hiệu ứng âm thanh",
       "visPlayground": "Bàn tinh chỉnh hoạt ảnh lời",
@@ -5191,7 +4846,7 @@ export default {
       "gridViewPage": "Trang lưới bộ sưu tập",
       "playerPage": "Trang trình phát",
       "commandPalette": "Cửa sổ lệnh",
-      "latticeChrome": "Điều khiển phát cho poster mở rộng",
+
       "lyricsAnimationSettings": "Cài đặt hoạt ảnh lời bài hát",
       "themeSettings": "Cài đặt màu chủ đề",
       "sidePanel": "Bảng điều khiển bên",
@@ -5206,7 +4861,7 @@ export default {
       "localGridMapDirectoryTree": "Cây thư mục GridMap",
       "grid3dCardStyle": "Kiểu thẻ trang chủ",
       "gridViewCardSettings": "Cài đặt thẻ dạng lưới",
-      "latticeStyleSettings": "Giao diện Lattice",
+
       "panelCoverActions": "Bốn nút trên ảnh bìa",
       "panelCoverTab": "Bảng điều khiển · Tab ảnh bìa",
       "panelSourceTab": "Bảng điều khiển · Tab nguồn",
@@ -5214,8 +4869,7 @@ export default {
       "panelControlsTab": "Bảng điều khiển · Tab điều khiển",
       "panelQueueTab": "Bảng điều khiển · Tab hàng đợi",
       "panelAccountTab": "Bảng điều khiển · Tab tài khoản",
-      "latticePage": "Trang Lattice",
-      "bravaisWall": "Không gian Bravais",
+
       "helpPage": "Tìm hiểu Folia",
       "ponderBasics": "Cách Khám phá hoạt động",
       "foliaTransport": "Phát lại và phím media",
@@ -5232,12 +4886,7 @@ export default {
       "lyricMatch": "Cửa sổ khớp lời bài hát"
     },
     "scenes": {
-      "bravaisSeamLevels": "Ba kích cỡ: đầy đủ, cột hẹp, thu gọn",
-      "bravaisSeamCollection": "Thanh thông tin trên trang bộ sưu tập và nghệ sĩ",
-      "bravaisSeamHomeNavigation": "Trang chủ: tab, phân mục và lối tắt",
-      "bravaisSeamHomeDock": "Lối vào tài khoản và lưới công cụ",
-      "bravaisSeamFilter": "Lọc trang này không phải là tìm kiếm",
-      "bravaisSeamTools": "Công cụ giao diện ở góc",
+
       "queueShuffleNoMode": "Không có chế độ xáo trộn, chỉ xáo trộn hàng đợi",
       "queueShuffleCommand": "Xáo trộn bằng lệnh",
       "queueShuffleSlot": "Đặt trên thanh điều khiển",
@@ -5292,9 +4941,7 @@ export default {
       "commandPaletteSearch": "Tìm kiếm và nhấn Enter",
       "commandPaletteArgument": "Thêm tham số cho lệnh",
       "commandPaletteExecuteMode": "Nhập dấu hai chấm để thực thi",
-      "latticeChromeLayout": "Chi tiết trên thanh điều khiển",
-      "latticeChromeSharedSlots": "Hai mục giữa đồng bộ thanh đáy",
-      "latticeChromeBottomBar": "Thanh đáy hiển thị thay thế",
+
       "sidePanelCoverTab": "Tab ảnh bìa",
       "sidePanelControlsTab": "Tab điều khiển",
       "sidePanelQueueTab": "Tab hàng đợi",
@@ -5324,8 +4971,7 @@ export default {
       "grid3dCardStyleOptions": "Giao diện hai kiểu thẻ",
       "gridViewCardCover": "Cách ảnh bìa phủ thẻ",
       "gridViewCardFalloff": "Mức mờ dần về phía cạnh",
-      "latticeStyleTint": "Tối góc và phủ màu poster",
-      "latticeStyleCustomColor": "Ghim một màu cố định",
+
       "panelSourceTabWhere": "Khi nào ô này xuất hiện",
       "panelSourceTabContents": "Cân bằng âm lượng, lời bài hát và mốc thời gian",
       "panelSourceTabExport": "Nhập và xuất tệp lời bài hát",
@@ -5335,18 +4981,7 @@ export default {
       "panelCoverActionsRight": "Hai nút bên phải",
       "sidePanelStructure": "Có gì trong bảng điều khiển",
       "sidePanelTabs": "Chuyển tab",
-      "latticePageOverview": "Cách tổ chức Lattice",
-      "latticePageStructure": "Lưới hàng đợi, quay lại và công cụ",
-      "latticePageNavigation": "Di chuyển tiêu điểm trên lưới vô tận",
-      "latticePagePoster": "Mở rộng poster và điều khiển phát",
-      "latticePageTools": "Tiêu điểm, theo dõi, hàng đợi và ánh sáng",
-      "latticePageKeyboard": "Điều khiển bàn phím đầy đủ trong Lattice",
-      "bravaisWallStructure": "Không gian vô tận và thanh thông tin",
-      "bravaisWallPan": "Kéo thả và con lăn",
-      "bravaisWallTiles": "Phân biệt các ô thẻ",
-      "bravaisWallOpen": "Lật sang lớp mới",
-      "bravaisWallFocus": "Thẻ tiêu điểm",
-      "bravaisWallLook": "Xuyên thấu và Lattice",
+
       "helpPageOverview": "Khám phá thao tác và thành phần phức tạp",
       "helpPageCommandPalette": "Bảng lệnh",
       "helpPageCommandExamples": "Ví dụ thao tác phổ biến",
@@ -5386,31 +5021,7 @@ export default {
       "lyricMatchLocal": "Ba công tắc bổ sung cho bài hát cục bộ"
     },
     "captions": {
-      "bravaisSeam": {
-        "levelsIntro": "Thanh thông tin mở ra dọc theo giữa không gian album. Tiêu đề, mô tả và các thao tác của cấp này đều nằm ở đây. Thanh có ba mức hiển thị: đầy đủ, cột hẹp và gập gọn.",
-        "levelsSpine": "Nhấp vùng tiêu đề (dấu ngoặc kép cùng tiêu đề dọc lớn) để thu vào cột hẹp; hai bên sẽ khép lại. Nhấp tiêu đề dọc trên cột hẹp để mở rộng lại.",
-        "levelsFold": "Để ẩn hẳn, chọn mục cuối trong “⋯ Thêm”: “Thu gọn thanh thông tin”. Biểu tượng trên đỉnh thanh thu gọn có hai mũi tên hướng vào giữa cũng có chức năng thu gọn.",
-        "levelsHidden": "Khi đã thu gọn, hai bên khép lại liền mạch và chỉ còn một thẻ dọc mang tiêu đề cấp này ở cạnh bên. Nhấp vào để trở lại độ rộng trước đó.",
-        "levelsGlobal": "Độ rộng áp dụng toàn cục: khi thu gọn và mở danh sách khác, nó vẫn giữ nguyên. Cửa sổ hẹp hơn 900px mặc định ở dạng cột hẹp. Cả ba độ rộng đều có lệnh tương ứng trong bảng lệnh.",
-        "collectionCrumbs": "Phía trên: ‹ Quay lại và thanh điều hướng: Thư viện › nghệ sĩ › album… Nhấp vào cấp bất kỳ để quay lại ngay; nếu có nhiều cấp ở giữa sẽ thu gọn thành “…”. Ô gạch chân bên dưới dùng để lọc trang này.",
-        "collectionAbout": "Dưới tiêu đề lớn là mô tả của cấp này: giới thiệu danh sách hoặc ghi chú album. Trên trang nghệ sĩ có ảnh, tên và tiểu sử, trình bày như tập giới thiệu. Đoạn văn dài sẽ bị cắt bớt; nhấp để mở rộng.",
-        "collectionActions": "Phát tất cả, thêm vào hàng đợi, và biểu tượng sao ở cuối hàng để yêu thích (chỉ với bộ sưu tập hỗ trợ yêu thích). Trên trang nghệ sĩ, hai mục này tác động lên bài hát nổi bật.",
-        "collectionList": "“Danh sách” mở rộng thanh thành danh sách bài hát, và thanh điều hướng thêm cấp “Danh sách”. Rê chuột vào một hàng để làm sáng mọi bản sao của bài hát đó trên không gian album; nhấp để chuyển tới, nhấp đúp để phát. Quay lại sẽ đóng danh sách trước.",
-        "homeTabs": "Tại trang chủ, thanh thông tin là một dải hẹp: “Thư viện” cùng nút thu gọn ở trên cùng, bên dưới là các thẻ dọc: Danh sách phát, Radio, Album, Nội bộ, Navidrome.",
-        "homeFlip": "Chạm vào thẻ để lật thanh thông tin và chuyển không gian sang nội dung thẻ đó.",
-        "homeSections": "Mục Nội bộ và Navidrome có thêm một cột phân mục (thư mục, album, nghệ sĩ, danh sách phát…). Chỉ mục được chọn mới hiện tên; các mục còn lại là biểu tượng, rê chuột để xem tên đầy đủ. Chuyển đổi sẽ đổi nội dung hiển thị mà không mở cấp mới.",
-        "homeShortcuts": "Các chữ dọc nhỏ bên dưới là lối tắt: Bài hát yêu thích, FM cá nhân, Tất cả bài hát… Nhấp vào tương tự như nhấp thẻ trong không gian album; FM cá nhân sẽ phát ngay lập tức. Khi hết chỗ, chúng được chuyển vào “⋯”.",
-        "dockAccount": "Ngay phía trên lưới công cụ là lối vào tài khoản: ảnh đại diện và tên khi đã đăng nhập, hoặc “Kết nối dịch vụ phát nhạc” khi chưa đăng nhập.",
-        "dockTools": "Bốn ô dưới cùng: tìm kiếm nền tảng trực tuyến, cài đặt, hàng đợi poster (vào Lattice) và “⋯”.",
-        "dockMenu": "Mọi thứ khác nằm trong “⋯”: ưu tiên mục của thẻ hiện tại (lọc trang này, thư mục, quản lý ẩn, nhập…), sau vạch phân cách là các điều hướng như “Quay lại trình phát”.",
-        "dockStage": "Khi bật chế độ sân khấu, một hàng “Sân khấu” rộng tối đa xuất hiện trên đỉnh lưới công cụ; nhấp vào để mở trình phát sân khấu.",
-        "filterType": "Chạm vào ô lọc trên thanh thông tin rồi nhập văn bản để thu hẹp các mục phù hợp.",
-        "filterKeys": "Bộ lọc không dùng mạng; chỉ thu hẹp nội dung trong không gian hiển thị. Phím Esc xóa chữ trước, nhấn lần nữa để thoát gõ; ↓ hoặc Enter chuyển tiêu điểm sang ô đầu tiên.",
-        "filterSearch": "Biểu tượng kính lúp để tìm kiếm trực tuyến (trên trang chủ có thể nhấn /): toàn bộ thanh thông tin chuyển thành khung tìm kiếm, nhấn gửi để tới trang kết quả.",
-        "toolsQuick": "Nút góc dưới bên phải là công cụ giao diện. Hàng trên cùng chứa các thao tác nhanh: định vị bài đang phát, xáo trộn hàng đợi, tạo chủ đề cho bài hát, chuyển tới Lattice.",
-        "toolsVolume": "Ở giữa là âm lượng, đồng bộ với thanh phát nhạc; nhấp biểu tượng bên trái để tắt tiếng.",
-        "toolsAppearance": "Dưới cùng là giao diện không gian: độ trong suốt đổi qua ba mức, cùng tông màu poster và bật / tắt đèn. Vuốt nút sang trái để mở trực tiếp bảng lệnh."
-      },
+
       "queueShuffle": {
         "noMode": "Folia không có chế độ phát ngẫu nhiên truyền thống và nút lặp lại không chuyển sang chế độ này. Để nghe ngẫu nhiên, chỉ cần xáo trộn hàng đợi hiện tại.",
         "once": "Xáo trộn là thao tác một lần: hàng đợi hiện tại được sắp xếp lại trực tiếp và phát theo thứ tự mới. Xáo trộn lần nữa để đổi thứ tự khác.",
@@ -5571,17 +5182,7 @@ export default {
         "playerShuffleNoSwitch": "Folia không có công tắc xáo trộn. Bạn sẽ không thấy trên thanh điều khiển vì xáo trộn không phải chế độ duy trì — đó là một tác vụ tức thời: xáo lại hàng đợi hiện tại ngay tại chỗ.",
         "playerShuffleHow": "Cách nhanh nhất là không cần mở gì: nhấn phím hai chấm trên trang phát — cửa sổ mở ở chế độ thực thi — rồi nhấn r. Thứ tự mới sẽ được áp dụng; nhấn lại để xáo lần nữa.",
         "playerShuffleSlot": "Nếu dùng thường xuyên, hãy gán “Xáo trộn hàng đợi” vào một trong hai ô bên phải thanh điều khiển để thao tác với một lần nhấn.",
-        "lattice": "Lattice trải hàng đợi phát thành một trường poster. Di chuyển trên trường để duyệt hàng đợi và chọn poster để thao tác với bài hát đó.",
-        "latticeWall": "Lattice lặp lại hàng đợi phát trên lưới poster bất đối xứng để quét góc nhìn liên tục. Bài đang phát có số thứ tự hàng đợi và dấu hiệu đang phát.",
-        "latticeBack": "Nút trên cùng bên trái để quay lại. {{mod}} + B cũng đóng Lattice; Escape lùi từng lớp một — thu nhỏ poster mở rộng hoặc xóa tiêu điểm bàn phím trước, lần nhấn tiếp theo mới quay lại.",
-        "latticePan": "Kéo trường hiển thị hoặc dùng con lăn để lia góc nhìn. Poster xuất hiện theo chuyển động khung nhìn và quán tính không làm đổi thứ tự hàng đợi.",
-        "latticeFocusKeys": "Các phím mũi tên trước tiên chọn poster gần tâm khung nhìn nhất, sau đó di chuyển theo không gian và lia góc nhìn để giữ mục tiêu tiếp theo luôn hiển thị.",
-        "latticePosterOpen": "Nhấp hoặc nhấn Enter để mở rộng poster. Bài đang phát sẽ hiện lời bài hát đồng bộ; bài khác hiện tiêu đề và nút phát mà không xếp lại hàng đợi.",
-        "latticeChrome": "Poster mở rộng chứa nút phát/tạm dừng, các ô bổ sung, thời gian, tua nhanh và Mở trình phát. Chạm lại poster hoặc nhấn Space để ẩn/hiện thanh này.",
-        "latticeTools": "Các công cụ góc dưới bên phải gồm: tập trung bài đang phát, bám sát khi đổi bài, mở lệnh hàng đợi, bật/tắt đèn và trợ giúp phím tắt. Trượt nút sang trái để mở bảng lệnh.",
-        "latticeLights": "Tắt đèn sẽ làm mờ không gian hiển thị nhưng vẫn giữ cấu trúc. Đây chỉ là cài đặt hiển thị: phát nhạc và thứ tự hàng đợi không thay đổi.",
-        "latticePosterKeys": "Enter hoặc Space mở rộng poster đang đóng. Khi mở, Enter phát/tạm dừng, Space bật/tắt điều khiển, còn Escape thu gọn và xóa tiêu điểm trước.",
-        "latticePageKeys": ": + C định vị bài đang phát, {{mod}} + P mở hàng đợi, {{mod}} + B quay lại, {{mod}} + K mở cửa sổ lệnh; phím mũi tên di chuyển chọn poster.",
+
         "help": "Folia tách riêng duyệt nhạc, phát nhạc, lệnh và tùy chọn. Ctrl+G giải thích trang hiện tại; hướng dẫn từng thành phần sẽ hiển thị riêng khi có hành vi đặc biệt.",
         "helpCommands": "{{mod}} + K tìm kiếm mọi lệnh và cài đặt. Với tùy chọn ẩn sâu, tìm tên thường nhanh hơn nhớ vị trí tầng menu.",
         "helpOperatingModel": "Chọn nhạc ở dạng lưới, sau đó phát độc lập trong Player hoặc Lattice. Thanh đáy điều khiển phát ở mọi nơi; Trợ giúp và Tùy chọn phủ lên trang hiện tại.",
@@ -5614,43 +5215,7 @@ export default {
         "executeEnter": "Chế độ thực thi chỉ có một lối vào duy nhất: khi cửa sổ đóng và tiêu điểm không nằm trong ô nhập liệu nào, nhấn phím dấu hai chấm (:). Không có nút bấm hay phím tắt nào khác — và nhấn phím này khi cửa sổ đang mở sẽ chỉ nhập dấu hai chấm vào ô tìm kiếm.",
         "executeKeys": "Bên trong, mỗi phím là một lệnh: r xáo trộn hàng đợi, v âm lượng, o cài đặt, h trợ giúp. Các phím không trùng tiền tố nên sẽ thực thi ngay khi nhấn."
       },
-      "latticeChrome": {
-        "intro": "Mở rộng một poster trong hàng đợi, thanh phát nhạc sẽ xuất hiện dọc mép dưới của nó. Thanh này chỉ thuộc về thẻ đang mở; thu gọn thẻ thì thanh cũng biến mất.",
-        "playAndSeek": "Phát/Tạm dừng nằm ở góc ngoài cùng bên trái: khi thẻ không phải bài đang phát, nhấn nút sẽ phát bài này. Thanh bên dưới cho phép kéo để tua.",
-        "openPlayer": "Mũi tên chéo bên phải dùng để quay lại trang phát nhạc. Mọi vị trí khác trên poster đều dùng để chọn và mở rộng; chỉ nút này mới thoát khỏi Lattice.",
-        "ends": "Trong 4 nút ở giữa, 2 nút ngoài cùng luôn là bài trước và bài tiếp theo — hai vị trí này không thể tùy chỉnh.",
-        "sharedSlots": "Hai nút bên trong không phải bộ nút phụ. Chúng chính là hai ô tùy chọn ở bên phải thanh điều khiển đáy: cùng tác vụ, cùng biểu tượng và cùng trạng thái hoạt động.",
-        "swap": "Vì vậy, đổi ô tùy chọn ở thanh đáy trong cài đặt cũng sẽ đổi tại đây — không có và cũng không cần nơi thiết lập thứ hai.",
-        "onlyWhenVisible": "Thanh này chỉ xuất hiện trên poster được mở rộng. Khi không mở rộng poster nào, hoặc poster mở rộng bị cuộn khỏi tầm nhìn, thanh sẽ không hiển thị.",
-        "barShows": "Đó là lúc thanh điều khiển đáy thay thế: ngay khi poster của bài đang phát rời khỏi khung nhìn, thanh đáy xuất hiện, và thu gọn lại khi poster quay lại tầm mắt. Thanh điều khiển phát nhạc không bao giờ thực sự biến mất."
-      },
-      "bravaisWall": {
-        "intro": "Bravais dàn trải thư viện thành một không gian poster 3D: danh sách phát, album, nghệ sĩ và bài hát đều là các ô trên đó. Việc mở, quay lại và lọc không bao giờ chuyển trang — chỉ thay đổi nội dung hiển thị ở từng vị trí trên giao diện.",
-        "seam": "Dải phân cách ở giữa là thanh thông tin. Các thẻ, tiêu đề, bộ lọc và tác vụ đều nằm ở đó, và mục này có bài hướng dẫn riêng.",
-        "entrance": "Khi chuyển thẻ trang chủ hoặc nguồn nhạc, hay quay lại thư viện từ nơi khác, toàn bộ không gian sẽ nhấc lên và nội dung mới lướt xuống từng đợt từ góc trên bên trái.",
-        "pan": "Nhấn giữ và kéo không gian thư viện; thả tay ra màn hình sẽ trượt tiếp theo quán tính. Kéo ngang thì thanh thông tin di chuyển cùng các ô. Trang chủ và các bộ sưu tập thông thường là không gian vô tận: nội dung ngắn sẽ tự lặp lại nên bạn không bao giờ chạm mép.",
-        "wheel": "Cuộn chuột cũng dùng để lia: mỗi nấc trượt mượt mà, cuộn nhanh sẽ dồn thành một lượt trượt dài. Giữ Shift để cuộn ngang. Bàn rê chuột không làm mượt quán tính — nó bám sát trực tiếp theo ngón tay.",
-        "finite": "Lọc từ thanh thông tin sẽ biến không gian thành dạng hữu hạn: kết quả không còn lặp lại và việc kéo sẽ dừng ở điểm cuối. Xóa bộ lọc thì không gian chuyển lại thành dạng vô tận.",
-        "song": "Bài hát hiển thị dưới dạng poster tràn viền, với số thứ tự ở góc trên bên trái.",
-        "collection": "Album, danh sách phát và thư mục hiển thị hiệu ứng xếp lớp lệch mép ở góc dưới bên phải, kèm nhãn “loại · số bài”. Nhấn mở sẽ hiện danh sách bài. Hiệu ứng xếp lớp có thể tắt trong cài đặt.",
-        "artist": "Nghệ sĩ hiển thị dưới dạng chân dung hai tông màu (duotone) với tên lớn hơn và không có phụ đề.",
-        "artistHover": "Di chuột vào hoặc chuyển tiêu điểm bàn phím tới, chân dung sẽ trở về màu sắc ban đầu.",
-        "special": "Các thẻ đặc biệt như Bài hát đã thích, FM cá nhân và Tất cả bài hát có nhãn màu nhấn kèm biểu tượng nhỏ phía trước. FM cá nhân là luồng radio: nhấp vào sẽ phát ngay thay vì mở lớp mới.",
-        "open": "Nhấp vào một bộ sưu tập không chuyển sang trang mới. Ô được nhấp lập tức trở thành bài 1 của lớp mới (bìa bộ sưu tập thường là bìa bài đầu tiên), và các ô xung quanh lần lượt lật mở nội dung mới theo từng vòng.",
-        "openSeam": "Thanh thông tin vẫn giữ nguyên vị trí mở; nội dung bên trong chuyển sang thông tin của bộ sưu tập này.",
-        "back": "Chạm nút quay lại trên thanh thông tin để trở về không gian trước và mục vừa mở.",
-        "expand": "Nhấp vào một bài hát sẽ không phát ngay. Bài hát sẽ mở rộng tại chỗ thành một thẻ lớn. Chỉ các ô trong cùng khối nhường chỗ; mọi thứ ngoài khối giữ nguyên vị trí.",
-        "queue": "“Thêm vào hàng đợi” đưa bài hát vào hàng đợi phát; nút sau đó đổi thành “✓ Trong hàng đợi”.",
-        "play": "Chỉ nút phát mới bắt đầu phát nhạc. Giao diện sau khi phát tùy thuộc vào “Chế độ xem sau khi phát” trong cài đặt: trình phát hiệu ứng thị giác, Lattice hoặc giữ nguyên vị trí.",
-        "current": "Trên thẻ của bài đang phát, nút phát chuyển thành tạm dừng / tiếp tục, kèm nút “mở” bổ sung để đến trình phát hoặc Lattice.",
-        "keep": "Khi quay lại từ trình phát hoặc Lattice, bài đang phát sẽ tự động mở rộng trở lại. Nếu bạn thu gọn bằng phím Esc hoặc nhấp vào khoảng trống trên màn hình, bài hát sẽ ngừng tự mở rộng.",
-        "keyboard": "Có thể dùng bàn phím: phím mũi tên để chuyển tiêu điểm, Enter để mở rộng, Enter lần nữa để phát, Shift + Enter để thêm vào hàng đợi và Esc để đóng từng cấp một.",
-        "tools": "Các công cụ nằm ở góc dưới cùng bên phải: hàng trên là thao tác nhanh, ở giữa là âm lượng, bên dưới là giao diện không gian.",
-        "windows": "“Nhìn xuyên” luân chuyển qua ba chế độ. Ở chế độ một phần, một số ô cố định trong mỗi khối trở thành cửa sổ nhìn xuống hiệu ứng thị giác bên dưới. Cửa sổ không che nội dung — nội dung chỉ đơn giản bỏ qua các ô này.",
-        "clear": "Ở chế độ trong suốt, mọi ô đều là cửa sổ và chỉ giữ lại tiêu đề; thẻ tiêu điểm được mở rộng vẫn hiển thị ảnh bìa.",
-        "solid": "Nhấp lần nữa để chuyển sang dạng đặc. Dạng đặc che phủ hoàn toàn trình phát và hiệu ứng thị giác dừng hiển thị ngầm phía sau.",
-        "lattice": "“Lattice” ở phía trên ({{mod}} + B) biến toàn bộ giao diện thành hàng đợi phát: thanh thông tin khép lại, các cửa sổ đóng và các ô lật từ gốc thành poster của Lattice. Thao tác quay lại diễn ra ngược lại, và bài đang phát mở rộng khi thanh thông tin mở ra."
-      },
+
       "sidePanel": {
         "controlsSteppers": "Hai hàng khung ngắm dùng để chọn hiệu ứng chuyển động lời bài hát và hình nền. Mũi tên ở hai đầu chuyển từng chế độ liền kề — với hàng tá hiệu ứng thì chuyển kiểu này khá mất thời gian.",
         "controlsModeList": "Tên ở giữa là một nút bấm dù giao diện không ghi rõ. Nhấp vào để mở toàn bộ danh sách thả xuống, giúp bạn chuyển thẳng tới mục mong muốn thay vì phải chuyển lần lượt qua từng mục.",
@@ -5673,19 +5238,14 @@ export default {
         "sourceExportBatch": "Hàng dưới cùng là xuất hàng loạt: mở trang xuất trong bảng lệnh và lưu tất cả lời bài hát được lưu vào bộ nhớ đệm trên thiết bị này cùng lúc. Hàng lời bài hát trong Cài đặt · Lưu trữ cũng có lối vào tương tự.",
         "coverTab": "Thẻ ảnh bìa chứa thông tin bài hát hiện tại: tên bài, nghệ sĩ và album, được căn giữa theo cột. Ảnh bìa lớn không thuộc thẻ này — nó luôn cố định ở đầu bảng điều khiển.",
         "coverTabDetail": "Tên nghệ sĩ và album đều là liên kết đến bộ sưu tập tương ứng. Nhấp vào tên bài để sao chép “tên bài - nghệ sĩ - album” cùng liên kết nguồn; nhấn Ctrl và nhấp để mở trang của bài hát trên nền tảng nguồn.",
-        "controlsTab": "Đầu thẻ điều khiển là ba nút lớn: chế độ lặp, thích và tạo chủ đề. Đây là hàng nút cảm ứng lớn duy nhất trong toàn bộ bảng điều khiển.",
-        "controlsTabDetail": "Bên dưới là: hàng âm lượng với bộ cân bằng âm thanh và trộn âm tự động ở bên phải, hai hàng “‹ chế độ ›” cho hiệu ứng lời bài hát và hình nền, tiếp đến là nguồn bảng màu và chỉnh sửa chủ đề nhanh. Cân bằng âm lượng (ReplayGain) và độ lệch lời nằm ở thẻ nguồn, không nằm ở đây.",
+        "controlsTab": "Thẻ điều khiển bắt đầu bằng âm lượng, tiếp theo là chế độ lặp và hiệu ứng âm thanh. Chạm để đổi chế độ lặp hoặc mở hiệu ứng âm thanh.",
+        "controlsTabDetail": "Bên dưới là kiểu lời, hình nền và chủ đề. Cân bằng âm lượng (ReplayGain) và độ lệch lời nằm ở thẻ nguồn.",
         "queueTab": "Thẻ hàng đợi là danh sách đầy đủ của hàng đợi phát hiện tại, với số lượng bài hát nằm ở hàng tiêu đề.",
         "queueTabDetail": "Nhấp vào một hàng để phát từ bài đó; rê chuột sẽ hiện các nút phát tiếp theo, chuyển xuống cuối và xóa ở bên phải. Các nút ở tiêu đề cho phép hiển thị hàng đợi Lattice và xáo trộn. Không thể kéo thả để sắp xếp lại các hàng.",
         "accountTab": "Thẻ tài khoản quản lý các thông tin thuộc về nguồn nhạc hiện tại.",
         "accountTabDetail": "Phía trên là trạng thái đăng nhập của nguồn đó: ảnh đại diện, biệt danh, tên nguồn và ID, cùng nút đăng xuất ở bên phải. Bên dưới là mức chất lượng âm thanh — tiêu chuẩn, cao, không nén (lossless), hi-res — và dưới cùng là đồng bộ dữ liệu lên đám mây. Chuyển nguồn nhạc sẽ hiển thị thông tin tương ứng khác."
       },
-      "transition": {
-        "enable": "Nhóm này quản lý cách nối tiếp giữa các bài hát. Công tắc trên cùng có cùng giá trị với biểu tượng nhỏ ở bên phải hàng âm lượng trong thẻ điều khiển — hai vị trí, cùng một cài đặt.",
-        "modes": "Khi bật, các chế độ sẽ có hiệu lực: mờ dần làm nhỏ bài cũ và lớn dần bài mới; trộn âm tự động phân tích cả hai bài để chọn điểm nối tự nhiên hơn nhưng cần đọc dữ liệu âm thanh để thực hiện.",
-        "badge": "Đây là chi tiết dễ bị bỏ qua nhất: nhãn nhỏ ở góc thẻ được chọn. “Đang hoạt động” nghĩa là tính năng đang chạy; “Đã chuyển về mờ dần” nghĩa là không đủ điều kiện nên hệ thống đã tự động quay về mờ dần — vài ký tự đó là thông báo duy nhất bạn nhận được.",
-        "notice": "Thường do bộ nhớ đệm phương tiện cho automix đang tắt. Dải màu hổ phách này thông báo điều đó, và liên kết gạch chân bên trong cho phép bật đệm ngay tại đây mà không cần vào cài đặt bộ nhớ."
-      },
+
       "libraryWatch": {
         "enable": "Khi bật, Folia sẽ theo dõi các thư mục nội bộ đã nhập và quét gia tăng mỗi khi có thay đổi tệp — không cần quét lại thủ công mỗi lần thêm nhạc.",
         "roots": "Danh sách chỉ mở ra phía dưới công tắc, mỗi dòng là một thư mục gốc được theo dõi, dòng chữ nhỏ bên dưới là đường dẫn thực tế.",
@@ -5792,11 +5352,7 @@ export default {
         "minScale": "Thanh trượt này không chỉnh kích thước thẻ, mà đặt mức thu nhỏ tối thiểu: các thẻ càng xa tâm khung nhìn càng nhỏ lại và đây là giới hạn nhỏ nhất. Tăng lên giúp viền dễ nhìn hơn, giảm xuống giúp tăng cảm giác chiều sâu.",
         "minOpacity": "Tương tự, thanh này chỉnh mức mờ tối đa cho phép. Hai thanh trượt kết hợp quyết định lưới hiển thị dạng phẳng hay có chiều sâu.",
         "falloffReset": "Bấm nút này để đặt lại độ suy giảm về mặc định. Thao tác chỉ đặt lại hai thanh trượt trên — hai công tắc kiểu dáng bìa vẫn giữ nguyên.",
-        "latticeVignette": "“Hiệu ứng mờ viền (Vignette)” làm tối nhẹ các góc của hàng đợi Lattice, hướng sự chú ý vào poster ở giữa. Đây chỉ là hiệu ứng hiển thị, không ảnh hưởng đến hàng đợi.",
-        "latticeTint": "“Phủ màu poster” phủ một lớp màu lên các poster thường để bài đang phát, được chọn hoặc di chuột nổi bật hơn. Đây là công tắc chính — khi tắt, độ phủ màu và màu cố định sẽ bị ẩn hoàn toàn.",
-        "latticeIntensity": "“Độ phủ màu” chỉ hiển thị khi đã bật phủ màu. Giá trị tính theo phần trăm: mức 0 không phủ màu; tăng cao làm poster thường tối đi và làm bài đang phát nổi bật hơn.",
-        "latticeCustomColor": "Mặc định lớp phủ màu là dải chuyển màu theo chủ đề hiện tại. Bật “Màu cố định” sẽ ghim vào một màu duy nhất không thay đổi theo chủ đề.",
-        "latticePicker": "Hộp chọn màu chỉ xuất hiện khi bật màu cố định. Giao diện thay đổi trực tiếp khi kéo chuột; giá trị chỉ được lưu khi bạn nhả chuột."
+
       },
       "panelCoverActions": {
         "appear": "Ảnh bìa ở trạng thái bình thường không hiển thị gì. Khi di chuột vào, bốn góc sẽ hiện bốn nút riêng biệt — bốn thao tác độc lập, không phải cùng một nhóm hành động của bài hát.",

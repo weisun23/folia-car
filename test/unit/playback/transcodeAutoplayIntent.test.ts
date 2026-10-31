@@ -71,8 +71,7 @@ vi.mock('../../../src/services/audioEqualizerGraph', () => ({
 }));
 vi.mock('../../../src/services/playbackGraph', () => ({ buildPlaybackGraph: vi.fn() }));
 vi.mock('../../../src/services/playedTrackCache', () => ({ cachePlayedTrackAssets: vi.fn() }));
-vi.mock('../../../src/services/automix/crossfadeGraph', () => ({ rampGain: vi.fn() }));
-vi.mock('../../../src/services/automix/profileService', () => ({ onTrackProfile: () => () => undefined }));
+vi.mock('../../../src/services/playbackDeckGraph', () => ({ rampGain: vi.fn() }));
 vi.mock('../../../src/services/volumeBalance/balancePlay', () => ({ createBalancePlay: () => ({ apply: () => null, reset: () => undefined }) }));
 vi.mock('../../../src/services/volumeBalance/balanceRecords', () => ({ onBalanceRecord: () => () => undefined }));
 
@@ -101,7 +100,7 @@ const renderBridge = (deck: ReturnType<typeof createDeck>, shouldAutoPlayRef: { 
         audioContextRef: { current: null },
         analyserRef: { current: null },
         gainNodeRef: { current: null },
-        connectDecks: () => true,
+        connectSource: () => true,
         getActiveChain: () => null,
         suppressAutoplayRef: { current: false },
         isAutoplayHeld: false,

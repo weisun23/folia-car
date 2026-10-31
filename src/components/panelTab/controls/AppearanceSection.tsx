@@ -185,7 +185,6 @@ const AppearanceSection: React.FC<AppearanceSectionProps> = ({
         actions: {
             common: {
                 onCoverColorChange: onToggleCoverColorBg,
-                onDisableVignetteChange: useVisualizerSettingsStore.getState().handleToggleDisableVisualizerVignette,
             },
             ...backgroundTuningActions(useVisualizerSettingsStore.getState() as unknown as Record<string, unknown>),
         },

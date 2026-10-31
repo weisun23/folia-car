@@ -37,7 +37,7 @@ const message = () => useStatusMessageStore.getState().message;
 const moves = () => [navigator.navigateToHome.mock.calls, navigator.navigateToCollection.mock.calls, navigator.pushCollection.mock.calls];
 
 // The listener is on `view`, with the page of `open` on (or under) it; the queue was started from `started`.
-const stand = (view: 'home' | 'player' | 'lattice', open: GridViewCollectionDescriptor | null, queue: SongResult[] = [a, b, c], playing: SongResult | null = b) => {
+const stand = (view: 'home' | 'player', open: GridViewCollectionDescriptor | null, queue: SongResult[] = [a, b, c], playing: SongResult | null = b) => {
     useAppViewStore.setState({ view });
     useCollectionNavigationStore.getState().restore(open ? { origin: 'home', stack: [open] } : null);
     usePlaybackStore.setState({ currentSong: playing, playQueue: queue });
@@ -143,13 +143,13 @@ describe('locating the playing song', () => {
         stand('player', shown);
         locatePlayingSong();
         expect(moves()).toEqual([[], [[started, 'player']], []]);
-        // From the wall, and from the home screen with no page open.
+        // 从播放器和首页没有集合页时打开原始集合，保留各自返回来源。
         vi.clearAllMocks();
-        stand('lattice', null);
+        stand('player', null);
         locatePlayingSong();
         stand('home', null);
         locatePlayingSong();
-        expect(moves()).toEqual([[], [[started, 'home'], [started, 'home']], []]);
+        expect(moves()).toEqual([[], [[started, 'player'], [started, 'home']], []]);
         // Over an artist's page, which is of albums and cannot answer.
         vi.clearAllMocks();
         stand('home', collection('someone', 'artist'));

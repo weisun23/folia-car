@@ -17,16 +17,6 @@ import { hifiTransport, isHifiRoute } from '../../../../services/hifi/hifiPlayba
 
 type UsePlaybackInteractionBridgeParams = {
     audioRef: React.RefObject<HTMLAudioElement | null>;
-    /**
-     * Whether an automix blend is sounding, which settles play-vs-pause on its own.
-     *
-     * `audioRef` is the ACTIVE deck, and mid-blend that is the track ARRIVING - silent for the whole
-     * lead while it loads, and `ended` on the outgoing deck by the tail end of the fade. Either way
-     * the element reads "not playing", so pressing pause was taken for "start it": the blend was
-     * dropped and the next song jumped straight in. There is no such thing as a paused blend to
-     * toggle out of - every pause path cancels one - so an audible blend can only mean pause.
-     */
-    isTransitionAudible?: () => boolean;
     handleNextTrack: () => Promise<void> | void;
     pausePlayback: () => void;
     resumePlayback: () => Promise<void>;
@@ -35,7 +25,6 @@ type UsePlaybackInteractionBridgeParams = {
 // 连接播放按钮、面板触摸与私人FM操作。
 export function usePlaybackInteractionBridge({
     audioRef,
-    isTransitionAudible,
     handleNextTrack,
     pausePlayback,
     resumePlayback,
@@ -92,11 +81,6 @@ export function usePlaybackInteractionBridge({
             return;
         }
 
-        if (isTransitionAudible?.()) {
-            pausePlayback();
-            return;
-        }
-
         if (audioRef.current) {
             if (!audioRef.current.paused && !audioRef.current.ended) {
                 pausePlayback();
@@ -104,7 +88,7 @@ export function usePlaybackInteractionBridge({
                 startPlaybackFromInteraction();
             }
         }
-    }, [audioRef, audioSrc, isTransitionAudible, pausePlayback, playerState, startPlaybackFromInteraction]);
+    }, [audioRef, audioSrc, pausePlayback, playerState, startPlaybackFromInteraction]);
 
     const toggleLoop = useCallback((event?: React.MouseEvent) => {
         event?.stopPropagation();

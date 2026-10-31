@@ -76,25 +76,6 @@ const parseSyncedVisualSettings = (value: Record<string, unknown>): SyncedVisual
     // Frozen: the 13 lyric-style tunings below predate the visualizerTunings bundle, which carries any
     // new style. Do not add a lyric style here.
     if (value.classicTuning !== undefined) settings.classicTuning = value.classicTuning;
-    if (value.cadenzaTuning !== undefined) settings.cadenzaTuning = value.cadenzaTuning;
-    if (value.partitaTuning !== undefined) settings.partitaTuning = value.partitaTuning;
-    if (value.fumeTuning !== undefined) settings.fumeTuning = value.fumeTuning;
-    if (value.claddaghTuning !== undefined) settings.claddaghTuning = value.claddaghTuning;
-    if (value.cappellaTuning !== undefined) settings.cappellaTuning = value.cappellaTuning;
-    if (value.tiltTuning !== undefined) settings.tiltTuning = value.tiltTuning;
-    if (value.dioramaTuning !== undefined) settings.dioramaTuning = value.dioramaTuning;
-    if (value.monetBackgroundTuning !== undefined) settings.monetBackgroundTuning = value.monetBackgroundTuning;
-    if (value.nomandBackgroundTuning !== undefined) settings.nomandBackgroundTuning = value.nomandBackgroundTuning;
-    if (value.latentBackgroundTuning !== undefined) settings.latentBackgroundTuning = value.latentBackgroundTuning;
-    if (value.soraBackgroundTuning !== undefined) settings.soraBackgroundTuning = value.soraBackgroundTuning;
-    if (value.monetTuning !== undefined) settings.monetTuning = value.monetTuning;
-    if (value.pendoloTuning !== undefined) settings.pendoloTuning = value.pendoloTuning;
-    if (value.sonnetTuning !== undefined) settings.sonnetTuning = value.sonnetTuning;
-    if (value.temperaTuning !== undefined) settings.temperaTuning = value.temperaTuning;
-    if (value.lumiereTuning !== undefined) settings.lumiereTuning = value.lumiereTuning;
-    if (Array.isArray(value.urlBackgroundList)) settings.urlBackgroundList = value.urlBackgroundList;
-    if (value.urlBackgroundSelectedId === null) settings.urlBackgroundSelectedId = null;
-    else if (typeof value.urlBackgroundSelectedId === 'string') settings.urlBackgroundSelectedId = value.urlBackgroundSelectedId;
     if (value.homeLayoutStyle === 'carousel' || value.homeLayoutStyle === 'grid') settings.homeLayoutStyle = 'grid';
     if (value.grid3dCardStyle === 'image' || value.grid3dCardStyle === 'card') settings.grid3dCardStyle = value.grid3dCardStyle;
 

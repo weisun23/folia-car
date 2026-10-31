@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { applyImportedConfig, buildCurrentConfig, type ConfigThemeControls } from '@/components/modal/settings/pages/storage/visualConfigTransfer';
+import { applyImportedConfig, buildCurrentConfig, planConfigImport, type ConfigThemeControls } from '@/components/modal/settings/pages/storage/visualConfigTransfer';
 import { useStageSettingsStore } from '@/stores/useStageSettingsStore';
 import { useThemeSettingsStore } from '@/stores/useThemeSettingsStore';
 import { useVisualizerSettingsStore } from '@/stores/useVisualizerSettingsStore';
@@ -38,6 +38,21 @@ describe('applyImportedConfig', () => {
 
         expect(useVisualizerSettingsStore.getState().visualizerOpacity).toBe(0.5);
         expect(useVisualizerSettingsStore.getState().backgroundOpacity).toBe(before);
+    });
+
+    it('导入旧主题仅回退效果，保留配色与Classic参数', () => {
+        const theme = controls();
+        const imported = { theme: dual('旧主题'), visualizerMode: 'tempera', visualizerBackgroundMode: 'latent', classicTuning: { wordSpacing: 1.1 }, temperaTuning: { old: true }, unknownField: true };
+        const { config, plan } = planConfigImport(JSON.stringify(imported), theme);
+        expect(config.visualizerMode).toBe('classic');
+        expect(config.visualizerBackgroundMode).toBe('common');
+        expect(config.theme).toEqual(imported.theme);
+        expect(config).not.toHaveProperty('temperaTuning');
+        applyImportedConfig(config, [...plan.changes.map(change => change.key)], theme);
+        expect(useVisualizerSettingsStore.getState().visualizerMode).toBe('classic');
+        expect(useVisualizerSettingsStore.getState().visualizerBackgroundMode).toBe('common');
+        expect(useVisualizerSettingsStore.getState().classicTuning.wordSpacing).toBe(1.1);
+        expect(theme.onSaveCustomTheme).toHaveBeenCalledWith(imported.theme);
     });
 
     it('writes the now playing card to its store', () => {

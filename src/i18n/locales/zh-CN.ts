@@ -25,53 +25,7 @@ export default {
       "deviceError": "设备诊断读取失败。请刷新后重试。",
       "systemLimitHint": "开机自启、后台运行和显示界面受 Android／车机权限限制；可能需要在系统设置中手动授权。"
   },
-  "libraryBravais": {
-    "suiteName": "Bravais 墙面",
-    "homeTitle": "书库",
-    "wallLabel": "资料库墙面",
-    "seamLabel": "信息条",
-    "emptyCollection": "这里还没有内容",
-    "trackCount_one": "{{count}} 首",
-    "trackCount_other": "{{count}} 首",
-    "playNow": "立即播放",
-    "addToQueue": "加入队列",
-    "inQueue": "已在队列",
-    "insertIntoQueue": "插入队列",
-    "pausePlayback": "暂停",
-    "resumePlayback": "继续播放",
-    "enterPlayer": "进入播放页",
-    "enterLattice": "进入 Lattice",
-    "playAll": "播放全部",
-    "enqueueAll": "加入队列",
-    "seamBack": "返回",
-    "seamCollapseStrip": "收起信息条",
-    "seamFoldStrip": "折叠信息条",
-    "seamFold": "折叠",
-    "seamExpand": "展开",
-    "seamRestore": "展开信息条",
-    "seamReopenHere": "在这里裂开",
-    "crumbMore": "显示全部层级",
-    "crumbSearch": "搜索",
-    "crumbPlayer": "播放页",
-    "tools": "墙面工具",
-    "toolsLattice": "前往 Lattice",
-    "toolsAppearance": "墙面外观",
-    "helpMove": "移动焦点（墙上 / 信息条里）",
-    "helpOpen": "展开歌曲 / 打开集合",
-    "helpPlay": "播放已展开的歌曲",
-    "helpEnqueue": "把焦点所在的歌曲加入队列",
-    "helpBack": "逐级返回",
-    "helpSeam": "在墙与信息条之间切换",
-    "helpTabs": "切换首页页签",
-    "helpLocate": "定位正在播放",
-    "helpShuffle": "打乱播放队列",
-    "helpLattice": "前往 Lattice（队列拼贴）",
-    "helpCommands": "打开命令面板",
-    "helpFilter": "直接打字：过滤当前页",
-    "helpSearch": "搜索在线平台（首页）",
-    "filterPlaceholder": "过滤当前页",
-    "kind": {"track": "歌曲", "playlist": "歌单", "album": "专辑", "artist": "歌手", "folder": "文件夹", "feed": "电台"}
-  },
+
   "wallTools": {
     "shuffle": "打乱播放队列",
     "shuffleUnavailable": "队列里至少要有两首（私人 FM 中不可用）",
@@ -103,41 +57,7 @@ export default {
     "goHome": "回到主页",
     "wallSection": "墙面"
   },
-  "libraryBravaisHome": {
-    "hide": "隐藏",
-    "unhide": "取消隐藏",
-    "directory": "目录",
-    "directoryCrumb": "目录",
-    "clearSelection": "清空选择",
-    "manageHidden": "管理隐藏",
-    "hiddenOnly": "只看隐藏",
-    "manageDone": "完成",
-    "search": "搜索",
-    "searchPlaceholder": "搜索在线平台",
-    "searchHint": "联网搜索歌曲、歌手、专辑，结果在搜索页里打开；不会收窄当前这面墙。",
-    "searchOnline": "搜索在线平台",
-    "searchSubmit": "搜索",
-    "searchClose": "关闭搜索",
-    "backToPlayer": "回到播放页",
-    "stagePlayer": "舞台播放器",
-    "stageShort": "舞台",
-    "settings": "设置",
-    "more": "更多",
-    "scanProgress": "扫描 {{percent}}%",
-    "connect": "连接在线平台",
-    "noMatch": "没有匹配的条目",
-    "shortcuts": "直达",
-    "wallHint": {
-      "guestTitle": "还没有连接在线平台",
-      "guestBody": "点信息条里的「{{connect}}」登录，你的歌单、电台和收藏的专辑会铺满这面墙。",
-      "guestBodyWithLocal": "点信息条里的「{{connect}}」登录，你的歌单、电台和收藏的专辑会铺满这面墙；也可以到「{{local}}」页签导入音乐文件夹。",
-      "reloginTitle": "{{provider}} 的登录已过期",
-      "reloginBody": "点信息条里的「{{connect}}」重新登录，你的歌单会重新铺满这面墙。",
-      "localTitle": "还没有导入本地音乐",
-      "localBody": "在信息条的「⋯」里选「{{action}}」，文件夹、专辑和歌手会铺满这面墙。"
-    },
-    "special": {"liked": "我喜欢的音乐", "cloud": "云盘", "personal-fm": "私人FM", "daily": "每日推荐", "all-songs": "全部歌曲", "local-favorites": "我喜欢", "navidrome-random": "随机音乐", "navidrome-favorites": "收藏"}
-  },
+
   "libraryTui": {
     "back": "返回",
     "sourceOnline": "在线 · {{provider}}",
@@ -216,29 +136,7 @@ export default {
     "columnYear": "年份",
     "artistHints": "↑↓ 移动 · Tab 歌曲/专辑 · Enter 播放/打开 · Shift+Enter 入队 · Ctrl+Enter 全部播放 · Ctrl+Shift+Enter 热门歌曲入队 · Esc 返回"
   },
-  "libraryBravaisCollection": {
-    "matchCount": "{{matches}} / {{total}}",
-    "clearFilter": "清除过滤",
-    "more": "更多",
-    "list": "列表",
-    "listCrumb": "列表",
-    "panelTitle": "歌曲列表",
-    "removeEntry": "移出歌单",
-    "dislike": "不喜欢",
-    "rename": "改名",
-    "renameTitle": "给这个歌单改名",
-    "save": "保存",
-    "cancel": "取消",
-    "createPlaylistEntry": "新建歌单…",
-    "noPlaylists": "没有可以加入的歌单",
-    "actionFailed": "没有成功",
-    "actionStale": "这一项已经不在原处，请再试一次",
-    "actionUnsupported": "这个集合不支持这个操作"
-  },
-  "libraryBravaisAccount": {
-    "notSignedIn": "未登录",
-    "notConfigured": "未配置"
-  },
+
   "notifications": {
     "coverColorAdded": "添加封面色彩",
     "coverColorDefault": "使用默认色彩",
@@ -432,8 +330,7 @@ export default {
     "confirm": "确定",
     "stageWaiting": "等待连接",
     "stageActionUnavailable": "Stage 模式下不支持这个操作",
-    "latticeUnavailableInFm": "Lattice 不支持私人 FM 模式",
-    "latticeFmOpenedInPlayer": "Lattice 不支持私人 FM 模式，已使用普通播放器打开",
+
     "noPlayableSongs": "列表中没有可播放的歌曲",
     "songUnavailableTag": "已下架",
     "songVideoTag": "MV",
@@ -568,7 +465,7 @@ export default {
     "sleepTimerHoursLabel": "小时",
     "sleepTimerMinutesLabel": "分钟",
     "sleepTimerInputPlaceholder": "输入分钟数、--on 或 --off",
-    "latticePosterTintPlaceholder": "使用下方控件调整叠层",
+
     "gridViewCardsPlaceholder": "使用下方控件调整网格卡片",
     "reduceMotionPlaceholder": "使用下方控件调整动态效果",
     "lyricExportPlaceholder": "在下方选择要导出的内容",
@@ -659,9 +556,9 @@ export default {
       "settings-local-lyrics-priority": { "title": "本地歌曲歌词优先级", "description": "选择本地歌曲优先使用本地或在线歌词" },
       "settings-local-lyric-format-order": { "title": "本地歌词文件格式优先级", "description": "调整同名歌词文件按哪种格式优先选用" },
       "settings-integration": { "title": "集成设置", "description": "打开 Stage、Now Playing 和 Navidrome 设置" },
-      "automix-toggle": { "title": "智能过渡", "description": "开启或关闭 FOLIA 智能过渡" },
+
       "transition-mode-crossfade": { "title": "过渡模式：Folia Crossfade", "description": "使用简单的一淡出一淡入交叉淡化" },
-      "transition-mode-automix": { "title": "过渡模式：Folia Automix", "description": "分析两首曲目并自动混音" },
+
       "transition-performance-toggle": { "title": "过渡表现模式", "description": "切换更激进的过渡（需要人声分离模型）" },
       "settings-discord-presence": { "title": "Discord 播放状态", "description": "打开 Discord Rich Presence 设置" },
       "lyric-staff-policy-cycle": { "title": "开头制作人员信息", "description": "轮换歌词开头署名块的处理方式" },
@@ -711,19 +608,9 @@ export default {
       "sleep-timer": { "title": "睡眠定时", "description": "指定时长后暂停播放，桌面端将关闭应用" },
       "navigate-home": { "title": "回到首页", "description": "返回首页视图" },
       "navigate-player": { "title": "回到播放器", "description": "返回播放器视图" },
-      "lattice-focus-current": { "title": "Lattice 定位正在播放的歌", "description": "在拼贴里把正在播放的歌的海报移到中央" },
+
       "locate-playing-song": { "title": "定位正在播放的歌", "description": "打开它所在的歌单或专辑，并把它的卡片移到中央" },
-      "bravais-list": { "title": "打开歌曲列表", "description": "把资料库墙面上的缝加宽成这个集合的歌曲列表" },
-      "bravais-directory": { "title": "打开目录", "description": "把资料库首页的缝加宽成本地文件夹目录树，批量选择" },
-      "bravais-seam-full": { "title": "展开信息条", "description": "把资料库墙面上的缝张开成完整的信息条" },
-      "bravais-seam-spine": { "title": "收起信息条", "description": "把资料库墙面上的缝收成书脊" },
-      "bravais-seam-hide": { "title": "折叠信息条", "description": "合上缝，只在屏幕侧边留一个悬浮标签" },
-      "bravais-seam-here": { "title": "在这里裂开缝", "description": "缝滑出屏幕后，在当前视口里裂开一道新缝" },
-      "bravais-locate-playing": { "title": "定位正在播放", "description": "把墙上的焦点移到正在播放的那首歌" },
-      "bravais-wall-look": { "title": "切换墙面透光", "description": "在实色、部分透明、全透明三档之间切换资料库墙面" },
-      "bravais-more-windows": { "title": "多开一个窗", "description": "部分透明时，墙上每块多开一个透光的窗" },
-      "bravais-fewer-windows": { "title": "少开一个窗", "description": "部分透明时，墙上每块少开一个透光的窗" },
-      "navigate-lattice": { "title": "Lattice 打开", "description": "以队列拼贴的形式展示播放队列" },
+
       "browser-fullscreen": { "title": "全屏", "description": "切换浏览器全屏" },
       "home-playlist": { "title": "打开歌单", "description": "打开歌单首页 tab" },
       "home-local": { "title": "打开本地音乐", "description": "打开本地音乐 tab" },
@@ -771,13 +658,13 @@ export default {
       "home-card-position-toggle": { "title": "记住主页卡片位置", "description": "开启或关闭各主页入口的卡片位置记忆" },
       "settings-playback-entry-view": { "title": "播放后进入的视图", "description": "直接跳到「播放后进入的视图」设置" },
       "playback-entry-view-player": { "title": "播放后进入：可视化", "description": "点击播放后进入播放器与可视化视图" },
-      "playback-entry-view-lattice": { "title": "播放后进入：Lattice", "description": "点击播放后进入队列拼贴视图" },
+
       "playback-entry-view-stay": { "title": "播放后：留在原处", "description": "点击播放只开始播放，不跳转到别的视图" },
       "settings-library-suite": { "title": "资料库界面", "description": "直接跳到「资料库界面」设置" },
       "library-suite-picker": { "title": "选择资料库界面", "description": "切换浏览资料库所用的界面" },
       "library-wall-look-picker": { "title": "选择透光档位", "description": "海报墙透出多少下面的可视化" },
       "library-wall-windows-picker": { "title": "选择每块窗数", "description": "部分透明时每块有几张磁贴是窗" },
-      "settings-bravais": { "title": "Bravais 墙面分组", "description": "直接跳到界面设置里的 Bravais 分组" },
+
       "library-wall-stack-edges-toggle": { "title": "集合叠页边", "description": "显示或隐藏专辑、歌单、文件夹磁贴右下的叠页边" },
       "library-wall-seam-clear-toggle": { "title": "信息条始终透明", "description": "让信息条透出墙后面的可视化" },
       "library-wall-seam-style-picker": { "title": "选择信息条样式", "description": "选择实色信息条的纸面样式" },
@@ -873,11 +760,9 @@ export default {
       "settings-gridview-cards": { "title": "网格卡片外观", "description": "直接调整全画幅封面和网格卡片的远近缩放与淡出" },
       "settings-toggle-gridview-full-bleed-cover": { "title": "全画幅封面", "description": "开关网格卡片的封面铺满整张卡片" },
       "settings-toggle-gridview-square-cards": { "title": "正方形网格卡片", "description": "开关全画幅网格卡片使用正方形而非竖版比例" },
-      "settings-toggle-lattice-vignette": { "title": "海报墙边缘暗角", "description": "开关队列拼贴（Lattice）与资料库墙四周的边缘暗角" },
-      "settings-toggle-lattice-auto-focus": { "title": "Lattice 自动聚焦", "description": "切换歌曲时自动将正在播放的海报拉回队列拼贴中央" },
-      "lattice-poster-tint": { "title": "海报墙叠色", "description": "调整队列拼贴（Lattice）与资料库墙上非当前聚焦海报的颜色叠层" },
+
       "settings-reduce-motion": { "title": "降低动态效果", "description": "逐个调低各个界面的动画，或选择跟随系统设置" },
-      "settings-toggle-reduce-lattice-motion": { "title": "降低队列拼贴动效", "description": "把队列拼贴的展开、相机飞行与入场波降为瞬时切换" },
+
       "settings-toggle-follow-system-reduced-motion": { "title": "跟随系统动画设置", "description": "切换是否允许系统的动画设置降低应用内的动态效果" },
       "settings-toggle-track-switch-buttons": { "title": "始终显示切歌箭头", "description": "切换进度条标题两侧上一首/下一首箭头的常驻显示" },
       "settings-toggle-main-window-titlebar": { "title": "始终显示标题栏控制按钮", "description": "切换主窗口标题栏控制按钮的常驻显示" },
@@ -937,18 +822,7 @@ export default {
     "visualizerStill": "静止",
     "visualizerClassic": "流光",
     "visualizerCadenze": "心象",
-    "visualizerPartita": "云阶",
-    "visualizerFume": "浮名",
-    "visualizerMonet": "莫奈",
-    "visualizerCappella": "群唱",
-    "visualizerTilt": "倾诉",
-    "visualizerCladdagh": "回环",
-    "visualizerDiorama": "镜台",
-    "visualizerPendolo": "时计",
-    "visualizerSonnet": "商籁",
-    "visualizerTempera": "凝彩",
-    "visualizerLumiere": "绘光",
-    "visualizerHanabi": "花火",
+
     "cadenzeTuning": "心象参数",
     "resetVisualizerTuning": "重置歌词动画参数",
     "cadenzeOnly": "仅心象",
@@ -970,7 +844,7 @@ export default {
     "pause": "暂停",
     "close": "关闭",
     "volume": "音量",
-    "automix": "智能过渡",
+
     "equalizerTitle": "音频效果器",
     "equalizerDescription": "频段均衡与音频效果",
     "equalizerEnabled": "音频处理已开启",
@@ -1477,29 +1351,7 @@ export default {
   },
   "home": {
     "welcome": "欢迎使用 Folia",
-    "lattice": "队列拼贴",
-    "latticeLabel": "队列拼贴",
-    "latticeExplore": "探索拼贴",
-    "latticeSections": "栏目",
-    "latticeBack": "左上角返回上一页。{{mod}} + B 也会关闭 Lattice；Esc 会先取消海报展开或键盘焦点，再在第二次返回。",
-    "latticePlay": "播放",
-    "latticeLights": "海报灯光",
-    "latticeLightsOn": "开灯",
-    "latticeLightsOff": "关灯",
-    "latticeTools": "Lattice 工具",
-    "latticeHelp": "操作提示",
-    "latticeHelpPoster": "Enter 展开选中歌曲，再次 Enter 播放",
-    "latticeHelpReturn": "返回",
-    "latticeHelpMove": "方向键移动选中",
-    "latticeHelpCommands": "打开命令面板以进行操作",
-    "latticeHelpOpen": "退出 Lattice",
-    "latticePlaybackControls": "播放控制",
-    "latticeOpenPlayer": "打开播放器",
-    "latticeOpenCollection": "打开",
-    "latticeClose": "收起海报",
-    "latticeEmptyTitle": "队列是空的",
-    "latticeEmptyText": "开始播放任意歌曲后，队列会在这里铺开。",
-    "latticeBadgeNow": "正在播放",
+
     "loginPrompt": "登录网易云音乐以访问您的歌单。",
     "loginBtn": "二维码登录",
     "yourPlaylists": "您的歌单",
@@ -2042,12 +1894,11 @@ export default {
     "transitionMode": "过渡模式",
     "transitionCrossfade": "Folia Crossfade",
     "transitionCrossfadeDesc": "固定的淡出淡入。",
-    "transitionAutomix": "Folia Automix",
-    "transitionAutomixDesc": "分析歌曲并自动混音。",
+
     "transitionFellBack": "已退回淡化",
     "crossfadeMaxSeconds": "过渡最长时长",
     "crossfadeSecondsValue": "{{seconds}} 秒",
-    "transitionAutomixUnavailable": "当前环境无法解码音频做分析，Automix 不可用；换歌会退回稳定的交叉淡化。",
+
     "transitionEngineFull": "完全体",
     "transitionEngineLite": "兼容模式",
     "transitionEngineLiteDesc": "浏览器里的混音效果约为桌面版的一半。",
@@ -2068,8 +1919,7 @@ export default {
     "transitionAnimationRingDesc": "画在屏幕正中央，按任意键消失。",
     "transitionAnimationCard": "卡片描边",
     "transitionAnimationCardDesc": "画在歌曲信息卡片的边框上，卡片在场时才有。",
-    "transitionAutomixNeedsCache": "歌曲缓存已关闭，在线歌曲不会被分析。这会使 AutoMix 实际效果下降 50%。",
-    "transitionAutomixEnableCache": "开启歌曲缓存",
+
     "lyricApi": "歌词接口",
     "lyricApiDesc": "外部程序可读取当前歌曲的歌词，仅监听 127.0.0.1。",
     "lyricApiAddress": "接口地址",
@@ -2104,36 +1954,7 @@ export default {
     "libraryWallWindows": "每块窗数",
     "libraryWallWindowsDesc": "每块 12 张磁贴里有几张是窗。",
     "libraryWallWindowsOption": "12 张里 {{count}} 张（{{percent}}%）",
-    "bravaisSettings": "Bravais 墙面",
-    "bravaisSettingsDesc": "只在资料库界面是 Bravais 墙面时生效的设置。",
-    "bravaisStackEdges": "集合叠页边",
-    "bravaisStackEdgesDesc": "专辑、歌单与文件夹的右下边缘露出两层错开的页边，像一叠唱片。关掉后它们是普通海报，曲目数仍写在标签里。",
-    "bravaisSeamClear": "信息条始终透明",
-    "bravaisSeamClearDesc": "信息条（首页窄缝 / 书脊、集合与歌手页的信息条、面板）不画实色纸，隔着一层薄纱透出后面的可视化——实色墙也一样，因此可视化会一直在墙后运行。开启时下面的信息条样式不生效。",
-    "bravaisSeamStyle": "信息条样式",
-    "bravaisSeamStyleDesc": "实色信息条的纸面。主题系跟随配色，印刷系是固定的纸与墨；墙的透光档不影响它。",
-    "bravaisSeamStyleDisabled": "信息条现在是透明的，这些样式不生效。关掉「信息条始终透明」后可选。",
-    "bravaisSeamStylePaper": "主题纸色",
-    "bravaisSeamStyleWhite": "纯白印刷",
-    "bravaisSeamStyleBlack": "纯黑印刷",
-    "bravaisSeamStyleFrost": "磨砂主题色",
-    "bravaisSeamStyleDots": "细点阵",
-    "bravaisSeamStyleHatch": "斜线",
-    "bravaisSeamStyleContour": "等高线",
-    "bravaisSeamStyleCheck": "格纹",
-    "bravaisSeamSwatchGlyph": "書",
-    "bravaisBackdropLyrics": "墙后画面显示歌词",
-    "bravaisBackdropLyricsDesc": "从窗与透明信息条透出的可视化也绘制歌词文字。关掉时首页更安静；播放页始终显示歌词。",
-    "bravaisBackdropBlur": "墙后画面模糊",
-    "bravaisBackdropBlurDesc": "给从墙与信息条透出的可视化加模糊。它是可视化那一层的一次全屏模糊，低性能、高刷新率的机器上可能掉帧。只在有透光处时生效。",
-    "bravaisSeamDirection": "信息条方向",
-    "bravaisSeamDirectionDesc": "竖向时信息条从块与块之间的竖缝裂开，墙左右分开；横向时从块行之间的横缝裂开，墙上下分开，信息条是一道横跨屏幕的横条。列表面板、表单与歌手 / 专辑海报始终是竖的。",
-    "bravaisSeamDirectionAuto": "自动",
-    "bravaisSeamDirectionAutoDesc": "竖着的屏幕（手机竖屏、竖长的窗口）用横条，横着的用竖缝；转屏时随之切换。",
-    "bravaisSeamDirectionVertical": "竖向",
-    "bravaisSeamDirectionVerticalDesc": "从块与块之间的竖缝裂开，墙左右分开。",
-    "bravaisSeamDirectionHorizontal": "横向",
-    "bravaisSeamDirectionHorizontalDesc": "从块行之间的横缝裂开，墙上下分开。",
+
     "homeTabsVisibility": "顶部胶囊入口",
     "rememberHomeCardPosition": "记住主页卡片位置",
     "rememberHomeCardPositionDesc": "切换顶部入口或从播放界面返回时，回到各入口上次浏览的卡片。位置仅在本次打开应用期间保留。",
@@ -2260,8 +2081,7 @@ export default {
     "reduceMotionFollowSystemDesc": "由系统的动画设置决定全部动效",
     "reduceMotionForcedBySystem": "当前正被上面的系统设置压低。",
     "reduceMotionForcedNotice": "系统正在要求减少动态效果，下面各项都已降低",
-    "reduceMotionLattice": "队列拼贴",
-    "reduceMotionLatticeDesc": "海报展开、相机飞行、入场波、拖拽惯性",
+
     "reduceMotionTransitionOverlay": "混音过渡",
     "reduceMotionTransitionOverlayDesc": "Automix 的进度圆环和卡片描边",
     "reduceMotionCollectionMorph": "歌单展开转场",
@@ -2367,15 +2187,7 @@ export default {
     "disableVisualizerVignette": "禁用暗角",
     "visualizerVignette": "暗角",
     "disableVisualizerVignetteDesc": "关闭几何背景自带的边缘暗角，建议配合透明背景使用。",
-    "latticeSettings": "拼贴墙外观",
-    "latticeVignette": "边缘暗角",
-    "latticeVignetteDesc": "在队列拼贴与资料库墙四周加一层淡淡的暗角，让视线落在中间的海报上。",
-    "latticePosterTint": "海报聚焦叠色",
-    "latticePosterTintDesc": "为普通海报添加颜色叠层，突出正在播放、聚焦或悬停的海报。",
-    "latticePosterTintCustomColor": "强制使用自定义颜色",
-    "latticePosterTintCustomColorDesc": "使用固定颜色替换由当前主题生成的渐变叠色。",
-    "latticePosterTintColor": "叠层颜色",
-    "latticePosterTintIntensity": "叠色强度",
+
     "gridViewCardSettings": "网格卡片",
     "gridViewFullBleedCover": "全画幅封面",
     "gridViewFullBleedCoverHint": "封面铺满整张卡片，歌名和歌手叠在封面上",
@@ -2670,22 +2482,11 @@ export default {
     "sonnetPostProcessLensDispersion": "透镜色散",
     "sonnetPostProcessHalftone": "半调网点",
     "sonnetPostProcessVignette": "暗角",
-    "smartBeat": "智能动感模式",
-    "smartBeatMode": "模式",
-    "smartBeatOn": "开启",
-    "smartBeatCached": "只用已分析",
-    "smartBeatOff": "关闭",
-    "smartBeatModeOn": "开启",
-    "smartBeatModeCached": "只用已分析",
-    "smartBeatModeOff": "关闭",
-    "smartBeatDesc_on": "各歌词动画设置里的「动感效果」按音乐驱动画面，每个效果可以单独开关、调强度。按节拍的效果用 beat_this 识别节拍，按鼓点的效果用 HTDemucs 分离鼓声，画面上有效果用到时才分析。本地歌曲第一次播放时分析几秒；在线歌曲第一次播放时读取音频流来分析。分析过的歌会被记住。",
-    "smartBeatDesc_cached": "动感效果照常生效，但只用这台电脑上分析过的结果，智能动感模式自己不分析新歌、不占用 GPU；没分析过的歌保持原来的画面。自动混音不受这项设置影响，它分析出的节拍也会被用上。",
-    "smartBeatDesc_off": "所有画面保持原来的频谱响应，智能动感模式不读取也不运行分析。自动混音不受这项设置影响。",
+
     "beatFxUnavailable_noGpu": "此设备没有可用的 WebGPU，节拍效果不会生效。",
     "beatFxUnavailable_desktopOnly": "节拍效果仅在桌面版可用。",
     "beatEffects": "动感效果",
-    "beatEffectsNeedSmartBeat": "在「全局」页打开智能动感模式后，这些效果才会生效。",
-    "beatEffectsOpenSmartBeat": "前往「全局」",
+
     "beatEffectStrength": "强度",
     "beatEffectNeedsDrums": "这次安装缺少 HTDemucs 模型，请重新安装 Folia。没有鼓的歌也不出效果。",
     "beatEffect_sonnetLensTear": "推镜裂光",
@@ -3296,10 +3097,7 @@ export default {
     },
     "v0_7_1": {
       "intro": "欢迎来到 0.7.1「Pleiades Update」：这是一次覆盖播放、扩展、桌面与视觉体验的大型更新。",
-      "pleiadesAutomix": {
-        "title": "Folia Automix 智能过渡",
-        "description": "根据节拍、速度、调性、响度和歌曲段落自动选择切拍、低频交接、尾奏承接或淡化；桌面端可按需下载模型，获得更精准的节拍对齐、音轨分离和表现模式。"
-      },
+
       "modsPlatform": {
         "title": "Forge 式模组系统（实验性）",
         "description": "桌面端可从模组面板拖入 zip，管理模组命令、视觉器与导出能力，并校验依赖、权限和内容变更。模组默认关闭且拥有应用完整权限，请只启用可信来源。"
@@ -3335,10 +3133,7 @@ export default {
         "title": "凝彩支持整句歌词分镜",
         "description": "凝彩/Tempera 可让整句歌词留在同一个分镜中，长句会自动缩小字号；关闭后仍使用按短语拆分的大字构图。"
       },
-      "independentAutomixVisuals": {
-        "title": "独立控制 Automix 动画",
-        "description": "屏幕圆环与歌曲卡片描边现在拥有独立开关和预览，并改进切页、切换设置和过渡中途挂载时的同步表现；短于 5 秒的过渡不会显示动画。"
-      }
+
     },
     "v0_7_3": {
       "intro": "0.7.3 让命令、歌词调整、播放器控制和凝彩素材更灵活，并加入可选的启动自动续播。",
@@ -3369,10 +3164,7 @@ export default {
     },
     "v0_7_4": {
       "intro": "0.7.4 带来全新的队列拼贴视图、macOS 壁纸模式，以及无法解码音频的自动转换。",
-      "latticeQueueCollage": {
-        "title": "队列拼贴视图",
-        "description": "从命令面板或进度条右侧按钮打开，把整个播放队列铺成一面海报墙：拖动或用方向键浏览，回车展开歌曲再按一次播放，展开的海报上会跟着走字歌词。可开启切歌自动聚焦，并调整边缘暗角与海报叠色。也可用 Ctrl/Cmd+B 直接开关；私人 FM 模式下不可用。"
-      },
+
       "macWallpaperMode": {
         "title": "macOS 壁纸模式",
         "description": "Mac 现在也能把 Folia 沉到桌面图标下方作为歌词壁纸，无需重启应用即可切换，并可选择壁纸模式期间自动隐藏 Dock 栏。需要在 系统设置 → 隐私与安全性 → 输入监控 中授权 Folia 才能转发鼠标；该模式下键盘不可用。"
@@ -3435,10 +3227,7 @@ export default {
         "title": "嵌入歌词译文与罗马音更准确",
         "description": "嵌入的双语、三语歌词现在会保留对齐的译文和罗马音轨道，不再把它们混入主歌词或丢失罗马音。"
       },
-      "latticeArtworkEfficiency": {
-        "title": "Lattice 封面加载更轻量",
-        "description": "Lattice 会按海报实际显示尺寸加载封面，并在展开歌曲前预热大图，减少不必要的图片解码，同时保持展开过程清晰流畅。"
-      }
+
     },
     "v0_7_8": {
       "intro": "0.7.8 带来交互式教程「思索」和歌单打开过场动画，把动效改为可按区域单独调低，壁纸模式支持多显示器，QQ 音乐也能读取不公开的自建歌单。",
@@ -3531,10 +3320,7 @@ export default {
         "title": "探索页",
         "description": "主页新增「探索」页签，汇集网易云、QQ 音乐、Spotify、YouTube Music 的推荐歌单、排行榜、新歌和新碟，还有本机记下的最近播放和「再听一次」，可以换一批。Bravais 也有探索页签；从探索页打开 Lattice，会把这些内容铺成一面海报墙。不想要可以在「设置 → 主页与歌单」关掉；QQ 音乐的探索内容需要 qq-music-api 3.3.3 或更新的后端。"
       },
-      "smartBeat": {
-        "title": "智能动感模式",
-        "description": "桌面版歌词样式里新增「智能动感模式」：商籁每拍推近镜头、小节第一拍裂光，镜台的粒子随拍泛起涟漪、正在唱的字跟着跳，时计的表盘跟着分离出的底鼓、军鼓和镲片起伏。每个效果可以单独开关、调强度，命令面板里也能一键开关。需要支持 WebGPU 的显卡；歌曲第一次播放时先分析一会儿，之后会记住。用到的模型随安装包附带，自动混音也不必再单独下载模型。"
-      },
+
       "qqMusic": {
         "title": "QQ 音乐扫码与新功能",
         "description": "QQ 音乐可以用 QQ 音乐 App 扫码登录（桌面版、Docker 和 Node 部署下，同一张码手机 QQ 和微信也能扫）；网页版连 Serverless 后端时登录会自动续期，最长 30 天。登录后搜歌更稳定，被平台拒绝时会提示出错而不是显示没有结果。新增音乐云盘（只列能播放的歌）、会员等级、歌单播放数和新建空歌单；拿不到完整音源时会改播试听片段并提示。这些需要把后端升级到 qq-music-api 3.3.3。"
@@ -3558,10 +3344,7 @@ export default {
         "title": "视频导出更可靠",
         "description": "桌面版导出视频改为边录边写入磁盘，4K 等大文件不再在最后一步失败；改为直接录制 Folia 自己的页面，Linux（包括 Wayland）下不再找不到录制源，窗口被遮挡也照样录得到，4K 录制帧率明显提升。导出的 MP4 现在能正确显示时长。"
       },
-      "automixIntelMac": {
-        "title": "Intel Mac 支持人声分离",
-        "description": "自动混音用到的人声分离模型现在也能在 Intel Mac（macOS 13 及以上）上运行，其它平台的分离速度也略有提升。"
-      },
+
       "modHomePages": {
         "title": "模组可以在首页添加页面",
         "description": "Folium 1.5：模组可以在首页添加自己的页面，与原生页签并列切换；能读取和调整音量、静音、循环模式，查看并点播播放队列，还能感知播放失败。模组面板会显示每个模组占用的空间，可以一键清空缓存；模组设置里的下拉框换成与 Folia 一致的样式。社区「先行测试」渠道的模组会以紫色标记，并在启用前提示风险。"
@@ -3627,10 +3410,7 @@ export default {
     },
     "v0_7_17": {
       "intro": "欢迎来到 0.7.17「Spica Update」：这是一次重大更新。资料库换上全新的 Bravais 界面——一面可以拖动浏览的海报墙，更新后会先问你一次用 Bravais 还是经典网格；「播放后进入的视图」新增「留在原处」，本地歌曲也可以标记为纯音乐。",
-      "bravais": {
-        "title": "全新资料库界面 Bravais",
-        "description": "资料库变成一面海报墙：打开歌单、专辑和歌手时，墙上的海报翻牌换成新内容，页面信息与操作收在墙面裂开的一道信息条里。可以拖动浏览、方向键导航、直接打字过滤当前页。经典网格仍可在「设置 → 界面设置 → 资料库界面」切回。"
-      },
+
       "chooseLibrary": {
         "title": "先选界面，播放后可以留在原处",
         "description": "更新后会先问你一次用 Bravais 还是经典网格（新安装还会接着问播放后进入的视图）。「播放后进入的视图」新增「留在原处」：点播放不再跳走，正在播放的卡片会变成暂停 / 继续按钮。"
@@ -4335,26 +4115,7 @@ export default {
     "nowPlayingStageDescription": "Now Playing 正由外部播放器控制，Folia 只负责展示歌词和视觉效果。",
     "stageLocalInputDescription": "Stage 现在是本地单项输入模式。外部可以推送一份完整歌词对象或一段媒体，播放与展示仍由 Folia 自己控制。",
   },
-  "libraryBravaisArtist": {
-    "playTopSongs": "播放热门",
-    "songCount_one": "{{count}} 首歌",
-    "songCount_other": "{{count}} 首歌",
-    "albumCount_one": "{{count}} 张专辑",
-    "albumCount_other": "{{count}} 张专辑",
-    "aliases": "又名 {{names}}",
-    "filterPlaceholder": "过滤专辑",
-    "albumMatchCount": "专辑 {{matches}} / {{total}}",
-    "noMatchingAlbums": "没有匹配的专辑",
-    "albumsSyncing": "专辑加载中 {{loaded}} / {{total}}",
-    "albumsSyncingOpen": "专辑加载中… {{loaded}}",
-    "albumsInterrupted": "专辑停在第 {{loaded}} 张",
-    "panelTitle": "热门歌曲与专辑",
-    "posterLabel": "歌手海报",
-    "posterTopSongs": "热门歌曲"
-  },
-  "libraryBravaisAlbum": {
-    "posterLabel": "专辑海报"
-  },
+
   "artistGrid": {
     "localArtist": "本地歌手: {{artistName}}",
     "popularSongs": "时下流行 / POPULAR",
@@ -4439,10 +4200,7 @@ export default {
       "title": "可视化",
       "description": "单曲视图: 多种歌词动画和背景搭配，自由定制的单曲歌词模式"
     },
-    "lattice": {
-      "title": "Lattice（队列拼贴）",
-      "description": "整条播放队列铺成海报墙，正在播放的那首会被放大。"
-    },
+
     "stay": {
       "title": "留在原处",
       "description": "点击播放只开始播放，不跳转；留在资料库里，按过的卡片上的播放键变成暂停 / 继续。"
@@ -4457,11 +4215,7 @@ export default {
       "tag": "经典",
       "description": "整齐的卡片网格：搜索和导航在上方，点开卡片进入歌曲列表。"
     },
-    "bravais": {
-      "title": "Bravais",
-      "tag": "无限",
-      "description": "一整面没有尽头的磁贴墙，拖动着浏览；内容在墙上翻牌更替，这一页的信息和操作在墙中间的缝里。"
-    }
+
   },
   "userGuide": {
     "title": "欢迎使用 Folia",
@@ -4605,7 +4359,7 @@ export default {
       "seen": "已看过"
     },
     "summaries": {
-      "bravais_seam": "墙中间那道缝：三档开合、首页的页签与工具格、过滤和搜索的区别。",
+
       "queue_shuffle": "Folia 没有随机播放模式，而是打乱队列；以及打乱队列的四个入口。",
       "audio_equalizer": "十段均衡和效果链；拖动推子会改写自定义槽。",
       "vis_playground": "预览上的三块隐藏点击区。",
@@ -4626,10 +4380,7 @@ export default {
       "grid_view_edit_mode": "进去之后卡片会变，以及改名什么时候才算数。",
       "grid_view_page": "集合页的结构、拖动与键盘移动、筛选。",
       "help_page": "思索、命令面板、常用操作示例和官方文档。",
-      "lattice_chrome": "展开的海报底下那条控制，中间两颗和底栏共用。",
-      "lattice_page": "把整条播放队列铺成一面海报墙。",
-      "bravais_wall": "无限墙怎么拖、翻牌换层、认出磁贴的种类、聚焦卡，以及透光与进 Lattice。",
-      "lattice_style_settings": "暗角，以及层层解锁的海报叠色。",
+
       "local_folder_actions": "重扫、整理歌曲信息，以及那颗会删东西的红按钮。",
       "local_grid_controls": "切换本地文件夹、专辑、艺术家与歌单，并导入或刷新曲库。",
       "online_collection_actions": "当前在线或服务器集合可执行的操作。",
@@ -4639,7 +4390,7 @@ export default {
       "local_track_sorting": "只有本地文件夹能排序，选择跨会话保留。",
       "lyrics_animation_settings": "设置里换歌词样式的入口在哪，点开是什么。",
       "panel_account_tab": "当前来源的登录、默认音质和同步。",
-      "panel_controls_tab": "音量，循环、智能过渡、音频效果器三格，以及歌词样式和背景两行。",
+      "panel_controls_tab": "音量、循环与音频效果器，以及歌词样式和背景设置。",
       "panel_cover_actions": "封面页上喜欢、加入歌单、回到来处、首页和设置这一行。",
       "panel_cover_tab": "当前这首歌的歌名、歌手、专辑，点一下能做什么。",
       "panel_queue_tab": "队列列表：行内动作、打乱、铺成海报墙。",
@@ -4719,48 +4470,10 @@ export default {
       "openGridActionButton": "去改滑动目标",
       "openGrid3dCardStyle": "打开歌单卡片样式",
       "openGridViewCard": "打开网格卡片设置",
-      "openBravaisSettings": "打开 Bravais 墙面设置",
-      "openLatticeSettings": "打开播放页视图设置"
+
     },
     "anchors": {
-      "bravaisSeam": {
-        "collectionPage": "集合页",
-        "strip": "完整信息条",
-        "crumbs": "返回与面包屑",
-        "title": "标题区域",
-        "about": "说明",
-        "actions": "播放与收藏",
-        "list": "列表",
-        "more": "⋯ 更多",
-        "menuFold": "折叠信息条",
-        "spine": "书脊",
-        "spineTitle": "竖排标题",
-        "edgeTab": "侧边标签",
-        "panel": "列表面板",
-        "hoverRow": "悬停的一行",
-        "linkedTile": "墙上同一首",
-        "homePage": "首页",
-        "homeSeam": "首页窄缝",
-        "tabs": "一级页签",
-        "tabLocal": "本地",
-        "sections": "二级切换",
-        "shortcuts": "直达入口",
-        "account": "账户入口",
-        "tools": "工具格",
-        "searchTool": "搜索在线平台",
-        "homeMore": "⋯",
-        "menuPopup": "⋯ 菜单",
-        "stageRow": "舞台",
-        "filter": "过滤输入位",
-        "wall": "墙",
-        "searchSeam": "搜索",
-        "searchBox": "搜索框",
-        "toolsButton": "墙面工具",
-        "toolsPanel": "工具面板",
-        "toolsQuick": "一次性动作",
-        "toolsVolume": "音量",
-        "toolsAppearance": "墙面外观"
-      },
+
       "audioEqualizer": {
         "panel": "音频效果器",
         "enable": "总开关",
@@ -4867,7 +4580,7 @@ export default {
         "grid": "海报墙",
         "gridView": "集合网格",
         "player": "播放器",
-        "lattice": "Lattice",
+
         "help": "帮助",
         "settings": "设置",
         "commandPalette": "命令面板"
@@ -4885,51 +4598,8 @@ export default {
         "results": "结果列表",
         "firstResult": "当前结果"
       },
-      "latticeChrome": {
-        "card": "展开的海报",
-        "chrome": "播放控制条",
-        "play": "播放 / 暂停",
-        "prev": "上一首",
-        "slotPrimary": "第一个槽位",
-        "slotSecondary": "第二个槽位",
-        "next": "下一首",
-        "time": "时间",
-        "openPlayer": "回到播放页",
-        "progress": "进度条",
-        "bottomBar": "底部控制条"
-      },
-      "bravaisWall": {
-        "page": "Bravais 墙",
-        "wall": "磁贴墙",
-        "seam": "信息条",
-        "seamTab": "另一个页签",
-        "song": "歌曲",
-        "collection": "集合",
-        "artist": "歌手",
-        "special": "特殊集合",
-        "fm": "私人 FM",
-        "origin": "被点的集合",
-        "focusSong": "一首歌",
-        "block": "它所在的那一块",
-        "focusCard": "聚焦卡",
-        "focusPlay": "立即播放",
-        "focusQueue": "加入队列",
-        "focusEnter": "进入播放视图",
-        "window": "窗",
-        "tools": "墙面工具",
-        "toolsPanel": "工具面板",
-        "toolsLattice": "前往 Lattice",
-        "toolsLook": "透光"
-      },
-      "transition": {
-        "panel": "设置 · 过渡",
-        "enable": "过渡总开关",
-        "crossfade": "Folia Crossfade",
-        "automix": "Folia Automix",
-        "badge": "运行状态",
-        "detail": "当前模式的参数",
-        "notice": "缺条件时的提示"
-      },
+
+
       "libraryWatch": {
         "panel": "设置 · 本地文件夹监视",
         "enable": "自动扫描",
@@ -5052,14 +4722,7 @@ export default {
         "minOpacity": "卡片最小透明度",
         "reset": "恢复默认衰减"
       },
-      "latticeStyle": {
-        "panel": "设置 · 播放页 · 视图",
-        "vignette": "边缘暗角",
-        "tint": "海报聚焦叠色",
-        "customColor": "强制使用自定义颜色",
-        "picker": "取色器",
-        "intensity": "叠色强度"
-      },
+
       "lyricsAnimation": {
         "panel": "设置 · 歌词动画",
         "entry": "歌词动画样式",
@@ -5132,15 +4795,7 @@ export default {
         "focusedCard": "当前海报",
         "focusedCopy": "当前集合信息"
       },
-      "lattice": {
-        "back": "返回",
-        "wall": "播放队列海报墙",
-        "poster": "队列海报",
-        "expanded": "展开的歌曲",
-        "chrome": "播放控制",
-        "tools": "Lattice 工具",
-        "toolsPanel": "工具面板"
-      },
+
       "gridView": {
         "back": "返回上一级",
         "title": "集合标题与信息开关",
@@ -5175,7 +4830,7 @@ export default {
       }
     },
     "targets": {
-      "bravaisSeam": "Bravais 信息条",
+
       "queueShuffle": "随机播放在哪",
       "audioEqualizer": "音频效果器窗口",
       "visPlayground": "歌词样式窗口",
@@ -5191,7 +4846,7 @@ export default {
       "gridViewPage": "集合网格页面",
       "playerPage": "播放器页面",
       "commandPalette": "命令窗口",
-      "latticeChrome": "展开海报的播放控制",
+
       "lyricsAnimationSettings": "歌词动画设置",
       "themeSettings": "主题与歌曲主题",
       "sidePanel": "右侧控制面板",
@@ -5206,7 +4861,7 @@ export default {
       "localGridMapDirectoryTree": "GridMap 目录树",
       "grid3dCardStyle": "歌单卡片样式",
       "gridViewCardSettings": "网格卡片设置",
-      "latticeStyleSettings": "拼贴墙外观",
+
       "panelCoverActions": "封面下面那一行按钮",
       "panelCoverTab": "面板 · 封面页",
       "panelSourceTab": "面板 · 来源页",
@@ -5214,8 +4869,7 @@ export default {
       "panelControlsTab": "面板 · 控制页",
       "panelQueueTab": "面板 · 播放列表页",
       "panelAccountTab": "面板 · 音质页",
-      "latticePage": "Lattice 页面",
-      "bravaisWall": "Bravais 墙",
+
       "helpPage": "认识 Folia",
       "ponderBasics": "思索怎么用",
       "foliaTransport": "播放控制与媒体键",
@@ -5232,12 +4886,7 @@ export default {
       "lyricMatch": "匹配歌词窗口"
     },
     "scenes": {
-      "bravaisSeamLevels": "三档：完整、书脊、折叠",
-      "bravaisSeamCollection": "集合与歌手页的信息条",
-      "bravaisSeamHomeNavigation": "首页：页签、二级切换与直达",
-      "bravaisSeamHomeDock": "账户入口与工具格",
-      "bravaisSeamFilter": "过滤当前页，和搜索不是一回事",
-      "bravaisSeamTools": "右下角的墙面工具",
+
       "queueShuffleNoMode": "没有随机模式，只有打乱队列",
       "queueShuffleCommand": "用命令打乱",
       "queueShuffleSlot": "放进控制条按钮",
@@ -5292,9 +4941,7 @@ export default {
       "commandPaletteSearch": "搜出来，回车执行",
       "commandPaletteArgument": "给命令带参数",
       "commandPaletteExecuteMode": "冒号进执行模式",
-      "latticeChromeLayout": "这条控制条上有什么",
-      "latticeChromeSharedSlots": "中间两个和底栏是同一份",
-      "latticeChromeBottomBar": "卡片看不见时底栏顶上来",
+
       "sidePanelCoverTab": "封面页",
       "sidePanelControlsTab": "控制页",
       "sidePanelQueueTab": "播放列表页",
@@ -5324,8 +4971,7 @@ export default {
       "grid3dCardStyleOptions": "两种卡片长什么样",
       "gridViewCardCover": "封面怎么占这张卡",
       "gridViewCardFalloff": "离中心越远，衰减到多少",
-      "latticeStyleTint": "暗角与海报叠色",
-      "latticeStyleCustomColor": "换成一个固定颜色",
+
       "panelSourceTabWhere": "这一格什么时候才在",
       "panelSourceTabContents": "歌词、时间轴与增益",
       "panelSourceTabExport": "导入与导出歌词文件",
@@ -5335,18 +4981,7 @@ export default {
       "panelCoverActionsRight": "右端：首页和设置",
       "sidePanelStructure": "面板里有什么",
       "sidePanelTabs": "换标签页",
-      "latticePageOverview": "Lattice 如何组织",
-      "latticePageStructure": "队列墙、返回与工具",
-      "latticePageNavigation": "在无限墙上移动焦点",
-      "latticePagePoster": "展开海报并控制播放",
-      "latticePageTools": "定位、队列与灯光",
-      "latticePageKeyboard": "Lattice 的完整键盘操作",
-      "bravaisWallStructure": "一面墙，一道缝",
-      "bravaisWallPan": "拖动与滚轮",
-      "bravaisWallTiles": "认出磁贴的种类",
-      "bravaisWallOpen": "翻牌换层",
-      "bravaisWallFocus": "聚焦卡",
-      "bravaisWallLook": "透光与 Lattice",
+
       "helpPageOverview": "思索复杂操作和组件",
       "helpPageCommandPalette": "命令面板",
       "helpPageCommandExamples": "常用操作示例",
@@ -5386,31 +5021,7 @@ export default {
       "lyricMatchLocal": "本地歌曲多出来的三个开关"
     },
     "captions": {
-      "bravaisSeam": {
-        "levelsIntro": "信息条是墙中间裂开的那道缝，这一层的标题、说明和操作都在里面。它有三档：完整、书脊、折叠。",
-        "levelsSpine": "点标题区域（引号连同竖排大标题）收成窄窄的书脊，两边的墙跟着合拢；在书脊上点竖排标题，又展开回完整信息条。",
-        "levelsFold": "要整条让开，点「⋯ 更多」的最后一项「折叠信息条」。书脊顶上那颗向中间合拢的图标也是折叠。",
-        "levelsHidden": "折叠之后墙合成一整面，侧边只留一枚竖排标签，写着这一层的标题。点它回到折叠前那一档。",
-        "levelsGlobal": "档位是全局的：收起之后再进别的歌单，信息条照样收着。窗口窄于 900px 时默认是书脊；三档在命令面板里也各有一条命令。",
-        "collectionCrumbs": "最上面是 ‹ 返回和面包屑：书库 › 歌手 › 专辑……点哪一项就退回哪一层，中间层多了会折成「…」。下面那道下划线是当前页过滤。",
-        "collectionAbout": "大标题下面是这一层的说明：歌单简介、专辑介绍。歌手页这一块是头像、名字和简介，排得像书勒口上的作者简介。正文长了会截断，点一下展开。",
-        "collectionActions": "播放全部、加入队列，行尾的星标是收藏（能收藏的集合才有）。歌手页上这两颗只管热门歌曲。",
-        "collectionList": "「列表」把信息条加宽成歌曲列表，面包屑多出一级「列表」。悬停一行，墙上同一首的磁贴跟着亮起；单击转到它，双击播放。返回先关列表。",
-        "homeTabs": "首页的信息条是一道窄缝：最上面是「书库」和折叠，下面竖排着一级页签——歌单、电台、专辑、本地、Navidrome。",
-        "homeFlip": "点击页签时信息条翻转，整面墙切换到该页签的内容。",
-        "homeSections": "本地和 Navidrome 多一列二级切换（文件夹、专辑、艺术家、歌单……）。只有选中的那项竖着写出名字，其余只留图标，悬停看全名。切换只换墙上的内容，不进新的一层。",
-        "homeShortcuts": "下面那几列竖排小字是直达入口：我喜欢的音乐、私人 FM、全部歌曲……点它和点墙上那张卡一样，私人 FM 直接开播。地方不够时，它们挪进「⋯」。",
-        "dockAccount": "工具格正上方是账户入口：登录了是头像和昵称，没登录时是「连接在线平台」。点它打开登录窗口，换平台、登录、退出都在里面。",
-        "dockTools": "最底下四格：搜索在线平台、设置、队列拼贴（进入 Lattice）和「⋯」。",
-        "dockMenu": "其余的都在「⋯」里：这一页签的项在前（过滤当前页、目录、管理隐藏、导入……），分隔线之后是「回到播放页」这类去处。",
-        "dockStage": "开着舞台模式时，工具格最上面多一整行「舞台」，点它打开舞台播放器。",
-        "filterType": "点击信息条里的过滤输入位并输入文字，墙面收窄到匹配项。",
-        "filterKeys": "过滤不联网，只收窄眼前这面墙。Esc 有词先清空，再按一次结束输入；↓ 或 Enter 把焦点交给墙上第一张。",
-        "filterSearch": "放大镜才是搜索在线平台（首页上也可以按 /）：整条信息条换成带框的搜索框，提交之后去搜索页看结果。",
-        "toolsQuick": "右下角那颗是墙面工具。顶上一排图标是一次性动作：定位正在播放、打乱队列、为当前歌曲生成主题、播放队列、前往 Lattice、前往播放页；指针停在图标上能看到名字和快捷键。",
-        "toolsVolume": "中间是音量，和播放条上的是同一份；点左边的图标静音。",
-        "toolsAppearance": "最下面是墙面外观：透光在三档之间轮换，还有海报叠色和开灯 / 关灯。向左滑这颗按钮，直接打开命令面板。"
-      },
+
       "queueShuffle": {
         "noMode": "Folia 不提供传统的随机播放模式，循环按钮也不会切到随机。想随机听，就打乱当前队列。",
         "once": "打乱是一次操作：当前队列原地洗一次牌，之后按新顺序播放。想换个顺序，再打乱一次。",
@@ -5571,17 +5182,7 @@ export default {
         "playerShuffleNoSwitch": "Folia 没有常驻的随机播放开关；它是一次操作，按下后会打乱当前队列。",
         "playerShuffleHow": "播放页按冒号进入执行模式，再按 r 打乱队列；再次执行可换顺序。",
         "playerShuffleSlot": "如果你常用它，把「随机队列」放进控制条右边那两个位置之一，以后按一下就行。",
-        "lattice": "Lattice 把整条播放队列铺成一面海报墙。你可以在墙上移动查看队列，并选中海报来操作那首歌。从探索页打开时，铺开的是探索页的专辑、歌单、歌手和歌曲。",
-        "latticeWall": "Lattice 将队列铺成不规则海报墙，同一首歌可重复出现；当前歌曲显示编号和状态。",
-        "latticeBack": "左上角返回；{{mod}} + B 关闭 Lattice。Esc 先收起展开内容或清除焦点，再按一次返回。",
-        "latticePan": "在墙面拖动或滚轮平移相机，海报会随视口动态出现；拖动结束后的惯性不会改变播放队列顺序。",
-        "latticeFocusKeys": "方向键从视口中央选择最近海报，再按空间方向移动焦点，并自动平移相机让目标可见。",
-        "latticePosterOpen": "点击或按 Enter 展开海报。当前歌曲展开后显示同步歌词；其他歌曲展开后显示标题与播放入口，队列本身不会被重排。",
-        "latticeChrome": "展开海报显示播放、额外槽位、时间、进度和返回 Player；触屏点海报，键盘按 Space 显示或隐藏控制条。",
-        "latticeTools": "右下角工具和资料库墙是同一套：顶上一排图标是聚焦当前歌曲、打乱队列、生成主题、播放队列、回到主页和前往播放页，下面是音量、切歌时自动跟随、灯光开关与快捷键说明；向左滑这个按钮会打开命令面板。",
-        "latticeLights": "灯光关闭后海报退暗，只保留必要层次；这是显示设置，不会暂停播放或修改队列。",
-        "latticePosterKeys": "收起时 Enter/Space 展开；展开后 Enter 播放/暂停，Space 显示控制，Esc 收起。",
-        "latticePageKeys": ": + C 当前歌曲；{{mod}} + P 队列；{{mod}} + B 返回；{{mod}} + K 命令；方向键移动。",
+
         "help": "Folia 分开处理浏览、播放、命令和设置。Ctrl+G 说明当前页面，有特殊操作的组件也有独立教程。",
         "helpCommands": "{{mod}} + K 可以搜索全部命令和设置。对于藏得较深的选项，直接搜名称通常比记住它在哪一级更快。",
         "helpOperatingModel": "网格选歌，Player 或 Lattice 播放；底部控制条负责播放，帮助和设置覆盖当前页面。",
@@ -5614,43 +5215,7 @@ export default {
         "executeEnter": "窗口关闭且焦点不在输入框时，按冒号进入执行模式；窗口打开时，冒号只输入到查询框。",
         "executeKeys": "进去之后一个键就是一条命令：r 打乱队列、v 音量、o 设置、h 帮助。这些键互不构成前缀，所以按完立即执行。"
       },
-      "latticeChrome": {
-        "intro": "在墙上展开一张海报，它底部会长出一条播放控制。这条只属于展开的那张卡，收起来就没有了。",
-        "playAndSeek": "最左边是播放 / 暂停：这张卡不是当前歌曲时，按它是从这首开始播。底下那条进度条可以直接拖动跳转。",
-        "openPlayer": "右端那个斜箭头回到播放页。海报上的其它位置是选中和展开，只有这里会离开 Lattice。",
-        "ends": "中间四个按钮，两端固定是上一首和下一首 —— 这两个位置不可配置。",
-        "sharedSlots": "中间那两个不是另一套按钮，就是底部控制条右边那两个槽位的同一份：同一个动作、同一个图标、同一套可用性判断。",
-        "swap": "所以在设置里把底栏的槽位换掉，这里也跟着变 —— 不需要、也没有第二个地方再配一遍。",
-        "onlyWhenVisible": "这条控制条只在展开的海报上。海报没展开，或者展开的那张被滚出了视口，它就不在屏幕上。",
-        "barShows": "这时候底部控制条会自己顶上来：正在播的那首海报一离开视口，它就出现；滚回去看得见了，它又收起。播放控制不会真的消失。"
-      },
-      "bravaisWall": {
-        "intro": "Bravais 把资料库铺成一面墙：歌单、专辑、歌手和歌曲都是墙上的磁贴。打开、返回、过滤都不翻页，只是给墙上的位置换内容。",
-        "seam": "中间裂开的那道缝是信息条，页签、标题、过滤和各种操作都在里面，它另有一篇教程。",
-        "entrance": "换首页页签、换来源，或者从别处回到资料库时，整面墙先抬起退场，再从左上角一波一波落回新内容。",
-        "pan": "按住墙面拖动，松手后会顺着速度再滑一段；横着拖时，缝跟着墙一起走。首页和普通打开的集合是无限墙，内容不够就循环铺开，往哪边都拖不到头。",
-        "wheel": "鼠标滚轮也是平移：每一格平滑地滑过去，连着滚会叠成一段；按住 Shift 滚是横向。触控板不做平滑，直接跟手。",
-        "finite": "在信息条里过滤时，墙会收成有限墙：结果不再循环重复，拖到尽头就停住。清空过滤后，墙再翻回无限墙。",
-        "song": "歌曲是满版海报，左上角是它的序号。",
-        "collection": "专辑、歌单和文件夹的右下角露出一叠错开的页边，标签写成「种类 · 曲目数」，点开是一张曲目表。页边可以在设置里关掉。",
-        "artist": "歌手是双色调人像，名字更大，没有副标题。",
-        "artistHover": "指针停上去，或者键盘焦点落到它上面时，人像会恢复原来的颜色。",
-        "special": "我喜欢的音乐、私人 FM、全部歌曲这类特殊卡片，标签换成强调色底，前面加一个小图标。私人 FM 是电台，点了直接开始播放，不会打开新的一层。",
-        "open": "点一张集合不会跳到新页面：被点的那张原地变成新层的第 1 首（集合封面通常就是第一首的封面），其余位置从它开始，一圈圈翻成新内容。",
-        "openSeam": "缝不会合上，里面的内容翻成这个集合的信息条。",
-        "back": "点击信息条里的返回按钮，墙面回到上一层并定位到刚才打开的条目。",
-        "expand": "点一首歌不会马上播放，它会在原地展开成一张大卡。让位只发生在它所在的那一块里，块外的磁贴一动不动。",
-        "queue": "「加入队列」把这首加进播放队列，之后显示「✓ 已在队列」。",
-        "play": "播放键才会开始播放。播放之后去哪里，由设置里的「播放后进入的视图」决定：可视化播放页、Lattice，或者留在原处。",
-        "current": "正在播放的那张卡上，播放键变成暂停 / 继续，旁边多出一个「进入」按钮，去播放页或 Lattice。",
-        "keep": "从播放页或 Lattice 回来，或者返回到这一层时，正在播放的那首会自己重新展开。按 Esc 或点空白墙面收起之后，就不再保持。",
-        "keyboard": "用键盘也行：方向键移动焦点，Enter 展开，再按一次 Enter 播放，Shift + Enter 加入队列，Esc 逐级收起。",
-        "tools": "右下角是墙面工具：顶上一排是一次性的动作，中间是音量，下面是墙面外观。",
-        "windows": "「透光」在三档之间轮换。部分透明时，每一块里固定有几格是窗，透出下面的可视化。内容不会被窗盖住，只是跳过窗位往后排。",
-        "clear": "全透明时，所有磁贴都是窗，只留下标题；展开的聚焦卡照常显示封面。",
-        "solid": "再点一次回到实色。实色和 Lattice 一致：墙完全盖住播放页，可视化也不在后台渲染。",
-        "lattice": "顶上的「Lattice」（{{mod}} + B）把整面墙换成播放队列：缝合上、窗关上，磁贴从起点向外翻成 Lattice 的海报。回来时反过来，正在播放的那首随缝张开一起展开。"
-      },
+
       "sidePanel": {
         "controlsSteppers": "这两行选的是歌词样式和背景类型。两端那对箭头一次只换到相邻的一个 —— 十来个样式排着，这么翻要翻很久。",
         "controlsModeList": "点中间那一块，弹出一格图，直接点想要的那一张。",
@@ -5673,19 +5238,14 @@ export default {
         "sourceExportBatch": "最底下一行是批量导出：它会打开命令面板里的导出页，一次导出本机缓存的所有歌词。设置 · 存储与备份「缓存详情」里「歌词」那一行也有同一个入口。",
         "coverTab": "封面页就是这首歌：大封面，下面是歌名、歌手和专辑，再下面一行动作。这一页没有别的内容。",
         "coverTabDetail": "点击歌手或专辑可进入对应集合。点击歌名复制歌曲信息，按住 Ctrl 点击可打开来源页面。",
-        "controlsTab": "控制页最上面是音量一行，下面三格是循环、智能过渡和音频效果器：前两格点一下就开关，第三格打开一个窗口。",
+        "controlsTab": "控制页最上面是音量，下面是循环和音频效果器。循环点一下切换，音频效果器打开设置窗口。",
         "controlsTabDetail": "再往下是歌词样式、背景类型两行和「播放页透明背景」开关，最下面两行是主题：来源、当前主题、明暗和生成 AI 主题。音频增益与歌词偏移在来源页。",
         "queueTab": "播放列表页是当前播放队列的完整列表，顶上一行写着队列里有多少首。",
         "queueTabDetail": "点击歌曲即可播放；悬停后可移到下一首、移到队尾或移除。顶部按钮可打开 Lattice 或打乱队列。这里不能拖动排序。",
         "accountTab": "音质页管的是当前音乐来源那一侧的事。",
         "accountTabDetail": "音质页显示登录状态、默认音质和「同步数据」。没登录时，这里是一颗「去主页登录」。"
       },
-      "transition": {
-        "enable": "这一组管的是两首歌之间怎么接上。最上面是总开关 —— 它和控制页里「智能过渡」那一格是同一个值，两处改的是同一件事。",
-        "modes": "「过渡模式」有两段：Folia Crossfade 淡化切换歌曲，Folia Automix 分析音频后选择接点。",
-        "badge": "两段左边那一小块字是运行状态：「完全体」或「兼容模式」表示自动混音正在运行；「已退回淡化」表示条件不足，系统改用淡化。",
-        "notice": "自动混音需要歌曲缓存；提示右端的「开启歌曲缓存」可以就地打开它。"
-      },
+
       "libraryWatch": {
         "enable": "打开后，Folia 会监视已导入的本地文件夹并自动增量扫描。",
         "roots": "开关底下才展开这张列表，一行一个被监视的根文件夹，下面那行小字是它的真实路径。",
@@ -5792,11 +5352,7 @@ export default {
         "minScale": "这条滑杆设置外围卡片的最小缩放比例。调高更易辨认，调低纵深感更强。",
         "minOpacity": "同理，这条是「最多淡到多少」。两条一起决定了这片网格看起来是平铺的还是有纵深的。",
         "falloffReset": "调乱了按这颗恢复默认衰减。它只复位那两条滑杆，封面形状那两个开关不受影响。",
-        "latticeVignette": "「边缘暗角」在队列拼贴页面四周压一层淡淡的暗，把视线收到中间的海报上。它只是显示效果，不影响队列本身。",
-        "latticeTint": "「海报聚焦叠色」会让播放中、聚焦和悬停的海报更醒目。关闭后，叠色强度和自定义颜色那几行也会隐藏。",
-        "latticeIntensity": "打开之后下面才有「叠色强度」。它是百分比：调到 0 等于没叠色，调高普通海报越暗、正在播的那张越突出。",
-        "latticeCustomColor": "默认的叠色是从当前主题算出来的渐变，会跟着换主题一起变。打开「强制使用自定义颜色」就把它钉死成一个颜色，主题怎么换都不动。",
-        "latticePicker": "开了它，下面才出现取色器。拖动时海报墙实时跟着变，松手才真正存下来。"
+
       },
       "panelCoverActions": {
         "appear": "封面页上，歌名下面这一行一直在：左边是这首歌的几个动作，右端是回到首页和设置。换到别的页，这一行收起来，只在顶上留一颗喜欢。",

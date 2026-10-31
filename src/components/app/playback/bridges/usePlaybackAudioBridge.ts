@@ -11,8 +11,7 @@ import { type AudioEffectChain } from '../../../../services/audioEffects/effectC
 import { buildPlaybackGraph } from '../../../../services/playbackGraph';
 import { cachePlayedTrackAssets } from '../../../../services/playedTrackCache';
 import { registerPlaybackFadeGraph } from '../../../../services/playbackFade';
-import { rampGain, type AutomixDeckChain } from '../../../../services/automix/crossfadeGraph';
-import { onTrackProfile } from '../../../../services/automix/profileService';
+import { rampGain, type PlaybackDeckChain } from '../../../../services/playbackDeckGraph';
 import { onPlayWrapped } from '../../../../services/volumeBalance/balanceMeter';
 import { createBalancePlay } from '../../../../services/volumeBalance/balancePlay';
 import { onBalanceRecord } from '../../../../services/volumeBalance/balanceRecords';
@@ -34,23 +33,15 @@ type UsePlaybackAudioBridgeParams = {
     audioContextRef: MutableRefObject<AudioContext | null>;
     analyserRef: MutableRefObject<AnalyserNode | null>;
     gainNodeRef: MutableRefObject<GainNode | null>;
-    /** Wires both automix decks into the shared mix point. Returns false if a deck is missing. */
-    connectDecks: (context: AudioContext, output: AudioNode) => boolean;
+    /** 将唯一音源接入输出链；元素尚未挂载时返回 false。 */
+    connectSource: (context: AudioContext, output: AudioNode) => boolean;
     /** The deck the app is currently listening through, for per-track loudness compensation. */
-    getActiveChain: () => AutomixDeckChain | null;
-    /** Set when a pause interrupted an armed transition; suppresses exactly one autoplay. */
-    suppressAutoplayRef: MutableRefObject<boolean>;
-    /** True while automix has the next track loaded but its blend is not due to start yet. */
-    isAutoplayHeld: boolean;
+    getActiveChain: () => PlaybackDeckChain | null;
     syncOutputGain: (targetVolume: number, smoothing?: number) => void;
     getTargetPlaybackVolume: () => number;
     getCoverUrl: () => string | null;
-    /** Whether an automix blend can be heard now; a mod's equalizer change waits until it cannot. */
-    isTransitionAudible?: () => boolean;
 };
 
-/** How often a mod's equalizer change held back for a blend checks whether the blend has ended. */
-const DEFERRED_EQUALIZER_POLL_MS = 250;
 /** How often 智能平衡 looks again at a playing song: its deck's meter, a blend that ended. */
 const BALANCE_POLL_MS = 500;
 
@@ -63,14 +54,11 @@ export function usePlaybackAudioBridge({
     audioContextRef,
     analyserRef,
     gainNodeRef,
-    connectDecks,
+    connectSource,
     getActiveChain,
-    suppressAutoplayRef,
-    isAutoplayHeld,
     syncOutputGain,
     getTargetPlaybackVolume,
     getCoverUrl,
-    isTransitionAudible,
 }: UsePlaybackAudioBridgeParams) {
     // Read here rather than passed in: all store fields or i18n.
     const { t } = useTranslation();
@@ -95,13 +83,6 @@ export function usePlaybackAudioBridge({
         () => resolveHeardAudioEqualizerSettings(audioEqualizerSettings, modCurve, modCurveSuspended),
         [audioEqualizerSettings, modCurve, modCurveSuspended],
     );
-    const heardEqualizerSettingsRef = useRef(heardEqualizerSettings);
-    const isTransitionAudibleRef = useRef(isTransitionAudible);
-    // Read only in the equalizer effect and its timer; written in an effect, not while rendering.
-    useEffect(() => {
-        isTransitionAudibleRef.current = isTransitionAudible;
-    }, [isTransitionAudible]);
-
     // Recalculates source-specific gain after the audio graph or playback settings become ready.
     const applyReplayGain = useCallback(() => {
         if (!currentSong || !gainNodeRef.current || !audioContextRef.current) return;
@@ -141,7 +122,6 @@ export function usePlaybackAudioBridge({
                     info: replayGainInfo,
                     chain: activeChain,
                     context: audioContextRef.current,
-                    transitionAudible: isTransitionAudibleRef.current?.() ?? false,
                 });
                 // With no deck to take it nothing is applied, and the last song's figure must not stay shown.
                 setReplayGainAppliedDb(applied?.gainDb ?? 0);
@@ -187,10 +167,10 @@ export function usePlaybackAudioBridge({
             analyser.smoothingTimeConstant = 0.6;
             analyserRef.current = analyser;
 
-            const { gainNode, fadeNode, effectChain, decksConnected } = buildPlaybackGraph({
+            const { gainNode, fadeNode, effectChain, sourceConnected } = buildPlaybackGraph({
                 context: ctx,
                 analyser,
-                connectDecks,
+                connectSource,
                 equalizerNodesRef,
                 settings: heardEqualizerSettings,
             });
@@ -199,29 +179,17 @@ export function usePlaybackAudioBridge({
             // resume see no graph and fall back to plain element pause/play.
             registerPlaybackFadeGraph({ context: ctx, gain: fadeNode });
             effectChainRef.current = effectChain;
-            if (!decksConnected) {
-                console.warn('[AudioContext] Deck setup incomplete, automix will stay idle');
+            if (!sourceConnected) {
+                console.warn('[AudioContext] Playback source could not connect');
             }
             applyReplayGain();
             syncOutputGain(getTargetPlaybackVolume(), 0);
         } catch (error) {
             console.error('Audio Context Setup Failed:', error);
         }
-    }, [analyserRef, applyReplayGain, audioContextRef, audioRef, connectDecks, gainNodeRef, getTargetPlaybackVolume, heardEqualizerSettings, syncOutputGain]);
+    }, [analyserRef, applyReplayGain, audioContextRef, audioRef, connectSource, gainNodeRef, getTargetPlaybackVolume, heardEqualizerSettings, syncOutputGain]);
 
-    /**
-     * Writes a fully-played track's audio and cover into the media cache.
-     *
-     * Takes the song and its source explicitly rather than reading `currentSong`/`audioSrc`, because
-     * the automix settle path caches the track that just faded OUT - and by then the app's own state
-     * already names the track that arrived. `coverUrl` is passed for the currently-displayed track
-     * (which may carry a user override); left undefined - the automix path - the cover is taken from
-     * the song's own metadata instead.
-     *
-     * The writes themselves live in `cachePlayedTrackAssets`, which is where the audio and cover
-     * conditions are kept apart from each other; this only adds the setting gate, which does not
-     * belong in a service.
-     */
+    /** 将普通完整播放的音频、封面按现有缓存设置保存。 */
     const cacheSongAssetsFor = useCallback(async (
         song: SongResult | null,
         src: string | null,
@@ -256,49 +224,27 @@ export function usePlaybackAudioBridge({
     // come round is a new play, set at once rather than at the next poll.
     useEffect(() => {
         if (replayGainMode !== 'auto') return undefined;
-        const offProfile = onTrackProfile(() => applyReplayGain());
         const offRecord = onBalanceRecord(() => applyReplayGain());
         const offWrap = onPlayWrapped(() => applyReplayGain());
         const timer = setInterval(() => applyReplayGain(), BALANCE_POLL_MS);
         return () => {
-            offProfile();
             offRecord();
             offWrap();
             clearInterval(timer);
         };
     }, [applyReplayGain, replayGainMode]);
 
-    /*
-     * Writes what is heard into the graph. A mod's change waits while an automix blend can be heard and is
-     * then applied as it stands by then; any later change re-runs this, which drops the wait and applies at
-     * once by its own origin (planAudioEqualizerApply).
-     */
+    // 保留用户与模组各自的均衡器平滑时长，单路播放无需等待歌曲交接。
     useEffect(() => {
-        heardEqualizerSettingsRef.current = heardEqualizerSettings;
         const context = audioContextRef.current;
         if (!context || equalizerNodesRef.current.length === 0) {
             return;
         }
-        const plan = planAudioEqualizerApply({
-            origin: equalizerOrigin,
-            transitionAudible: isTransitionAudibleRef.current?.() ?? false,
-        });
         const apply = (settings: typeof heardEqualizerSettings) => {
-            applyAudioEqualizerSettings(context, equalizerNodesRef.current, settings, plan.timeConstant);
+            applyAudioEqualizerSettings(context, equalizerNodesRef.current, settings, planAudioEqualizerApply({ origin: equalizerOrigin }).timeConstant);
             effectChainRef.current?.apply(settings.effects, settings.enabled);
         };
-        if (!plan.defer) {
-            apply(heardEqualizerSettings);
-            return;
-        }
-        const timer = setInterval(() => {
-            if (isTransitionAudibleRef.current?.()) {
-                return;
-            }
-            clearInterval(timer);
-            apply(heardEqualizerSettingsRef.current);
-        }, DEFERRED_EQUALIZER_POLL_MS);
-        return () => clearInterval(timer);
+        apply(heardEqualizerSettings);
     }, [audioContextRef, heardEqualizerSettings, equalizerOrigin]);
 
     useEffect(() => () => {
@@ -323,17 +269,7 @@ export function usePlaybackAudioBridge({
 
     useEffect(() => {
         if (audioSrc && audioRef.current) {
-            // `audioRef` and `audioSrc` describe the same track almost always - but not while a
-            // blend is being armed. Automix repoints the ref at the incoming deck the instant it
-            // arms, and `audioSrc` keeps naming the OUTGOING track until playSong has resolved the
-            // next URL, which takes an await or two. Playing in that window starts whatever the
-            // incoming deck still had loaded from an earlier song AND spends the autoplay intent
-            // on it, so when the real source lands there is nothing left to press play with: the
-            // deck sits fully buffered at currentTime 0 in silence.
-            //
-            // The deck's own src attribute is written from `audioSrc`, so an exact match is the
-            // whole test. Bail WITHOUT spending the intent - this effect runs again on the commit
-            // that gives the deck its real source, and that run is the one meant to start it.
+            // 元素提交与 store 源一致后才消费起播意图。
             if (audioRef.current.getAttribute('src') !== audioSrc) return;
 
             // The deck has already failed on this exact source and something else - the transcode
@@ -346,33 +282,7 @@ export function usePlaybackAudioBridge({
 
             // 原生音频已有独立加载契约，在线歌词／封面补全不能把本地播放和退后台起播卡住。
             if (shouldAutoPlayRef.current && (!isLyricsLoading || isAndroidCar())) {
-                // The deck has its source and is buffering, but its blend is not due yet. Bail
-                // WITHOUT spending the intent - this effect runs again when the hold lifts, and
-                // that run is the one meant to start it.
-                //
-                // This is what keeps the load out of the blend. Pressing play here instead starts
-                // the fade wherever loading happened to finish, which took the same second or two
-                // off every transition and capped an eight second plan at three.
-                if (isAutoplayHeld) {
-                    // The outgoing deck is still sounding. playSong dropped the state to IDLE on
-                    // its way past and nothing else puts it back until this deck starts, so left
-                    // alone the transport reads "stopped" for the whole lead - and the play button
-                    // it offers would start this deck early and take the blend with it.
-                    setPlayerState(PlayerState.PLAYING);
-                    return;
-                }
-
                 shouldAutoPlayRef.current = false;
-
-                // Automix starts the next track seconds early, so a pause can land after the
-                // advance is already in flight and too late to recall. Honour the pause instead:
-                // without this the listener presses pause and the next song starts anyway.
-                if (suppressAutoplayRef.current) {
-                    suppressAutoplayRef.current = false;
-                    setPlayerState(PlayerState.PAUSED);
-                    return;
-                }
-
                 syncOutputGain(getTargetPlaybackVolume(), 0);
                 const playPromise = audioRef.current.play();
                 if (playPromise !== undefined) {
@@ -389,7 +299,7 @@ export function usePlaybackAudioBridge({
 
                             // A load() landing between play() and its promise aborts the play.
                             // That happens whenever the source changes again while a track is
-                            // still starting - skipping during an automix transition is the
+                            // still starting - rapidly skipping during a pending load is the
                             // reliable way to see it - and the autoplay flag was spent before
                             // play() was ever called, so nothing would press play again and the
                             // app sits silent. Put the intent back for the next run.
@@ -406,21 +316,11 @@ export function usePlaybackAudioBridge({
                 }
             }
         }
-    }, [audioRef, audioSrc, getTargetPlaybackVolume, isAutoplayHeld, isLyricsLoading, setPlayerState, setStatusMsg, setupAudioAnalyzer, shouldAutoPlayRef, suppressAutoplayRef, syncOutputGain, t]);
-
-    // Tells this bridge that the active deck ALREADY holds `src` and is sounding it, so the next time
-    // `audioSrc` settles on that value the reload effect above treats it as a no-op instead of calling
-    // load(). Used when a transition is cancelled back onto the deck still playing the outgoing track:
-    // that deck has the song loaded and playing, and reloading it would run the whole song-change
-    // shape - a fresh load, a visible hitch - for a track that never actually left.
-    const adoptActiveDeckSource = useCallback((src: string) => {
-        previousAudioSrcRef.current = src;
-    }, []);
+    }, [audioRef, audioSrc, getTargetPlaybackVolume, isLyricsLoading, setPlayerState, setStatusMsg, setupAudioAnalyzer, shouldAutoPlayRef, syncOutputGain, t]);
 
     return {
         setupAudioAnalyzer,
         cacheSongAssets,
         cacheSongAssetsFor,
-        adoptActiveDeckSource,
     };
 }

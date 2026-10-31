@@ -3,7 +3,6 @@ import type { MotionValue } from 'framer-motion';
 import type { AudioBands, Theme } from '../../types';
 import type { VisualizerRegistryEntry, VisualizerSharedProps } from './definition';
 import VisualizerBackgroundRenderer from './backgrounds/VisualizerBackgroundRenderer';
-import VideoLayer from './videoLayer/VideoLayer';
 import VisualizerBackgroundTransition from './styleTransition/VisualizerBackgroundTransition';
 import type { LayerTransition } from './styleTransition/layerTransition';
 import { getSizedCoverUrl } from '../../utils/coverUrl';
@@ -82,7 +81,6 @@ export const VisualizerBackdropLayers: React.FC<VisualizerBackdropLayersProps> =
                     staticMode: staticMode || (sharedProps?.backgroundStaticMode ?? false),
                     paused,
                     blendMs: transition ? (transition.enter.delay ?? 0) + transition.enter.duration : 0,
-                    blendProgress: transition?.progress,
                 }}
                 drawn={renderBackground}
                 transition={transition}
@@ -90,9 +88,6 @@ export const VisualizerBackdropLayers: React.FC<VisualizerBackdropLayersProps> =
                 render={inputs => <VisualizerBackgroundRenderer {...inputs} />}
             />
 
-            {/* The built-in video layer follows the same rule as stage layers and stays out of the OBS
-                sources, which cannot open the main window's local file handle. */}
-            {!sharedProps?.isPreviewMode && !staticMode && isMainAppSurface && <VideoLayer paused={paused} />}
         </>
     );
 };

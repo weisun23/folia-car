@@ -60,8 +60,6 @@ type FakeAudio = {
 
 let graph: FakeFadeGraph;
 let audio: FakeAudio;
-let pauseDuringTransition: ReturnType<typeof vi.fn>;
-let isTransitionAudible: ReturnType<typeof vi.fn>;
 let syncOutputGain: ReturnType<typeof vi.fn>;
 
 const advance = (seconds: number) => {
@@ -86,8 +84,6 @@ const buildTransport = () => usePlaybackTransportController({
     shouldRefreshCurrentOnlineAudioSource: () => false,
     recoverOnlinePlaybackSource: vi.fn(async () => ({ recovered: false as const })),
 
-    pauseDuringTransition: pauseDuringTransition as () => boolean,
-    isTransitionAudible: isTransitionAudible as () => boolean,
 });
 
 beforeEach(() => {
@@ -103,8 +99,6 @@ beforeEach(() => {
         pause: vi.fn(() => { audio.paused = true; }),
         play: vi.fn(async () => { audio.paused = false; }),
     };
-    pauseDuringTransition = vi.fn(() => false);
-    isTransitionAudible = vi.fn(() => false);
     syncOutputGain = vi.fn();
     storeMock.setPlayerState.mockReset();
     storeMock.state.currentSong = { id: 1, sourceRef: { kind: 'local', mediaId: 'a' } };
@@ -196,18 +190,6 @@ describe('pausePlayback', () => {
         expect(audio.pause).toHaveBeenCalledTimes(1);
     });
 
-    it('flush during a blend marks the deck the blend cancel paused', () => {
-        isTransitionAudible.mockReturnValue(true);
-        pauseDuringTransition.mockReturnValue(true);
-        const { pausePlayback } = buildTransport();
-        pausePlayback();
-        advance(D / 2);
-
-        playbackFade.flush();
-        expect(pauseDuringTransition).toHaveBeenCalledTimes(1);
-        expect(consumeProgrammaticPause(audio as unknown as HTMLMediaElement)).toBe(true);
-    });
-
     it('a pause that finishes on its own is not marked, so its event is handled as a listener pause', () => {
         const { pausePlayback } = buildTransport();
         pausePlayback();
@@ -217,66 +199,6 @@ describe('pausePlayback', () => {
         expect(consumeProgrammaticPause(audio as unknown as HTMLMediaElement)).toBe(false);
     });
 
-    it('keeps the pause when an armed blend moves currentSong to the incoming track mid-fade', () => {
-        // Armed: the advance is in flight, the session is not idle, currentSong is still the old one.
-        isTransitionAudible.mockReturnValue(true);
-        pauseDuringTransition.mockReturnValue(true);
-        const { pausePlayback } = buildTransport();
-        pausePlayback();
-        advance(D / 2);
-
-        // playSong(isAutomixAdvance) resolves and the app commits to the incoming song.
-        storeMock.state.currentSong = { id: 2, sourceRef: { kind: 'local', mediaId: 'b' } };
-        advance(D);
-
-        expect(pauseDuringTransition).toHaveBeenCalledTimes(1);
-        advance(DRAIN_AND_RESTORE);
-        expect(graph.param.value).toBe(1);
-    });
-
-    it('still keeps the pause if the blend was audible at the press but has gone idle by the end', () => {
-        isTransitionAudible.mockReturnValueOnce(true).mockReturnValue(false);
-        const { pausePlayback } = buildTransport();
-        pausePlayback();
-        advance(D / 2);
-        storeMock.state.currentSong = { id: 2, sourceRef: { kind: 'local', mediaId: 'b' } };
-        advance(D);
-
-        // Ordinary pause of whatever deck is active, not a dropped one.
-        expect(audio.pause).toHaveBeenCalledTimes(1);
-    });
-
-    it('defers the blend cancel to the end of the fade, so a mid-blend pause still lands on the right deck', () => {
-        isTransitionAudible.mockReturnValue(true);
-        pauseDuringTransition.mockReturnValue(true);
-        const { pausePlayback } = buildTransport();
-        pausePlayback();
-
-        // The blend is left alone while the sound fades out ...
-        expect(pauseDuringTransition).not.toHaveBeenCalled();
-        advance(D + 0.02);
-        // ... then cancelled onto the sounding deck; the arriving element is never touched.
-        expect(pauseDuringTransition).toHaveBeenCalledTimes(1);
-        expect(audio.pause).not.toHaveBeenCalled();
-        expect(syncOutputGain).toHaveBeenCalledWith(0.8, 0);
-        advance(DRAIN_AND_RESTORE);
-        expect(graph.param.value).toBe(1);
-    });
-
-    it('fades even when the arriving deck is still silent mid-blend', () => {
-        audio.paused = true;
-        isTransitionAudible.mockReturnValue(true);
-        pauseDuringTransition.mockReturnValue(true);
-        const { pausePlayback } = buildTransport();
-        pausePlayback();
-
-        expect(playbackFade.isFadingOut()).toBe(true);
-        advance(D + 0.02);
-        expect(pauseDuringTransition).toHaveBeenCalledTimes(1);
-    });
-});
-
-describe('resumePlayback', () => {
     it('cancels a pending pause instead of pressing play, with no step in the gain', async () => {
         const { pausePlayback, resumePlayback } = buildTransport();
         pausePlayback();

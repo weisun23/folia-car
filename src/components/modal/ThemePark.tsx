@@ -2,10 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import {
-    CappellaAvatarImage,
-    CappellaEmojiImage,
     DualTheme,
-    MonetPortraitImage,
     SongResult,
     SubtitleContentMode,
     Theme,
@@ -47,9 +44,6 @@ interface ThemeParkProps {
     staticMode?: boolean;
     visualizerOpacity?: number;
     backgroundConfig?: VisualizerBackgroundConfig;
-    cappellaCustomEmojiImages?: CappellaEmojiImage[];
-    cappellaCustomAvatarImages?: CappellaAvatarImage[];
-    monetPortraitImage?: MonetPortraitImage | null;
     showSubtitleTranslation?: boolean;
     subtitleContentMode?: SubtitleContentMode;
     lyricsFontStyle: Theme['fontStyle'];
@@ -69,9 +63,6 @@ const ThemePark: React.FC<ThemeParkProps> = ({
     staticMode = false,
     visualizerOpacity = 1,
     backgroundConfig,
-    cappellaCustomEmojiImages = [],
-    cappellaCustomAvatarImages = [],
-    monetPortraitImage = null,
     showSubtitleTranslation = true,
     subtitleContentMode,
     lyricsFontStyle,
@@ -182,9 +173,6 @@ const ThemePark: React.FC<ThemeParkProps> = ({
                     staticMode={staticMode}
                     visualizerOpacity={visualizerOpacity}
                     backgroundConfig={backgroundConfig}
-                    cappellaCustomEmojiImages={cappellaCustomEmojiImages}
-                    cappellaCustomAvatarImages={cappellaCustomAvatarImages}
-                    monetPortraitImage={monetPortraitImage}
                     showSubtitleTranslation={showSubtitleTranslation}
                     subtitleContentMode={subtitleContentMode}
                     lyricsFontScale={lyricsFontScale}

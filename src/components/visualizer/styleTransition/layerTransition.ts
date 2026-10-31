@@ -1,6 +1,4 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import type { MotionValue } from 'framer-motion';
-import { progressSince } from '../../../services/automix/handoffProgress';
 
 // src/components/visualizer/styleTransition/layerTransition.ts
 // What a lyric style switch and a background change share. A layer is one style or one background in
@@ -17,66 +15,9 @@ export interface LayerTransition {
     leave: { to: Keyframe; duration: number; delay?: number; easing: string };
     /** How the new layer comes in: the look it comes from. */
     enter: { from: Keyframe; duration: number; delay?: number; easing: string };
-    /** Where given, the change plays along this, 0..1, instead of the clock (alongProgress). */
-    progress?: MotionValue<number>;
+
 }
 
-/**
- * `transition` played along `progress` (0..1) instead of the clock: a blend's song hand-off, which
- * takes as long as the blend (VisualizerRenderer). The same looks, from the first frame and evenly, as
- * `progress` brings its own curve. The length is what plays on the clock if the hand-off stops short
- * (settled early, called off): the rest of the change, at the transition's own speed.
- */
-export const alongProgress = (transition: LayerTransition, progress: MotionValue<number>): LayerTransition => {
-    const length = (transition.enter.delay ?? 0) + transition.enter.duration;
-    return {
-        leave: { ...transition.leave, delay: 0, duration: length, easing: 'linear' },
-        enter: { ...transition.enter, delay: 0, duration: length, easing: 'linear' },
-        progress,
-    };
-};
-
-/**
- * Holds `animation` where `progress` puts it along its `length` (ms), counted from where `progress`
- * stood when it began, so a layer that starts late comes in rather than jumps. It ends once `progress`
- * reaches 1; the release returned plays the rest on the clock instead. Where `progress` is at 1
- * already there is nothing left to follow: it plays on the clock, and null is returned.
- */
-const followProgress = (animation: Animation, progress: MotionValue<number>, length: number): (() => void) | null => {
-    const start = Math.min(1, Math.max(0, progress.get()));
-    if (start >= 1) {
-        if (animation.playState === 'paused') animation.play();
-        return null;
-    }
-    let following = true;
-    const stop = () => {
-        following = false;
-        unsubscribe();
-    };
-    const seek = (value: number) => {
-        if (!following) return;
-        const along = progressSince(value, start);
-        if (along >= 1) {
-            stop();
-            animation.finish();
-            return;
-        }
-        animation.currentTime = along * length;
-    };
-    animation.pause();
-    const unsubscribe = progress.on('change', seek);
-    seek(progress.get());
-    return () => {
-        if (!following) return;
-        stop();
-        animation.play();
-    };
-};
-
-/** The release of an enter that follows no progress any more, or never did. */
-const followed = () => {};
-
-/** One layer, keyed per change, so a value shown again is mounted again. */
 export interface ShownLayer<T> {
     key: number;
     value: T;
@@ -174,8 +115,7 @@ export const useLayerAnimation = (
 ) => {
     const comingRef = useRef<Animation | null>(null);
     /** Ends the enter's following of its progress; a no-op once it has ended. */
-    const releaseComingRef = useRef<(() => void) | null>(null);
-    const [enter] = useState(() => (layer.comesIn && transition ? { ...transition.enter, progress: transition.progress } : null));
+    const [enter] = useState(() => (layer.comesIn && transition ? transition.enter : null));
     const { key, leaving, waits } = layer;
 
     useLayoutEffect(() => {
@@ -187,7 +127,6 @@ export const useLayerAnimation = (
         const release = hold?.();
         if (release) animation.finished.then(release, release);
         return () => {
-            releaseComingRef.current?.();
             animation.cancel();
             release?.();
         };
@@ -196,23 +135,12 @@ export const useLayerAnimation = (
     // Held at the look it comes from, unseen, until its change starts. One that is called away while
     // still coming in goes on coming in until its leave starts.
     const enterWaits = waits && !leaving;
-    // Along the hand-off it came in on while that hand-off runs. Once it is over (settled, called off),
-    // on the clock: the rest of the way, or all of it for one that was still waiting then - nothing
-    // moves that progress any more, and following it would hold the layer at its first look. Only that
-    // once: the next blend sets the same progress back to 0, and following it would rewind the layer.
-    const followsProgress = Boolean(enter?.progress) && transition?.progress === enter?.progress;
     useLayoutEffect(() => {
         const coming = comingRef.current;
         if (!coming) return;
         if (enterWaits) coming.pause();
-        else if (followsProgress && enter?.progress) {
-            releaseComingRef.current ??= followProgress(coming, enter.progress, (enter.delay ?? 0) + enter.duration) ?? followed;
-        } else {
-            releaseComingRef.current?.();
-            releaseComingRef.current = followed;
-            if (coming.playState === 'paused') coming.play();
-        }
-    }, [enter, enterWaits, followsProgress]);
+        else if (coming.playState === 'paused') coming.play();
+    }, [enterWaits]);
 
     useLayoutEffect(() => {
         if (!leaving) return undefined;
@@ -231,25 +159,20 @@ export const useLayerAnimation = (
             } catch {
                 // Not rendered: it leaves from its full look.
             }
-            releaseComingRef.current?.();
             coming.cancel();
         }
         const { to, ...timing } = transition.leave;
         const animation = element.animate([{ ...to, offset: 1 }], { ...timing, fill: 'forwards' });
         animation.onfinish = () => onLeft(key);
         const length = (timing.delay ?? 0) + timing.duration;
-        // Along a hand-off it ends when the hand-off does; once that is over the transition is another
-        // one, and this runs again on the clock.
-        const stopFollowing = transition.progress ? followProgress(animation, transition.progress, length) : null;
         // The finish event waits while the window is hidden, and never comes for an animation cancelled
         // from outside; either way the layer (maybe a WebGL context) would stay mounted. The timer
         // counts from here, while the animation starts with the next frame, which the new layer's
         // first mount can hold up: the margin keeps the timer from cutting a fade that started late.
-        const fallback = stopFollowing ? undefined : window.setTimeout(() => onLeft(key), length + LEAVE_FALLBACK_MARGIN_MS);
+        const fallback = window.setTimeout(() => onLeft(key), length + LEAVE_FALLBACK_MARGIN_MS);
         const release = hold?.();
         return () => {
             window.clearTimeout(fallback);
-            stopFollowing?.();
             animation.cancel();
             release?.();
         };

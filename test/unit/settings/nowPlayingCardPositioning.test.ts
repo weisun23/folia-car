@@ -30,7 +30,7 @@ beforeAll(() => { (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true; });
 beforeEach(() => {
     useAppViewStore.getState().setView('home');
     useNowPlayingCardLayoutStore.setState({ isPositioning: false, requestSeq: 0 });
-    usePlaybackStore.setState({ currentSong: { id: 1, name: 'Position test' } as any, transitionDisplay: null });
+    usePlaybackStore.setState({ currentSong: { id: 1, name: 'Position test' } as any });
     useStageSettingsStore.setState({ stageTrackPillPosition: { x: 0.4, y: 0.6 } });
     navigate.mockClear();
     playerBottomBarLiveOffset.set(120);

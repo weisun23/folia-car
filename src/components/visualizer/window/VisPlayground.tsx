@@ -20,7 +20,6 @@ import VisPlaygroundSampleStage, { SampleBox } from './VisPlaygroundSampleStage'
 import VisPlaygroundSettingsPanel from './VisPlaygroundSettingsPanel';
 import FontPicker, { type LocalFontEntry } from './FontPicker';
 import { useTuningDrafts } from './useTuningDrafts';
-import { useVisualizerStyleAssets } from '../useVisualizerStyleAssets';
 import type { VisualizerBackgroundActions, VisualizerBackgroundConfig } from '../backgrounds/definition';
 import { LyricPreviewProvider, type LyricPreviewLook } from '../preview/LyricPreviewContext';
 import { drawLyricStyleChoice, RANDOM_VISUALIZER_CHOICE, selectLyricStyleChoice } from '../random/lyricStyleChoices';
@@ -229,7 +228,6 @@ const VisPlayground: React.FC<VisPlaygroundProps> = ({
     const tuningDrafts = useTuningDrafts(settings);
     const { gate } = tuningDrafts;
     const styleDraft = tuningDrafts.styleDraft(visualizerMode);
-    const styleAssets = useVisualizerStyleAssets();
 
     const normalizedFontScale = clampFontScale(draftFontScale);
     const normalizedSubtitleFontScale = clampFontScale(draftSubtitleFontScale);
@@ -276,8 +274,7 @@ const VisPlayground: React.FC<VisPlaygroundProps> = ({
     const pictureLook = useMemo<LyricPreviewLook>(() => ({
         visualizerTunings: tuningDrafts.savedTunings,
         lyricsFontScale: clampFontScale(fontScale),
-        ...styleAssets,
-    }), [fontScale, styleAssets, tuningDrafts.savedTunings]);
+    }), [fontScale, tuningDrafts.savedTunings]);
     // Mod styles come and go at runtime (Folium registries), so the shelf recomputes on registry
     // changes, not only on language changes.
     const foliumVisualizerEntries = useFoliumRegistryEntries(visualizersRegistry);
@@ -526,7 +523,6 @@ const VisPlayground: React.FC<VisPlaygroundProps> = ({
                             subtitleContentMode={resolvedSubtitleContentMode}
                             visualizerTunings={tuningDrafts.sampleTunings}
                             onVisualizerTuningChange={styleDraft.change}
-                            {...styleAssets}
                             seed={shown.seed}
                         />
                     </motion.div>

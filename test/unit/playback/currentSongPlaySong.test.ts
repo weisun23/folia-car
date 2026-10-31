@@ -74,7 +74,6 @@ vi.mock('@/services/prefetchService', () => ({
     prefetchNearbySongs: vi.fn(),
     clearPrefetchRuntime: vi.fn(),
 }));
-vi.mock('@/services/automix/profileService', () => ({ clearTrackProfileRuntime: vi.fn() }));
 // The saved session, as the emptying of the player forgets it.
 vi.mock('@/services/db', async importOriginal => ({
     ...await importOriginal<typeof import('@/services/db')>(),
@@ -292,7 +291,6 @@ describe('playSong and the current song (online)', () => {
 
     // What a provider switch, or a sign-out of the active provider, does to the player.
     const emptyThePlayer = (refs: ReturnType<typeof mount>['refs']) => emptyPlayerForProviderChange({
-        automixRef: { current: null },
         audioRef: refs.audioRef,
         shouldAutoPlay: refs.shouldAutoPlay,
         setLyrics: () => {},

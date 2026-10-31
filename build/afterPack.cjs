@@ -8,24 +8,6 @@ const path = require('node:path');
 // 末期才炸。这五个值是 electron-builder 的公开契约，比提升可靠。
 const ARCH_NAMES = ['ia32', 'x64', 'armv7l', 'arm64', 'universal'];
 
-const MNN_LIBRARY_FILES = { darwin: 'libfolia_mnn.dylib', linux: 'libfolia_mnn.so', win32: 'folia_mnn.dll' };
-
-/**
- * 包里必须有分析模型的运行库（resources/mnn，build/buildMnnRuntime.mjs 在 beforePack 里编出来）。
- * 缺了它 worker.cjs 每个请求都只会回 null、渲染层退回估算器——功能整块失效却没有任何报错，
- * 所以在打包时就失败，而不是发出去再靠人发现。
- */
-async function verifyBundledMnn(context) {
-  const library = MNN_LIBRARY_FILES[context.electronPlatformName];
-  if (!library) return;
-  const file = path.join(context.packager.getResourcesDir(context.appOutDir), 'mnn', library);
-  try {
-    await fs.access(file);
-  } catch {
-    throw new Error(`[afterPack] ${file} is missing - the analysis models would not run in this package`);
-  }
-}
-
 async function pathExists(candidate) {
   try {
     await fs.access(candidate);
@@ -103,7 +85,6 @@ async function pruneLibrespotBinaries(context) {
 
 exports.default = async (context) => {
   await verifyBundledLocales(context);
-  await verifyBundledMnn(context);
   await pruneLibrespotBinaries(context);
   if (context.electronPlatformName === 'darwin') {
     const { verifyBundledKoffi } = await import('../packaging/macos/prepare-koffi.mjs');

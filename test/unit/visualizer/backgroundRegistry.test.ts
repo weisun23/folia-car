@@ -12,14 +12,7 @@ import {
 
 describe('visualizer background registry', () => {
     it('auto-loads built-in backgrounds in stable order', () => {
-        expect(VISUALIZER_BACKGROUND_REGISTRY.map(entry => entry.mode)).toEqual([
-            'common',
-            'monet',
-            'nomand',
-            'latent',
-            'url',
-            'sora',
-        ]);
+        expect(VISUALIZER_BACKGROUND_REGISTRY.map(entry => entry.mode)).toEqual(['common']);
     });
 
     it('keeps background modes unique and renderable', () => {
@@ -29,29 +22,29 @@ describe('visualizer background registry', () => {
         expect(VISUALIZER_BACKGROUND_REGISTRY.every(entry => typeof entry.render === 'function')).toBe(true);
     });
 
-    it('falls back to Latent for unknown lookups', () => {
-        expect(DEFAULT_VISUALIZER_BACKGROUND_MODE).toBe('latent');
-        expect(hasVisualizerBackgroundMode('nomand')).toBe(true);
-        expect(hasVisualizerBackgroundMode('latent')).toBe(true);
+    it('falls back to Common for unknown lookups', () => {
+        expect(DEFAULT_VISUALIZER_BACKGROUND_MODE).toBe('common');
+        expect(hasVisualizerBackgroundMode('common')).toBe(true);
+        expect(hasVisualizerBackgroundMode('common')).toBe(true);
         expect(hasVisualizerBackgroundMode('missing-mode')).toBe(false);
-        expect(getVisualizerBackgroundRegistryEntry('missing-mode').mode).toBe('latent');
+        expect(getVisualizerBackgroundRegistryEntry('missing-mode').mode).toBe('common');
     });
 
     it('uses label fallback when translation is missing', () => {
-        expect(getVisualizerBackgroundModeLabel('nomand', key => key)).toBe('Nomand');
-        expect(getVisualizerBackgroundModeLabel('latent', key => key)).toBe('Latent');
+        expect(getVisualizerBackgroundModeLabel('common', key => key)).toBe('Common');
+        expect(getVisualizerBackgroundModeLabel('common', key => key)).toBe('Common');
     });
 
     it('resets only the active background settings without changing its mode', () => {
         const onModeChange = vi.fn();
-        const onResetTuning = vi.fn();
+        const onOpacityChange = vi.fn();
 
-        getVisualizerBackgroundRegistryEntry('nomand').resetSettings?.({
+        getVisualizerBackgroundRegistryEntry('common').resetSettings?.({
             onModeChange,
-            nomand: { onResetTuning },
+            common: { onOpacityChange },
         });
 
-        expect(onResetTuning).toHaveBeenCalledOnce();
+        expect(onOpacityChange).toHaveBeenCalledWith(0.75);
         expect(onModeChange).not.toHaveBeenCalled();
     });
 });

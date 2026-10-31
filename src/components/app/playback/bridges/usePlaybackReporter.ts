@@ -21,8 +21,6 @@ import { getObservedMedia } from '../../../../services/hifi/hifiMediaShim';
 type UsePlaybackReporterParams = {
     audioRef: RefObject<HTMLAudioElement | null>;
     currentSong: SongResult | null;
-    /** Changes when automix hands playback to the other deck, so the listeners follow it. */
-    activeDeck: string;
 };
 
 type ScrobbleCandidate = {
@@ -45,7 +43,6 @@ const resolveScrobbleCandidate = (song: SongResult | null): ScrobbleCandidate | 
 export const usePlaybackReporter = ({
     audioRef,
     currentSong,
-    activeDeck,
 }: UsePlaybackReporterParams): void => {
     const enabled = useAudioSettingsStore(state => state.neteaseScrobbleEnabled);
     // On the HiFi route the listeners go on the HiFi media shim rather than a deck.
@@ -135,5 +132,5 @@ export const usePlaybackReporter = ({
         // outgoing track really ends, so its last few seconds go uncounted - an under-report of the
         // blend's length, which is the safe direction for a feature that writes to a real account.
         // `playbackRoute` moves them between a deck and the HiFi media shim.
-    }, [audioRef, activeDeck, currentSong, enabled, playbackRoute]);
+    }, [audioRef, currentSong, enabled, playbackRoute]);
 };

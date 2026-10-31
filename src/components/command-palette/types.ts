@@ -2,7 +2,7 @@ import type React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import type { SearchReturnView, SearchSource } from '../../stores/useSearchNavigationStore';
 import type { LocalLibraryDisplayCatalog } from '../../services/playbackAdapters';
-import type { HomeViewTab, LatentBackgroundTuning, LocalSong, LyricData, PlayerState, ReplayGainMode, SongResult, StatusMessage, SubtitleContentMode, VisualizerMode, VisualizerBackgroundMode, MonetBackgroundTuning, SmartBeatMode } from '../../types';
+import type { HomeViewTab, LocalSong, LyricData, PlayerState, ReplayGainMode, SongResult, StatusMessage, SubtitleContentMode, VisualizerMode, VisualizerBackgroundMode } from '../../types';
 import type { LyricSegmentationRecord, LyricSegmentationSource } from '../../types/lyricSegmentation';
 import type { AppLanguagePreference } from '../../i18n/config';
 import type { PanelTab } from '../UnifiedPanel';
@@ -16,7 +16,6 @@ import type { SettingsAnchorId } from '../modal/settings/navigation/settingsAnch
 import type { LyricStaffAbsorbMode, LyricStaffPolicy } from '../../utils/lyrics/staffCreditsPolicy';
 import type { AudioEqualizerModeId } from '../../utils/audioEqualizer';
 import type { ThemeGenerationSource } from '../../services/themePreferences';
-import type { TransitionMode } from '../../services/automix/transitionStrategy';
 import type { PersonalFmCatalog } from '../../types/personalFm';
 import type { PersonalFmSelection } from '../../services/onlineMusic/fmModes';
 import type { QueueBatchAction, QueueFacetKind } from './queueQuery';
@@ -25,9 +24,6 @@ import type { CommandPaletteSurface } from './surfaces/types';
 import type { CommandSyntaxSpec } from './syntax/types';
 import type { PlaybackEntryView } from '../../stores/usePlaybackEntryViewStore';
 import type { PonderHintVisibility } from '../../types/ponder';
-import type { LibraryWallLook } from '../../utils/libraryWallLook';
-import type { LibraryWallSeamStyle } from '../../utils/libraryWallSeamStyle';
-import type { LibraryWallSeamDirection } from '../../utils/libraryWallSeamDirection';
 import type { HifiInstallResult, HifiRuntimeStatus } from '../../types/hifi';
 
 // src/components/command-palette/types.ts
@@ -44,7 +40,7 @@ export type CommandPaletteGroup = 'search' | 'settings' | 'navigation' | 'panel'
  * only offer a global shortcut a command that works from anywhere, and anything else that asks
  * "would this be reachable if I were somewhere else".
  */
-export type CommandScope = 'player-surface' | 'filtering-surface' | 'lattice' | 'grid-surface' | 'directory-surface' | 'artist-surface' | 'suite-chrome';
+export type CommandScope = 'player-surface' | 'filtering-surface' | 'grid-surface' | 'directory-surface' | 'artist-surface' | 'suite-chrome';
 
 export type CommandPaletteSearchSource = SearchSource;
 
@@ -210,9 +206,7 @@ export type CommandPalettePlaybackContext = {
 export type CommandPaletteNavigationContext = {
     navigateToHome: () => void;
     navigateToPlayer: () => void;
-    navigateToLattice: () => void;
     /** The wall's own locate button: shows the tile of the song that is playing on the wall that is up. */
-    locatePlayingSongOnWall: () => void;
     /** Shows the card of the song that is playing, opening its collection's page where needed. */
     locatePlayingSong: () => void;
     /**
@@ -246,45 +240,8 @@ export type CommandPaletteSettingsContext = {
     /** Which surface pressing play opens; see usePlaybackEntryViewStore. */
     playbackEntryView: PlaybackEntryView;
     setPlaybackEntryView: (view: PlaybackEntryView) => void;
-    /** Library UI suites offered as a choice (registry order, default suite first). */
-    librarySuiteOptions: () => ReadonlyArray<{ id: string; labelKey: string }>;
-    /** The suite actually rendering: the stored choice resolved through the registry, never a suite this build lacks. */
-    activeLibrarySuite: () => string;
-    /** Same predicate the settings section hides itself with: more than one suite is available. */
-    canChooseLibrarySuite: () => boolean;
-    /** Switches suites the way the settings section does (current session key + switchLibrarySuite). */
-    chooseLibrarySuite: (suiteId: string) => void;
-    /**
-     * Same predicate the settings group (pages/BravaisWallGroup) shows itself with: the *active* suite is bravais.
-     * A function, because switching suites while the palette is open has to close the wall-look commands off.
-     */
-    isLibraryWallLookAvailable: () => boolean;
-    /**
-     * Same predicate the settings rows only the grid reads show themselves with (library/app/gridLibraryActive):
-     * the *active* suite is the grid. A function, for the same reason as the one above.
-     */
+    /** 触控网格保留首页与卡片设置。 */
     isGridLibraryActive: () => boolean;
-    /** bravais wall transparency (useLibraryWallLookStore); read live. Not part of appearance import / export. */
-    libraryWallLook: () => LibraryWallLook;
-    setLibraryWallLook: (look: LibraryWallLook) => void;
-    /** Windows per 12-slot block while the look is partial, 1–6; read live. */
-    libraryWallWindowsPerBlock: () => number;
-    /** Clamps to 1–6 before storing. */
-    setLibraryWallWindowsPerBlock: (windowsPerBlock: number) => void;
-    /** bravais collection tiles' stack edges (useLibraryWallLookStore.collectionStackEdges): flips the stored value. */
-    toggleLibraryWallStackEdges: () => void;
-    /** bravais info strip always see-through (useLibraryWallLookStore.seamClear); read live. */
-    libraryWallSeamClear: () => boolean;
-    toggleLibraryWallSeamClear: () => void;
-    /** bravais solid info strip preset (useLibraryWallLookStore.seamStyle); read live. Ignored while the strip is see-through. */
-    libraryWallSeamStyle: () => LibraryWallSeamStyle;
-    setLibraryWallSeamStyle: (style: LibraryWallSeamStyle) => void;
-    /** Lyrics / blur on the visualizer that shows through the bravais wall: flip the stored values. */
-    toggleLibraryWallBackdropLyrics: () => void;
-    toggleLibraryWallBackdropBlur: () => void;
-    /** Which way the bravais info strip opens (useLibraryWallLookStore.seamDirection: auto / vertical / horizontal); read live. */
-    libraryWallSeamDirection: () => LibraryWallSeamDirection;
-    setLibraryWallSeamDirection: (direction: LibraryWallSeamDirection) => void;
     ponderHintVisibility: PonderHintVisibility;
     setPonderHintVisibility: (visibility: PonderHintVisibility) => void;
     /** 触屏上那颗思索按钮显不显示。它是触屏唯一的入口，所以关掉是一个明确的选择。 */
@@ -297,20 +254,8 @@ export type CommandPaletteSettingsContext = {
     toggleGridViewSquareCards: () => void;
     /** A getter: the full-bleed toggle it gates on flips with nothing re-rendering the context. */
     canUseGridViewSquareCards: () => boolean;
-    toggleLatticeVignette: () => void;
-    /** Motion reduction for the queue collage, the surface issue #370 was filed about. */
-    toggleReduceLatticeMotion: () => void;
     /** Whether the OS animation setting is allowed to reduce motion in the app at all. */
     toggleFollowSystemReducedMotion: () => void;
-    toggleLatticeAutoFocusOnSongChange: () => void;
-    latticePosterTintEnabled: boolean;
-    latticePosterTintUseCustomColor: boolean;
-    latticePosterTintColor: string;
-    latticePosterTintIntensity: number;
-    setLatticePosterTintEnabled: (enabled: boolean) => void;
-    setLatticePosterTintUseCustomColor: (enabled: boolean) => void;
-    setLatticePosterTintColor: (color: string) => void;
-    setLatticePosterTintIntensity: (intensity: number) => void;
     toggleAlwaysShowTrackSwitchButtons: () => void;
     toggleAlwaysShowMainWindowTitlebar: () => void;
     togglePlayerHeaderBlur: () => void;
@@ -362,12 +307,12 @@ export type CommandPaletteSettingsContext = {
     lyricStaffAbsorbMode: LyricStaffAbsorbMode;
     cycleLyricStaffAbsorbMode: () => void;
     /** The FOLIA smart-transition switches, stated in each command's title the way the pickers do. */
-    automixEnabled: boolean;
-    transitionMode: TransitionMode;
-    transitionPerformance: boolean;
-    toggleAutomix: () => void;
-    setTransitionMode: (mode: TransitionMode) => void;
-    toggleTransitionPerformance: () => void;
+
+
+
+
+
+
     /**
      * Whether performance mode has anything to run on - the same `capabilities.stems` the settings
      * panel disables its switch by.
@@ -377,7 +322,7 @@ export type CommandPaletteSettingsContext = {
      * getter is read fresh; a snapshot taken when this context was memoised would keep saying "no
      * model" for the rest of the session.
      */
-    canUseTransitionPerformance: () => boolean;
+
     /**
      * Whether this desktop build has the HiFi engine (window.electron.hifi). A getter like the
      * other capability checks; the HiFi settings page gates its switch on the same answer.
@@ -434,16 +379,10 @@ export type CommandPaletteVisualizerContext = {
     /** Lab > Fix lyric animation freeze on Linux: the Linux renderer fd leak workaround. */
     toggleGlowBlurQuantize: () => void;
     setVisualizerBackgroundMode: (mode: VisualizerBackgroundMode) => void;
-    setMonetBackgroundTuning: (patch: Partial<MonetBackgroundTuning>) => void;
-    setLatentBackgroundTuning: (patch: Partial<LatentBackgroundTuning>) => void;
     /** The built-in video layer behind the lyrics. */
-    toggleVideoLayer: () => void;
     /** 智能动感模式 (the beat FX in every mode and background that draws them): off, stored results only, or on. */
-    setSmartBeatMode: (mode: SmartBeatMode) => void;
     /** 智能动感模式 on / off, as v0.7.21 shipped it: any mode that plays goes off, off goes fully on. */
-    toggleSmartBeat: () => void;
     /** Opens the file picker for the video layer; resolves to the picked name, or null when cancelled. */
-    pickVideoLayerFile: () => Promise<string | null>;
     /**
      * Whether the active mode builds its typography from whole-line word segmentation. Resolved
      * from the registry by the context builder rather than read here: the command modules are

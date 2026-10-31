@@ -19,7 +19,7 @@ export const LYRIC_STYLE_PREVIEW_STATE = 'lyric-style-preview';
 export const LYRIC_STYLE_PANEL_STATE = 'lyric-style-panel';
 
 type BackgroundVariant = 'a' | 'b';
-type StyleVariant = 'a' | 'b' | 'monet' | 'monet-bare';
+type StyleVariant = 'a' | 'b';
 type SubtitleVariant = 'translation' | 'romanization';
 
 type PaintProps = Pick<SurfaceProps, 'accent' | 'line' | 'outline'>;
@@ -96,58 +96,8 @@ const LyricsB: React.FC<PaintProps> = ({ accent, line }) => (
     </span>
 );
 
-/**
- * 莫奈：左边一列歌词，右边肖像。bare 是三件可隐藏的部件都关掉之后的样子：
- * 歌曲描述、肖像上的拖拽调整按钮、肖像下的音频图案。
- */
-const Monet: React.FC<PaintProps & { bare: boolean }> = ({ bare, accent, line, outline }) => (
-    <>
-        <span className="flex flex-col justify-center gap-[9%]" style={relativeRectStyle(L.monetRail)}>
-            {[70, 92, 58, 80].map((width, index) => (
-                <span
-                    key={width}
-                    className="h-2 rounded-full"
-                    style={{ width: `${width}%`, backgroundColor: index === 1 ? accent : line, opacity: index === 1 ? 0.9 : 0.45 }}
-                />
-            ))}
-        </span>
-        <span
-            data-ponder-lyric-style-monet-portrait
-            className="rounded-[6%]"
-            style={{ ...relativeRectStyle(L.monetPortrait), backgroundColor: accent, opacity: 0.3 }}
-        />
-        {!bare && (
-            <>
-                <span
-                    data-ponder-lyric-style-monet-description
-                    className="flex flex-col justify-center gap-[14%] rounded-lg px-[3%]"
-                    style={{ ...relativeRectStyle(L.monetDescription), boxShadow: `inset 0 0 0 1px ${outline}` }}
-                >
-                    {[90, 72].map(width => (
-                        <span key={width} className="h-1 rounded-full opacity-50" style={{ width: `${width}%`, backgroundColor: line }} />
-                    ))}
-                </span>
-                <span
-                    data-ponder-lyric-style-monet-hanger
-                    className="rounded-full"
-                    style={{ ...relativeRectStyle(L.monetHanger), boxShadow: `inset 0 0 0 1px ${outline}`, backgroundColor: 'rgba(0,0,0,0.55)' }}
-                />
-                <span
-                    data-ponder-lyric-style-monet-audio
-                    className="flex items-end justify-between px-[4%] pb-[2%]"
-                    style={relativeRectStyle(L.monetAudio)}
-                >
-                    {[40, 75, 55, 90, 35, 65, 80, 45, 60, 30].map((height, index) => (
-                        <span key={index} className="w-[6%] rounded-sm" style={{ height: `${height}%`, backgroundColor: accent, opacity: 0.6 }} />
-                    ))}
-                </span>
-            </>
-        )}
-    </>
-);
-
 /** 样式架上各样式是第几张。莫奈在第二排。 */
-const SHELF_INDEX: Record<StyleVariant, number> = { a: 3, b: 4, monet: 9, 'monet-bare': 9 };
+const SHELF_INDEX: Record<StyleVariant, number> = { a: 0, b: 1 };
 
 /** 左边一整列：预览里背景一层、歌词一层，自己排版的样式（莫奈）不带通用副字幕；下面样式架上描着当前这一张。 */
 const Preview: React.FC<PaintProps & {
@@ -156,7 +106,6 @@ const Preview: React.FC<PaintProps & {
     subtitle?: SubtitleVariant;
     marker?: string;
 }> = ({ background, style, subtitle = 'translation', marker, ...paint }) => {
-    const isMonet = style === 'monet' || style === 'monet-bare';
     return (
         <>
             <div
@@ -167,8 +116,7 @@ const Preview: React.FC<PaintProps & {
                 <Background variant={background} {...paint} />
                 {style === 'a' && <LyricsA {...paint} />}
                 {style === 'b' && <LyricsB {...paint} />}
-                {isMonet && <Monet bare={style === 'monet-bare'} {...paint} />}
-                {!isMonet && <Subtitle variant={subtitle} {...paint} />}
+                <Subtitle variant={subtitle} {...paint} />
             </div>
             <VisStyleShelf chosen={SHELF_INDEX[style]} {...paint} />
         </>
@@ -194,44 +142,9 @@ const STYLE_B_PAGE: VisPage = {
     groups: [{ heading: true, rows: [{ kind: 'slider' }, { kind: 'toggle' }, { kind: 'select' }, { kind: 'slider' }, { kind: 'toggle', on: true }] }],
 };
 
-/**
- * 莫奈，按真实的三组：歌词（字体缩放、关键词着色、显示歌曲描述）、肖像（肖像来源、肖像样式、
- * 拖拽调整按钮）、音频（显示音频图案、频谱样式）。要讲的三个开关在第三、第六、第七行。
- */
-const monetPage = (on: boolean): VisPage => ({
-    tab: 0,
-    groups: [
-        {
-            heading: true,
-            rows: [
-                { kind: 'slider' },
-                { kind: 'toggle', on: true },
-                { kind: 'toggle', on, marker: 'data-ponder-lyric-style-monet-toggle' },
-            ],
-        },
-        {
-            heading: true,
-            rows: [
-                { kind: 'segmented' },
-                { kind: 'tiles' },
-                { kind: 'toggle', on, marker: 'data-ponder-lyric-style-monet-toggle' },
-            ],
-        },
-        {
-            heading: true,
-            rows: [
-                { kind: 'toggle', on, marker: 'data-ponder-lyric-style-monet-toggle' },
-                { kind: 'tiles' },
-            ],
-        },
-    ],
-});
-
 /** 左列槽位的变体：[结果层名, 背景, 样式, 副字幕]。 */
 const PREVIEW_VARIANTS = [
     ['preview-style-b', 'a', 'b', 'translation'],
-    ['preview-monet', 'a', 'monet', 'translation'],
-    ['preview-monet-bare', 'a', 'monet-bare', 'translation'],
     ['preview-background-b', 'b', 'a', 'translation'],
     ['preview-background-b-style-b', 'b', 'b', 'translation'],
     ['preview-romanization', 'a', 'a', 'romanization'],
@@ -240,8 +153,6 @@ const PREVIEW_VARIANTS = [
 /** 右栏槽位的变体：[结果层名, 那一页]。 */
 const PANEL_VARIANTS = [
     ['panel-style-b', STYLE_B_PAGE],
-    ['panel-monet', monetPage(true)],
-    ['panel-monet-off', monetPage(false)],
     ['panel-background', VIS_BACKGROUND_PAGE],
     ['panel-subtitle', VIS_SUBTITLE_PAGE],
 ] as const;

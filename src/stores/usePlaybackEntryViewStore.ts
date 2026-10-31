@@ -14,9 +14,9 @@ import { getStoredBoolean, getStoredString, setStoredBoolean } from './storagePr
  * song is playing). `stay` was added later (fb3, 2026-10-07): stored values from before still read
  * back as what they were, and anything unknown falls back to `player`.
  */
-export type PlaybackEntryView = 'player' | 'lattice' | 'stay';
+export type PlaybackEntryView = 'player' | 'stay';
 
-export const PLAYBACK_ENTRY_VIEWS: readonly PlaybackEntryView[] = ['player', 'lattice', 'stay'];
+export const PLAYBACK_ENTRY_VIEWS: readonly PlaybackEntryView[] = ['player', 'stay'];
 
 export const isPlaybackEntryView = (value: unknown): value is PlaybackEntryView => (
     typeof value === 'string' && (PLAYBACK_ENTRY_VIEWS as readonly string[]).includes(value)
@@ -27,9 +27,8 @@ export const isPlaybackEntryView = (value: unknown): value is PlaybackEntryView 
  * bravais' enter button on the playing card). `stay` has no surface of its own, so it opens the
  * player — the listener asked to go somewhere, and the visualizer is the default somewhere.
  */
-export const resolvePlaybackSurface = (view: PlaybackEntryView): 'player' | 'lattice' => (
-    view === 'lattice' ? 'lattice' : 'player'
-);
+/** 显式进入播放视图统一打开播放器，旧拼贴偏好读取时回退 player。 */
+export const resolvePlaybackSurface = (_view: PlaybackEntryView): 'player' => 'player';
 
 const ENTRY_VIEW_KEY = 'playback_entry_view';
 const ENTRY_VIEW_CHOSEN_KEY = 'playback_entry_view_chosen';
@@ -58,15 +57,6 @@ export type PlaybackEntryViewState = {
     isPlaybackEntryViewPromptOpen: boolean;
     /** The pages of the prompt that is open (empty while closed); fixed for one opening. */
     promptPages: readonly StartupPromptPage[];
-    /**
-     * Non-zero while the "Lattice cannot host Personal FM" notice is up, and a different value on
-     * every raise so a repeat restarts its own timer.
-     *
-     * Deliberately not a status toast: starting FM fills that single-slot channel with the song
-     * fetch and the lyric match, either of which would cut this explanation short.
-     */
-    latticeFmNoticeToken: number;
-
     setPlaybackEntryView: (view: PlaybackEntryView) => void;
     /**
      * Opens the prompt with the pages still unanswered: the library-interface page when `withLibrarySuite`
@@ -77,8 +67,6 @@ export type PlaybackEntryViewState = {
     /** Closes the prompt and records both questions as answered, so it never opens again. */
     closePlaybackEntryViewPrompt: () => void;
     /** Raises the FM notice, restarting it if one is already showing. */
-    showLatticeFmNotice: () => void;
-    dismissLatticeFmNotice: () => void;
 };
 
 export const usePlaybackEntryViewStore = create<PlaybackEntryViewState>((set, get) => ({
@@ -87,7 +75,6 @@ export const usePlaybackEntryViewStore = create<PlaybackEntryViewState>((set, ge
     hasSeenLibrarySuitePrompt: getStoredBoolean(LIBRARY_SUITE_PROMPT_SEEN_KEY, false),
     isPlaybackEntryViewPromptOpen: false,
     promptPages: [],
-    latticeFmNoticeToken: 0,
 
     // Picking a view *is* answering the question, wherever it is picked, so this also retires the
     // prompt: someone who set it in the options should not be asked about it again afterwards.
@@ -119,16 +106,9 @@ export const usePlaybackEntryViewStore = create<PlaybackEntryViewState>((set, ge
     },
     // Date.now() rather than a counter so the token also changes when the notice is raised again
     // while still on screen, which is what restarts the dismissal timer.
-    showLatticeFmNotice: () => set({ latticeFmNoticeToken: Date.now() }),
-    dismissLatticeFmNotice: () => set({ latticeFmNoticeToken: 0 }),
 }));
 
 /** Module-level handle for the assembly layer; it is an action, so it needs no subscription. */
 export const requestPlaybackEntryViewPrompt = (options?: { withLibrarySuite?: boolean }) => (
     usePlaybackEntryViewStore.getState().requestPlaybackEntryViewPrompt(options)
-);
-
-/** Module-level handle for the playback controller, which is not a component. */
-export const showLatticeFmNotice = () => (
-    usePlaybackEntryViewStore.getState().showLatticeFmNotice()
 );

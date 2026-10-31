@@ -73,10 +73,10 @@ const player = () => {
 };
 // As in the app: one ref for the whole session, naming whichever element plays.
 const audioRef: { current: HTMLAudioElement | null } = { current: null };
-const render = (audio: HTMLAudioElement | null, currentSong: SongResult | null, activeDeck = 'a') => {
+const render = (audio: HTMLAudioElement | null, currentSong: SongResult | null) => {
     runtime.cursor = 0;
     audioRef.current = audio;
-    useRecentPlaysRecorder({ audioRef, currentSong, activeDeck });
+    useRecentPlaysRecorder({ audioRef, currentSong });
 };
 
 describe('recent plays recorder', () => {
@@ -135,20 +135,6 @@ describe('recent plays recorder', () => {
         expect(recent.noteSongPlayed).not.toHaveBeenCalled();
         play(1);
         expect(recent.noteSongPlayed.mock.calls).toEqual([[next, 'me']]);
-    });
-
-    it('follows playback to the other deck', () => {
-        const first = player();
-        const second = player();
-        const playing = song('a');
-        render(first.audio, playing, 'a');
-        first.play(2);
-        // Automix handed over: the same queue entry now plays from the other element.
-        render(second.audio, playing, 'b');
-        first.play(10);
-        expect(recent.noteSongPlayed).not.toHaveBeenCalled();
-        second.play(RECENT_PLAY_SECONDS);
-        expect(recent.noteSongPlayed.mock.calls).toEqual([[playing, 'me']]);
     });
 
     it('records a listening once half of the song has sounded, and one more with each further length of it', () => {
@@ -256,22 +242,6 @@ describe('recent plays recorder', () => {
         expect(recent.noteSongListened).toHaveBeenCalledTimes(2);
     });
 
-    it('counts from nothing when the song is followed anew, and tells the listening after that as no further one', () => {
-        const first = player();
-        const second = player();
-        const playing = song('a', 'ytm', { durationMs: 200 * 1000 });
-        render(first.audio, playing, 'a');
-        first.play(150);
-        expect(recent.noteSongListened.mock.calls).toEqual([[playing, 'me', 200 * 1000, false]]);
-        // The player took the song to its other deck: the 150 s are not carried over.
-        render(second.audio, playing, 'b');
-        second.play(99);
-        expect(recent.noteSongListened).toHaveBeenCalledTimes(1);
-        second.play(1);
-        expect(recent.noteSongListened.mock.calls).toEqual([[playing, 'me', 200 * 1000, false], [playing, 'me', 200 * 1000, false]]);
-        expect(recent.noteSongPlayed).toHaveBeenCalledTimes(2);
-    });
-
     it('follows the same song onto the HiFi media shim when only the route changes', () => {
         const deck = player();
         let position = 0;
@@ -362,31 +332,6 @@ describe('recent plays recorder', () => {
             expect(listeningsOf('skipped')).toBe(0);
             expect(listeningsOf('looped')).toBe(3);
             expect(againIds()).toEqual(['looped']);
-        });
-
-        it('counts one listening for a song that is followed anew while it plays', () => {
-            // Taken to the other deck at 150 s of its 200 s: less than half is left, and nothing more is reported.
-            const first = player();
-            const second = player();
-            const moved = song('moved', 'ytm', { durationMs: 200 * 1000 });
-            render(first.audio, moved, 'a');
-            sound(first, 150);
-            second.audio.currentTime = 150;
-            render(second.audio, moved, 'b');
-            sound(second, 50);
-            expect(listeningsOf('moved')).toBe(1);
-            // A twenty-minute track taken over at five minutes: four more minutes of it are reported
-            // as a listening, sooner after the one counted than the track lasts, and are that same one.
-            const long = song('long', 'ytm', { durationMs: 20 * 60 * 1000 });
-            render(first.audio, long, 'a');
-            first.restart();
-            sound(first, 300);
-            expect(listeningsOf('long')).toBe(1);
-            second.audio.currentTime = 300;
-            render(second.audio, long, 'b');
-            sound(second, 300);
-            expect(recent.noteSongListened).toHaveBeenLastCalledWith(long, 'me', 20 * 60 * 1000, false);
-            expect(listeningsOf('long')).toBe(1);
         });
 
         it('holds a second listening to the length the song was measured by, where the catalogue gives none', () => {

@@ -10,7 +10,7 @@ import {
     whyNotWholePlay,
     type MeteredPlay,
 } from '@/services/volumeBalance/balanceRules';
-import { gatedLoudness, LUFS_OFFSET_DB, SILENCE_DB } from '@/services/automix/signalAnalysis';
+import { gatedLoudness, LUFS_OFFSET_DB, SILENCE_DB } from '@/services/volumeBalance/loudness';
 
 // test/unit/volumeBalance/balanceRules.test.ts
 
@@ -30,7 +30,7 @@ describe('volume balance readings', () => {
 
     it('takes a silent whole-track reading as none', () => {
         const silent = { loudness: SILENCE_DB, peak: 0.001 };
-        expect(chooseBalance({ file: silent, played: silent, profile: silent, typicalDb: -5 }))
+        expect(chooseBalance({ file: silent, played: silent, typicalDb: -5 }))
             .toMatchObject({ reading: 'typical', effectiveGainDb: -5, estimated: true });
         expect(chooseBalance({ file: silent, played: { loudness: -10, peak: 1 }, typicalDb: -5 })).toMatchObject({ reading: 'played' });
     });
@@ -39,25 +39,20 @@ describe('volume balance readings', () => {
         const all = {
             file: { loudness: -10, peak: 1 },
             played: { loudness: -11, peak: 1 },
-            profile: { loudness: -12, peak: 1 },
             tag: { gainDb: -3, peak: 1 },
-            head: -8,
             platformDb: -2,
             live: -9,
             typicalDb: -5,
         };
         expect(chooseBalance(all)).toMatchObject({ reading: 'file', estimated: false });
         expect(chooseBalance({ ...all, file: null })).toMatchObject({ reading: 'played', effectiveGainDb: -3 });
-        expect(chooseBalance({ ...all, file: null, played: null })).toMatchObject({ reading: 'profile', effectiveGainDb: -2 });
-        expect(chooseBalance({ ...all, file: null, played: null, profile: null })).toMatchObject({ reading: 'tag', estimated: false });
-        expect(chooseBalance({ typicalDb: -5, head: -8, platformDb: -2, live: -9 })).toMatchObject({ reading: 'head', effectiveGainDb: -6, estimated: true });
+        expect(chooseBalance({ ...all, file: null, played: null })).toMatchObject({ reading: 'tag', estimated: false });
         expect(chooseBalance({ typicalDb: -5, platformDb: -2, live: -9 })).toMatchObject({ reading: 'platform', effectiveGainDb: -2 });
         expect(chooseBalance({ typicalDb: -5, live: -9 })).toMatchObject({ reading: 'live', effectiveGainDb: -5 });
         expect(chooseBalance({ typicalDb: -4 })).toMatchObject({ reading: 'typical', effectiveGainDb: -4, estimated: true });
     });
 
     it('turns down only on an estimate', () => {
-        expect(chooseBalance({ typicalDb: -5, head: TARGET - 6 }).effectiveGainDb).toBe(0);
         expect(chooseBalance({ typicalDb: -5, platformDb: 3 }).effectiveGainDb).toBe(0);
         expect(chooseBalance({ typicalDb: -5, live: TARGET - 6 }).effectiveGainDb).toBe(0);
     });
@@ -80,12 +75,12 @@ describe('volume balance readings', () => {
 });
 
 describe('volume balance moves', () => {
-    const move = (playSec: number, nextDb: number, extra: { moved?: boolean; blendAudible?: boolean } = {}) => planBalanceMove({
-        playSec, nextDb, currentDb: -5, moved: extra.moved ?? false, blendAudible: extra.blendAudible ?? false,
+    const move = (playSec: number, nextDb: number, extra: { moved?: boolean } = {}) => planBalanceMove({
+        playSec, nextDb, currentDb: -5, moved: extra.moved ?? false,
     });
 
     it('sets the level before the song sounds, eases early, and only cuts clearly later', () => {
-        expect(move(0, -1, { moved: true, blendAudible: true })).toBe('set');
+        expect(move(0, -1, { moved: true })).toBe('set');
         expect(move(4, -1)).toEqual({ rampSec: 2 });
         expect(move(12, -1)).toBeNull();
         expect(move(12, -7)).toBeNull();
@@ -94,11 +89,8 @@ describe('volume balance moves', () => {
         expect(move(4, -5.01)).toBeNull();
     });
 
-    it('moves once per play and holds while a blend is heard', () => {
+    it('moves once per play', () => {
         expect(move(4, -1, { moved: true })).toBeNull();
-        expect(move(4, -1, { blendAudible: true })).toBe('hold');
-        expect(move(20, -9, { blendAudible: true })).toBe('hold');
-        expect(move(20, -6, { blendAudible: true })).toBeNull();
     });
 });
 
@@ -126,11 +118,9 @@ describe('whole plays', () => {
         expect(whyNotWholePlay(play(0, 197), { duration: 200 })).toBe('stopped at 197.0s');
     });
 
-    it('lets a blend enter past the leading silence and up to a bar on (F5)', () => {
-        expect(whyNotWholePlay(play(4.9, 199), { duration: 200, leadInSec: 3 })).toBeNull();
-        expect(whyNotWholePlay(play(5.5, 199), { duration: 200, leadInSec: 3 })).toBe('started at 5.5s');
+    it('拒绝跳过开头的播放，允许正常首次采样误差', () => {
         expect(whyNotWholePlay(play(1.8, 199), { duration: 200 })).toBeNull();
-        expect(whyNotWholePlay(play(2.5, 199), { duration: 200, leadInSec: null })).toBe('started at 2.5s');
+        expect(whyNotWholePlay(play(2.5, 199), { duration: 200 })).toBe('started at 2.5s');
     });
 
     it('reads media time, not wall time, so a play that stalled is still whole (F4)', () => {

@@ -61,7 +61,6 @@ import { currentTime } from '../../../../stores/motionSignals';
 import { setIsPanelOpen, setPanelTab } from '../../../../stores/useAppViewStore';
 import { useAudioSettingsStore } from '../../../../stores/useAudioSettingsStore';
 import { useSearchNavigationStore } from '../../../../stores/useSearchNavigationStore';
-import { showLatticeFmNotice, usePlaybackEntryViewStore } from '../../../../stores/usePlaybackEntryViewStore';
 import { useStableActionSurface } from '../../../../hooks/useStableCallbacks';
 import { hasBeforePlayHook, notifyPlaybackFailed, runBeforePlayHook } from '../../../../services/hostExtensionHooks';
 import { wholeQueueWritesSoFar } from '../../../../services/wholeQueueWrites';
@@ -130,16 +129,6 @@ type UsePlaybackQueueControllerParams = {
     pendingResumeTimeRef: MutableRefObject<number | null>;
     currentOnlineAudioUrlFetchedAtRef: MutableRefObject<number | null>;
     lastAudioRecoverySourceRef: MutableRefObject<string | null>;
-    /**
-     * The track the LISTENER is on, or null when that is just `currentSong`.
-     *
-     * Non-null only while an automix blend holds the now-playing picture, where the queue has
-     * already advanced to the arriving track seconds before anyone hears it. Queue navigation has
-     * to step from what is on screen, or it is off by a song in both directions.
-     */
-    getDisplaySong?: () => SongResult | null;
-    /** Ends a blend that a manual skip has overtaken. Called before navigating away from it. */
-    endHeldTransition?: () => void;
 };
 
 const MAX_UNAVAILABLE_AUTO_SKIP_COUNT = 2;
@@ -222,8 +211,6 @@ export function usePlaybackQueueController({
     pendingResumeTimeRef,
     currentOnlineAudioUrlFetchedAtRef,
     lastAudioRecoverySourceRef,
-    getDisplaySong,
-    endHeldTransition,
 }: UsePlaybackQueueControllerParams) {
     // Owned here, not passed in: nothing outside this hook reads or writes them. They were declared
     // in App.tsx only because everything about playback used to be.
@@ -459,7 +446,7 @@ export function usePlaybackQueueController({
         const yieldsToStore = () => queue.length === 0 || queue === storeQueueAtStart || samePlaybackKeySequence(queue, storeQueueAtStart);
         // A whole-queue write (a mod's replaceQueue, its undo) came while this play waited, and this play's queue was the store's.
         const queueRewritten = () => wholeQueueWritesSoFar() !== queueWritesAtStart && yieldsToStore();
-        const allowedSong = !options.isAutomixAdvance && hasBeforePlayHook()
+        const allowedSong = hasBeforePlayHook()
             ? await runBeforePlayHook(requestedSong)
             : requestedSong;
         if (!allowedSong || playSongCallIdRef.current !== playSongCallId || playsDroppedSoFar() !== droppedAtStart) {
@@ -469,7 +456,7 @@ export function usePlaybackQueueController({
         // the song takes its place in the queue, with its own name, picture, length and lyrics, as
         // another version of a song taken down does. Asked only where the platform has such songs;
         // the blend's advance plays what it readied.
-        const playedAs = options.isAutomixAdvance ? null : askPlayedSong(allowedSong);
+        const playedAs = askPlayedSong(allowedSong);
         const playedSong = playedAs ? await playedAs : null;
         if (playSongCallIdRef.current !== playSongCallId || playsDroppedSoFar() !== droppedAtStart) {
             return;
@@ -489,9 +476,7 @@ export function usePlaybackQueueController({
         // dropping it would leave the old song at full volume under a PAUSED player. The fade node
         // is back at unity afterwards, so the new song does not start silent. The automix advance is
         // left alone: that is the blend's own handover, and a pause pressed during it is still meant.
-        if (!options.isAutomixAdvance) {
-            playbackFade.flush();
-        }
+        playbackFade.flush();
 
         console.log('[App] playSong initiated:', song.name, song.id, 'isFm:', isFmCall);
         // A new play takes the place of the previous song's dialog of another version.
@@ -514,9 +499,6 @@ export function usePlaybackQueueController({
         if (playsAsFm && !wasFmMode) {
             setPanelTab('queue');
             setIsPanelOpen(true);
-            if (usePlaybackEntryViewStore.getState().playbackEntryView === 'lattice') {
-                showLatticeFmNotice();
-            }
         }
 
         // The play starts here: from now on a newer play, or a drop of the plays in flight, ends it.
@@ -556,7 +538,6 @@ export function usePlaybackQueueController({
         // this song was to start, paused or quiet: those are about this song only (see `startOptions`).
         const deferredPlayOptions: PlaybackNavigationOptions = {
             ...options,
-            isAutomixAdvance: undefined,
             queueRewritten: undefined,
             startAtSec: undefined,
             autoplay: undefined,
@@ -1161,25 +1142,14 @@ export function usePlaybackQueueController({
         }
 
         const shouldNavigateToPlayer = options?.shouldNavigateToPlayer ?? shouldNavigateToPlayerOnTrackChange;
-        // Which track to step from. During a blend the queue has already advanced, so `currentSong`
-        // is the one ARRIVING while the listener is still hearing - and pressing next about - the
-        // one that is finishing. Stepping from the internal one is off by a song: "next" jumps over
-        // the track being blended in. Non-null only while a blend holds the picture, and skipped
-        // entirely for the callers that really do mean the internal track (see `fromSong`).
-        const heldSong = options?.fromSong ? null : getDisplaySong?.() ?? null;
-        // A skip the listener asked for overtakes the blend, and the blend has to be told. Without
-        // this, "next" targets the very track being blended in - which `handleSongChanged` waves
-        // through as the transition's own doing - leaving the fade running against a deck that is
-        // reloading underneath it.
-        if (heldSong) endHeldTransition?.();
-        const currentIndex = queueIndexOf(playQueue, heldSong ?? options?.fromSong ?? currentSong);
+        const currentIndex = queueIndexOf(playQueue, options?.fromSong ?? currentSong);
         // Personal FM never goes round to the queue's first track: when the fetch below fails or
         // comes back empty on the last track, there is no next track.
         const indexLoopMode = queueLoopMode(loopMode, isFmMode);
 
         if (isFmMode && fmNeedsTopUpAt(playQueue.length, currentIndex)) {
             let batch: SongResult[] = [];
-            const stepFrom = heldSong ?? options?.fromSong ?? currentSong;
+            const stepFrom = options?.fromSong ?? currentSong;
             const providerId = stepFrom ? getOnlineProviderIdForSong(stepFrom) : undefined;
             const selection = getPersonalFmSelection(providerId || undefined);
             // The main player's plays start in playSong and take a new call id there, before any wait of their
@@ -1224,7 +1194,6 @@ export function usePlaybackQueueController({
                 void playSong(nextQueue[nextIndex], nextQueue, true, {
                     shouldNavigateToPlayer,
                     unavailableSkipCount: options?.unavailableSkipCount,
-                    isAutomixAdvance: options?.isAutomixAdvance,
                 });
             } else if (options?.allowStopOnMissing) {
                 stopAtQueueEnd();
@@ -1238,22 +1207,16 @@ export function usePlaybackQueueController({
             void playSong(playQueue[nextIndex], playQueue, isFmMode, {
                 shouldNavigateToPlayer,
                 unavailableSkipCount: options?.unavailableSkipCount,
-                isAutomixAdvance: options?.isAutomixAdvance,
             });
         } else if (options?.allowStopOnMissing) {
             stopAtQueueEnd();
         }
-    }, [audioRef, currentSong, endHeldTransition, getDisplaySong, isFmMode, loopMode, playQueue, playSong, setPlayQueue, setPlayerState, shouldNavigateToPlayerOnTrackChange]);
+    }, [audioRef, currentSong, isFmMode, loopMode, playQueue, playSong, setPlayQueue, setPlayerState, shouldNavigateToPlayerOnTrackChange]);
 
     const handlePrevTrack = useCallback(() => {
         if (!currentSong || playQueue.length === 0) return;
 
-        // Same as handleNextTrack, and more visibly wrong without it: stepping back from the track
-        // a blend has already advanced to lands on the one the listener is hearing, so "previous"
-        // replays the current song instead of going past it.
-        const heldSong = getDisplaySong?.() ?? null;
-        if (heldSong) endHeldTransition?.();
-        const currentIndex = queueIndexOf(playQueue, heldSong ?? currentSong);
+        const currentIndex = queueIndexOf(playQueue, currentSong);
         // Nor does Personal FM jump back from its first track to the newest one at the queue's end.
         const prevIndex = prevQueueIndex(playQueue.length, currentIndex, queueLoopMode(loopMode, isFmMode));
 
@@ -1262,7 +1225,7 @@ export function usePlaybackQueueController({
                 shouldNavigateToPlayer: shouldNavigateToPlayerOnTrackChange,
             });
         }
-    }, [currentSong, endHeldTransition, getDisplaySong, isFmMode, loopMode, playQueue, playSong, shouldNavigateToPlayerOnTrackChange]);
+    }, [currentSong, isFmMode, loopMode, playQueue, playSong, shouldNavigateToPlayerOnTrackChange]);
 
     // A failure's buttons may be pressed long after: they call the newest handleNextTrack / playSong, with
     // the queue of that moment. The failures of playSong use it too; their closures read `.current` only

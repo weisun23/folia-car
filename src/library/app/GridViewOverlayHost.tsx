@@ -45,14 +45,12 @@ import { useLibraryBrowseSessionStore } from '../core/shared/useLibraryBrowseSes
 import type { LibraryNavigationContext, LibrarySurfaceId } from '../core/suite/suite.contract';
 import {
     forgetLibraryLayouts,
-    hasLibrarySuiteChoice,
     listLibrarySuiteOverlays,
     resolveLibraryStage,
     resolveLibrarySurface,
 } from '../registry';
 import { resolveLibraryLayerPresentation } from '../core/suite/libraryStage';
 import { projectNavigationTrail, resolveCollectionPush } from '../core/collection/collectionNavigation';
-import { LIBRARY_HOME_SESSION_KEY } from './librarySuiteChoice';
 import LibrarySuiteStageSlot from './LibrarySuiteStageSlot';
 
 // src/library/app/GridViewOverlayHost.tsx
@@ -71,11 +69,6 @@ import LibrarySuiteStageSlot from './LibrarySuiteStageSlot';
 // N1 起「进入的正好是上一层」（歌手 ↔ 专辑来回点，折成一次返回）与面包屑跳层（onPopTo）也是弹栈：导航层走浏览器
 // 历史退回，beforeBack 同样由弹栈通知跑一次；这两条路径在宿主这里都不跑 beforePush / beforeBack。
 
-// suite 的切换浮层：懒加载、且只在 DEV 下引用，生产包不受影响（生产构建里也只有一套 suite）。
-const DevLibraryRendererSwitch = import.meta.env.DEV ? React.lazy(() => import('./DevLibraryRendererSwitch')) : null;
-const HAS_SUITE_CHOICE = hasLibrarySuiteChoice();
-/** 在首页上切 suite 时交给 switchLibrarySuite 的会话 key（首页没有集合浏览会话，冲刷什么都不做）。 */
-const HOME_SUITE_SESSION_KEY = LIBRARY_HOME_SESSION_KEY;
 // 声明了转场层的 suite：常驻渲染，只有当前负责集合层的那套收到 enabled。
 const SUITE_OVERLAYS = listLibrarySuiteOverlays();
 
@@ -220,20 +213,9 @@ const GridViewOverlayHost: React.FC<GridViewOverlayHostProps> = ({
     // later (the app is back from the player), it mounts them under whatever page it has. (A
     // flight back to the wall keeps this host for a moment in the wall's view, with no page:
     // what is not mounted is not mounted for that either.)
-    const isHomeView = useAppViewStore(state => state.view === 'home');
-    const [isSurfaceMounted, setIsSurfaceMounted] = useState(() => (
-        !selectedCollection || !useAppViewStore.getState().isLatticeLeftForPage
-    ));
-    if (!isSurfaceMounted && !selectedCollection && isHomeView) {
-        setIsSurfaceMounted(true);
-    }
-    // In the wall's view this host is up only for a flight back to the wall. Where the home grid
-    // is mounted under that page (the host was put up anew, back from the player), it stays
-    // hidden once the page is gone: the wall fades in over the page, not over the home screen.
-    // (A suite with a stage draws the wall's handoff itself, and is left as it is.)
-    const isWallView = useAppViewStore(state => state.view === 'lattice');
-    const isSurfaceHidden = layerPresentation.hideHome || (isWallView && !stage);
-    const isSurfaceCovered = Boolean(selectedCollection) || (isWallView && !stage);
+    const isSurfaceHidden = layerPresentation.hideHome;
+    const isSurfaceCovered = Boolean(selectedCollection);
+    // 这些状态供普通网格的封面、Navidrome 歌单和本地编辑使用，与已删除的墙面无关。
     const [resolvedLocalCollectionCoverUrl, setResolvedLocalCollectionCoverUrl] = useState<string | undefined>(undefined);
     const [navidromePlaylistItems, setNavidromePlaylistItems] = useState<Array<{ id: string | number; name: string; description?: string; }>>([]);
     const [editingEntityId, setEditingEntityId] = useState<string | null>(null);
@@ -692,7 +674,7 @@ const GridViewOverlayHost: React.FC<GridViewOverlayHostProps> = ({
                     pointerEvents: isSurfaceCovered ? 'none' : 'auto',
                 }}
             >
-                {isSurfaceMounted && children(openGridView, isInteractive && !selectedCollection)}
+                {children(openGridView, isInteractive && !selectedCollection)}
             </div>
             {/* 生效 suite 的常驻舞台：首页之上、背景板与集合层之下；始终占这个位置，打开 / 关闭集合不重挂。 */}
             <LibrarySuiteStageSlot
@@ -704,7 +686,7 @@ const GridViewOverlayHost: React.FC<GridViewOverlayHostProps> = ({
                 onBackToPlayer={surfaceProps.onBackToPlayer}
                 onTogglePlayback={surfaceProps.onTogglePlayback}
                 onEnterPlaybackView={surfaceProps.onEnterPlaybackView}
-                onOpenLattice={surfaceProps.onOpenLattice}
+
             />
             <AnimatePresence initial={false}>
                 {layerPresentation.showBackdrop && (
@@ -774,16 +756,6 @@ const GridViewOverlayHost: React.FC<GridViewOverlayHostProps> = ({
             {SUITE_OVERLAYS.map(({ suiteId: overlaySuiteId, Overlay }) => (
                 <Overlay key={overlaySuiteId} enabled={backdrop.enabled && transitionOwner.suiteId === overlaySuiteId} />
             ))}
-            {/* 首页上也有（切换的是首页 surface；没有集合会话要冲刷，用首页的固定 key）；歌手页上也有（P4.3 起 TUI 实现了歌手页，
-                冲刷的是这一层歌手页的会话——键与歌手资源的 key 相同）。 */}
-            {DevLibraryRendererSwitch && HAS_SUITE_CHOICE && (isInteractive || displaySelectedCollection) && (
-                <React.Suspense fallback={null}>
-                    <DevLibraryRendererSwitch
-                        sessionKey={displaySelectedCollection ? selectedCollectionKey : HOME_SUITE_SESSION_KEY}
-                        placement={displaySelectedCollection ? (displaySelectedCollection.type === 'artist' ? 'artist' : 'collection') : 'home'}
-                    />
-                </React.Suspense>
-            )}
             {editingEntity && (
                 <LocalLibraryEntityPanel
                     entity={editingEntity}

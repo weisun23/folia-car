@@ -28,9 +28,7 @@ import { addFoliumEventHandler, removeFoliumEventHandlers } from '@/mods/folium/
 
 // test/unit/mod-system/foliumSeekDetection.test.ts
 // playback.seeked is inferred from position jumps (useFoliumHostBridge). It
-// must stay quiet on resume-after-pause, on track changes and at the edges of
-// an automix blend, and still report a seek that cancels a blend, where the
-// displayed song flips away and back inside the same tick.
+// 必须在暂停恢复和普通切歌时保持安静，真实跳转时报告位置。
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -51,7 +49,7 @@ beforeEach(async () => {
     now = 1000;
     vi.spyOn(performance, 'now').mockImplementation(() => now);
     act(() => {
-        usePlaybackStore.setState({ currentSong: song(1), transitionDisplay: null, playerState: PlayerState.PLAYING });
+        usePlaybackStore.setState({ currentSong: song(1), playerState: PlayerState.PLAYING });
         currentTime.set(10);
     });
     seeked.mockClear();
@@ -105,60 +103,7 @@ describe('playback.seeked detection', () => {
         expect(seeked).not.toHaveBeenCalled();
     });
 
-    it('reports a seek that cancels an automix blend', async () => {
-        // Blend in progress: the outgoing track (1) is held on screen while the arriving one (2) loads.
-        act(() => usePlaybackStore.setState({
-            currentSong: song(2),
-            transitionDisplay: { song: song(1), lyrics: null, coverUrl: null, duration: 200 },
-        }));
-        await flushMicrotasks();
-        now += 100;
-        currentTime.set(180);
-        await flushMicrotasks();
-        seeked.mockClear();
-        // cancelBlendToDisplayedTrack + seek: drop the hold, put the outgoing track back, seek it.
-        now += 100;
-        act(() => {
-            usePlaybackStore.setState({ transitionDisplay: null });
-            usePlaybackStore.setState({ currentSong: song(1) });
-            currentTime.set(120);
-        });
-        await flushMicrotasks();
-        expect(seeked).toHaveBeenCalledWith({ position: 120 });
-    });
 
-    it('stays quiet at both edges of an automix blend', async () => {
-        now += 100;
-        currentTime.set(190);
-        await flushMicrotasks();
-        seeked.mockClear();
-        // Arm: hold the outgoing track (1), advance to the arriving one (2); playSong zeroes the
-        // clock, then App re-reads the outgoing deck.
-        now += 100;
-        act(() => {
-            usePlaybackStore.setState({ transitionDisplay: { song: song(1), lyrics: null, coverUrl: null, duration: 200 } });
-            usePlaybackStore.setState({ currentSong: song(2) });
-            currentTime.set(0);
-        });
-        await flushMicrotasks();
-        now += 50;
-        currentTime.set(190.2);
-        await flushMicrotasks();
-        // Blend completes: the hold ends on track 2 and the clock jumps to the arriving deck.
-        now += 8000;
-        act(() => usePlaybackStore.setState({ transitionDisplay: null }));
-        await flushMicrotasks();
-        now += 50;
-        currentTime.set(8.05);
-        await flushMicrotasks();
-        now += 250;
-        currentTime.set(8.3);
-        await flushMicrotasks();
-        expect(seeked).not.toHaveBeenCalled();
-        // The next real seek on the arriving track is reported again.
-        now += 250;
-        currentTime.set(100);
-        await flushMicrotasks();
-        expect(seeked).toHaveBeenCalledWith({ position: 100 });
-    });
+
+
 });

@@ -40,7 +40,7 @@ interface QueueTabProps {
     onMoveSongToNext: (index: number) => void;
     canSaveLocalPlaylist?: boolean;
     /** Opens the same queue as a poster wall; absent when the host has no wall to show. */
-    onOpenLattice?: () => void;
+
     onSaveCurrentQueueAsPlaylist?: (name: string) => Promise<void>;
     isDaylight?: boolean;
 }
@@ -137,7 +137,7 @@ const QueueTab: React.FC<QueueTabProps> = ({
     onMoveSongToEnd,
     onMoveSongToNext,
     canSaveLocalPlaylist = false,
-    onOpenLattice,
+
     onSaveCurrentQueueAsPlaylist,
     isDaylight = false,
 }) => {
@@ -252,11 +252,7 @@ const QueueTab: React.FC<QueueTabProps> = ({
                             {t('localMusic.saveQueueAsPlaylist')}
                         </Button>
                     )}
-                    {onOpenLattice && (
-                        <PanelIconButton size="s" label={t('home.lattice')} onClick={onOpenLattice}>
-                            <PanelsTopLeft size={15} />
-                        </PanelIconButton>
-                    )}
+
                     {onShuffle && (
                         <PanelIconButton size="s" label={t('queue.shuffle')} onClick={onShuffle}>
                             <Shuffle size={15} />

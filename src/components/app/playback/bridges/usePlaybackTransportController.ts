@@ -26,18 +26,6 @@ type UsePlaybackTransportControllerParams = {
     shouldRefreshCurrentOnlineAudioSource: () => boolean;
     recoverOnlinePlaybackSource: (options: OnlineRecoveryOptions) => Promise<OnlineRecovery>;
 
-    /**
-     * Handles a pause that lands during an automix blend, returning true when it did.
-     *
-     * Mid-blend `audioRef` names the deck the next track is ARRIVING on, so the pause below would
-     * stop a deck the listener cannot hear and leave the one they can hear playing on into the
-     * next song - "I pressed pause and it jumped to the next track". This cancels the blend back
-     * onto the deck still sounding the displayed track and pauses that, the same cancel a mid-blend
-     * seek uses. Returns false (and the ordinary pause runs) when no blend is in flight.
-     */
-    pauseDuringTransition?: () => boolean;
-    /** True while a blend is audible on the deck no control points at. Such a pause still needs the fade. */
-    isTransitionAudible?: () => boolean;
 };
 
 // 普通音源的播放与暂停，包括混音过渡中的传输控制。
@@ -49,8 +37,6 @@ export function usePlaybackTransportController({
     getTargetPlaybackVolume,
     shouldRefreshCurrentOnlineAudioSource,
     recoverOnlinePlaybackSource,
-    pauseDuringTransition,
-    isTransitionAudible,
 }: UsePlaybackTransportControllerParams) {
     // Read here rather than passed in: store fields, a module-level motion signal, or i18n.
     const { t } = useTranslation();
@@ -80,7 +66,7 @@ export function usePlaybackTransportController({
         // pending pause.
         if (
             playbackFade.isFadingOut()
-            && (!audioRef.current?.paused || isTransitionAudible?.())
+            && !audioRef.current?.paused
             && playbackFade.cancelPendingPause()
         ) {
             setPlayerState(PlayerState.PLAYING);
@@ -175,7 +161,7 @@ export function usePlaybackTransportController({
             setPlayerState(PlayerState.PAUSED);
             throw error;
         }
-    }, [ audioContextRef, audioRef, audioSrc, currentTime, duration,  getTargetPlaybackVolume,  isTransitionAudible, recoverOnlinePlaybackSource, setPlayerState, setStatusMsg, setupAudioAnalyzer, shouldRefreshCurrentOnlineAudioSource,   syncOutputGain,  t]);
+    }, [ audioContextRef, audioRef, audioSrc, currentTime, duration,  getTargetPlaybackVolume,  recoverOnlinePlaybackSource, setPlayerState, setStatusMsg, setupAudioAnalyzer, shouldRefreshCurrentOnlineAudioSource,   syncOutputGain,  t]);
 
     const pausePlayback = useCallback(() => {
         transportRevision.current++;
@@ -199,16 +185,6 @@ export function usePlaybackTransportController({
         // actually sounding, so there is nothing left here but to settle the transport.
         // Returns whether a pause happened, so the caller knows to settle the transport.
         const settlePause = (reason: PlaybackFadeSettleReason = 'elapsed'): boolean => {
-            if (pauseDuringTransition?.()) {
-                // The cancel left the audio ref on the deck it just paused, and that deck's pause
-                // event is as much a flush's as the plain path's below.
-                if (reason === 'flushed' && audioRef.current) {
-                    markProgrammaticPause(audioRef.current);
-                }
-                syncOutputGain(getTargetPlaybackVolume(), 0);
-                return true;
-            }
-
             if (!audioRef.current) {
                 return false;
             }
@@ -227,16 +203,14 @@ export function usePlaybackTransportController({
         // blend that is armed or running at that moment is still cancelled onto the right deck.
         // The transport reads PAUSED straight away; the element follows ~200ms later. Nothing to
         // fade (already paused, feature off, no Web Audio) pauses directly as before.
-        const transitionAtPress = Boolean(isTransitionAudible?.());
-        const isSounding = Boolean(audioRef.current && !audioRef.current.paused) || transitionAtPress;
+        const isSounding = Boolean(audioRef.current && !audioRef.current.paused);
         // Backstop for song changes that bypass playSong's own flush: a different song by the time
         // the fade ends means the pause was meant for the old one, and the new one must keep playing.
         // Not applied during a blend: an armed blend has already asked for the next song, so
         // `currentSong` moves to it a moment after the press without that being a change of mind -
         // and the pause still has to cancel the blend back onto the song the listener was hearing.
         const settleDeferredPause = (reason: PlaybackFadeSettleReason) => {
-            const duringBlend = transitionAtPress || Boolean(isTransitionAudible?.());
-            if (!duringBlend && readCurrentSongKey() !== songKeyAtPress) return;
+            if (readCurrentSongKey() !== songKeyAtPress) return;
             settlePause(reason);
         };
         if (isSounding && playbackFade.fadeOutThen(settleDeferredPause)) {
@@ -247,7 +221,7 @@ export function usePlaybackTransportController({
         if (settlePause()) {
             setPlayerState(PlayerState.PAUSED);
         }
-    }, [ audioRef, audioSrc, currentTime, duration,  getTargetPlaybackVolume,  isTransitionAudible, pauseDuringTransition, setPlayerState,   syncOutputGain]);
+    }, [ audioRef, audioSrc, currentTime, duration,  getTargetPlaybackVolume,  setPlayerState,   syncOutputGain]);
 
     return {
         resumePlayback,

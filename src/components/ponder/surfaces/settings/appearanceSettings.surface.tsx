@@ -11,7 +11,6 @@ import type { PonderRelativeRect } from '../../../../types/ponder';
 import {
     GRID3D_CARD_STYLE_GEOMETRY as C,
     GRID_VIEW_CARD_GEOMETRY as V,
-    LATTICE_STYLE_GEOMETRY as L,
 } from './appearanceSettings.geometry';
 import { relativeRectStyle } from '../relativeRectStyle';
 import type { PonderSurfaceDeclarations } from '../surfaceDeclarations';
@@ -169,56 +168,7 @@ const PonderGridViewCardSurface: React.FC<SurfaceProps> = ({ accent, line, outli
     </div>
 );
 
-/**
- * 播放页 · 视图：播放后进入的视图（两张小图），边缘暗角，加一组层层解锁的海报聚焦叠色。
- *
- * 叠色关着时下面什么都没有；开了才有缩进的自定义颜色和强度；开了自定义颜色才有取色器。
- * 两层结果层照这个顺序叠。
- */
-const PonderLatticeStyleSurface: React.FC<SurfaceProps> = ({ accent, line, outline, registerStateNode }) => (
-    <div className="absolute inset-0 overflow-hidden" data-ponder-lattice-style-structure>
-        <PonderSurfaceBase registerStateNode={registerStateNode}>
-            <Heading rect={L.heading} line={line} />
-            <div className="rounded-xl border" style={{ ...relativeRectStyle(L.card), borderColor: outline }}>
-                <span className="absolute inset-x-[4%] top-[24%] h-px" style={{ backgroundColor: line }} />
-            </div>
-            <LabelRow rect={L.entryView} line={line}>
-                <span className="flex h-full w-[44%] shrink-0 items-stretch gap-[6%] py-[1%]">
-                    <PictureOption marker="data-ponder-lattice-entry-player" line={line} outline={outline} accent={accent} cards="lines" selected />
-                    <PictureOption marker="data-ponder-lattice-entry-lattice" line={line} outline={outline} accent={accent} cards="wall" />
-                </span>
-            </LabelRow>
-            <ToggleRow marker="data-ponder-lattice-vignette" rect={L.vignette} line={line} accent={accent} withDesc={false} on />
-            <ToggleRow marker="data-ponder-lattice-tint" rect={L.tint} line={line} accent={accent} withDesc={false} />
-        </PonderSurfaceBase>
-
-        {/* 开了叠色：自定义颜色开关和强度滑杆出现。 */}
-        <PonderSurfaceStateLayer state="tint-on" registerStateNode={registerStateNode}>
-            <ToggleRow marker="data-ponder-lattice-tint-on" rect={L.tint} line={line} accent={accent} withDesc={false} on />
-            <ToggleRow marker="data-ponder-lattice-custom-color" rect={L.customColor} line={line} accent={accent} />
-            <SliderRow marker="data-ponder-lattice-intensity" rect={L.intensity} line={line} accent={accent} fill={0.5} />
-        </PonderSurfaceStateLayer>
-
-        {/* 再开自定义颜色：取色器占掉中间那块。 */}
-        <PonderSurfaceStateLayer state="custom-color-on" registerStateNode={registerStateNode}>
-            <ToggleRow marker="data-ponder-lattice-custom-color-on" rect={L.customColor} line={line} accent={accent} on />
-            <div
-                data-ponder-lattice-picker
-                className="overflow-hidden rounded-lg border"
-                style={{
-                    ...relativeRectStyle(L.picker),
-                    borderColor: outline,
-                    background: `linear-gradient(90deg, #ef4444, #eab308, #22c55e, #3b82f6, #a855f7, #ef4444)`,
-                }}
-            >
-                <span className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0.55), transparent 45%, rgba(0,0,0,0.6))' }} />
-            </div>
-        </PonderSurfaceStateLayer>
-    </div>
-);
-
 export default {
     'grid3d-card-style': PonderGrid3dCardStyleSurface,
     'grid-view-card-settings': PonderGridViewCardSurface,
-    'lattice-style-settings': PonderLatticeStyleSurface,
 } satisfies PonderSurfaceDeclarations;

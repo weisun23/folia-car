@@ -11,19 +11,7 @@ import type { PonderRelativeRect } from '../../../../types/ponder';
  * 分开量而不是共用一套：这几组行数不同，套同一组坐标会让高亮框落在别的行上 ——
  * 而「指着说这一行」正是这些教程唯一在做的事。
  */
-export const TRANSITION_SETTINGS_GEOMETRY = {
-    heading: { left: 0.04, top: 0.02, width: 0.30, height: 0.07 },
-    card: { left: 0.03, right: 0.03, top: 0.12, bottom: 0.02 },
-    enable: { left: 0.06, right: 0.06, top: 0.16, height: 0.11 },
-    /** 「过渡模式」那一行：左边名字，右端先是一枚状态徽章，再是两段。 */
-    modeLabel: { left: 0.06, top: 0.462, width: 0.18, height: 0.016 },
-    badge: { left: 0.33, top: 0.435, width: 0.15, height: 0.07 },
-    modeTrack: { right: 0.06, top: 0.41, width: 0.44, height: 0.12 },
-    modeCrossfade: { right: 0.284, top: 0.42, width: 0.21, height: 0.10 },
-    modeAutomix: { right: 0.066, top: 0.42, width: 0.21, height: 0.10 },
-    detail: { left: 0.06, right: 0.06, top: 0.64, height: 0.14 },
-    notice: { left: 0.06, right: 0.06, top: 0.82, height: 0.13 },
-} satisfies Record<string, PonderRelativeRect>;
+
 
 export const LIBRARY_WATCH_GEOMETRY = {
     heading: { left: 0.04, top: 0.02, width: 0.34, height: 0.08 },

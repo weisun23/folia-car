@@ -52,56 +52,6 @@ export const PlayerViewArt: React.FC<ArtProps> = ({ accentColor, className }) =>
     </svg>
 );
 
-const LATTICE_COLUMNS = 4;
-const LATTICE_ROWS = 3;
-const TILE_WIDTH = 30;
-const TILE_HEIGHT = 22;
-const TILE_GAP = 6;
-const FOCUSED_COLUMN = 1;
-const FOCUSED_ROW = 1;
-
-/** Lattice view: the whole queue as a poster wall, with the playing poster lifted out of it. */
-export const LatticeViewArt: React.FC<ArtProps> = ({ accentColor, className }) => (
-    <svg viewBox="0 0 160 100" className={className} role="presentation" aria-hidden="true">
-        <rect {...FRAME_PROPS} />
-        {Array.from({ length: LATTICE_ROWS }).flatMap((_, row) => (
-            Array.from({ length: LATTICE_COLUMNS }).map((__, column) => {
-                const isFocused = row === FOCUSED_ROW && column === FOCUSED_COLUMN;
-                const x = 11 + column * (TILE_WIDTH + TILE_GAP);
-                const y = 11 + row * (TILE_HEIGHT + TILE_GAP);
-                if (isFocused) {
-                    // Drawn oversized and centred on its own cell, which is how the wall marks the
-                    // song that is actually sounding.
-                    return (
-                        <rect
-                            key={`${row}-${column}`}
-                            x={x - 4}
-                            y={y - 4}
-                            width={TILE_WIDTH + 8}
-                            height={TILE_HEIGHT + 8}
-                            rx="5"
-                            fill={accentColor}
-                            fillOpacity="0.9"
-                        />
-                    );
-                }
-                return (
-                    <rect
-                        key={`${row}-${column}`}
-                        x={x}
-                        y={y}
-                        width={TILE_WIDTH}
-                        height={TILE_HEIGHT}
-                        rx="4"
-                        fill="currentColor"
-                        fillOpacity={0.16}
-                    />
-                );
-            })
-        ))}
-    </svg>
-);
-
 const STAY_COLUMNS = 3;
 const STAY_ROWS = 2;
 const STAY_CARD_WIDTH = 38;

@@ -78,7 +78,7 @@ const buildWith = (effectsPreset: 'lofi' | 'flat') => {
     const graph = buildPlaybackGraph({
         context: context as unknown as AudioContext,
         analyser: analyser as unknown as AnalyserNode,
-        connectDecks: () => true,
+        connectSource: () => true,
         equalizerNodesRef: { current: [] },
         settings,
     });
@@ -142,11 +142,11 @@ describe('buildPlaybackGraph', () => {
         const graph = buildPlaybackGraph({
             context: context as unknown as AudioContext,
             analyser: analyser as unknown as AnalyserNode,
-            connectDecks: () => false,
+            connectSource: () => false,
             equalizerNodesRef: { current: [] },
             settings: resolveAudioEqualizerSettings({ enabled: false }),
         });
-        expect(graph.decksConnected).toBe(false);
+        expect(graph.sourceConnected).toBe(false);
         expect(graph.gainNode).toBeDefined();
     });
 });

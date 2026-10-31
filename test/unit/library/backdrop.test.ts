@@ -63,8 +63,8 @@ describe('library backdrop contract', () => {
     it('resolves the backdrop with the actual surface suite, including fallback', () => {
         expect(resolveLibrarySurface('collection', 'grid').transitions?.backdrop).toBe(backdrop);
         expect(resolveLibrarySurface('artist', 'unknown-suite').transitions?.backdrop).toBe(backdrop);
-        expect(resolveLibrarySurface('collection', 'tui').transitions?.backdrop).toBeUndefined();
-        expect(resolveLibrarySurface('artist', 'tui').transitions?.backdrop).toBeUndefined();
+        expect(resolveLibrarySurface('collection', 'tui').transitions?.backdrop).toBe(backdrop);
+        expect(resolveLibrarySurface('artist', 'tui').transitions?.backdrop).toBe(backdrop);
     });
 
     it('uses a neutral SSR snapshot and leaves undeclared backdrop transitions enabled', () => {

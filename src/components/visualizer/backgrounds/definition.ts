@@ -1,11 +1,8 @@
 import React from 'react';
-import type { BeatEffectDef } from '../../../services/beatFx/beatEffects';
 import type { MotionValue } from 'framer-motion';
 import type {
     AudioBands,
-    MonetBackgroundImage,
     Theme,
-    UrlBackgroundItem,
     VisualizerBackgroundMode,
 } from '../../../types';
 import type { VisualizerModeCommand } from '../definition';
@@ -30,15 +27,6 @@ export interface VisualizerBackgroundConfig {
     common?: {
         useCoverColorBg?: boolean;
         opacity?: number;
-        disableGeometricBackground?: boolean;
-        disableVignette?: boolean;
-    };
-    customImage?: MonetBackgroundImage | null;
-    // A background's tuning lies here under the background's id, as a BackgroundTuningSlot: its
-    // tuning.ts adds that member (declare module), so this file lists no background's tuning.
-    url?: {
-        items?: UrlBackgroundItem[];
-        selectedId?: string | null;
     };
 }
 
@@ -47,21 +35,6 @@ export interface VisualizerBackgroundActions {
     common?: {
         onCoverColorChange?: (enabled: boolean) => void;
         onOpacityChange?: (opacity: number) => void;
-        onDisableGeometricChange?: (disabled: boolean) => void;
-        onDisableVignetteChange?: (disabled: boolean) => void;
-    };
-    customImage?: {
-        onUpload?: (files: File[]) => Promise<{ ok: boolean; error?: string; }>;
-        onClear?: () => Promise<void> | void;
-        isLoading?: boolean;
-    };
-    // The actions of a background's tuning lie here under the background's id, as a
-    // BackgroundTuningActionSlot: its tuning.ts adds that member.
-    url?: {
-        onAdd?: (item: UrlBackgroundItem) => void;
-        onUpdate?: (id: string, patch: Partial<Omit<UrlBackgroundItem, 'id'>>) => void;
-        onDelete?: (id: string) => void;
-        onSelect?: (id: string | null) => void;
     };
 }
 
@@ -81,8 +54,6 @@ export interface VisualizerBackgroundRenderProps {
      * 0 or left out where it changes at once.
      */
     blendMs?: number;
-    /** Where given, that blend plays along this (0..1, a blend's song hand-off) instead of over blendMs. */
-    blendProgress?: MotionValue<number>;
 }
 
 export interface VisualizerBackgroundSettingsProps {
@@ -131,11 +102,6 @@ export interface VisualizerBackgroundRegistryEntry {
     renderSettingsPanel?: (props: VisualizerBackgroundSettingsProps) => React.ReactNode;
     renderQuickControls?: (props: VisualizerBackgroundQuickControlsProps) => React.ReactNode;
     resetSettings?: (actions?: VisualizerBackgroundActions) => void;
-    /*
-     * The beat effects this background draws under 智能动感模式, like the visualizer entries' list of
-     * the same name (../definition.ts); Latent's onset pulse following the beats is one (retired).
-     */
-    beatEffects?: readonly BeatEffectDef[];
 }
 
 export interface VisualizerBackgroundEntryModule {

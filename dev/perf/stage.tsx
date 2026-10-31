@@ -279,7 +279,6 @@ const LiveBridge: React.FC<{ audio: HTMLAudioElement; analyser: AnalyserNode }> 
         effectiveLoopMode: 'off',
 
         lyricTimelineOffsetMs: 0,
-        isTransitionAudible: never,
     });
     return null;
 };

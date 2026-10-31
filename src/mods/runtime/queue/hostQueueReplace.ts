@@ -1,5 +1,5 @@
 import type { SongResult } from '@/types';
-import { replacePlayQueue, selectIsShowingTail, usePlaybackStore } from '@/stores/usePlaybackStore';
+import { replacePlayQueue, usePlaybackStore } from '@/stores/usePlaybackStore';
 import { noteWholeQueueWrite } from '@/services/wholeQueueWrites';
 import { isStagePlaybackSong, samePlaybackKeySequence } from '@/utils/appPlaybackGuards';
 import type { FoliumQueueReplaceRefusal, FoliumQueueReplaceResult } from '../../folium/contract';
@@ -95,7 +95,7 @@ const refused = (
 
 /**
  * Replaces the store's queue with the songs behind `refs` (song refs, checked by the service), if it is
- * still at `expectedVersion`. Refusals in the contract's order: stage, transition, stale-version, the
+ * still at `expectedVersion`. Refusals in the contract's order: stale-version, the
  * songs from the first (stale-ref, not-queueable), rate-limited. The songs go in as the ref pool holds
  * them, in order: no filtering of unavailable songs, no queue-add setting, duplicates kept. Personal FM
  * ends. Nothing about what plays changes.
@@ -104,10 +104,6 @@ export const replaceFoliumQueue = (modId: string, refs: readonly string[], expec
     const state = usePlaybackStore.getState();
     const kind = resolveFoliumQueueKind(state);
     const version = readFoliumQueueVersion(state.playQueue, kind);
-    // The Stage holds the main queue in its own snapshot, which this does not touch.
-    // Mid-blend the queue has moved on to the arriving song while the picture still shows the outgoing
-    // one: a mirror built from what the mod saw would be a song off.
-    if (selectIsShowingTail(state)) return refused('transition', version);
     if (expectedVersion !== version) return refused('stale-version', version);
 
     const next: SongResult[] = [];

@@ -33,10 +33,8 @@ const { createQqAuthSessionRepository } = require('./qq/qqAuthSessionRepository.
 const { createLocalCoverAssetStore, getLocalCoverAssetDirectory } = require('./localCoverAssets.cjs');
 const { resolveCacheLimit, selectEvictions } = require('./audioCachePrune.cjs');
 const { removeAudioCacheFileOfSize } = require('./audioCacheRemove.cjs');
-const { createAnalysisHost } = require('./analysis/host.cjs');
 const { createDebugHost, runtimeLine } = require('./debug/debugHost.cjs');
 const { createCrashLog, installCrashHandlers, flushPageStorage } = require('./debug/crashLog.cjs');
-const { measureLeftovers, removeDownloadedLeftovers } = require('./analysis/modelPaths.cjs');
 const { resolveLinuxPasswordStore } = require('./linuxPasswordStore.cjs');
 const { resolveLinuxVulkanChoice, logLinuxVulkanChoice } = require('./linuxVulkan.cjs');
 
@@ -610,9 +608,6 @@ const DEFAULT_WINDOW_BOUNDS = {
 };
 const WINDOW_STATE_SAVE_DEBOUNCE_MS = 300;
 const CACHE_DIRECTORY_SETTING_KEY = 'CACHE_DIRECTORY';
-// The 模型目录 earlier versions (up to 0.7.20) let the listener choose for automix's downloads. Never
-// written now; read once to offer deleting what is left there, then cleared (legacy-models-*).
-const LEGACY_MODELS_DIRECTORY_SETTING_KEY = 'MODELS_DIRECTORY';
 
 
 
@@ -670,17 +665,10 @@ function getPublicSettings() {
 }
 
 
-// Both models, in a child process. Registers their IPC handlers; the renderer falls back to its
-// own estimators whenever they answer null, which is what the web build always gets.
 // The developer debug module: the runtime log and the memory monitor, both switched from
 // Settings > Developer. Created BEFORE the analysis host, which logs through it.
 createDebugHost({ app, ipcMain, store, BrowserWindow });
 logLinuxVulkanChoice(linuxVulkan, linuxGraphicsMode);
-
-const analysisHost = createAnalysisHost({
-  app, ipcMain, getModelsDir: getBundledModelsDirectory,
-});
-
 
 function getStoredWindowState() {
   const storedBounds = store.get('WINDOW_BOUNDS');
@@ -799,18 +787,6 @@ function getConfiguredCacheDirectory() {
   return typeof configured === 'string' && configured.trim().length > 0
     ? configured
     : getDefaultCacheDirectory();
-}
-
-// The models ship inside the installer - Beat This! final0 and htdemucs, the WebGPU exports both
-// runtimes read (electron/analysis/modelPaths.cjs) - and are read from there alone. Earlier versions
-// downloaded them, or older forms of them, into userData/models; those copies are deleted once at
-// startup (removeDownloadedLeftovers), as nothing reads them any more.
-function getDownloadedModelsDirectory() {
-  return path.join(app.getPath('userData'), 'models');
-}
-
-function getBundledModelsDirectory() {
-  return path.join(app.isPackaged ? process.resourcesPath : path.join(__dirname, '..'), 'models');
 }
 
 function getAudioCacheDirectory() {
@@ -2239,66 +2215,6 @@ ipcMain.handle('reset-cache-directory', () => {
     path: getConfiguredCacheDirectory(),
     isDefault: true,
   };
-});
-
-// What earlier versions downloaded, gone from this machine: up to 330MB nothing reads now. Once per
-// launch, off the startup path; a file that will not go (in use, read-only) is tried again next time.
-app.whenReady().then(() => setTimeout(() => {
-  removeDownloadedLeftovers(getDownloadedModelsDirectory())
-    .then(({ removed, bytes }) => {
-      if (removed.length) console.log(`[Models] removed ${removed.length} downloaded model files (${Math.round(bytes / 1048576)}MB) the app no longer reads`);
-    })
-    .catch((error) => console.warn('[Models] could not remove the old downloads', error?.message || error));
-}, 10_000));
-
-// The same leftovers in the folder the listener chose for them (LEGACY_MODELS_DIRECTORY_SETTING_KEY)
-// are theirs, not the app's: deleted only when they say so, from the one-time prompt in the renderer
-// (components/modal/LegacyModelsPrompt.tsx). Only the old files go, never the folder or anything else
-// in it (removeDownloadedLeftovers). Answered or dismissed, the setting is cleared and never asked again.
-const getLegacyModelsDirectory = () => {
-  const configured = store.get(LEGACY_MODELS_DIRECTORY_SETTING_KEY);
-  if (typeof configured !== 'string' || !configured.trim()) return null;
-  const dir = path.resolve(configured.trim());
-  // userData/models is cleaned above without asking; the installer's own is never a leftover.
-  const ours = [getDownloadedModelsDirectory(), getBundledModelsDirectory()].map(own => path.resolve(own));
-  return ours.includes(dir) ? null : dir;
-};
-
-ipcMain.handle('legacy-models-check', async () => {
-  const dir = getLegacyModelsDirectory();
-  if (!dir) {
-    store.delete(LEGACY_MODELS_DIRECTORY_SETTING_KEY);
-    return null;
-  }
-  const { paths, bytes } = await measureLeftovers(dir);
-  if (!paths.length) {
-    // Moved, emptied by hand, or on a drive that is not connected: nothing to ask about. A drive that
-    // comes back later is not asked about either - the folder is the listener's to tidy from here.
-    store.delete(LEGACY_MODELS_DIRECTORY_SETTING_KEY);
-    return null;
-  }
-  return { dir, count: paths.length, bytes };
-});
-
-ipcMain.handle('legacy-models-resolve', async (_event, action) => {
-  const dir = getLegacyModelsDirectory();
-  if (action === 'delete' && dir) {
-    try {
-      const { removed, bytes } = await removeDownloadedLeftovers(dir);
-      console.log(`[Models] removed ${removed.length} old model files (${Math.round(bytes / 1048576)}MB) from ${dir}, as asked`);
-    } catch (error) {
-      // Kept, so the prompt comes back next launch rather than leaving files it said it would delete.
-      console.warn('[Models] could not remove the old models in the chosen folder', error?.message || error);
-      return { ok: false };
-    }
-  }
-  store.delete(LEGACY_MODELS_DIRECTORY_SETTING_KEY);
-  return { ok: true };
-});
-
-ipcMain.handle('legacy-models-open', async () => {
-  const dir = getLegacyModelsDirectory();
-  return dir ? (await shell.openPath(dir)) === '' : false;
 });
 
 ipcMain.handle('open-external-url', (event, url) => {

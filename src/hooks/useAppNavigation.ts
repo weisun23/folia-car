@@ -22,11 +22,9 @@ import {
     type NavigationHistoryState,
 } from './navigationHistoryJournal';
 import { useAppViewStore } from '../stores/useAppViewStore';
-import type { AppView, LatticeSource } from '../stores/useAppViewStore';
+import type { AppView } from '../stores/useAppViewStore';
 import { usePlaybackStore } from '../stores/usePlaybackStore';
 import { resolvePlaybackSurface, usePlaybackEntryViewStore, type PlaybackEntryView } from '../stores/usePlaybackEntryViewStore';
-import { setStatusMessage } from '../stores/useStatusMessageStore';
-import i18n from '../i18n/config';
 
 // src/hooks/useAppNavigation.ts
 
@@ -75,15 +73,8 @@ export const shouldReplacePlayerNavigation = (
     state: NavigationHistoryState | null,
 ): boolean => state?.view === 'player';
 
-export const resolvePlayerCapsuleNavigationTarget = (
-    view: ViewState,
-    playbackEntryView: PlaybackEntryView,
-    isFmMode: boolean,
-): 'player' | 'lattice' | null => {
-    if (view === 'lattice') return null;
-    // fb3：「留在原处」没有自己的视图，显式要求进入播放视图（胶囊、启动、bravais 的「进入」）时去播放页。
-    return resolvePlaybackSurface(playbackEntryView) === 'lattice' && !isFmMode ? 'lattice' : 'player';
-};
+/** 显式进入播放页统一打开保留的播放器。 */
+export const resolvePlayerCapsuleNavigationTarget = (_view: ViewState, _playbackEntryView: PlaybackEntryView, _isFmMode: boolean): 'player' => 'player';
 
 const getSearchHistorySnapshot = (): NavigationHistoryState['search'] => {
     const searchState = useSearchNavigationStore.getState();
@@ -96,41 +87,8 @@ const getSearchHistorySnapshot = (): NavigationHistoryState['search'] => {
         : null;
 };
 
-/**
- * Which view a launch lands on. "Open player on launch" means "open the playback surface", so it
- * follows the stored playback entry preference and reuses the capsule's Lattice rule: Lattice only
- * when it can actually show something (non-empty queue, not FM), otherwise the player.
- */
-export const resolveStartupView = ({
-    openPlayerOnLaunch,
-    playbackEntryView,
-    isFmMode,
-    queueLength,
-}: {
-    openPlayerOnLaunch: boolean;
-    playbackEntryView: PlaybackEntryView;
-    isFmMode: boolean;
-    queueLength: number;
-}): 'home' | 'player' | 'lattice' => {
-    if (!openPlayerOnLaunch) return 'home';
-    if (queueLength <= 0) return 'player';
-    return resolvePlayerCapsuleNavigationTarget('home', playbackEntryView, isFmMode) ?? 'player';
-};
-
-/** Whether a launch wanted Lattice but had to start on the player because the queue was not restored yet. */
-export const isStartupLatticeDeferred = ({
-    openPlayerOnLaunch,
-    playbackEntryView,
-    isFmMode,
-}: {
-    openPlayerOnLaunch: boolean;
-    playbackEntryView: PlaybackEntryView;
-    isFmMode: boolean;
-}): boolean => openPlayerOnLaunch && playbackEntryView === 'lattice' && !isFmMode;
-
-// The last session is restored asynchronously (IndexedDB), so the queue is still empty when the
-// startup view is chosen; a deferred Lattice launch waits at most this long for it.
-const STARTUP_LATTICE_RESTORE_WINDOW_MS = 10000;
+/** 启动时沿用进入播放器的偏好，历史拼贴选择已在偏好读取时回退。 */
+export const resolveStartupView = ({ openPlayerOnLaunch }: { openPlayerOnLaunch: boolean; playbackEntryView: PlaybackEntryView; isFmMode: boolean; queueLength: number }): 'home' | 'player' => openPlayerOnLaunch ? 'player' : 'home';
 
 const getStartupView = (): ViewState => resolveStartupView({
     openPlayerOnLaunch: localStorage.getItem(OPEN_PLAYER_ON_LAUNCH_KEY) === 'true',
@@ -146,18 +104,11 @@ const LOCAL_MUSIC_LAST_ROW_KEY = 'folia_local_music_last_row';
 // 最多等这么久。应用内返回不受它限制（连按返回本来就该一层层退）。
 const COLLECTION_TRAVERSAL_TIMEOUT_MS = 1000;
 
-export const blockLatticeNavigationInFm = (): boolean => {
-    if (!usePlaybackStore.getState().isFmMode) return false;
-    setStatusMessage({ type: 'info', text: i18n.t('status.latticeUnavailableInFm') });
-    return true;
-};
-
 export function useAppNavigation() {
     // The view itself lives in useAppViewStore so that consumers far from here can read it
     // without being handed it; this hook stays the only writer.
     const currentView = useAppViewStore(state => state.view);
     const setCurrentView = useAppViewStore(state => state.setView);
-    const isFmMode = usePlaybackStore(state => state.isFmMode);
     const [focusedPlaylistIndex, setFocusedPlaylistIndex] = useState(0);
     // 应用历史记录的内存日志（N1）：面包屑跳层（popCollectionTo）据此算出要后退几步。寿命与这个 hook 相同（App 只挂一份）。
     const [historyJournal] = useState(createNavigationHistoryJournal);
@@ -211,8 +162,8 @@ export function useAppNavigation() {
     const restoreHistoryState = useCallback((state: NavigationHistoryState) => {
         localStorage.setItem(LAST_APP_VIEW_KEY, state.view);
         // Before the view: the wall reads what it shows when it is put up.
-        if (state.view === 'lattice') useAppViewStore.getState().setLatticeSource(state.latticeSource ?? 'queue');
-        setCurrentView(state.view);
+        // 刷新前遗留的已移除视图记录回到首页，不能让浏览器后退进入空白页。
+        setCurrentView(state.view === 'player' ? 'player' : 'home');
         useCollectionNavigationStore.getState().restore(state.collection ?? null);
         if (state.search) {
             useSearchNavigationStore.getState().restoreSearch(state.search);
@@ -227,14 +178,12 @@ export function useAppNavigation() {
         hash,
         search = null,
         collection = null,
-        latticeSource,
     }: {
         view: ViewState;
         replace?: boolean;
         hash?: string;
         search?: NavigationHistoryState['search'];
         collection?: NavigationHistoryState['collection'];
-        latticeSource?: LatticeSource;
     }) => {
         const currentHistoryIndex = getAppHistoryIndex(window.history.state);
         const nextState: NavigationHistoryState = {
@@ -244,7 +193,6 @@ export function useAppNavigation() {
                 collection,
                 replace ? currentHistoryIndex : currentHistoryIndex + 1,
             ),
-            ...(latticeSource === 'explore' ? { latticeSource } : {}),
         };
         const method = replace ? window.history.replaceState.bind(window.history) : window.history.pushState.bind(window.history);
         // 当前记录可能是别处直接 pushState 写的（例如 suite 自己的面板记录），压栈前先把它同步进日志。
@@ -270,62 +218,18 @@ export function useAppNavigation() {
         window.history.replaceState(
             initialState,
             '',
-            initialView === 'player' ? '#player' : initialView === 'lattice' ? '#lattice' : (window.location.pathname + window.location.search),
+            initialView === 'player' ? '#player' : (window.location.pathname + window.location.search),
         );
         historyJournal.reset(initialState);
         restoreHistoryState(initialState);
         resetLocalNavigationContext();
-
-        // A Lattice launch cannot be decided up front: the queue arrives after the session restore.
-        // Start on the player (as before) and swap to Lattice in place once the queue lands, but only
-        // if the listener has not moved on, so this never overrides a navigation they made.
-        let unsubscribeDeferredLattice: (() => void) | null = null;
-        let deferredLatticeTimer: ReturnType<typeof setTimeout> | null = null;
-        const cancelDeferredLattice = () => {
-            unsubscribeDeferredLattice?.();
-            unsubscribeDeferredLattice = null;
-            if (deferredLatticeTimer !== null) clearTimeout(deferredLatticeTimer);
-            deferredLatticeTimer = null;
-        };
-        const startupOptions = {
-            openPlayerOnLaunch: localStorage.getItem(OPEN_PLAYER_ON_LAUNCH_KEY) === 'true',
-            playbackEntryView: usePlaybackEntryViewStore.getState().playbackEntryView,
-            isFmMode: usePlaybackStore.getState().isFmMode,
-        };
-        if (initialView === 'player' && isStartupLatticeDeferred(startupOptions)) {
-            const tryUpgrade = () => {
-                const playback = usePlaybackStore.getState();
-                const historyState = window.history.state as NavigationHistoryState | null;
-                const stillOnStartupEntry = useAppViewStore.getState().view === 'player'
-                    && historyState?.view === 'player'
-                    && getAppHistoryIndex(historyState) === 0;
-                if (!stillOnStartupEntry || playback.isFmMode) {
-                    cancelDeferredLattice();
-                    return;
-                }
-                if (playback.playQueue.length === 0) return;
-                cancelDeferredLattice();
-                const target = resolveStartupView({
-                    ...startupOptions,
-                    isFmMode: playback.isFmMode,
-                    queueLength: playback.playQueue.length,
-                });
-                if (target !== 'lattice') return;
-                const upgradedState = buildHistoryState('lattice');
-                window.history.replaceState(upgradedState, '', '#lattice');
-                historyJournal.record(upgradedState, 'replace');
-                restoreHistoryState(upgradedState);
-            };
-            unsubscribeDeferredLattice = usePlaybackStore.subscribe(tryUpgrade);
-            deferredLatticeTimer = setTimeout(cancelDeferredLattice, STARTUP_LATTICE_RESTORE_WINDOW_MS);
-        }
 
         const handlePopState = (event: PopStateEvent) => {
             finishCollectionTraversal();
             const state = event.state as NavigationHistoryState | null;
             if (!state) {
                 const fallbackState = buildHistoryState(getStartupView());
-                window.history.replaceState(fallbackState, '', fallbackState.view === 'player' ? '#player' : fallbackState.view === 'lattice' ? '#lattice' : '#home');
+                window.history.replaceState(fallbackState, '', fallbackState.view === 'player' ? '#player' : '#home');
                 historyJournal.reset(fallbackState);
                 restoreHistoryState(fallbackState);
                 return;
@@ -339,7 +243,6 @@ export function useAppNavigation() {
 
         window.addEventListener('popstate', handlePopState);
         return () => {
-            cancelDeferredLattice();
             finishCollectionTraversal();
             window.removeEventListener('popstate', handlePopState);
         };
@@ -358,17 +261,6 @@ export function useAppNavigation() {
         });
     }, [pushNavigationState]);
 
-    useEffect(() => {
-        if (!isFmMode || currentView !== 'lattice') return;
-        // A wall of the explore page's entries shows no queue, so FM has nothing to take it down for.
-        if (useAppViewStore.getState().latticeSource === 'explore') return;
-        const collection = useCollectionNavigationStore.getState().snapshot;
-        const search = getSearchHistorySnapshot();
-        // FM owns and extends its queue dynamically, so replace a stale Lattice entry instead of
-        // leaving it in browser history where Back would immediately reopen an unsupported view.
-        pushNavigationState({ view: 'player', replace: true, hash: '#player', search, collection });
-    }, [currentView, isFmMode, pushNavigationState]);
-
     const navigateToHome = useCallback(() => {
         if (useAppViewStore.getState().view === 'home') {
             return;
@@ -385,71 +277,14 @@ export function useAppNavigation() {
         });
     }, [pushNavigationState]);
 
-    // `source`: the home header's pill, pressed on the explore tab, asks for the explore page's
-    // entries. Every other way in shows the play queue. (Several callers are click handlers and
-    // hand over the event: whatever is not 'explore' is the queue.)
-    const navigateToLattice = useCallback((source?: LatticeSource) => {
-        const latticeSource: LatticeSource = source === 'explore' ? 'explore' : 'queue';
-        // FM owns its queue and extends it as it plays, so the wall cannot show it. The explore
-        // page's entries are no queue: that wall opens in FM too.
-        if (latticeSource === 'queue' && blockLatticeNavigationInFm()) return;
-        if (useAppViewStore.getState().view === 'lattice') return;
-        useSearchNavigationStore.getState().hideSearchOverlay();
-        // A wall opened anew starts where an opening starts, not on the tile an earlier one was left on.
-        useAppViewStore.getState().setLatticeReturnTileId(null);
-        pushNavigationState({
-            view: 'lattice',
-            hash: '#lattice',
-            latticeSource,
-        });
-    }, [pushNavigationState]);
-
-    /**
-     * Where starting a song lands. Reads the stored preference rather than each caller deciding,
-     * so every "play this" path agrees on one answer.
-     *
-     * Only redirects when the listener is arriving from somewhere else. Player and Lattice are both
-     * playback surfaces, and this also runs on auto-advance — moving someone from the one they are
-     * watching to the other because a track ended would be the setting reaching too far.
-     *
-     * FM falls back to the player silently: Lattice cannot show an FM queue, and the usual
-     * "unavailable in FM" toast would be noise when nobody asked to open it.
-     */
+    /** 播放动作保留「留在原处」偏好，显式胶囊入口仍打开播放器。 */
     const navigateToPlaybackView = useCallback(() => {
         const view = useAppViewStore.getState().view;
-        if (view === 'lattice') return;
-        const entryView = usePlaybackEntryViewStore.getState().playbackEntryView;
-        // fb3「留在原处」：播放不带人去任何地方——资料库的卡片 / 墙自己显示正在播放（暂停 / 继续）。
-        // 已经在播放页上（例如自动切歌）时照旧走下面的 navigateToPlayer，与另外两个值一致。
-        if (entryView === 'stay' && view !== 'player') return;
-        if (entryView === 'lattice' && view !== 'player' && !usePlaybackStore.getState().isFmMode) {
-            navigateToLattice();
-            return;
-        }
+        if (usePlaybackEntryViewStore.getState().playbackEntryView === 'stay' && view !== 'player') return;
         navigateToPlayer();
-    }, [navigateToLattice, navigateToPlayer]);
+    }, [navigateToPlayer]);
 
-    const navigateFromPlayerCapsule = useCallback(() => {
-        const target = resolvePlayerCapsuleNavigationTarget(
-            useAppViewStore.getState().view,
-            usePlaybackEntryViewStore.getState().playbackEntryView,
-            usePlaybackStore.getState().isFmMode,
-        );
-        if (target === 'lattice') {
-            navigateToLattice();
-        } else if (target === 'player') {
-            navigateToPlayer();
-        }
-    }, [navigateToLattice, navigateToPlayer]);
-
-    const navigateBackFromLattice = useCallback(() => {
-        const state = window.history.state as NavigationHistoryState | null;
-        if (state?.view === 'lattice' && getAppHistoryIndex(state) > 0) {
-            window.history.back();
-            return;
-        }
-        navigateToHome();
-    }, [navigateToHome]);
+    const navigateFromPlayerCapsule = navigateToPlayer;
 
     const navigateDirectHome = useCallback((options?: { clearContext?: boolean; }) => {
         const clearContext = options?.clearContext ?? true;
@@ -649,8 +484,6 @@ export function useAppNavigation() {
         navigateToPlaybackView,
         navigateFromPlayerCapsule,
         navigateToHome,
-        navigateToLattice,
-        navigateBackFromLattice,
         navigateBackFromPlayer,
         navigateDirectHome,
         navigateToSearch,

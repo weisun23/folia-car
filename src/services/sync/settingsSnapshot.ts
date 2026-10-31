@@ -1,5 +1,4 @@
 import { useVisualizerSettingsStore, type VisualizerSettingsState } from '../../stores/useVisualizerSettingsStore';
-import { toStoredSmartBeat } from '../../stores/visualizerSettingsPersistence';
 import { useTypographySettingsStore, type TypographySettingsState } from '../../stores/useTypographySettingsStore';
 import { useLyricSettingsStore, type LyricSettingsState } from '../../stores/useLyricSettingsStore';
 import { useHomeLayoutSettingsStore, type HomeLayoutSettingsState } from '../../stores/useHomeLayoutSettingsStore';
@@ -56,26 +55,7 @@ export const buildSyncedVisualSettings = (state: SyncableSettingsState): SyncedV
     // Frozen: the 13 lyric-style tunings below predate the visualizerTunings bundle, which carries any
     // new style. Do not add a lyric style here.
     classicTuning: state.classicTuning,
-    cadenzaTuning: state.cadenzaTuning,
-    partitaTuning: state.partitaTuning,
-    fumeTuning: state.fumeTuning,
-    claddaghTuning: state.claddaghTuning,
-    cappellaTuning: state.cappellaTuning,
-    tiltTuning: state.tiltTuning,
-    dioramaTuning: state.dioramaTuning,
-    monetBackgroundTuning: state.monetBackgroundTuning,
-    nomandBackgroundTuning: state.nomandBackgroundTuning,
-    latentBackgroundTuning: state.latentBackgroundTuning,
-    soraBackgroundTuning: state.soraBackgroundTuning,
-    monetTuning: state.monetTuning,
-    pendoloTuning: state.pendoloTuning,
-    sonnetTuning: state.sonnetTuning,
     // With the one switch an older build reads (toStoredSmartBeat).
-    smartBeat: toStoredSmartBeat(state.smartBeat),
-    temperaTuning: state.temperaTuning,
-    lumiereTuning: state.lumiereTuning,
-    urlBackgroundList: state.urlBackgroundList,
-    urlBackgroundSelectedId: state.urlBackgroundSelectedId,
     homeLayoutStyle: state.homeLayoutStyle,
     grid3dCardStyle: state.grid3dCardStyle,
 });
@@ -128,25 +108,6 @@ export const applySyncedVisualSettings = (
     // Frozen: the 13 lyric-style tunings below predate the visualizerTunings bundle, which carries any
     // new style. Do not add a lyric style here.
     if (settings.visualizerTunings === undefined && settings.classicTuning !== undefined) state.handleSetClassicTuning(settings.classicTuning as Parameters<SyncableSettingsState['handleSetClassicTuning']>[0]);
-    if (settings.visualizerTunings === undefined && settings.cadenzaTuning !== undefined) state.handleSetCadenzaTuning(settings.cadenzaTuning as Parameters<SyncableSettingsState['handleSetCadenzaTuning']>[0]);
-    if (settings.visualizerTunings === undefined && settings.partitaTuning !== undefined) state.handleSetPartitaTuning(settings.partitaTuning as Parameters<SyncableSettingsState['handleSetPartitaTuning']>[0]);
-    if (settings.visualizerTunings === undefined && settings.fumeTuning !== undefined) state.handleSetFumeTuning(settings.fumeTuning as Parameters<SyncableSettingsState['handleSetFumeTuning']>[0]);
-    if (settings.visualizerTunings === undefined && settings.claddaghTuning !== undefined) state.handleSetCladdaghTuning(settings.claddaghTuning as Parameters<SyncableSettingsState['handleSetCladdaghTuning']>[0]);
-    if (settings.visualizerTunings === undefined && settings.cappellaTuning !== undefined) state.handleSetCappellaTuning(settings.cappellaTuning as Parameters<SyncableSettingsState['handleSetCappellaTuning']>[0]);
-    if (settings.visualizerTunings === undefined && settings.tiltTuning !== undefined) state.handleSetTiltTuning(settings.tiltTuning as Parameters<SyncableSettingsState['handleSetTiltTuning']>[0]);
-    if (settings.visualizerTunings === undefined && settings.dioramaTuning !== undefined) state.handleSetDioramaTuning(settings.dioramaTuning as Parameters<SyncableSettingsState['handleSetDioramaTuning']>[0]);
-    if (settings.monetBackgroundTuning !== undefined) state.handleSetMonetBackgroundTuning(settings.monetBackgroundTuning as Parameters<SyncableSettingsState['handleSetMonetBackgroundTuning']>[0]);
-    if (settings.nomandBackgroundTuning !== undefined) state.handleSetNomandBackgroundTuning(settings.nomandBackgroundTuning as Parameters<SyncableSettingsState['handleSetNomandBackgroundTuning']>[0]);
-    if (settings.latentBackgroundTuning !== undefined) state.handleSetLatentBackgroundTuning(settings.latentBackgroundTuning as Parameters<SyncableSettingsState['handleSetLatentBackgroundTuning']>[0]);
-    if (settings.soraBackgroundTuning !== undefined) state.handleSetSoraBackgroundTuning(settings.soraBackgroundTuning as Parameters<SyncableSettingsState['handleSetSoraBackgroundTuning']>[0]);
-    if (settings.visualizerTunings === undefined && settings.monetTuning !== undefined) state.handleSetMonetTuning(settings.monetTuning as Parameters<SyncableSettingsState['handleSetMonetTuning']>[0]);
-    if (settings.visualizerTunings === undefined && settings.pendoloTuning !== undefined) state.handleSetPendoloTuning(settings.pendoloTuning as Parameters<SyncableSettingsState['handleSetPendoloTuning']>[0]);
-    if (settings.visualizerTunings === undefined && settings.sonnetTuning !== undefined) state.handleSetSonnetTuning(settings.sonnetTuning as Parameters<SyncableSettingsState['handleSetSonnetTuning']>[0]);
-    if (settings.smartBeat !== undefined) state.handleSetSmartBeat(settings.smartBeat as Parameters<SyncableSettingsState['handleSetSmartBeat']>[0]);
-    if (settings.visualizerTunings === undefined && settings.temperaTuning !== undefined) state.handleSetTemperaTuning(settings.temperaTuning as Parameters<SyncableSettingsState['handleSetTemperaTuning']>[0]);
-    if (settings.visualizerTunings === undefined && settings.lumiereTuning !== undefined) state.handleSetLumiereTuning(settings.lumiereTuning as Parameters<SyncableSettingsState['handleSetLumiereTuning']>[0]);
-    if (settings.urlBackgroundList !== undefined) state.handleSetUrlBackgroundList(settings.urlBackgroundList as Parameters<SyncableSettingsState['handleSetUrlBackgroundList']>[0]);
-    if (settings.urlBackgroundSelectedId !== undefined) state.handleSetUrlBackgroundSelectedId(settings.urlBackgroundSelectedId);
     if (settings.homeLayoutStyle !== undefined) state.handleSetHomeLayoutStyle(settings.homeLayoutStyle);
     if (settings.grid3dCardStyle !== undefined) state.handleSetGrid3dCardStyle(settings.grid3dCardStyle);
 };

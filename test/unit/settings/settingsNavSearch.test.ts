@@ -21,11 +21,11 @@ const AI: SettingsGroupDef = { id: 'electronSettings', titleKey: 'options.electr
 // A group the web has too, with one row only the desktop app draws.
 const MEDIA: SettingsGroupDef = { id: 'mediaCache', titleKey: 'options.mediaCache' };
 // A group whose id is a place a command names (settingsAnchorModel).
-const TRANSITION: SettingsGroupDef = { id: 'transitionSettings', titleKey: 'options.transitionSettings' };
+const SOUND: SettingsGroupDef = { id: 'audioOutputSettings', titleKey: 'options.settingsHeadingSound' };
 const PAGE_OPTIONS = {
     home: [option(GRID, 'gridViewSquareCard', 'options.gridViewSquareCard')],
     appearance: [option(AI, 'aiProvider', 'options.aiProvider')],
-    playback: [option(TRANSITION, 'transitionEnable', 'options.transitionEnable')],
+    playback: [option(SOUND, 'audioOutputDevice', 'options.audioOutputDevice')],
     storage: [
         option(MEDIA, 'enableMediaCache', 'options.enableMediaCache'),
         option(MEDIA, 'cacheDirectory', 'options.cacheDirectory', { electronOnly: true }),
@@ -82,8 +82,8 @@ describe('searchSettings', () => {
     });
 
     it('finds the place a command names by its anchor', () => {
-        // "automix" is a keyword of the command that opens the transition group.
-        expect(hitsFor('automix').map(hit => hit.targetId)).toContain('transitionSettings');
+        // 声卡是声音输出命令的别名，搜索仍应定位实际保留的设置分组。
+        expect(hitsFor('sound card').map(hit => hit.targetId)).toContain('audioOutputSettings');
     });
 
     it('never surfaces what the platform does not show', () => {

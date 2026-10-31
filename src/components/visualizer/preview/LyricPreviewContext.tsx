@@ -17,7 +17,7 @@ import type { PreviewClock } from './usePreviewClock';
  */
 export type LyricPreviewLook = Pick<
     VisualizerSharedProps,
-    'visualizerTunings' | 'lyricsFontScale' | 'cappellaCustomEmojiImages' | 'cappellaCustomAvatarImages' | 'monetPortraitImage'
+    'visualizerTunings' | 'lyricsFontScale'
 >;
 
 export type LyricPreview = {

@@ -24,12 +24,6 @@ vi.mock('@/services/db', () => ({
     },
 }));
 vi.mock('@/utils/appPlaybackGuards', () => ({ getPlaybackSongKey: (song: { id: string }) => song.id }));
-vi.mock('@/services/automix/profileService', () => ({
-    getTrackProfile: () => null,
-    onProgramMeasured: (listener: (measured: unknown) => void) => { state.measured = listener; },
-    readStoredTrackProfile: async () => state.profile,
-}));
-vi.mock('@/services/automix/trackProfile', () => ({ programIsWholeTrack: (profile: unknown) => Boolean(profile), TRACK_PROFILE_VERSION: 10 }));
 vi.mock('@/services/playbackRecovery/representationRegistry', () => ({ getPlaybackAnalysisKey: (song: { id: string }) => song.id }));
 vi.mock('@/services/wholeSongCheck', () => ({ whyNotTheSongPlayed: () => null }));
 
@@ -51,13 +45,6 @@ describe('volume balance records', () => {
         state.profile = null;
     });
 
-    it('takes an automix profile over in memory without saving it', async () => {
-        state.profile = { version: 10, programLoudness: -9, peak: 1, duration: 200 };
-        await loadBalanceRecord(song('A'));
-        expect(getBalanceRecord(song('A'))).toEqual({ file: { loudness: -9, peak: 1 } });
-        expect(state.saved).toEqual([]);
-    });
-
     it('writes nothing back from a load or a typical save a clear overtook', async () => {
         state.store.set('volume_balance_B', { file: { loudness: -9, peak: 1 } });
         const open = gated();
@@ -75,14 +62,5 @@ describe('volume balance records', () => {
         expect(getBalanceRecord(song('B'))).toBeNull();
     });
 
-    it('keeps no record and no typical gain of a silent file', async () => {
-        vi.spyOn(console, 'log').mockImplementation(() => undefined);
-        state.measured!({ key: 'S', song: song('S'), loudness: -90, peak: 0.001, queuedAt: 0, startedAt: 0, bytesAt: 0, decodedAt: 0, measuredAt: 0, profiled: Promise.resolve(0) });
-        state.profile = { version: 10, programLoudness: -90, peak: 0.001, duration: 200 };
-        await loadBalanceRecord(song('S'));
-        await new Promise(resolve => setTimeout(resolve, 0));
-        expect(getBalanceRecord(song('S'))).toBeNull();
-        expect(typicalGains()).toEqual([]);
-        expect(state.saved).toEqual([]);
-    });
+
 });

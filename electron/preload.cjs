@@ -6,27 +6,6 @@ contextBridge.exposeInMainWorld('electron', {
       // resolve the OS path of a dropped file from the renderer.
       getPathForFile: (file) => webUtils.getPathForFile(file),
     },
-    // Beat This! on the CPU, automix's fallback when the renderer's GPU path cannot run. Returns null
-    // whenever the weights are not there, which is the browser build's permanent answer.
-    runBeatThis: (chunks) => ipcRenderer.invoke('automix-beat-this', chunks),
-    // The same model's WebGPU export ({ weights, manifest }) for the renderer's own GPU runtime, or null.
-    getBeatThisGpuWeights: (model) => ipcRenderer.invoke('automix-beat-this-gpu-weights', model),
-    getHtdemucsGpuWeights: () => ipcRenderer.invoke('automix-beat-this-gpu-weights', 'htdemucs'),
-    separateStems: (request) => ipcRenderer.invoke('automix-htdemucs', request),
-    // Whether automix is switched on. While it is, the analysis worker keeps htdemucs loaded; switching
-    // it off releases it. See electron/analysis/host.cjs.
-    // (From the PR #750 re-review, 2026-10-19: not kept while it is on any more - the worker releases
-    // htdemucs a minute after each run - and switching it off still releases it at once.)
-    setAutomixEnabled: (enabled) => ipcRenderer.send('automix-enabled', enabled === true),
-    // Which weights exist, answered without loading them. See the handler for why the settings page
-    // is not allowed to infer this from "am I running in Electron".
-    getAutomixModelsPresent: () => ipcRenderer.invoke('automix-models-present'),
-    // One-way stage marks from the automix session into the runtime log. See services/automix/diag.ts.
-    diagMark: (text) => ipcRenderer.send('automix-diag', text),
-    // Old automix models left in the folder an earlier version let the listener choose. See main.cjs.
-    checkLegacyModels: () => ipcRenderer.invoke('legacy-models-check'),
-    resolveLegacyModels: (action) => ipcRenderer.invoke('legacy-models-resolve', action),
-    openLegacyModelsFolder: () => ipcRenderer.invoke('legacy-models-open'),
     // Developer debug module: the runtime log and the memory monitor. See electron/debug/debugHost.cjs.
     debugGetState: () => ipcRenderer.invoke('debug-get-state'),
     debugSetState: (patch) => ipcRenderer.invoke('debug-set-state', patch),

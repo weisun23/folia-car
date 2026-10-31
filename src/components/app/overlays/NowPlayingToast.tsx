@@ -1,9 +1,8 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Music } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Theme } from '../../../types';
-import { useTransitionBorderCue } from './now-playing-toast/useTransitionBorderCue';
 import { usePlayerBottomBarBottomPx } from '../../../hooks/usePlayerBottomBarBottomPx';
 import { usePlayerOverlayObstacle } from '../../../hooks/usePlayerOverlayLayout';
 import { useNowPlayingCardLayoutStore } from './now-playing-toast/nowPlayingCardLayoutStore';
@@ -17,18 +16,6 @@ import { NowPlayingCardPositioner } from './now-playing-toast/NowPlayingCardPosi
 // 显示模式：auto=显示 timeoutSec 秒后淡出（换歌重新计时），always=常驻，never=不渲染。
 // isNextUp=自动切歌预览（automix 混合或普通曲目结束倒计时）：强制显示下一首并挂
 // "接下来播放" 标签，切完后翻回 "正在播放"。
-// automix 混音期间边框上会长出一圈进度描边（见 now-playing-toast/NowPlayingToastTransitionBorder
-// .tsx）。开不开是「卡片描边」那个设置说了算，而这张卡片不读那个开关——useTransitionBorderCue
-// 读，一个开关只该有一个读的地方。混音期间卡片自己撑开不隐藏：描边挂在卡片里，卡片淡出了就没
-// 地方画了。
-
-// 着色器描边只有真的在混音时才用到，懒加载让 @paper-design/shaders 的 chunk 不进主包；
-// 混音开始前有几秒（arm 早于 fade）足够它加载完。
-const NowPlayingToastTransitionBorder = lazy(() => import('./now-playing-toast/NowPlayingToastTransitionBorder'));
-
-/** 卡片圆角，和下面的 rounded-2xl 对齐；描边要按它算圆角 */
-const CARD_RADIUS = 16;
-
 export type StageTrackPillMode = 'auto' | 'always' | 'never';
 
 export interface NowPlayingToastSong {
@@ -81,18 +68,13 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
     const [brokenCoverUrl, setBrokenCoverUrl] = useState<string | null>(null);
     const coverSrc = shown.coverUrl && shown.coverUrl !== brokenCoverUrl ? shown.coverUrl : null;
 
-    // 正在进行的混音。开关是在 cue 到达的那一刻从 settings store 里读的（见 hook 里的注释），
-    // 所以拿到非空 cue 就意味着「过渡动画开着 + 模式是 automix」，不用再问一遍 prop。
-    // 它同时参与下面的 holdOpen：混音期间卡片必须留在屏幕上，否则描边跟着卡片一起卸载，
-    // 而全屏圆环已经让位了。
     const bottomBarBottomPx = usePlayerBottomBarBottomPx();
-    const transitionCue = useTransitionBorderCue();
 
     // 可见性状态机：never 不渲染；always 常驻；auto 换歌重新计时。
     // isNextUp（预览下一首）挂起计时，翻回 false 后（即使 trackKey 没变）重新计时。
     const [visible, setVisible] = useState(mode !== 'never');
     const isPositioning = useNowPlayingCardLayoutStore(state => state.isPositioning);
-    const holdOpen = isPositioning || mode === 'always' || isNextUp || transitionCue !== null;
+    const holdOpen = isPositioning || mode === 'always' || isNextUp;
     const hideDelayMs = Math.max(3, Math.min(60, Math.round(timeoutSec))) * 1000;
     useEffect(() => {
         if (mode === 'never' && !isPositioning) {
@@ -106,13 +88,6 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
         return () => window.clearTimeout(timer);
     }, [mode, hideDelayMs, trackKey, holdOpen, isPositioning]);
 
-    // 描边要的是卡片的实际尺寸（内容撑出来的，没有固定宽高），所以量一下外层容器：
-    // 它是 fixed 且没给宽度，会收缩到卡片大小，而且不会随 trackKey 重挂。
-    // 描边本身是绝对定位、外扩一圈的兄弟节点，不参与这个尺寸。
-    //
-    // 卡片在场就一直量，不看那个设置：量的是提前量，描边一到就要知道画布多大，等 ResizeObserver
-    // 回调会晚一帧。挂个条件上去就等于把「卡片描边」那个开关又读了第二遍，而它已经有一个读的
-    // 地方了（useTransitionBorderCue）——同一个开关两个读点、两个时机，正是这块出过的那个 bug。
     const frameRef = useRef<HTMLDivElement | null>(null);
     const { ref: layoutRef, invalidate: invalidateLayout } = usePlayerOverlayObstacle('now-playing-card', 'now-playing');
     const setFrameRef = React.useCallback((element: HTMLDivElement | null) => {
@@ -156,27 +131,6 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
                     data-now-playing-card=""
                     className={`pointer-events-none fixed w-max max-w-[calc(100vw-48px)] ${isPositioning ? 'z-[65]' : 'z-40'}`}
                 >
-                    {/* 描边排在卡片前面：卡片自己是 relative，绘制顺序上压在描边上头，所以
-                        描边内侧那一半被卡片背景盖住，露在外面的是外侧 + 辉光。
-                        AnimatePresence 在这儿单独开一层，混音结束时描边自己淡出，不用等卡片；
-                        Suspense 套在外面而不是里面，否则 chunk 还没到时它会顶掉 AnimatePresence
-                        的直接子节点，退场就丢了。 */}
-                    <Suspense fallback={null}>
-                        <AnimatePresence>
-                            {transitionCue && cardSize.width > 0 && (
-                                <NowPlayingToastTransitionBorder
-                                    key="transition-border"
-                                    cue={transitionCue.cue}
-                                    startAtMs={transitionCue.startAtMs}
-                                    cardWidth={cardSize.width}
-                                    cardHeight={cardSize.height}
-                                    cardRadius={CARD_RADIUS}
-                                    isDaylight={isDaylight}
-                                    theme={theme}
-                                />
-                            )}
-                        </AnimatePresence>
-                    </Suspense>
                     {/* Toast 卡片（playing-toast 样式）。
 
                         没有 key，所以卡片在场期间不会因为换内容重挂：正在播放 → 预告下一首 →
@@ -215,7 +169,7 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
                             aria-hidden
                             data-toast-sheen=""
                             initial={{ scaleX: 0 }}
-                            animate={{ scaleX: 1, opacity: transitionCue ? 0 : 1 }}
+                            animate={{ scaleX: 1, opacity: 1 }}
                             transition={{ duration: 0.5, ease: 'easeOut' }}
                             className={`absolute inset-x-0 top-0 h-[2px] origin-left ${
                                 isDaylight

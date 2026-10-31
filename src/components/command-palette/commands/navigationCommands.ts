@@ -1,36 +1,17 @@
 import type { CommandPaletteCommand } from '../types';
-import { defineCommand, createToggleCommand, createHomeTabCommand } from '../commandFactories';
+import { createToggleCommand, createHomeTabCommand } from '../commandFactories';
 import { omni } from '../../../services/onlineMusic/omni';
 
 // src/components/command-palette/commands/navigationCommands.ts
 // Commands in the `navigation` group: moving between home tabs, the player, and window-level views.
 
 export const navigationCommands: CommandPaletteCommand[] = [
-    defineCommand({
-        id: 'lattice-focus-current', group: 'navigation', scope: 'lattice',
-        title: 'Lattice locate playing song', description: 'Centre the poster of the playing song on the collage',
-        keywords: ['lattice', 'lattice focus', 'lattice locate', 'queue collage', 'recenter', 'now playing', '队列拼贴', '定位', '聚焦当前歌曲', '回到当前歌曲'],
-
-        // The wall's locate button, from the keyboard: there whenever that button is (a song plays).
-        isAvailable: context => !context || Boolean(context.shared.currentSong),
-        execute: (_input, context) => {
-            context.navigation.locatePlayingSongOnWall();
-            return true;
-        },
-    }),
     createToggleCommand('locate-playing-song', 'navigation', 'Locate the playing song', 'Open the album or playlist it is in and centre its card',
         ['locate', 'find playing song', 'now playing', 'where is this song', '定位', '定位当前歌曲', '正在播放的歌', '所在歌单'],
         context => context.navigation.locatePlayingSong(),
         { isAvailable: context => !context || Boolean(context.shared.currentSong) }),
     createToggleCommand('navigate-home', 'navigation', 'Go home', 'Return to home view', ['home', '首页', '主页'], context => context.navigation.navigateToHome()),
     createToggleCommand('navigate-player', 'navigation', 'Go player', 'Return to player view', ['player', '播放页', '播放器'], context => context.navigation.navigateToPlayer()),
-    createToggleCommand('navigate-lattice', 'navigation', 'Lattice open', 'Show the play queue as a queue collage', ['lattice', 'queue collage', 'song wall', 'poster wall', '队列拼贴', '歌曲墙', '海报墙'], context => context.navigation.navigateToLattice(),
-        // Already on the wall it is a no-op, and the wall renders the same control slots as the
-        // main bar — a slot bound to it would otherwise sit there offering to go nowhere.
-        // The stroke stays off the primary modifier keys macOS reserves: `ctrl` here resolves to
-        // Cmd, and Electron's default app menu answers Cmd+Q with Quit before the renderer ever
-        // sees the keydown. Same for W/M/R/H. Lattice.tsx matches this key to close the wall.
-        { isAvailable: context => !context || context.scope.view !== 'lattice', }),
     {
         id: 'browser-fullscreen',
         group: 'navigation',

@@ -43,6 +43,7 @@ import { tuningsRegistry } from '@/mods/folium/registries/tunings';
 import { stageLayersRegistry } from '@/mods/folium/registries/stageLayers';
 import { useFoliumParamStore } from '@/mods/params/paramStore';
 import { clientApiOptions } from './clientApiOptions';
+import { appendVisualizerEntry, getVisualizerRegistryEntry, removeVisualizerEntry } from '@/components/visualizer/registry';
 
 // test/unit/mod-system/foliumDeprecatedClient.test.ts
 // Folium 1.6 only (src/mods/folium/deprecated/): a client entry written for Folium 1.5 still runs. Each
@@ -263,10 +264,15 @@ describe('old client names', () => {
         api.registries.styles.register({ id: 'css', css: '[data-folium-kind="control-button"] { color: red; }' });
         expect(stylesRegistry.get(`${MOD_ID}:css`)!.def.css).toBe('[data-folium-kind="progress-button"] { color: red; }');
 
-        api.registries.tunings.register({
-            id: 't', target: 'sonnet', label: {}, params: [{ key: 'cameraScale', type: 'number', label: {}, min: 0, max: 3 }],
-        });
-        expect(tuningsRegistry.get(`${MOD_ID}:t`)!.def.settings.map((field) => field.key)).toEqual(['cameraScale']);
+        // 旧 API 的参数兼容与某个内置重效果无关，使用独立调参夹具验证。
+        const target = 'mod:old-mod:tuning-fixture';
+        appendVisualizerEntry({ ...getVisualizerRegistryEntry('classic'), mode: target, foliumTunables: { cameraScale: { min: 0, max: 3, identity: 1 } } });
+        try {
+            api.registries.tunings.register({ id: 't', target, label: {}, params: [{ key: 'cameraScale', type: 'number', label: {}, min: 0, max: 3 }] });
+            expect(tuningsRegistry.get(`${MOD_ID}:t`)!.def.settings.map(field => field.key)).toEqual(['cameraScale']);
+        } finally {
+            removeVisualizerEntry(target);
+        }
         expect(row()).toEqual([
             'folium.registries.controlButtons: removed in Folium 2, use folium.registries.progressButtons',
             'data-folium-kind="control-button": removed in Folium 2, use data-folium-kind="progress-button"',
@@ -435,10 +441,9 @@ describe('the samples as Folium 1.5 had them', () => {
         expect(onlyWarnings(mod.id).sort()).toEqual(['ctx.currentTime', 'ctx.currentTime.on', 'ctx.subscribe']);
     });
 
-    it('k3panel: its tuning registers with params read as settings', async () => {
-        const { mod } = await runSample('k3panel');
-        expect(tuningsRegistry.get(`${mod.id}:sonnet-deep-tuning`)!.def.settings.length).toBeGreaterThan(0);
-        expect(onlyWarnings(mod.id)).toEqual(['tunings.register({ params })']);
+    it('旧 Sonnet 专属扩展不能恢复已删除的模式', async () => {
+        await expect(runSample('k3panel')).rejects.toThrow('"sonnet" is not a mode with Folium tunables');
+        expect(tuningsRegistry.get('k3panel:sonnet-deep-tuning')).toBeNull();
     });
 
     it('sample-rickroll: registers its stage layer without a warning', async () => {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COMMAND_PALETTE_COMMANDS } from '@/components/command-palette/commandRegistry';
 import type { CommandPaletteContext } from '@/components/command-palette/types';
-import { resolvePlayerCapsuleNavigationTarget, resolveStartupView, isStartupLatticeDeferred } from '@/hooks/useAppNavigation';
+import { resolvePlayerCapsuleNavigationTarget, resolveStartupView } from '@/hooks/useAppNavigation';
 import {
     isPlaybackEntryView,
     resolvePlaybackSurface,
@@ -41,7 +41,7 @@ describe('playback entry view store', () => {
 
     it('reads back the two values stored before stay existed', async () => {
         expect((await loadStore({ [ENTRY_VIEW_KEY]: 'player' })).getState().playbackEntryView).toBe('player');
-        expect((await loadStore({ [ENTRY_VIEW_KEY]: 'lattice' })).getState().playbackEntryView).toBe('lattice');
+        expect((await loadStore({ [ENTRY_VIEW_KEY]: 'lattice' })).getState().playbackEntryView).toBe('player');
     });
 
     it('reads back stay, and falls back to the player for anything unknown', async () => {
@@ -80,31 +80,27 @@ describe('playback entry view store', () => {
     });
 
     it('recognises exactly the three values', () => {
-        for (const value of ['player', 'lattice', 'stay']) expect(isPlaybackEntryView(value)).toBe(true);
-        for (const value of ['home', '', null, undefined, 1]) expect(isPlaybackEntryView(value)).toBe(false);
+        for (const value of ['player', 'stay']) expect(isPlaybackEntryView(value)).toBe(true);
+        for (const value of ['lattice', 'home', '', null, undefined, 1]) expect(isPlaybackEntryView(value)).toBe(false);
     });
 });
 
 describe('explicitly opening the playback view', () => {
     it('sends stay to the player (it has no surface of its own)', () => {
         expect(resolvePlaybackSurface('player')).toBe('player');
-        expect(resolvePlaybackSurface('lattice')).toBe('lattice');
         expect(resolvePlaybackSurface('stay')).toBe('player');
         expect(resolvePlayerCapsuleNavigationTarget('home', 'stay', false)).toBe('player');
-        expect(resolvePlayerCapsuleNavigationTarget('lattice', 'stay', false)).toBeNull();
     });
 
     it('launches stay into the player and never defers a Lattice launch for it', () => {
         expect(resolveStartupView({ openPlayerOnLaunch: true, playbackEntryView: 'stay', isFmMode: false, queueLength: 3 })).toBe('player');
         expect(resolveStartupView({ openPlayerOnLaunch: false, playbackEntryView: 'stay', isFmMode: false, queueLength: 3 })).toBe('home');
-        expect(isStartupLatticeDeferred({ openPlayerOnLaunch: true, playbackEntryView: 'stay', isFmMode: false })).toBe(false);
     });
 });
 
 describe('playback entry view commands', () => {
     const IDS: Record<PlaybackEntryView, string> = {
         player: 'playback-entry-view-player',
-        lattice: 'playback-entry-view-lattice',
         stay: 'playback-entry-view-stay',
     };
     const command = (id: string) => {
@@ -146,7 +142,7 @@ describe('playback entry view commands', () => {
         expect(setPlaybackEntryView).toHaveBeenCalledWith('stay');
         expect(state.view).toBe('stay');
         expect(await command(IDS.stay).execute('', context)).toBe(false);
-        expect(await command(IDS.lattice).execute('', context)).toBe(true);
-        expect(state.view).toBe('lattice');
+        expect(await command(IDS.player).execute('', context)).toBe(true);
+        expect(state.view).toBe('player');
     });
 });

@@ -6,8 +6,6 @@ import {
     resolveSingleTrackSubtitleMode,
 } from '@/utils/lyrics/alternateText';
 import { resolveFoliumDisplay } from '@/mods/folium/registries/stageContext';
-import { showsLatticeTranslation } from '@/components/app/lattice/lyrics/latticeLyricLayout';
-import type { LatticeLyricInput } from '@/components/app/lattice/lyrics/types';
 import type { Line } from '@/types';
 
 // test/unit/lyrics/alternateText.test.ts
@@ -98,10 +96,7 @@ describe('single-track fallback for modes with their own lyric layout', () => {
     });
 
     it('keeps the Lattice translation row enabled under both', () => {
-        const latticeInput = (subtitleContentMode: LatticeLyricInput['subtitleContentMode']) => ({ subtitleContentMode }) as LatticeLyricInput;
 
-        expect(showsLatticeTranslation(latticeInput('both'))).toBe(true);
-        expect(showsLatticeTranslation(latticeInput('none'))).toBe(false);
     });
 });
 

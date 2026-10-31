@@ -6,7 +6,6 @@ import { usePlaybackStore } from '../../stores/usePlaybackStore';
 import { useSearchNavigationStore } from '../../stores/useSearchNavigationStore';
 import { useCollectionNavigationStore } from '../../stores/useCollectionNavigationStore';
 import { clearPrefetchRuntime } from '../../services/prefetchService';
-import { clearTrackProfileRuntime } from '../../services/automix/profileService';
 import { dropPlaysInFlight, makeSongCurrent } from '../../components/app/playback/currentSong';
 import { forgetPlaybackCache } from '../../components/app/playback/persistPlaybackCache';
 import { leaveHifiRoute } from '../../services/hifi/hifiPlayback';
@@ -19,7 +18,6 @@ import { leaveHifiRoute } from '../../services/hifi/hifiPlayback';
 /** App 持有、端口按调用现读的播放器句柄。 */
 export type LibraryAccountSwitchHost = {
     audioRef: RefObject<HTMLAudioElement | null>;
-    automixRef: RefObject<{ abortTransition: () => void } | null>;
     shouldAutoPlay: RefObject<boolean>;
     /** App 的歌词写入（带过滤设置的那一个；清空时只传 null）。 */
     setLyrics: (lyrics: LyricData | null) => void;
@@ -37,9 +35,6 @@ export const playerHoldsSongs = (): boolean => {
  */
 export const emptyPlayerForProviderChange = (host: LibraryAccountSwitchHost, nextProviderId: OnlineProviderId): void => {
     const playback = usePlaybackStore.getState();
-    // Stops any deck still fading out in the background: this path clears the active deck
-    // only, and a tail left running would have no control pointing at it any more.
-    host.automixRef.current?.abortTransition();
     const audio = host.audioRef.current;
     audio?.pause();
     audio?.removeAttribute('src');
@@ -64,10 +59,6 @@ export const emptyPlayerForProviderChange = (host: LibraryAccountSwitchHost, nex
     host.shouldAutoPlay.current = false;
     playback.setPlayerState(PlayerState.IDLE);
     clearPrefetchRuntime();
-    // The measurements are keyed by playback key, so the outgoing provider's are unreachable
-    // from here on. Dropped alongside the prefetch cache they were gathered with, rather than
-    // sitting in memory until the tab is closed.
-    clearTrackProfileRuntime();
     useSearchNavigationStore.getState().resetRuntime(nextProviderId);
     useCollectionNavigationStore.getState().clear();
     console.info(`[ProviderChange] the player was emptied (search follows ${nextProviderId})`);

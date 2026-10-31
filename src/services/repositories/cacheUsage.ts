@@ -1,7 +1,6 @@
 import type { StoredCacheEntry } from '../appDatabase';
 import type { CacheCategory } from './cacheRepository';
 // Pure: the analysis key prefixes, with nothing but a type import behind them.
-import { isBeatGridKey, isDrumHitsKey } from '../analysis/beatGridKeys';
 
 // src/services/repositories/cacheUsage.ts
 // How much of the cache each category holds, counted one row at a time. No imports at run time but
@@ -74,3 +73,7 @@ export const countCacheEntry = (usage: CacheUsage, entry: StoredCacheEntry): voi
     if (entry.key.startsWith('audio_')) usage.mediaCount += 1;
   }
 };
+
+/** 清理旧版本遗留的节拍数据，当前版本不再生成。 */
+export const isBeatGridKey = (key: string): boolean => key.startsWith('beat_this_grid_') || key.startsWith('beat_this_small_grid_');
+export const isDrumHitsKey = (key: string): boolean => key.startsWith('drum_hits_v1_');

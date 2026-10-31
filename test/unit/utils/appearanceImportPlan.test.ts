@@ -115,10 +115,10 @@ describe('buildImportPlan', () => {
 
     // Tunings are nested objects; a structural compare keeps an unchanged tuning out of the plan.
     it('compares nested tunings structurally', () => {
-        const tuning = { cameraSpeed: 1, motionAmount: 1 };
-        expect(plan({ dioramaTuning: { ...tuning } }, { dioramaTuning: tuning }, unpinned).changes).toEqual([]);
-        expect(keys(plan({ dioramaTuning: { ...tuning, cameraSpeed: 2 } }, { dioramaTuning: tuning }, unpinned)))
-            .toEqual(['dioramaTuning']);
+        const tuning = { wordSpacing: 1, breathingFloatMultiplier: 1 };
+        expect(plan({ classicTuning: { ...tuning } }, { classicTuning: tuning }, unpinned).changes).toEqual([]);
+        expect(keys(plan({ classicTuning: { ...tuning, wordSpacing: 2 } }, { classicTuning: tuning }, unpinned)))
+            .toEqual(['classicTuning']);
     });
 
     // The import applies the bundle instead of the individual tunings, so listing both would promise
@@ -127,16 +127,20 @@ describe('buildImportPlan', () => {
         const incoming = {
             visualizerTunings: { classic: { wordSpacing: 0.9 } },
             classicTuning: { wordSpacing: 0.9 },
-            dioramaTuning: { cameraSpeed: 2 },
             monetTuning: { fontScale: 1.5 },
             monetBackgroundTuning: { backgroundBlurPx: 9 },
         };
-        expect(keys(plan(incoming, {}, unpinned))).toEqual(['visualizerTunings', 'monetBackgroundTuning']);
+        expect(keys(plan(incoming, {}, unpinned))).toEqual(['visualizerTunings']);
     });
 
     it('keeps the per-renderer tunings when there is no bundle', () => {
-        const p = plan({ classicTuning: { wordSpacing: 0.9 }, dioramaTuning: { cameraSpeed: 2 } }, {}, unpinned);
-        expect(keys(p)).toEqual(['classicTuning', 'dioramaTuning']);
+        const p = plan({ classicTuning: { wordSpacing: 0.9 } }, {}, unpinned);
+        expect(keys(p)).toEqual(['classicTuning']);
+    });
+
+    it('忽略旧效果与未知字段，同时保留主题配色和Classic设置', () => {
+        const p = plan({ theme: { dark: { backgroundColor: '#112233' } }, classicTuning: { wordSpacing: 1.1 }, monetTuning: { fontScale: 2 }, latentBackgroundTuning: { old: true }, unknown: true }, {}, unpinned);
+        expect(keys(p)).toEqual(['themeDark', 'classicTuning']);
     });
 
     // buildVisualSettingsConfig reports null for an uploaded font, so without the label the row
@@ -361,16 +365,11 @@ describe('buildImportPlan', () => {
     });
 
     // A tuning bundle that moved one slider must not read the same as one replaced wholesale.
-    it('breaks a changed settings object down to the leaves that moved', () => {
-        const p = plan(
-            { monetBackgroundTuning: { backgroundBlurPx: 24, backgroundSaturation: 0, backgroundWash: 0.34 } },
-            { monetBackgroundTuning: { backgroundBlurPx: 6, backgroundSaturation: 1.05, backgroundWash: 0.34 } },
-            unpinned,
-        );
-        const change = p.changes.find(c => c.key === 'monetBackgroundTuning');
-        expect(change?.children).toEqual([
-            { group: 'background', key: 'backgroundBlurPx', from: 6, to: 24 },
-            { group: 'background', key: 'backgroundSaturation', from: 1.05, to: 0 },
+    it('将Classic设置差异拆到具体字段', () => {
+        const p = plan({ classicTuning: { wordSpacing: 1.2, enableWordRotation: false } }, { classicTuning: { wordSpacing: 0.7, enableWordRotation: true } }, unpinned);
+        expect(p.changes[0]?.children).toEqual([
+            { group: 'visualizer', key: 'wordSpacing', from: 0.7, to: 1.2 },
+            { group: 'visualizer', key: 'enableWordRotation', from: true, to: false },
         ]);
     });
 
@@ -379,19 +378,19 @@ describe('buildImportPlan', () => {
     // tuning out of the plan instead of showing a row that opens to nothing.
     it('does not report a settings object whose leaves all match', () => {
         const p = plan(
-            { dioramaTuning: { motionAmount: 1, cameraSpeed: 2 } },
-            { dioramaTuning: { cameraSpeed: 2, motionAmount: 1 } },
+            { classicTuning: { breathingFloatMultiplier: 1, wordSpacing: 2 } },
+            { classicTuning: { wordSpacing: 2, breathingFloatMultiplier: 1 } },
             unpinned,
         );
         expect(p.changes).toEqual([]);
-        expect(p.unchanged.map(c => c.key)).toEqual(['dioramaTuning']);
+        expect(p.unchanged.map(c => c.key)).toEqual(['classicTuning']);
     });
 
     // The setters take a patch, so keys the incoming object omits are left alone.
     it('does not report a partial settings object that repeats current values', () => {
         const p = plan(
-            { dioramaTuning: { cameraSpeed: 2 } },
-            { dioramaTuning: { cameraSpeed: 2, motionAmount: 1, extra: 'x' } },
+            { classicTuning: { wordSpacing: 2 } },
+            { classicTuning: { wordSpacing: 2, breathingFloatMultiplier: 1, extra: 'x' } },
             unpinned,
         );
         expect(p.changes).toEqual([]);
@@ -399,8 +398,8 @@ describe('buildImportPlan', () => {
 
     it('reaches leaves nested inside a settings object', () => {
         const p = plan(
-            { dioramaTuning: { cameraSpeed: 1, geometryVisibility: { mode: 'clouds', rings: false } } },
-            { dioramaTuning: { cameraSpeed: 1, geometryVisibility: { mode: 'clouds', rings: true } } },
+            { classicTuning: { wordSpacing: 1, geometryVisibility: { mode: 'clouds', rings: false } } },
+            { classicTuning: { wordSpacing: 1, geometryVisibility: { mode: 'clouds', rings: true } } },
             unpinned,
         );
         expect(p.changes[0]?.children).toEqual([
@@ -444,142 +443,6 @@ describe('buildImportPlan', () => {
         expect(keys(p)).toEqual(['subtitleFontFamily']);
     });
 
-    describe('webpage backgrounds', () => {
-        const a = { id: 'a', url: 'https://a.example/', note: 'a' };
-        const b = { id: 'b', url: 'https://b.example/', note: 'b' };
-
-        // The apply path merges by id. Diffing against the incoming array would count items that
-        // never appear -- "2 -> 1" while three end up stored.
-        it('diffs against the merged list rather than the incoming one', () => {
-            const p = plan({ urlBackgroundList: [b] }, { urlBackgroundList: [a] }, unpinned);
-            const change = p.changes.find(c => c.key === 'urlBackgroundList');
-            expect(change?.to).toEqual([a, b]);
-            expect(change?.note).toBe('listMerged');
-        });
-
-        it('reports no change when the incoming entries are all already present', () => {
-            const p = plan({ urlBackgroundList: [a] }, { urlBackgroundList: [a] }, unpinned);
-            expect(keys(p)).toEqual([]);
-            expect(p.unchanged.map(c => c.key)).toEqual(['urlBackgroundList']);
-        });
-
-        // An empty incoming list cannot clear anything, so it must not be offered as if it could.
-        it('reports no change for an empty incoming list', () => {
-            const p = plan({ urlBackgroundList: [] }, { urlBackgroundList: [a] }, unpinned);
-            expect(keys(p)).toEqual([]);
-        });
-
-        // Entries without an id or with a non-http url are dropped on the way in.
-        it('does not count entries the sanitizer discards', () => {
-            const p = plan({ urlBackgroundList: [{ id: '', url: 'https://x.example/' }, { id: 'c', url: 'ftp://nope/' }] }, { urlBackgroundList: [a] }, unpinned);
-            expect(keys(p)).toEqual([]);
-        });
-
-        // Applying a selection that is not in the merged list is skipped.
-        it('offers the selected id only when it survives the merge', () => {
-            expect(keys(plan({ urlBackgroundList: [b], urlBackgroundSelectedId: 'b' }, { urlBackgroundList: [a] }, unpinned)))
-                .toEqual(['urlBackgroundList', 'urlBackgroundSelectedId']);
-            expect(keys(plan({ urlBackgroundSelectedId: 'gone' }, { urlBackgroundList: [a] }, unpinned)))
-                .toEqual([]);
-        });
-
-        // The apply path only merges when the list row was taken, so an id that only the merge
-        // introduces has to bring the list with it or the write is silently skipped.
-        it('links a selected id that only the merge introduces to the list row', () => {
-            const p = plan({ urlBackgroundList: [b], urlBackgroundSelectedId: 'b' }, { urlBackgroundList: [a] }, unpinned);
-            expect(p.changes.find(c => c.key === 'urlBackgroundSelectedId')?.forces).toEqual(['urlBackgroundList']);
-        });
-
-        it('does not link an id the current list already has', () => {
-            const p = plan(
-                { urlBackgroundList: [b], urlBackgroundSelectedId: 'a' },
-                { urlBackgroundList: [a], urlBackgroundSelectedId: null },
-                unpinned,
-            );
-            expect(p.changes.find(c => c.key === 'urlBackgroundSelectedId')?.forces).toBeUndefined();
-        });
-    });
-
-    // Some setters overwrite a leaf no matter what arrives. Offering one promises a change that
-    // cannot land, and the value never converges, so a re-import reports it forever.
-    describe('leaves the setters pin', () => {
-        it('drops cadenza beamIntensity, which the setter always writes as 0', () => {
-            expect(keys(plan({ cadenzaTuning: { beamIntensity: 0.8, fontScale: 1 } }, { cadenzaTuning: { beamIntensity: 0, fontScale: 1 } }, unpinned)))
-                .toEqual([]);
-            // Bundled paths carry the renderer in the key, and must be dropped the same way.
-            expect(keys(plan({ visualizerTunings: { cadenza: { beamIntensity: 0.8 } } }, { visualizerTunings: { cadenza: { beamIntensity: 0 } } }, unpinned)))
-                .toEqual([]);
-        });
-
-        it('drops a custom cappella emoji source when this machine has no pack', () => {
-            const incoming = { cappellaTuning: { emojiPackSource: 'custom', showEmoMessages: true } };
-            const current = { cappellaTuning: { emojiPackSource: 'builtin', showEmoMessages: true } };
-            expect(keys(plan(incoming, current, unpinned))).toEqual([]);
-
-            const withPack = buildImportPlan({ incoming, current, switches: unpinned, assets: { hasCappellaEmojiPack: true } });
-            expect(keys(withPack)).toEqual(['cappellaTuning']);
-        });
-
-        // Not clamped by their setters -- useAppPreferences reverts each on the next tick when the
-        // image it names is not stored here, so the write lands and is then undone.
-        it('drops an uploaded monet background source when this machine has no image', () => {
-            const incoming = { monetBackgroundTuning: { backgroundSource: 'uploaded-global' } };
-            const current = { monetBackgroundTuning: { backgroundSource: 'cover-derived' } };
-            expect(keys(plan(incoming, current, unpinned))).toEqual([]);
-
-            const withImage = buildImportPlan({ incoming, current, switches: unpinned, assets: { hasMonetBackgroundImage: true } });
-            expect(keys(withImage)).toEqual(['monetBackgroundTuning']);
-        });
-
-        it('drops a custom monet portrait source when this machine has no image', () => {
-            const incoming = { monetTuning: { portraitSource: 'custom' } };
-            const current = { monetTuning: { portraitSource: 'cover' } };
-            expect(keys(plan(incoming, current, unpinned))).toEqual([]);
-
-            // The bundle carries the same leaf under the renderer's name.
-            expect(keys(plan(
-                { visualizerTunings: { monet: { portraitSource: 'custom' } } },
-                { visualizerTunings: { monet: { portraitSource: 'cover' } } },
-                unpinned,
-            ))).toEqual([]);
-
-            const withImage = buildImportPlan({ incoming, current, switches: unpinned, assets: { hasMonetPortraitImage: true } });
-            expect(keys(withImage)).toEqual(['monetTuning']);
-        });
-
-        // Going back to a source that needs nothing local always applies.
-        it('keeps a switch back to a cover-derived source', () => {
-            expect(keys(plan(
-                { monetBackgroundTuning: { backgroundSource: 'cover-derived' } },
-                { monetBackgroundTuning: { backgroundSource: 'uploaded-global' } },
-                unpinned,
-            ))).toEqual(['monetBackgroundTuning']);
-        });
-
-        // Going back to builtin is always applied, so it stays on offer.
-        it('keeps a switch back to the builtin emoji source', () => {
-            const p = plan(
-                { cappellaTuning: { emojiPackSource: 'builtin' } },
-                { cappellaTuning: { emojiPackSource: 'custom' } },
-                unpinned,
-            );
-            expect(keys(p)).toEqual(['cappellaTuning']);
-        });
-
-        it('leaves other leaves of the same tuning alone', () => {
-            const p = plan(
-                { cadenzaTuning: { beamIntensity: 0.8, fontScale: 2 } },
-                { cadenzaTuning: { beamIntensity: 0, fontScale: 1 } },
-                unpinned,
-            );
-            expect(p.changes.find(c => c.key === 'cadenzaTuning')?.children)
-                .toEqual([{ group: 'visualizer', key: 'fontScale', from: 1, to: 2 }]);
-        });
-    });
-
-    // resolveSongThemeAutoGenerateChange(_, true) also turns auto-switch on, and
-    // resolveSongThemeAutoSwitchChange(_, false) also turns auto-generate off, so declining one of
-    // the pair while accepting the other cannot hold.
     describe('linking the song-theme switches', () => {
         const find = (p: ReturnType<typeof plan>, key: string) => p.changes.find(c => c.key === key);
 
@@ -650,33 +513,6 @@ describe('buildImportPlan', () => {
     });
 
     // The bravais wall's collection stack edges: a library-wall row of its own, and false is a real value.
-    it('plans the collection stack edges under the library wall group', () => {
-        const p = plan({ libraryWallStackEdges: false }, { libraryWallStackEdges: true }, unpinned);
-        expect(keys(p)).toEqual(['libraryWallStackEdges']);
-        expect(p.groups).toEqual(['libraryWall']);
-    });
-
-    // The info strip's material and the picture behind the wall share that group; false is a real
-    // value, an empty preset is "the exporter had none" (the apply path only takes known presets).
-    it('plans the info strip and backdrop rows under the library wall group', () => {
-        const p = plan(
-            { libraryWallSeamClear: false, libraryWallSeamStyle: 'white', libraryWallBackdropLyrics: true, libraryWallBackdropBlur: false },
-            { libraryWallSeamClear: true, libraryWallSeamStyle: 'paper', libraryWallBackdropLyrics: false, libraryWallBackdropBlur: true },
-            unpinned,
-        );
-        expect(keys(p)).toEqual(['libraryWallSeamClear', 'libraryWallSeamStyle', 'libraryWallBackdropLyrics', 'libraryWallBackdropBlur']);
-        expect(p.groups).toEqual(['libraryWall']);
-        expect(keys(plan({ libraryWallSeamStyle: '' }, { libraryWallSeamStyle: 'dots' }, unpinned))).toEqual([]);
-    });
-
-    // The info strip direction joins the same group; an empty value is "the exporter had none".
-    it('plans the info strip direction under the library wall group', () => {
-        const p = plan({ libraryWallSeamDirection: 'horizontal' }, { libraryWallSeamDirection: 'auto' }, unpinned);
-        expect(keys(p)).toEqual(['libraryWallSeamDirection']);
-        expect(p.groups).toEqual(['libraryWall']);
-        expect(keys(plan({ libraryWallSeamDirection: '' }, { libraryWallSeamDirection: 'auto' }, unpinned))).toEqual([]);
-    });
-
     // The blurred player header is a player-page look, offered under visualizer; false is a real value.
     it('plans the blurred player header under the visualizer group', () => {
         const p = plan({ playerHeaderBlur: false }, { playerHeaderBlur: true }, unpinned);

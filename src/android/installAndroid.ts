@@ -15,8 +15,6 @@ export async function installAndroid(): Promise<void> {
         folia_auto_play_on_launch: 'false', follow_system_theme: 'true',
     };
     for (const [key, value] of Object.entries(defaults)) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
-    // 原生单播放器不提供双 deck 混音；不载入分轨模型或在后台测量整首音频。
-    localStorage.setItem('folia_automix_enabled', 'false');
     installGlobalVisualizerFrameRateLimiter();
     const { useCarSettingsStore } = await import('../stores/useCarSettingsStore');
     await useCarSettingsStore.getState().initialize();

@@ -75,8 +75,6 @@ export const matchesCommandScope = (scope: CommandScope | undefined, context?: C
     switch (scope) {
         case 'player-surface':
             return context.scope.view === 'player';
-        case 'lattice':
-            return context.scope.view === 'lattice';
         case 'filtering-surface':
             return context.scope.filter !== null;
         case 'grid-surface':

@@ -7,8 +7,6 @@ import { getVisualizerModeLabel, hasVisualizerMode } from '../../visualizer/regi
 import { getVisualizerBackgroundModeLabel, hasVisualizerBackgroundMode } from '../../visualizer/backgrounds/registry';
 import { ACTIVATE_CUSTOM_THEME_KEY, THEME_DARK_KEY, THEME_LIGHT_KEY, type ImportChange, type ImportGroup, type ImportPlan } from '../../../utils/appearanceImportPlan';
 import { resolveSettingLabelKey, resolveSettingValueLabelKey } from '../../../utils/settingLabelLookup';
-import { isLibraryWallSeamStyle, LIBRARY_WALL_SEAM_STYLE_LABEL_KEYS } from '../../../utils/libraryWallSeamStyle';
-import { isLibraryWallSeamDirection, LIBRARY_WALL_SEAM_DIRECTION_TEXT } from '../../../utils/libraryWallSeamDirection';
 
 // src/components/modal/settings/ImportConfirmDialog.tsx
 // What an imported config would change, before it is applied, chosen field by field. Rows spell out
@@ -34,7 +32,6 @@ const GROUP_LABEL_KEYS: Record<ImportGroup, string> = {
     background: 'options.importGroupBackground',
     songTheme: 'options.importGroupSongTheme',
     trackCard: 'options.importGroupTrackCard',
-    libraryWall: 'options.importGroupLibraryWall',
 };
 
 const DERIVED_LABEL_KEYS: Record<string, string> = {
@@ -50,7 +47,6 @@ const FIELD_LABEL_KEYS: Record<string, string> = {
     followSystemTheme: 'options.followSystemTheme',
     visualizerMode: 'options.visualizerMode',
     visualizerOpacity: 'options.visualizerOpacity',
-    smartBeat: 'options.smartBeat',
     hidePlayerTranslationSubtitle: 'options.hidePlayerTranslationSubtitle',
     showSubtitleTranslation: 'options.showSubtitleTranslation',
     subtitleContentMode: 'options.subtitleContentMode',
@@ -84,22 +80,12 @@ const FIELD_LABEL_KEYS: Record<string, string> = {
     urlBackgroundList: 'options.importFieldUrlBackgroundList',
     urlBackgroundSelectedId: 'options.importFieldUrlBackgroundSelected',
     visualizerTunings: 'options.importFieldVisualizerTunings',
-    monetBackgroundTuning: 'options.importFieldMonetBackgroundTuning',
-    nomandBackgroundTuning: 'options.importFieldNomandBackgroundTuning',
-    latentBackgroundTuning: 'options.importFieldLatentBackgroundTuning',
-    soraBackgroundTuning: 'options.importFieldSoraBackgroundTuning',
     // The card's three rows reuse the settings panel's own wording. The mode row borrows the
     // section heading, which is what that group of three buttons is actually labelled by.
     stageTrackPillMode: 'options.stageTrackPill',
     stageTrackPillTimeoutSec: 'options.stageTrackPillTimeout',
     stageTrackPillOnHome: 'options.stageTrackPillOnHome',
     stageTrackPillPosition: 'options.stageTrackPillPosition',
-    libraryWallStackEdges: 'options.bravaisStackEdges',
-    libraryWallSeamClear: 'options.bravaisSeamClear',
-    libraryWallSeamStyle: 'options.bravaisSeamStyle',
-    libraryWallBackdropLyrics: 'options.bravaisBackdropLyrics',
-    libraryWallBackdropBlur: 'options.bravaisBackdropBlur',
-    libraryWallSeamDirection: 'options.bravaisSeamDirection',
     playerHeaderBlur: 'options.playerHeaderBlur',
 };
 
@@ -108,18 +94,6 @@ const TUNING_MODES: Record<string, string> = {
     // Frozen: the 13 lyric-style tunings below predate the visualizerTunings bundle, which carries any
     // new style. Do not add a lyric style here.
     classicTuning: 'classic',
-    cadenzaTuning: 'cadenza',
-    partitaTuning: 'partita',
-    fumeTuning: 'fume',
-    claddaghTuning: 'claddagh',
-    cappellaTuning: 'cappella',
-    tiltTuning: 'tilt',
-    dioramaTuning: 'diorama',
-    monetTuning: 'monet',
-    pendoloTuning: 'pendolo',
-    sonnetTuning: 'sonnet',
-    temperaTuning: 'tempera',
-    lumiereTuning: 'lumiere',
 };
 
 interface BoxTone {
@@ -288,12 +262,6 @@ const ImportConfirmDialog: React.FC<ImportConfirmDialogProps> = ({
         }
         if (key === 'visualizerBackgroundMode' && typeof value === 'string' && hasVisualizerBackgroundMode(value)) {
             return <span className={cls}>{getVisualizerBackgroundModeLabel(value, k => t(k))}</span>;
-        }
-        if (key === 'libraryWallSeamStyle' && isLibraryWallSeamStyle(value)) {
-            return <span className={cls}>{t(LIBRARY_WALL_SEAM_STYLE_LABEL_KEYS[value])}</span>;
-        }
-        if (key === 'libraryWallSeamDirection' && isLibraryWallSeamDirection(value)) {
-            return <span className={cls}>{t(LIBRARY_WALL_SEAM_DIRECTION_TEXT[value].label)}</span>;
         }
         if (isHexColor(value)) {
             return (

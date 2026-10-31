@@ -63,7 +63,7 @@ describe('volume balance meter', () => {
         expect(whyNotWholePlay(play, { duration: 60 })).toBeNull();
     });
 
-    it('takes a blend entered past the silence as whole, and a seek after it sounded as broken (F5)', () => {
+    it('rejects a play started late, and marks a seek after playback as broken', () => {
         const entered = setup(60);
         entered.element.paused = true;
         entered.element.currentTime = 4.2;
@@ -73,8 +73,7 @@ describe('volume balance meter', () => {
         entered.run(54.3);
         const play = entered.meter.play()!;
         expect(play.fromSec).toBeCloseTo(4.2, 6);
-        expect(whyNotWholePlay(play, { duration: 60, leadInSec: 3 })).toBeNull();
-        expect(whyNotWholePlay(play, { duration: 60, leadInSec: 1 })).toBe('started at 4.2s');
+        expect(whyNotWholePlay(play, { duration: 60 })).toBe('started at 4.2s');
 
         const sought = setup(60);
         sought.run(10);

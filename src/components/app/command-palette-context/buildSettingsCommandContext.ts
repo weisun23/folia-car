@@ -2,7 +2,6 @@ import type { CommandPaletteContext } from '../../command-palette/types';
 import type { LyricStaffPolicy } from '../../../utils/lyrics/staffCreditsPolicy';
 import type { ThemeGenerationSource } from '../../../services/themePreferences';
 import { useAudioSettingsStore } from '../../../stores/useAudioSettingsStore';
-import { useAutomixSettingsStore } from '../../../stores/useAutomixSettingsStore';
 import { useHifiSettingsStore } from '../../../stores/useHifiSettingsStore';
 import { hifiEngine, useHifiEngineStore } from '../../../services/hifi/hifiEngine';
 import { HIFI_PLATFORM } from '../../modal/settings/pages/hifi/options';
@@ -13,14 +12,9 @@ import { isLocalLibraryAutoScanSupported } from '../../../services/localLibraryA
 import { isPlaybackReportReady } from '../../../services/onlineMusic/playbackReportGate';
 import { useLyricSettingsStore } from '../../../stores/useLyricSettingsStore';
 import { useGridViewSettingsStore } from '../../../stores/useGridViewSettingsStore';
-import { useLatticeSettingsStore } from '../../../stores/useLatticeSettingsStore';
 import { useMotionSettingsStore } from '../../../stores/useMotionSettingsStore';
 import { usePlaybackEntryViewStore } from '../../../stores/usePlaybackEntryViewStore';
-import { hasLibrarySuiteChoice } from '../../../library/registry';
-import { chooseLibrarySuite, getActiveLibrarySuiteId, listLibrarySuiteOptions } from '../../../library/app/librarySuiteChoice';
-import { isBravaisLibraryActive } from '../../../library/app/bravaisLibraryActive';
 import { isGridLibraryActive } from '../../../library/app/gridLibraryActive';
-import { useLibraryWallLookStore } from '../../../stores/useLibraryWallLookStore';
 import { usePonderStore } from '../../../stores/usePonderStore';
 import { useHomeLayoutSettingsStore } from '../../../stores/useHomeLayoutSettingsStore';
 import { usePlayerChromeSettingsStore } from '../../../stores/usePlayerChromeSettingsStore';
@@ -53,7 +47,6 @@ export type SettingsCommandContextDeps = {
     themeGenerationSource: ThemeGenerationSource;
     setThemeGenerationSource: (source: ThemeGenerationSource) => void;
     /** A getter: the answer changes when a model download finishes, with nothing re-rendering. */
-    canUseTransitionPerformance: () => boolean;
 };
 
 export const buildSettingsCommandContext = (
@@ -63,11 +56,9 @@ export const buildSettingsCommandContext = (
     const chrome = usePlayerChromeSettingsStore.getState();
     const desktop = useDesktopSettingsStore.getState();
     const audio = useAudioSettingsStore.getState();
-    const automix = useAutomixSettingsStore.getState();
     const sleepTimer = useSleepTimerStore.getState();
     const modal = useSettingsModalStore.getState();
     const themeQuickEditor = useThemeQuickEditorStore.getState();
-    const lattice = useLatticeSettingsStore.getState();
     const entryView = usePlaybackEntryViewStore.getState();
     const ponder = usePonderStore.getState();
 
@@ -88,39 +79,7 @@ export const buildSettingsCommandContext = (
         ),
         playbackEntryView: entryView.playbackEntryView,
         setPlaybackEntryView: entryView.setPlaybackEntryView,
-        librarySuiteOptions: listLibrarySuiteOptions,
-        activeLibrarySuite: getActiveLibrarySuiteId,
-        canChooseLibrarySuite: hasLibrarySuiteChoice,
-        chooseLibrarySuite,
-        // bravais 的透光偏好：与设置分区同一个谓词；值与 setter 都现读 store（面板开着时也会变）。
-        isLibraryWallLookAvailable: isBravaisLibraryActive,
-        // 只有网格界面读的设置（首页卡片、网格卡片、海报墙按钮）：与设置页同一个谓词。
         isGridLibraryActive,
-        libraryWallLook: () => useLibraryWallLookStore.getState().look,
-        setLibraryWallLook: look => useLibraryWallLookStore.getState().setLook(look),
-        libraryWallWindowsPerBlock: () => useLibraryWallLookStore.getState().windowsPerBlock,
-        setLibraryWallWindowsPerBlock: windowsPerBlock => useLibraryWallLookStore.getState().setWindowsPerBlock(windowsPerBlock),
-        toggleLibraryWallStackEdges: () => {
-            const wall = useLibraryWallLookStore.getState();
-            wall.setCollectionStackEdges(!wall.collectionStackEdges);
-        },
-        libraryWallSeamClear: () => useLibraryWallLookStore.getState().seamClear,
-        toggleLibraryWallSeamClear: () => {
-            const wall = useLibraryWallLookStore.getState();
-            wall.setSeamClear(!wall.seamClear);
-        },
-        libraryWallSeamStyle: () => useLibraryWallLookStore.getState().seamStyle,
-        setLibraryWallSeamStyle: style => useLibraryWallLookStore.getState().setSeamStyle(style),
-        toggleLibraryWallBackdropLyrics: () => {
-            const wall = useLibraryWallLookStore.getState();
-            wall.setBackdropLyrics(!wall.backdropLyrics);
-        },
-        toggleLibraryWallBackdropBlur: () => {
-            const wall = useLibraryWallLookStore.getState();
-            wall.setBackdropBlur(!wall.backdropBlur);
-        },
-        libraryWallSeamDirection: () => useLibraryWallLookStore.getState().seamDirection,
-        setLibraryWallSeamDirection: direction => useLibraryWallLookStore.getState().setSeamDirection(direction),
         ponderHintVisibility: ponder.ponderHintVisibility,
         setPonderHintVisibility: ponder.setPonderHintVisibility,
         togglePonderTouchButton: () => {
@@ -143,28 +102,10 @@ export const buildSettingsCommandContext = (
             !useGridViewSettingsStore.getState().gridViewSquareCards,
         ),
         canUseGridViewSquareCards: () => useGridViewSettingsStore.getState().gridViewFullBleedCover,
-        toggleLatticeVignette: () => useLatticeSettingsStore.getState().handleToggleLatticeVignette(
-            !useLatticeSettingsStore.getState().latticeVignette,
-        ),
-        toggleReduceLatticeMotion: () => {
-            const motion = useMotionSettingsStore.getState();
-            motion.handleToggleReducedMotionSurface('lattice', !motion.reducedMotionSurfaces.lattice);
-        },
         toggleFollowSystemReducedMotion: () => {
             const motion = useMotionSettingsStore.getState();
             motion.handleToggleFollowSystemReducedMotion(!motion.followSystemReducedMotion);
         },
-        toggleLatticeAutoFocusOnSongChange: () => useLatticeSettingsStore.getState().handleToggleAutoFocusOnSongChange(
-            !useLatticeSettingsStore.getState().autoFocusOnSongChange,
-        ),
-        latticePosterTintEnabled: lattice.latticePosterTintEnabled,
-        latticePosterTintUseCustomColor: lattice.latticePosterTintUseCustomColor,
-        latticePosterTintColor: lattice.latticePosterTintColor,
-        latticePosterTintIntensity: lattice.latticePosterTintIntensity,
-        setLatticePosterTintEnabled: lattice.handleToggleLatticePosterTint,
-        setLatticePosterTintUseCustomColor: lattice.handleToggleLatticePosterTintCustomColor,
-        setLatticePosterTintColor: lattice.handleSetLatticePosterTintColor,
-        setLatticePosterTintIntensity: lattice.handleSetLatticePosterTintIntensity,
         toggleAlwaysShowTrackSwitchButtons: () => chrome.handleToggleAlwaysShowTrackSwitchButtons(
             !usePlayerChromeSettingsStore.getState().alwaysShowTrackSwitchButtons,
         ),
@@ -223,15 +164,6 @@ export const buildSettingsCommandContext = (
         cycleLyricStaffPolicy: deps.cycleLyricStaffPolicy,
         lyricStaffAbsorbMode: useLyricSettingsStore.getState().lyricStaffAbsorbMode,
         cycleLyricStaffAbsorbMode: deps.cycleLyricStaffAbsorbMode,
-        automixEnabled: automix.automixEnabled,
-        transitionMode: automix.transitionMode,
-        transitionPerformance: automix.transitionPerformance,
-        toggleAutomix: () => automix.handleToggleAutomix(!useAutomixSettingsStore.getState().automixEnabled),
-        setTransitionMode: automix.handleSetTransitionMode,
-        toggleTransitionPerformance: () => automix.handleToggleTransitionPerformance(
-            !useAutomixSettingsStore.getState().transitionPerformance,
-        ),
-        canUseTransitionPerformance: deps.canUseTransitionPerformance,
         // Read at the press, like the settings page: none of these rebuild the context.
         isHifiSupported: () => useHifiEngineStore.getState().supported,
         isHifiEnabled: () => useHifiSettingsStore.getState().enabled,

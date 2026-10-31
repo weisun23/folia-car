@@ -1,8 +1,7 @@
 import React from 'react';
-import { Blend, Route, SlidersHorizontal } from 'lucide-react';
+import { Route, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { noteLoopButtonPress } from '../../../services/ponder/loopShuffleHint';
-import { useAutomixSettingsStore } from '../../../stores/useAutomixSettingsStore';
 import { useAudioSettingsStore } from '../../../stores/useAudioSettingsStore';
 import { openHifiSignalPath } from '../../hifi/hifiPanelStore';
 import { signalPathTone, verdictLabel } from '../../hifi/hifiSignalText';
@@ -24,8 +23,6 @@ const SoundTiles: React.FC<SoundTilesProps> = ({ loopMode, onToggleLoop, loopTog
     const { t } = useTranslation();
     const isEqualizerOn = useAudioSettingsStore(state => state.audioEqualizerSettings.enabled);
     const openAudioEqualizer = useAudioSettingsStore(state => state.openAudioEqualizer);
-    const automixEnabled = useAutomixSettingsStore(state => state.automixEnabled);
-    const toggleAutomix = useAutomixSettingsStore(state => state.handleToggleAutomix);
     // 不在 HiFi 路线上时为 null。HiFi 上智能过渡和效果器都被绕过，两块换成一块打开信号链路面板的格子。
     const hifiSignalPath = useHifiSignalPath();
     const LoopIcon = loopModeIcon(loopMode);
@@ -58,13 +55,6 @@ const SoundTiles: React.FC<SoundTilesProps> = ({ loopMode, onToggleLoop, loopTog
                 </div>
             ) : (
                 <>
-                    <QuickTile
-                        kind="toggle"
-                        icon={<Blend size={18} />}
-                        label={t('ui.automix')}
-                        lit={automixEnabled}
-                        onClick={() => toggleAutomix(!automixEnabled)}
-                    />
                     <QuickTile
                         kind="open"
                         icon={<SlidersHorizontal size={18} />}

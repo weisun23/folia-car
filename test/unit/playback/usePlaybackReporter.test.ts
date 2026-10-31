@@ -123,11 +123,11 @@ const reportedPayload = (call: number) => gate.sendPlaybackReport.mock.calls[cal
 let cleanups: Array<() => void> = [];
 const audioRef: { current: Deck | null } = { current: null };
 
-const render = (currentSong: SongResult | null, activeDeck = 'A') => {
+const render = (currentSong: SongResult | null) => {
     cleanups.forEach(cleanup => cleanup());
     runtime.cursor = 0;
     runtime.effects.length = 0;
-    usePlaybackReporter({ audioRef: audioRef as never, currentSong, activeDeck });
+    usePlaybackReporter({ audioRef: audioRef as never, currentSong });
     cleanups = runtime.effects
         .map(effect => effect())
         .filter((cleanup): cleanup is () => void => typeof cleanup === 'function');
@@ -160,19 +160,6 @@ describe('usePlaybackReporter', () => {
         expect(gate.sendPlaybackReport).toHaveBeenCalledTimes(1);
         expect(reportedSong(0)).toMatchObject({ id: '1' });
         expect(reportedPayload(0)).toMatchObject({ playedSeconds: 45, quality: 'high' });
-    });
-
-    it('reports the outgoing track on an automix handover, where its `ended` never arrives', () => {
-        render(song('1'));
-        deck.playFor(50);
-
-        // The blend arms: the queue advances and `audioRef` is repointed at the other deck, whose
-        // `ended` for the outgoing track will never reach this hook.
-        audioRef.current = createDeck();
-        render(song('2'), 'B');
-
-        expect(gate.sendPlaybackReport).toHaveBeenCalledTimes(1);
-        expect(reportedSong(0)).toMatchObject({ id: '1' });
     });
 
     it('reports each pass of a loop-one repeat separately', () => {

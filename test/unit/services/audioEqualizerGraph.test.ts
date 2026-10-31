@@ -30,24 +30,12 @@ const createFilter = () => ({
 });
 
 describe('planAudioEqualizerApply', () => {
-    it('holds a mod\'s change back while a blend can be heard, and glides it in', () => {
-        expect(planAudioEqualizerApply({ origin: { kind: 'mod', modId: 'eq-mod' }, transitionAudible: true }))
-            .toEqual({ defer: true, timeConstant: MOD_EQUALIZER_GLIDE_SECONDS });
-        expect(planAudioEqualizerApply({ origin: { kind: 'mod', modId: 'eq-mod' }, transitionAudible: false }))
-            .toEqual({ defer: false, timeConstant: MOD_EQUALIZER_GLIDE_SECONDS });
-    });
-
-    it('applies everyone else\'s change at once, blend or not', () => {
+    it('保留模组平滑和用户即时设置的时间常数', () => {
+        expect(planAudioEqualizerApply({ origin: { kind: 'mod', modId: 'eq-mod' } })).toEqual({ timeConstant: MOD_EQUALIZER_GLIDE_SECONDS });
         for (const origin of [{ kind: 'user' }, { kind: 'command' }, { kind: 'host' }] as const) {
-            for (const transitionAudible of [true, false]) {
-                expect(planAudioEqualizerApply({ origin, transitionAudible }), `${origin.kind} ${transitionAudible}`)
-                    .toEqual({ defer: false, timeConstant: 0.015 });
-            }
+            expect(planAudioEqualizerApply({ origin })).toEqual({ timeConstant: 0.015 });
         }
-    });
-
-    it('reads a missing origin as not a mod\'s', () => {
-        expect(planAudioEqualizerApply({ origin: undefined, transitionAudible: true })).toEqual({ defer: false, timeConstant: 0.015 });
+        expect(planAudioEqualizerApply({ origin: undefined })).toEqual({ timeConstant: 0.015 });
     });
 
     it('glides over about a second', () => {

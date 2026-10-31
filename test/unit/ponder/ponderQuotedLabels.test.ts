@@ -25,8 +25,6 @@ const NOT_LABELS: Record<keyof typeof LOCALES, readonly string[]> = {
     'zh-CN': [
         // Sayings and ideas, not names of controls.
         '最近用过', '找功能', '退出时提交', '最多淡到多少',
-        // What the Bravais wall draws itself, not from the language files (its lessons came with it from upstream).
-        '⋯ 更多', '…', '⋯', '种类 · 曲目数', '✓ 已在队列', '进入', 'Lattice',
     ],
     en: [
         // The tray menu's own texts (electron/main.cjs, mainLocale).
@@ -34,13 +32,11 @@ const NOT_LABELS: Record<keyof typeof LOCALES, readonly string[]> = {
         // Sayings and ideas, not names of controls.
         'recent first', 'recently used', 'I pinned it and it still moves', 'finding a feature',
         'title - artist - album', 'just this artist’s songs',
-        '⋯ More', '…', '⋯', 'kind · track count', '✓ In queue', 'open', 'Lattice',
     ],
     in: [
         'Mode Wallpaper', 'Jendela Remote',
         'yang terbaru di atas', 'baru dipakai', 'Sudah saya semat kok masih berpindah', 'mencari fitur',
         'judul - artis - album', 'hanya lagu artis ini',
-        '⋯ Lainnya', '…', '⋯', 'jenis · jumlah lagu', '✓ Sudah di antrean', 'buka', 'Tembus pandang', 'Lattice',
     ],
 };
 

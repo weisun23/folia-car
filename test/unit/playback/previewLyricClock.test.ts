@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LyricData } from '@/types';
 import { PlayerState } from '@/types';
-import { currentTime, handoffLyricCurrentTime, lyricCurrentTime } from '@/stores/motionSignals';
+import { currentTime, lyricCurrentTime } from '@/stores/motionSignals';
 import { setCurrentLineIndex } from '@/stores/usePlaybackStore';
 import { usePlaybackVisualizerBridge } from '@/components/app/playback/bridges/usePlaybackVisualizerBridge';
 
@@ -28,7 +28,7 @@ vi.mock('@/stores/usePlaybackStore', () => ({
         (selector: (state: any) => unknown) => selector(env.state),
         { subscribe: (fn: typeof env.subscriber) => { env.subscriber = fn; return () => {}; } },
     ),
-    selectDisplayLyrics: (state: any) => state.transitionDisplay?.lyrics ?? state.lyrics,
+    selectDisplayLyrics: (state: any) => state.lyrics,
     setCurrentLineIndex: vi.fn(),
     setHandoffLineIndex: vi.fn(),
     setPlayerState: vi.fn(),
@@ -37,19 +37,15 @@ vi.mock('@/services/onlineMusic/omni', () => ({ omni: {
     previewClipStartMsOfAudioSource: env.lookup,
     audioSourceMetadataVersion: () => env.version,
 } }));
-vi.mock('@/hooks/useBeatFxTrack', () => ({ useBeatFxTrack: () => false }));
-vi.mock('@/services/beatFx/beatFxLive', () => ({ tickBeatFx: vi.fn() }));
-vi.mock('@/services/automix/transitionCue', () => ({ getTransitionHandoffProgress: () => 0.5 }));
 
 const lyrics: LyricData = { lines: [{ fullText: 'clip', startTime: 30, endTime: 90, words: [] }] };
 const audio = (url: string, time = 2) => ({ currentSrc: url, currentTime: time, paused: false, ended: false }) as HTMLAudioElement;
-const mount = (incoming: HTMLAudioElement, displayed: HTMLAudioElement | null = null) => {
+const mount = (incoming: HTMLAudioElement) => {
     usePlaybackVisualizerBridge({
         audioRef: { current: incoming }, analyserRef: { current: null }, animationFrameRef: { current: 0 },
         effectiveLoopMode: 'off',
 
-        lyricTimelineOffsetMs: 500, incomingLyricTimelineOffsetMs: 1000,
-        isTransitionAudible: () => displayed !== null, getDisplayElement: () => displayed,
+        lyricTimelineOffsetMs: 500,
     });
     for (const effect of env.effects.splice(0)) {
         const cleanup = effect();
@@ -78,8 +74,8 @@ beforeEach(() => {
     env.starts.clear(); env.version = 0;
     env.lookup.mockReset().mockImplementation(url => env.starts.get(url) ?? 0);
     env.effects = []; env.cleanup = []; env.subscriber = null;
-    env.state = {  playerState: PlayerState.PLAYING, duration: 30, lyrics, transitionDisplay: null };
-    currentTime.set(0); lyricCurrentTime.set(0); handoffLyricCurrentTime.set(0);
+    env.state = { playerState: PlayerState.PLAYING, duration: 30, lyrics };
+    currentTime.set(0); lyricCurrentTime.set(0);
     vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { env.frame = fn; return 1; });
     vi.stubGlobal('cancelAnimationFrame', vi.fn());
     // The loop's background-throttling hold schedules on window timers (and always clears one on cleanup).
@@ -135,22 +131,6 @@ describe('preview lyric clock consumers', () => {
         expect(lyricCurrentTime.get()).toBe(66.5);
     });
 
-    it('keeps outgoing and incoming clip clocks separate, then continues the incoming clock at handover', () => {
-        const outgoing = audio('https://audio.test/outgoing', 20);
-        const incoming = audio('https://audio.test/incoming', 3);
-        env.starts.set(outgoing.currentSrc, 30000); env.starts.set(incoming.currentSrc, 60000);
-        env.state.transitionDisplay = { lyrics };
-        mount(incoming, outgoing); frame();
-        expect(currentTime.get()).toBe(20);
-        expect(lyricCurrentTime.get()).toBe(49.5);
-        expect(handoffLyricCurrentTime.get()).toBe(62);
-        const previous = env.state;
-        env.state = { ...env.state, transitionDisplay: null, transitionEnd: 'handedOver' };
-        env.subscriber!(env.state, previous);
-        expect(currentTime.get()).toBe(3);
-        expect(lyricCurrentTime.get()).toBe(62);
-    });
-
     it('puts a paused restored preview clip at its clip start, then at its saved position, with no jump on play', () => {
         const dispatch = mediaEvents();
         const url = 'https://audio.test/restored-paused-preview';
@@ -184,21 +164,14 @@ describe('preview lyric clock consumers', () => {
         expect(lyricCurrentTime.get()).toBe(-0.5);
     });
 
-    it('ignores the other deck, a held blend, a playing deck and a stage clock', () => {
+    it('ignores other audio elements and events while playing', () => {
         const dispatch = mediaEvents();
         const url = 'https://audio.test/paused-preview';
         env.starts.set(url, 30000);
         const deck = pausedAudio(url, 4);
         const other = pausedAudio('https://audio.test/other', 9);
-        mount(deck, other);
-        lyricCurrentTime.set(-0.5);
-        // A blend holds the picture on the other deck: this one is the incoming track.
-        dispatch('loadedmetadata', deck);
-        dispatch('seeked', other);
-        expect(lyricCurrentTime.get()).toBe(-0.5);
-        env.cleanup.forEach(fn => fn()); env.cleanup = [];
-
         mount(deck);
+        lyricCurrentTime.set(-0.5);
         dispatch('seeked', other);
         expect(lyricCurrentTime.get()).toBe(-0.5);
         Object.assign(deck, { paused: false });

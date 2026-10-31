@@ -25,53 +25,7 @@ export default {
       "deviceError": "Gagal membaca diagnostik perangkat. Muat ulang untuk mencoba lagi.",
       "systemLimitHint": "Izin Android dan kendaraan membatasi mulai otomatis, pemutaran latar belakang, dan tampilan aplikasi. Anda mungkin perlu memberi izin melalui setelan sistem."
   },
-  "libraryBravais": {
-    "suiteName": "Dinding Bravais",
-    "homeTitle": "Pustaka",
-    "wallLabel": "Dinding pustaka",
-    "seamLabel": "Strip info",
-    "emptyCollection": "Belum ada isi di sini",
-    "trackCount_one": "{{count}} lagu",
-    "trackCount_other": "{{count}} lagu",
-    "playNow": "Putar sekarang",
-    "addToQueue": "Tambah ke antrean",
-    "inQueue": "Sudah di antrean",
-    "insertIntoQueue": "Sisipkan ke antrean",
-    "pausePlayback": "Jeda",
-    "resumePlayback": "Lanjutkan",
-    "enterPlayer": "Buka pemutar",
-    "enterLattice": "Buka Lattice",
-    "playAll": "Putar semua",
-    "enqueueAll": "Tambah ke antrean",
-    "seamBack": "Kembali",
-    "seamCollapseStrip": "Ciutkan strip info",
-    "seamFoldStrip": "Lipat strip info",
-    "seamFold": "Lipat",
-    "seamExpand": "Bentangkan",
-    "seamRestore": "Bentangkan strip info",
-    "seamReopenHere": "Belah di sini",
-    "crumbMore": "Tampilkan semua tingkat",
-    "crumbSearch": "Pencarian",
-    "crumbPlayer": "Sedang Diputar",
-    "tools": "Alat dinding",
-    "toolsLattice": "Buka Lattice",
-    "toolsAppearance": "Tampilan dinding",
-    "helpMove": "Pindahkan fokus (dinding atau strip info)",
-    "helpOpen": "Buka kartu lagu atau koleksi",
-    "helpPlay": "Putar lagu di kartu yang terbuka",
-    "helpEnqueue": "Tambahkan lagu yang difokuskan ke antrean",
-    "helpBack": "Mundur satu tingkat",
-    "helpSeam": "Pindah antara dinding dan strip info",
-    "helpTabs": "Ganti tab beranda",
-    "helpLocate": "Temukan lagu yang diputar",
-    "helpShuffle": "Acak antrean putar",
-    "helpLattice": "Buka Lattice (kolase antrean)",
-    "helpCommands": "Buka panel perintah",
-    "helpFilter": "Ketik untuk menyaring halaman ini",
-    "helpSearch": "Cari di platform online (beranda)",
-    "filterPlaceholder": "Saring halaman ini",
-    "kind": {"track": "Lagu", "playlist": "Playlist", "album": "Album", "artist": "Artis", "folder": "Folder", "feed": "Radio"}
-  },
+
   "wallTools": {
     "shuffle": "Acak antrean",
     "shuffleUnavailable": "Perlu dua lagu atau lebih di antrean (tidak di FM Pribadi)",
@@ -103,41 +57,7 @@ export default {
     "goHome": "Ke Beranda",
     "wallSection": "Dinding"
   },
-  "libraryBravaisHome": {
-    "hide": "Sembunyikan",
-    "unhide": "Tampilkan lagi",
-    "directory": "Direktori",
-    "directoryCrumb": "Direktori",
-    "clearSelection": "Kosongkan pilihan",
-    "manageHidden": "Kelola yang disembunyikan",
-    "hiddenOnly": "Hanya yang disembunyikan",
-    "manageDone": "Selesai",
-    "search": "Cari",
-    "searchPlaceholder": "Cari di platform online",
-    "searchHint": "Mencari lagu, artis, dan album secara online; hasilnya dibuka di halaman pencarian. Dinding ini tidak ikut disaring.",
-    "searchOnline": "Cari di platform online",
-    "searchSubmit": "Cari",
-    "searchClose": "Tutup pencarian",
-    "backToPlayer": "Kembali ke pemutar",
-    "stagePlayer": "Pemutar panggung",
-    "stageShort": "Panggung",
-    "settings": "Pengaturan",
-    "more": "Lainnya",
-    "scanProgress": "Memindai {{percent}}%",
-    "connect": "Hubungkan layanan streaming",
-    "noMatch": "Tidak ada yang cocok di halaman ini",
-    "shortcuts": "Langsung ke",
-    "wallHint": {
-      "guestTitle": "Belum ada layanan streaming yang terhubung",
-      "guestBody": "Pilih “{{connect}}” di strip info untuk masuk, lalu playlist, radio, dan album simpanan Anda akan memenuhi dinding ini.",
-      "guestBodyWithLocal": "Pilih “{{connect}}” di strip info untuk masuk, lalu playlist, radio, dan album simpanan Anda akan memenuhi dinding ini. Atau impor folder musik di tab {{local}}.",
-      "reloginTitle": "Sesi {{provider}} Anda sudah kedaluwarsa",
-      "reloginBody": "Pilih “{{connect}}” di strip info untuk masuk lagi, lalu playlist Anda akan kembali memenuhi dinding ini.",
-      "localTitle": "Belum ada musik lokal yang diimpor",
-      "localBody": "Pilih “{{action}}” di menu “⋯” pada strip info, lalu folder, album, dan artis Anda akan memenuhi dinding ini."
-    },
-    "special": {"liked": "Lagu Disukai", "cloud": "Cloud Drive", "personal-fm": "FM Pribadi", "daily": "Harian", "all-songs": "Semua Lagu", "local-favorites": "Favorit", "navidrome-random": "Acak", "navidrome-favorites": "Berbintang"}
-  },
+
   "libraryTui": {
     "back": "Kembali",
     "sourceOnline": "online · {{provider}}",
@@ -216,29 +136,7 @@ export default {
     "columnYear": "Tahun",
     "artistHints": "↑↓ pindah · Tab lagu/album · Enter putar/buka · Shift+Enter antrekan · Ctrl+Enter putar semua · Ctrl+Shift+Enter antrekan lagu populer · Esc kembali"
   },
-  "libraryBravaisCollection": {
-    "matchCount": "{{matches}} / {{total}}",
-    "clearFilter": "Hapus saringan",
-    "more": "Lainnya",
-    "list": "Daftar",
-    "listCrumb": "Daftar",
-    "panelTitle": "Lagu",
-    "removeEntry": "Hapus dari playlist",
-    "dislike": "Tidak tertarik",
-    "rename": "Ganti nama",
-    "renameTitle": "Ganti nama playlist ini",
-    "save": "Simpan",
-    "cancel": "Batal",
-    "createPlaylistEntry": "Playlist baru…",
-    "noPlaylists": "Tidak ada playlist yang bisa ditambahi",
-    "actionFailed": "Tidak berhasil",
-    "actionStale": "Item itu sudah berpindah; coba lagi",
-    "actionUnsupported": "Koleksi ini tidak mendukung itu"
-  },
-  "libraryBravaisAccount": {
-    "notSignedIn": "Belum masuk",
-    "notConfigured": "Belum dikonfigurasi"
-  },
+
   "notifications": {
     "coverColorAdded": "Warna sampul ditambahkan",
     "coverColorDefault": "Menggunakan warna bawaan",
@@ -432,8 +330,7 @@ export default {
     "confirm": "Konfirmasi",
     "stageWaiting": "Menunggu input Stage eksternal",
     "stageActionUnavailable": "Aksi ini tidak tersedia di mode Stage",
-    "latticeUnavailableInFm": "Lattice tidak mendukung mode Personal FM",
-    "latticeFmOpenedInPlayer": "Lattice tidak mendukung mode Personal FM. Pemutar standar dibuka sebagai gantinya",
+
     "noPlayableSongs": "Tidak ada lagu yang bisa diputar di daftar ini",
     "songUnavailableTag": "Tidak Tersedia",
     "songVideoTag": "MV",
@@ -568,7 +465,7 @@ export default {
     "sleepTimerHoursLabel": "Jam",
     "sleepTimerMinutesLabel": "Menit",
     "sleepTimerInputPlaceholder": "Masukkan menit, --on, atau --off",
-    "latticePosterTintPlaceholder": "Sesuaikan kontrol di bawah",
+
     "gridViewCardsPlaceholder": "Sesuaikan kontrol di bawah",
     "reduceMotionPlaceholder": "Sesuaikan kontrol di bawah",
     "lyricExportPlaceholder": "Pilih yang ingin diekspor di bawah",
@@ -659,9 +556,9 @@ export default {
       "settings-local-lyrics-priority": { "title": "Prioritas lirik lagu lokal", "description": "Pilih apakah lagu lokal lebih mengutamakan lirik lokal atau online" },
       "settings-local-lyric-format-order": { "title": "Prioritas format file lirik lokal", "description": "Pilih format yang digunakan saat satu lagu memiliki beberapa file lirik" },
       "settings-integration": { "title": "Pengaturan integrasi", "description": "Buka pengaturan Stage, Now Playing, dan Navidrome" },
-      "automix-toggle": { "title": "Transisi pintar", "description": "Aktifkan atau nonaktifkan transisi pintar FOLIA" },
+
       "transition-mode-crossfade": { "title": "Mode transisi: Folia Crossfade", "description": "Gunakan crossfade sederhana satu keluar satu masuk" },
-      "transition-mode-automix": { "title": "Mode transisi: Folia Automix", "description": "Menganalisis kedua trek dan mencampurnya otomatis" },
+
       "transition-performance-toggle": { "title": "Mode performa transisi", "description": "Alihkan transisi yang lebih agresif (perlu model stem)" },
       "settings-discord-presence": { "title": "Status pemutaran Discord", "description": "Buka pengaturan Discord Rich Presence" },
       "lyric-staff-policy-cycle": { "title": "Penanganan kredit pembuka", "description": "Ganti cara blok kredit di awal lirik ditangani" },
@@ -711,19 +608,9 @@ export default {
       "sleep-timer": { "title": "Timer Tidur", "description": "Jeda pemutaran setelah durasi tertentu, atau tutup aplikasi desktop" },
       "navigate-home": { "title": "Ke beranda", "description": "Kembali ke tampilan beranda" },
       "navigate-player": { "title": "Ke pemutar", "description": "Kembali ke tampilan pemutar" },
-      "lattice-focus-current": { "title": "Lattice temukan lagu yang diputar", "description": "Pusatkan poster lagu yang diputar di kolase" },
+
       "locate-playing-song": { "title": "Temukan lagu yang diputar", "description": "Buka album atau playlist tempatnya dan pusatkan kartunya" },
-      "bravais-list": { "title": "Buka daftar lagu", "description": "Lebarkan celah di dinding pustaka menjadi daftar lagu koleksi ini" },
-      "bravais-directory": { "title": "Buka direktori", "description": "Lebarkan celah di beranda pustaka menjadi pohon folder lokal dan pilih secara massal" },
-      "bravais-seam-full": { "title": "Bentangkan strip info", "description": "Buka celah di dinding pustaka menjadi strip info penuh" },
-      "bravais-seam-spine": { "title": "Ciutkan strip info", "description": "Persempit celah di dinding pustaka menjadi punggung buku" },
-      "bravais-seam-hide": { "title": "Lipat strip info", "description": "Tutup celah dan sisakan tab di tepi layar" },
-      "bravais-seam-here": { "title": "Belah dinding di sini", "description": "Buka celah baru di tampilan saat ini setelah yang lama keluar layar" },
-      "bravais-locate-playing": { "title": "Temukan lagu yang diputar", "description": "Pindahkan fokus dinding ke lagu yang sedang diputar" },
-      "bravais-wall-look": { "title": "Ganti tembus pandang dinding", "description": "Ganti dinding pustaka antara padat, sebagian tembus pandang, dan tembus pandang" },
-      "bravais-more-windows": { "title": "Buka lebih banyak jendela", "description": "Tambah satu jendela tembus pandang di setiap blok dinding pustaka" },
-      "bravais-fewer-windows": { "title": "Buka lebih sedikit jendela", "description": "Tutup satu jendela tembus pandang di setiap blok dinding pustaka" },
-      "navigate-lattice": { "title": "Lattice buka", "description": "Tampilkan antrean putar sebagai kolase antrean" },
+
       "browser-fullscreen": { "title": "Layar penuh", "description": "Alihkan layar penuh browser" },
       "home-playlist": { "title": "Buka playlist", "description": "Buka tab playlist" },
       "home-local": { "title": "Buka musik lokal", "description": "Buka tab musik lokal" },
@@ -771,13 +658,13 @@ export default {
       "home-card-position-toggle": { "title": "Ingat posisi kartu beranda", "description": "Aktifkan atau nonaktifkan pemulihan kartu terakhir di setiap bagian beranda" },
       "settings-playback-entry-view": { "title": "Tampilan saat diputar", "description": "Langsung ke pengaturan tampilan yang dibuka saat menekan putar" },
       "playback-entry-view-player": { "title": "Saat diputar: Visualizer", "description": "Menekan putar membuka pemutar dan visualizer-nya" },
-      "playback-entry-view-lattice": { "title": "Saat diputar: Lattice", "description": "Menekan putar membuka kolase antrean" },
+
       "playback-entry-view-stay": { "title": "Saat diputar: Tetap di sini", "description": "Menekan putar hanya memulai lagu dan Anda tetap di tempat" },
       "settings-library-suite": { "title": "Antarmuka pustaka", "description": "Langsung ke pengaturan antarmuka yang dipakai pustaka" },
       "library-suite-picker": { "title": "Pilih antarmuka pustaka", "description": "Ganti antarmuka untuk menjelajah pustaka" },
       "library-wall-look-picker": { "title": "Pilih transparansi dinding", "description": "Pilih seberapa banyak visualizer yang terlihat menembus dinding pustaka" },
       "library-wall-windows-picker": { "title": "Pilih jendela per blok", "description": "Pilih berapa ubin di setiap blok dinding yang menjadi jendela" },
-      "settings-bravais": { "title": "Pengaturan Dinding Bravais", "description": "Langsung ke pengaturan yang hanya berlaku untuk Dinding Bravais" },
+
       "library-wall-stack-edges-toggle": { "title": "Tepi tumpukan koleksi", "description": "Tampilkan atau sembunyikan tepi halaman pada ubin album, playlist, dan folder" },
       "library-wall-seam-clear-toggle": { "title": "Strip info tembus pandang", "description": "Biarkan strip info menampilkan visualizer di balik dinding" },
       "library-wall-seam-style-picker": { "title": "Pilih gaya strip info", "description": "Pilih tampilan strip info yang padat" },
@@ -873,11 +760,9 @@ export default {
       "settings-gridview-cards": { "title": "Tampilan kartu grid", "description": "Sesuaikan sampul penuh serta seberapa jauh kartu grid menyusut dan memudar" },
       "settings-toggle-gridview-full-bleed-cover": { "title": "Sampul grid penuh", "description": "Aktifkan atau matikan sampul yang memenuhi seluruh kartu grid" },
       "settings-toggle-gridview-square-cards": { "title": "Kartu grid persegi", "description": "Aktifkan atau matikan bentuk persegi untuk kartu grid sampul penuh" },
-      "settings-toggle-lattice-vignette": { "title": "Vignette dinding poster", "description": "Aktifkan atau matikan vignette tepi pada kolase antrean (Lattice) dan dinding pustaka" },
-      "settings-toggle-lattice-auto-focus": { "title": "Lattice fokus otomatis", "description": "Alihkan apakah kolase antrean mengikuti lagu yang diputar saat lagu berganti" },
-      "lattice-poster-tint": { "title": "Warna dinding poster", "description": "Sesuaikan lapisan warna pada poster di luar fokus di kolase antrean (Lattice) dan dinding pustaka" },
+
       "settings-reduce-motion": { "title": "Kurangi gerakan", "description": "Turunkan animasi pada tiap permukaan yang memilikinya, atau ikuti pengaturan sistem" },
-      "settings-toggle-reduce-lattice-motion": { "title": "Kurangi gerakan kolase antrean", "description": "Ubah ekspansi, penerbangan kamera dan gelombang masuk kolase antrean menjadi seketika" },
+
       "settings-toggle-follow-system-reduced-motion": { "title": "Ikuti pengurangan gerakan sistem", "description": "Alihkan apakah pengaturan animasi sistem boleh mengurangi gerakan di aplikasi" },
       "settings-toggle-track-switch-buttons": { "title": "Selalu tampilkan panah pengganti trek", "description": "Alihkan apakah panah pengganti trek tetap terlihat di samping judul" },
       "settings-toggle-main-window-titlebar": { "title": "Selalu tampilkan tombol kontrol jendela", "description": "Alihkan apakah tombol kontrol jendela tetap terlihat" },
@@ -937,18 +822,7 @@ export default {
     "visualizerStill": "Diam",
     "visualizerClassic": "Luminous",
     "visualizerCadenze": "Mindscape",
-    "visualizerPartita": "Partita",
-    "visualizerFume": "Fume",
-    "visualizerMonet": "Monet",
-    "visualizerCappella": "Cappella",
-    "visualizerTilt": "Tilt",
-    "visualizerCladdagh": "Claddagh",
-    "visualizerDiorama": "Diorama",
-    "visualizerPendolo": "Pendolo",
-    "visualizerSonnet": "Sonnet",
-    "visualizerTempera": "Tempera",
-    "visualizerLumiere": "Lumiere",
-    "visualizerHanabi": "Hanabi",
+
     "cadenzeTuning": "Penyetelan Mindscape",
     "resetVisualizerTuning": "Reset Penyetelan Animasi Lirik",
     "cadenzeOnly": "Hanya Mindscape",
@@ -970,7 +844,7 @@ export default {
     "pause": "Jeda",
     "close": "Tutup",
     "volume": "Volume",
-    "automix": "Transisi pintar",
+
     "equalizerTitle": "Efek audio",
     "equalizerDescription": "Equalisasi pita dan efek audio",
     "equalizerEnabled": "Pemrosesan aktif",
@@ -1477,29 +1351,7 @@ export default {
   },
   "home": {
     "welcome": "Selamat datang di Folia",
-    "lattice": "Kolase antrean",
-    "latticeLabel": "Kolase antrean",
-    "latticeExplore": "Kolase jelajah",
-    "latticeSections": "Bagian",
-    "latticeBack": "Tombol kiri atas kembali. {{mod}} + B juga menutup Lattice; Escape lebih dulu menutup poster atau fokus, lalu kembali pada tekanan berikutnya.",
-    "latticePlay": "PUTAR",
-    "latticeLights": "Pencahayaan poster",
-    "latticeLightsOn": "Lampu nyala",
-    "latticeLightsOff": "Lampu mati",
-    "latticeTools": "Alat Lattice",
-    "latticeHelp": "Panduan pengoperasian",
-    "latticeHelpPoster": "Tekan Enter untuk membuka lagu terpilih, lalu Enter lagi untuk memutarnya",
-    "latticeHelpReturn": "Kembali",
-    "latticeHelpMove": "Gunakan tombol panah untuk memindahkan pilihan",
-    "latticeHelpCommands": "Buka panel perintah",
-    "latticeHelpOpen": "Keluar dari Lattice",
-    "latticePlaybackControls": "Kontrol pemutaran",
-    "latticeOpenPlayer": "BUKA PEMUTAR",
-    "latticeOpenCollection": "BUKA",
-    "latticeClose": "Tutup poster",
-    "latticeEmptyTitle": "ANTREAN KOSONG",
-    "latticeEmptyText": "Putar lagu apa saja, antrean akan terbentang di sini.",
-    "latticeBadgeNow": "SEDANG DIPUTAR",
+
     "loginPrompt": "Login dengan Netease Cloud Music untuk mengakses playlist Anda.",
     "loginBtn": "Login via Kode QR",
     "yourPlaylists": "Playlist Anda",
@@ -2042,12 +1894,11 @@ export default {
     "transitionMode": "Mode transisi",
     "transitionCrossfade": "Folia Crossfade",
     "transitionCrossfadeDesc": "Satu fade out ke satu fade in.",
-    "transitionAutomix": "Folia Automix",
-    "transitionAutomixDesc": "Menganalisis kedua trek dan mencampurnya secara otomatis.",
+
     "transitionFellBack": "Memakai crossfade",
     "crossfadeMaxSeconds": "Durasi transisi maksimum",
     "crossfadeSecondsValue": "{{seconds}}d",
-    "transitionAutomixUnavailable": "Automix tidak tersedia di lingkungan ini: audio tidak dapat didekode untuk analisis, sehingga pergantian lagu kembali ke crossfade yang stabil.",
+
     "transitionEngineFull": "Penuh",
     "transitionEngineLite": "Kompatibel",
     "transitionEngineLiteDesc": "Di peramban hasil campuran sekitar setengah dari versi desktop.",
@@ -2068,8 +1919,7 @@ export default {
     "transitionAnimationRingDesc": "Digambar di tengah layar. Tombol apa pun menutupnya.",
     "transitionAnimationCard": "Tepi kartu",
     "transitionAnimationCardDesc": "Digambar pada tepi kartu lagu, di halaman tempat kartu itu tampil.",
-    "transitionAutomixNeedsCache": "Cache lagu nonaktif, jadi trek daring tidak pernah dianalisis. Automix menjadi sekitar 50% kurang efektif.",
-    "transitionAutomixEnableCache": "Aktifkan cache lagu",
+
     "lyricApi": "API Lirik",
     "lyricApiDesc": "Program lain bisa membaca lirik lagu saat ini. Hanya di 127.0.0.1.",
     "lyricApiAddress": "Endpoint",
@@ -2104,36 +1954,7 @@ export default {
     "libraryWallWindows": "Jendela per blok",
     "libraryWallWindowsDesc": "Berapa dari 12 ubin di setiap blok yang menjadi jendela.",
     "libraryWallWindowsOption": "{{count}} dari 12 ubin ({{percent}}%)",
-    "bravaisSettings": "Dinding Bravais",
-    "bravaisSettingsDesc": "Pengaturan yang hanya berlaku saat pustaka memakai Dinding Bravais.",
-    "bravaisStackEdges": "Tepi tumpukan koleksi",
-    "bravaisStackEdgesDesc": "Album, playlist, dan folder menampilkan dua tepi halaman bertumpuk di kanan bawah, seperti setumpuk piringan hitam. Jika dimatikan, tampil seperti poster biasa; jumlah lagu tetap di label.",
-    "bravaisSeamClear": "Strip info tembus pandang",
-    "bravaisSeamClearDesc": "Strip info (strip beranda, punggung, strip koleksi dan artis, panel) tidak memakai kertas padat dan memperlihatkan visualizer di belakangnya lewat selubung tipis, bahkan pada dinding padat, sehingga visualizer tetap berjalan di sana. Gaya strip info di bawah tidak berlaku selama ini aktif.",
-    "bravaisSeamStyle": "Gaya strip info",
-    "bravaisSeamStyleDesc": "Kertas strip info yang padat. Gaya tema mengikuti warna Anda; gaya cetak memakai kertas dan tinta tetap. Transparansi dinding tidak mengubahnya.",
-    "bravaisSeamStyleDisabled": "Strip info sedang tembus pandang, jadi gaya ini tidak berlaku. Matikan “Strip info tembus pandang” untuk memakainya.",
-    "bravaisSeamStylePaper": "Kertas tema",
-    "bravaisSeamStyleWhite": "Cetak putih",
-    "bravaisSeamStyleBlack": "Cetak hitam",
-    "bravaisSeamStyleFrost": "Aksen buram",
-    "bravaisSeamStyleDots": "Kisi titik",
-    "bravaisSeamStyleHatch": "Arsiran",
-    "bravaisSeamStyleContour": "Kontur",
-    "bravaisSeamStyleCheck": "Kotak-kotak",
-    "bravaisSeamSwatchGlyph": "Aa",
-    "bravaisBackdropLyrics": "Lirik di balik dinding",
-    "bravaisBackdropLyricsDesc": "Gambar lirik pada visualizer yang tembus lewat jendela dan strip info tembus pandang. Jika mati, beranda lebih tenang; halaman pemutar selalu menampilkannya.",
-    "bravaisBackdropBlur": "Buram di balik dinding",
-    "bravaisBackdropBlurDesc": "Buramkan visualizer di mana pun ia tembus lewat dinding atau strip info. Ini satu buram layar penuh pada lapisan visualizer dan dapat menurunkan frame pada mesin lambat dengan refresh rate tinggi. Hanya berlaku saat ada yang tembus pandang.",
-    "bravaisSeamDirection": "Arah strip info",
-    "bravaisSeamDirectionDesc": "Vertikal membuka strip info di antara dua kolom blok, membelah dinding kiri dan kanan. Horizontal membukanya di antara dua baris blok, membelah dinding atas dan bawah, dengan strip melintang layar. Panel daftar, formulir, dan poster artis / album selalu vertikal.",
-    "bravaisSeamDirectionAuto": "Otomatis",
-    "bravaisSeamDirectionAutoDesc": "Baris pada layar tinggi (ponsel tegak, jendela tinggi), kolom pada layar lebar; berganti saat layar diputar.",
-    "bravaisSeamDirectionVertical": "Vertikal",
-    "bravaisSeamDirectionVerticalDesc": "Terbuka di antara dua kolom blok; dinding terbelah kiri dan kanan.",
-    "bravaisSeamDirectionHorizontal": "Horizontal",
-    "bravaisSeamDirectionHorizontalDesc": "Terbuka di antara dua baris blok; dinding terbelah atas dan bawah.",
+
     "homeTabsVisibility": "Entri Top Capsule",
     "rememberHomeCardPosition": "Ingat posisi kartu beranda",
     "rememberHomeCardPositionDesc": "Kembali ke kartu terakhir di setiap bagian saat berpindah tab atau keluar dari pemutar. Posisi disimpan hingga aplikasi ditutup atau dimuat ulang.",
@@ -2260,8 +2081,7 @@ export default {
     "reduceMotionFollowSystemDesc": "Pengaturan animasi sistem menentukan semua gerakan",
     "reduceMotionForcedBySystem": "Saat ini dikurangi oleh pengaturan sistem di atas.",
     "reduceMotionForcedNotice": "Sistem meminta gerakan dikurangi: semua di bawah ini dikurangi",
-    "reduceMotionLattice": "Kolase antrean",
-    "reduceMotionLatticeDesc": "Ekspansi poster, penerbangan kamera, gelombang pembuka, inersia seret",
+
     "reduceMotionTransitionOverlay": "Transisi mix",
     "reduceMotionTransitionOverlayDesc": "Cincin progres automix dan garis progres pada kartu",
     "reduceMotionCollectionMorph": "Transisi membuka koleksi",
@@ -2367,15 +2187,7 @@ export default {
     "disableVisualizerVignette": "Nonaktifkan vignette",
     "visualizerVignette": "Vignette",
     "disableVisualizerVignetteDesc": "Hanya menghapus vignette tepi latar belakang geometris. Latar belakang transparan dan bentuk geometris tetap terpisah.",
-    "latticeSettings": "Tampilan dinding kolase",
-    "latticeVignette": "Vignette tepi",
-    "latticeVignetteDesc": "Gelapkan tepi kolase antrean dan dinding pustaka agar poster di tengah lebih menonjol.",
-    "latticePosterTint": "Warna fokus poster",
-    "latticePosterTintDesc": "Warnai poster nonaktif agar poster yang diputar, difokuskan, atau disorot lebih menonjol.",
-    "latticePosterTintCustomColor": "Paksa warna khusus",
-    "latticePosterTintCustomColorDesc": "Ganti gradien dari tema dengan satu warna lapisan tetap.",
-    "latticePosterTintColor": "Warna lapisan",
-    "latticePosterTintIntensity": "Intensitas lapisan",
+
     "gridViewCardSettings": "Kartu grid",
     "gridViewFullBleedCover": "Sampul penuh",
     "gridViewFullBleedCoverHint": "Sampul memenuhi seluruh kartu; judul dan artis di atas sampul",
@@ -2782,22 +2594,11 @@ export default {
     "lumiereTextOnly": "Lirik saja",
     "lumiereTextOnlyHint": "Lirik saja: hanya lirik dan efeknya (cahaya, pendar, kilau) yang ditampilkan. Sumber cahaya, asap, bintang, seni garis, debu, lirik latar, ikon tema, dan bingkai disembunyikan. Lirik tetap berubah terang dan redup mengikuti sorotan yang kini tak terlihat.",
     "lumiereTrails": "Lacak setiap gerakan",
-    "smartBeat": "Mode ketukan pintar",
-    "smartBeatMode": "Mode",
-    "smartBeatOn": "Aktif",
-    "smartBeatCached": "Hanya yang sudah dianalisis",
-    "smartBeatOff": "Nonaktif",
-    "smartBeatModeOn": "Aktif",
-    "smartBeatModeCached": "Hanya yang sudah dianalisis",
-    "smartBeatModeOff": "Nonaktif",
-    "smartBeatDesc_on": "Efek ketukan di pengaturan masing-masing animasi lirik menggerakkan gambar mengikuti musik, masing-masing dengan sakelar dan kekuatannya sendiri. Efek ketukan mengikuti ketukan yang dideteksi beat_this, efek drum mengikuti drum yang dipisahkan HTDemucs, masing-masing dianalisis hanya saat efek di layar memakainya. Lagu lokal dianalisis beberapa detik saat pertama diputar; lagu online dari stream-nya saat pertama diputar. Lagu yang sudah dianalisis akan diingat.",
-    "smartBeatDesc_cached": "Efek ketukan tetap berjalan, tetapi hanya dari hasil yang sudah dianalisis di komputer ini: mode ketukan pintar sendiri tidak menganalisis lagu baru dan tidak memakai GPU; lagu yang belum pernah dianalisis mempertahankan gambar aslinya. Automix tidak terpengaruh pengaturan ini, dan ketukan yang dianalisisnya juga dipakai.",
-    "smartBeatDesc_off": "Semua gambar mempertahankan respons spektrum aslinya; mode ketukan pintar tidak membaca atau menjalankan analisis. Automix tidak terpengaruh pengaturan ini.",
+
     "beatFxUnavailable_noGpu": "Tidak ada WebGPU yang dapat digunakan di perangkat ini, jadi efek ketukan tidak berfungsi.",
     "beatFxUnavailable_desktopOnly": "Efek ketukan hanya tersedia di aplikasi desktop.",
     "beatEffects": "Efek ketukan",
-    "beatEffectsNeedSmartBeat": "Aktifkan mode ketukan pintar di tab Global agar efek ini berjalan.",
-    "beatEffectsOpenSmartBeat": "Buka Global",
+
     "beatEffectStrength": "Kekuatan",
     "beatEffectNeedsDrums": "Model HTDemucs tidak ada di instalasi ini; instal ulang Folia. Pada lagu tanpa drum juga tidak ada efek.",
     "beatEffect_sonnetLensTear": "Robekan Lensa",
@@ -3296,10 +3097,7 @@ export default {
     },
     "v0_7_1": {
       "intro": "Selamat datang di 0.7.1, Pleiades Update—rilis besar untuk pemutaran, ekstensi, integrasi desktop, dan visual.",
-      "pleiadesAutomix": {
-        "title": "Transisi Cerdas Folia Automix",
-        "description": "Folia menganalisis ketukan, tempo, nada dasar, kelantangan, dan bagian lagu untuk memilih beat cut, pertukaran bass, tail ride, atau blend. Pengguna desktop dapat mengunduh model opsional untuk beat grid yang presisi, perpindahan stem, dan mode Performance."
-      },
+
       "modsPlatform": {
         "title": "Sistem Mod Bergaya Forge (Eksperimental)",
         "description": "Pengguna desktop dapat menjatuhkan paket zip ke panel Mod dan mengelola perintah, visualizer, serta ekspor mod dengan pemeriksaan dependensi, izin, dan perubahan konten. Mod dinonaktifkan secara default dan berjalan dengan hak penuh aplikasi, jadi aktifkan hanya sumber tepercaya."
@@ -3335,10 +3133,7 @@ export default {
         "title": "Shot Satu Baris Penuh untuk Tempera",
         "description": "Tempera dapat mempertahankan satu baris lirik lengkap dalam satu shot dan otomatis mengecilkan teks untuk baris panjang. Nonaktifkan opsi ini untuk tetap memakai komposisi frasa demi frasa dengan teks lebih besar."
       },
-      "independentAutomixVisuals": {
-        "title": "Visual Automix yang Terpisah",
-        "description": "Cincin tengah dan bingkai kartu Now Playing kini memiliki sakelar serta pratinjau masing-masing, dengan sinkronisasi lebih baik saat berpindah halaman atau bergabung di tengah transisi. Transisi di bawah lima detik tetap tidak dianimasikan."
-      }
+
     },
     "v0_7_3": {
       "intro": "Versi 0.7.3 membuat perintah, penyetelan lirik, kontrol pemutar, dan aset Tempera lebih fleksibel, serta menambahkan opsi untuk melanjutkan pemutaran saat aplikasi dibuka.",
@@ -3369,10 +3164,7 @@ export default {
     },
     "v0_7_4": {
       "intro": "Versi 0.7.4 menghadirkan tampilan kolase antrean, mode wallpaper di macOS, dan konversi otomatis untuk audio yang tidak bisa didekode.",
-      "latticeQueueCollage": {
-        "title": "Tampilan Kolase Antrean",
-        "description": "Buka dari panel perintah atau tombol di samping bilah kemajuan untuk membentangkan seluruh antrean pemutaran menjadi dinding poster: geser atau gunakan tombol panah, tekan Enter untuk membuka lagu dan Enter sekali lagi untuk memutarnya, lengkap dengan lirik berjalan pada poster yang terbuka. Fokus otomatis dapat mengembalikan poster yang sedang diputar ke tengah setiap kali lagu berganti, dan vignette serta warna lapisan poster bisa diatur. Ctrl/Cmd+B juga mengalihkannya secara langsung; tidak tersedia dalam mode FM pribadi."
-      },
+
       "macWallpaperMode": {
         "title": "Mode Wallpaper di macOS",
         "description": "Mac kini dapat menenggelamkan Folia di bawah ikon desktop sebagai wallpaper lirik, beralih langsung tanpa memulai ulang aplikasi, dengan opsi menyembunyikan Dock secara otomatis selama mode aktif. Penerusan mouse membutuhkan Folia dicentang di Pengaturan Sistem → Privasi & Keamanan → Pemantauan Input; papan ketik tetap tidak tersedia dalam mode ini."
@@ -3435,10 +3227,7 @@ export default {
         "title": "Terjemahan dan Romanisasi Tertanam Lebih Rapi",
         "description": "Lirik dwibahasa dan tribahasa tertanam kini mempertahankan trek terjemahan dan romanisasi yang sejajar, tanpa mencampurnya ke lirik utama atau menghilangkan romanisasi."
       },
-      "latticeArtworkEfficiency": {
-        "title": "Pemuatan Sampul Lattice Lebih Ringan",
-        "description": "Lattice kini memuat ukuran sampul sesuai tiap poster dan menyiapkan gambar yang lebih besar saat lagu dibuka, sehingga dekode gambar berlebih berkurang tanpa mengorbankan kejernihan transisi."
-      }
+
     },
     "v0_7_8": {
       "intro": "Versi 0.7.8 menghadirkan tutorial interaktif Ponder dan transisi pembukaan koleksi, memungkinkan Anda meredam gerakan per bagian, memperluas mode wallpaper ke beberapa monitor, dan membuat QQ Music dapat membaca playlist pribadi Anda.",
@@ -3531,10 +3320,7 @@ export default {
         "title": "Jelajahi",
         "description": "Beranda mendapat tab Jelajahi berisi playlist rekomendasi, tangga lagu, lagu baru, dan album baru dari NetEase Cloud Music, QQ Music, Spotify, dan YouTube Music, ditambah putaran terakhir dan \"Putar lagi\" yang tersimpan di perangkat ini, dengan tombol untuk menampilkan kumpulan baru. Bravais juga mendapat tab Jelajahi, dan membuka Lattice dari Jelajahi menata semuanya menjadi dinding poster. Anda bisa mematikannya di Pengaturan → Beranda & playlist; Jelajahi untuk QQ Music memerlukan backend qq-music-api 3.3.3 atau lebih baru."
       },
-      "smartBeat": {
-        "title": "Mode Ketukan Pintar",
-        "description": "Gaya lirik di desktop mendapat Mode ketukan pintar: Sonnet mendorong kamera mendekat di setiap ketukan dan merobek dengan cahaya di ketukan pertama birama, partikel Diorama beriak mengikuti ketukan sementara kata yang sedang dinyanyikan melompat, dan cakram Pendolo mengembang mengikuti kick, snare, dan simbal yang dipisahkan. Setiap efek punya sakelar dan kekuatan sendiri, dan seluruh mode bisa dinyalakan dari palet perintah. Memerlukan GPU dengan WebGPU; lagu dianalisis sebentar saat pertama kali diputar lalu diingat. Model kini disertakan dalam installer, jadi automix juga tak perlu lagi mengunduh model terpisah."
-      },
+
       "qqMusic": {
         "title": "QQ Music: Masuk dengan Aplikasi dan Lainnya",
         "description": "QQ Music kini bisa masuk dengan memindai memakai aplikasi QQ Music (di desktop, Docker, dan Node, kode yang sama juga bisa dipindai dengan QQ seluler dan WeChat); di versi web dengan backend Serverless, login diperpanjang otomatis hingga 30 hari. Pencarian saat masuk lebih stabil, dan saat platform menolak pencarian Anda melihat pesan galat, bukan \"tidak ada hasil\". Baru: cloud drive musik (hanya lagu yang bisa diputar), tingkat keanggotaan, jumlah putar playlist, dan membuat playlist kosong; jika sumber lagu penuh tidak tersedia, Folia memutar pratinjau dan memberi tahu. Semua ini memerlukan backend qq-music-api 3.3.3."
@@ -3558,10 +3344,7 @@ export default {
         "title": "Ekspor Video Lebih Andal",
         "description": "Ekspor video di desktop kini menulis ke disk selama merekam, sehingga file besar seperti 4K tidak lagi gagal di langkah terakhir. Folia juga merekam halamannya sendiri secara langsung: di Linux (termasuk Wayland) sumber rekaman tidak lagi gagal ditemukan, jendela yang tertutup tetap terekam dengan benar, dan perekaman 4K berjalan dengan frame rate jauh lebih tinggi. File MP4 hasil ekspor kini menampilkan durasi yang benar."
       },
-      "automixIntelMac": {
-        "title": "Pemisahan Stem di Mac Intel",
-        "description": "Model pemisahan stem yang dipakai automix kini berjalan di Mac Intel (macOS 13 atau lebih baru), dan pemisahan sedikit lebih cepat di platform lain."
-      },
+
       "modHomePages": {
         "title": "Mod Bisa Menambah Halaman Beranda",
         "description": "Folium 1.5: mod bisa menambahkan halaman sendiri di beranda, berdampingan dengan tab bawaan. Mod dapat membaca dan mengubah volume, bisu, dan mode ulang, melihat dan memutar dari antrean, serta menanggapi kegagalan pemutaran. Panel mod menampilkan ruang yang dipakai tiap mod dan bisa mengosongkan cache-nya; dropdown di pengaturan mod kini seragam dengan bagian lain Folia. Mod dari kanal Beta komunitas ditandai ungu dan memberi peringatan sebelum diaktifkan."
@@ -3627,10 +3410,7 @@ export default {
     },
     "v0_7_17": {
       "intro": "Selamat datang di 0.7.17, Spica Update—sebuah rilis besar. Pustaka mendapat antarmuka baru bernama Bravais: dinding poster yang bisa digeser. Setelah pembaruan, Folia menanyakan sekali apakah Anda memakai Bravais atau grid klasik; tampilan yang dibuka Putar mendapat opsi \"Tetap di sini\", dan lagu lokal kini bisa ditandai sebagai instrumental.",
-      "bravais": {
-        "title": "Bravais, Antarmuka Pustaka Baru",
-        "description": "Pustaka menjadi dinding poster: saat membuka playlist, album, atau artis, poster di dinding berbalik menampilkan isi baru, sementara info halaman dan tindakannya ada di sebuah strip yang terbuka di dinding. Geser untuk menjelajah, pakai tombol panah, atau langsung ketik untuk menyaring halaman saat ini. Grid klasik tetap tersedia di Opsi → Antarmuka → Antarmuka pustaka."
-      },
+
       "chooseLibrary": {
         "title": "Pilih Antarmuka, Tetap di Tempat",
         "description": "Setelah pembaruan, Folia menanyakan sekali apakah Anda memakai Bravais atau grid klasik (instalasi baru juga ditanya tampilan mana yang dibuka Putar). Opsi baru \"Tetap di sini\" membuat Anda tetap di tempat saat menekan Putar, dan kartu yang sedang diputar berubah menjadi jeda / lanjutkan."
@@ -4335,26 +4115,7 @@ export default {
     "nowPlayingStageDescription": "Now Playing dikendalikan oleh pemutar eksternal. Folia hanya bertanggung jawab menampilkan lirik dan efek visual.",
     "stageLocalInputDescription": "Stage dalam mode input tunggal lokal. Perangkat eksternal dapat mengirim lirik atau media, tetapi pemutaran dan tampilan dikendalikan oleh Folia itu sendiri."
   },
-  "libraryBravaisArtist": {
-    "playTopSongs": "Putar lagu populer",
-    "songCount_one": "{{count}} lagu",
-    "songCount_other": "{{count}} lagu",
-    "albumCount_one": "{{count}} album",
-    "albumCount_other": "{{count}} album",
-    "aliases": "Dikenal juga sebagai {{names}}",
-    "filterPlaceholder": "Saring album",
-    "albumMatchCount": "{{matches}} / {{total}} album",
-    "noMatchingAlbums": "Tidak ada album yang cocok",
-    "albumsSyncing": "Memuat album {{loaded}} / {{total}}",
-    "albumsSyncingOpen": "Memuat album… {{loaded}}",
-    "albumsInterrupted": "Album berhenti di {{loaded}}",
-    "panelTitle": "Lagu populer dan album",
-    "posterLabel": "Poster artis",
-    "posterTopSongs": "Lagu populer"
-  },
-  "libraryBravaisAlbum": {
-    "posterLabel": "Poster album"
-  },
+
   "artistGrid": {
     "localArtist": "Artis Lokal: {{artistName}}",
     "popularSongs": "Populer / POPULER",
@@ -4439,10 +4200,7 @@ export default {
       "title": "Visualizer",
       "description": "Tampilan lirik satu lagu yang dapat disesuaikan dengan beragam animasi lirik dan kombinasi latar belakang."
     },
-    "lattice": {
-      "title": "Lattice (kolase antrean)",
-      "description": "Seluruh antrean putar sebagai dinding poster, dengan lagu yang sedang diputar ditonjolkan."
-    },
+
     "stay": {
       "title": "Tetap di sini",
       "description": "Putar hanya memulai lagu. Anda tetap di pustaka, dan tombol putar pada kartu yang ditekan berubah menjadi jeda / lanjut."
@@ -4457,11 +4215,7 @@ export default {
       "tag": "Klasik",
       "description": "Kisi kartu yang rapi: pencarian dan navigasi di atas, buka kartu untuk melihat lagunya."
     },
-    "bravais": {
-      "title": "Bravais",
-      "tag": "Tanpa batas",
-      "description": "Satu dinding ubin tanpa ujung yang bisa digeser. Konten berganti di dinding, sementara info dan tindakan halaman ada di celah di tengahnya."
-    }
+
   },
   "userGuide": {
     "title": "Selamat datang di Folia",
@@ -4605,7 +4359,7 @@ export default {
       "seen": "Sudah ditonton"
     },
     "summaries": {
-      "bravais_seam": "Celah di tengah dinding: tiga lebarnya, tab dan alat di beranda, serta beda menyaring dan mencari.",
+
       "queue_shuffle": "Folia tidak punya mode acak; yang ada adalah mengacak antrean. Ini empat cara melakukannya.",
       "audio_equalizer": "Sepuluh pita dan satu rantai efek \u2014 dan satu tarikan menimpa slot kustom.",
       "vis_playground": "Ada tiga area klik tak terlihat di atas pratinjau.",
@@ -4626,10 +4380,7 @@ export default {
       "grid_view_edit_mode": "Apa yang terjadi pada kartunya, dan kapan penggantian nama tersimpan.",
       "grid_view_page": "Halaman koleksi: struktur, seret, gerak keyboard, penyaringan.",
       "help_page": "Ponder, palet perintah, contoh operasi umum, dan dokumentasi resmi.",
-      "lattice_chrome": "Kontrol di bawah poster yang terbuka; dua di tengah adalah slot bilah bawah.",
-      "lattice_page": "Seluruh antrean putar dibentangkan sebagai dinding poster.",
-      "bravais_wall": "Menggeser dinding tanpa akhir, membalik ke lapisan baru, mengenali jenis ubin, kartu fokus, tampilan tembus pandang, dan masuk ke Lattice.",
-      "lattice_style_settings": "Vignette, dan lapisan warna poster yang terbuka selapis demi selapis.",
+
       "local_folder_actions": "Pindai ulang, rapikan tag, dan tombol merah yang menghapus.",
       "local_grid_controls": "Ganti folder, album, artis, dan playlist lokal; impor atau segarkan pustaka.",
       "online_collection_actions": "Aksi yang tersedia untuk koleksi daring atau server.",
@@ -4639,7 +4390,7 @@ export default {
       "local_track_sorting": "Hanya folder lokal yang bisa diurutkan, dan pilihannya bertahan antar sesi.",
       "lyrics_animation_settings": "Di mana gaya lirik diganti di Pengaturan, dan apa yang terbuka.",
       "panel_account_tab": "Masuk, kualitas default, dan sinkronisasi untuk sumber saat ini.",
-      "panel_controls_tab": "Volume, petak ulang, Transisi pintar, dan Efek audio, serta baris gaya lirik dan latar belakang.",
+      "panel_controls_tab": "Volume, kontrol ulang dan Efek audio, serta pengaturan gaya lirik dan latar belakang.",
       "panel_cover_actions": "Baris di tab Sampul: suka, tambah ke playlist, kembali ke asal putarnya, beranda, dan pengaturan.",
       "panel_cover_tab": "Judul, artis dan album lagu saat ini, dan apa yang terjadi saat diklik.",
       "panel_queue_tab": "Daftar antrean: aksi per baris, acak, bentangkan jadi dinding.",
@@ -4719,48 +4470,10 @@ export default {
       "openGridActionButton": "Ubah target gesernya",
       "openGrid3dCardStyle": "Buka Gaya Kartu Grid 3D",
       "openGridViewCard": "Buka pengaturan kartu kisi",
-      "openBravaisSettings": "Buka pengaturan dinding Bravais",
-      "openLatticeSettings": "Buka pengaturan tampilan halaman pemutar"
+
     },
     "anchors": {
-      "bravaisSeam": {
-        "collectionPage": "Halaman koleksi",
-        "strip": "Strip info",
-        "crumbs": "Kembali & remah roti",
-        "title": "Area judul",
-        "about": "Deskripsi",
-        "actions": "Putar & favorit",
-        "list": "Daftar",
-        "more": "⋯ Lainnya",
-        "menuFold": "Lipat strip info",
-        "spine": "Punggung",
-        "spineTitle": "Judul vertikal",
-        "edgeTab": "Tab samping",
-        "panel": "Panel daftar",
-        "hoverRow": "Baris yang disorot",
-        "linkedTile": "Lagu yang sama di dinding",
-        "homePage": "Beranda",
-        "homeSeam": "Strip beranda",
-        "tabs": "Tab",
-        "tabLocal": "Lokal",
-        "sections": "Bagian",
-        "shortcuts": "Pintasan",
-        "account": "Akun",
-        "tools": "Kisi alat",
-        "searchTool": "Cari di platform online",
-        "homeMore": "⋯",
-        "menuPopup": "Menu ⋯",
-        "stageRow": "Panggung",
-        "filter": "Kolom saring",
-        "wall": "Dinding",
-        "searchSeam": "Cari",
-        "searchBox": "Kotak pencarian",
-        "toolsButton": "Alat dinding",
-        "toolsPanel": "Panel alat",
-        "toolsQuick": "Aksi sekali jalan",
-        "toolsVolume": "Volume",
-        "toolsAppearance": "Tampilan dinding"
-      },
+
       "audioEqualizer": {
         "panel": "Efek audio",
         "enable": "Nyala / mati",
@@ -4867,7 +4580,7 @@ export default {
         "grid": "Kisi poster",
         "gridView": "Kisi koleksi",
         "player": "Pemutar",
-        "lattice": "Lattice",
+
         "help": "Bantuan",
         "settings": "Opsi",
         "commandPalette": "Palette perintah"
@@ -4885,51 +4598,8 @@ export default {
         "results": "Daftar hasil",
         "firstResult": "Hasil aktif"
       },
-      "latticeChrome": {
-        "card": "Poster terbuka",
-        "chrome": "Kontrol pemutaran",
-        "play": "Putar / jeda",
-        "prev": "Sebelumnya",
-        "slotPrimary": "Slot pertama",
-        "slotSecondary": "Slot kedua",
-        "next": "Berikutnya",
-        "time": "Waktu",
-        "openPlayer": "Kembali ke pemutar",
-        "progress": "Bilah kemajuan",
-        "bottomBar": "Bilah kontrol bawah"
-      },
-      "bravaisWall": {
-        "page": "Dinding Bravais",
-        "wall": "Dinding ubin",
-        "seam": "Strip info",
-        "seamTab": "Tab lain",
-        "song": "Lagu",
-        "collection": "Koleksi",
-        "artist": "Artis",
-        "special": "Koleksi khusus",
-        "fm": "FM Pribadi",
-        "origin": "Koleksi yang diklik",
-        "focusSong": "Sebuah lagu",
-        "block": "Bloknya",
-        "focusCard": "Kartu fokus",
-        "focusPlay": "Putar sekarang",
-        "focusQueue": "Tambah ke antrean",
-        "focusEnter": "Buka tampilan pemutaran",
-        "window": "Jendela",
-        "tools": "Alat dinding",
-        "toolsPanel": "Panel alat",
-        "toolsLattice": "Buka Lattice",
-        "toolsLook": "Tembus pandang"
-      },
-      "transition": {
-        "panel": "Pengaturan \u00b7 Transisi",
-        "enable": "Sakelar transisi",
-        "crossfade": "Folia Crossfade",
-        "automix": "Folia Automix",
-        "badge": "Status berjalan",
-        "detail": "Pengaturan mode ini",
-        "notice": "Pemberitahuan syarat tak terpenuhi"
-      },
+
+
       "libraryWatch": {
         "panel": "Pengaturan \u00b7 Pantau folder lokal",
         "enable": "Pindai otomatis",
@@ -5052,14 +4722,7 @@ export default {
         "minOpacity": "Opasitas kartu minimum",
         "reset": "Pulihkan peredupan bawaan"
       },
-      "latticeStyle": {
-        "panel": "Pengaturan · Halaman pemutar · Tampilan",
-        "vignette": "Vignette tepi",
-        "tint": "Warna fokus poster",
-        "customColor": "Paksa warna khusus",
-        "picker": "Pemilih warna",
-        "intensity": "Intensitas lapisan"
-      },
+
       "lyricsAnimation": {
         "panel": "Pengaturan \u00b7 Animasi lirik",
         "entry": "Gaya animasi lirik",
@@ -5132,15 +4795,7 @@ export default {
         "focusedCard": "Poster terfokus",
         "focusedCopy": "Detail koleksi terfokus"
       },
-      "lattice": {
-        "back": "Kembali",
-        "wall": "Dinding poster antrean",
-        "poster": "Poster antrean",
-        "expanded": "Lagu yang diperluas",
-        "chrome": "Kontrol pemutaran",
-        "tools": "Alat Lattice",
-        "toolsPanel": "Panel alat"
-      },
+
       "gridView": {
         "back": "Kembali satu tingkat",
         "title": "Judul koleksi dan tombol info",
@@ -5175,7 +4830,7 @@ export default {
       }
     },
     "targets": {
-      "bravaisSeam": "Strip info Bravais",
+
       "queueShuffle": "Di mana putar acak",
       "audioEqualizer": "Jendela efek audio",
       "visPlayground": "Jendela Gaya Lirik",
@@ -5191,7 +4846,7 @@ export default {
       "gridViewPage": "Halaman kisi koleksi",
       "playerPage": "Halaman pemutar",
       "commandPalette": "Jendela perintah",
-      "latticeChrome": "Kontrol pemutaran poster terbuka",
+
       "lyricsAnimationSettings": "Pengaturan animasi lirik",
       "themeSettings": "Tema dan tema lagu",
       "sidePanel": "Panel kontrol kanan",
@@ -5206,7 +4861,7 @@ export default {
       "localGridMapDirectoryTree": "Pohon folder GridMap",
       "grid3dCardStyle": "Gaya Kartu Grid 3D",
       "gridViewCardSettings": "Pengaturan kartu kisi",
-      "latticeStyleSettings": "Tampilan dinding kolase",
+
       "panelCoverActions": "Baris tombol di bawah sampul",
       "panelCoverTab": "Panel \u00b7 Tab sampul",
       "panelSourceTab": "Panel \u00b7 Tab sumber",
@@ -5214,8 +4869,7 @@ export default {
       "panelControlsTab": "Panel \u00b7 Tab kontrol",
       "panelQueueTab": "Panel · tab Playlist",
       "panelAccountTab": "Panel · tab Kualitas",
-      "latticePage": "Halaman Lattice",
-      "bravaisWall": "Dinding Bravais",
+
       "helpPage": "Mengenal Folia",
       "ponderBasics": "Cara kerja Ponder",
       "foliaTransport": "Pemutaran dan tombol media",
@@ -5232,12 +4886,7 @@ export default {
       "lyricMatch": "Jendela Cocokkan Data"
     },
     "scenes": {
-      "bravaisSeamLevels": "Tiga lebar: penuh, punggung, terlipat",
-      "bravaisSeamCollection": "Strip di halaman koleksi dan artis",
-      "bravaisSeamHomeNavigation": "Beranda: tab, bagian, dan pintasan",
-      "bravaisSeamHomeDock": "Akun dan kisi alat",
-      "bravaisSeamFilter": "Menyaring halaman ini bukan mencari",
-      "bravaisSeamTools": "Alat dinding di pojok",
+
       "queueShuffleNoMode": "Tanpa mode acak, hanya acak antrean",
       "queueShuffleCommand": "Acak lewat perintah",
       "queueShuffleSlot": "Taruh di bilah kontrol",
@@ -5292,9 +4941,7 @@ export default {
       "commandPaletteSearch": "Cari, lalu Enter",
       "commandPaletteArgument": "Memberi perintah sebuah argumen",
       "commandPaletteExecuteMode": "Titik dua masuk mode eksekusi",
-      "latticeChromeLayout": "Isi bilah kontrol ini",
-      "latticeChromeSharedSlots": "Dua tombol tengah sama dengan bilah bawah",
-      "latticeChromeBottomBar": "Bilah bawah menggantikan",
+
       "sidePanelCoverTab": "Tab sampul",
       "sidePanelControlsTab": "Tab kontrol",
       "sidePanelQueueTab": "Tab Playlist",
@@ -5324,8 +4971,7 @@ export default {
       "grid3dCardStyleOptions": "Seperti apa kedua gaya kartu itu",
       "gridViewCardCover": "Bagaimana sampul mengisi kartu",
       "gridViewCardFalloff": "Seberapa jauh memudar ke tepi",
-      "latticeStyleTint": "Vignette dan lapisan warna poster",
-      "latticeStyleCustomColor": "Kunci ke satu warna tetap",
+
       "panelSourceTabWhere": "Kapan kotak ini ada",
       "panelSourceTabContents": "Lirik, lini masa, dan gain",
       "panelSourceTabExport": "Mengimpor dan mengekspor berkas lirik",
@@ -5335,18 +4981,7 @@ export default {
       "panelCoverActionsRight": "Di ujung kanan: beranda dan pengaturan",
       "sidePanelStructure": "Isi panel",
       "sidePanelTabs": "Berganti tab",
-      "latticePageOverview": "Susunan Lattice",
-      "latticePageStructure": "Dinding antrean, kembali, dan alat",
-      "latticePageNavigation": "Pindahkan fokus di dinding tanpa akhir",
-      "latticePagePoster": "Perluas poster dan kontrol pemutaran",
-      "latticePageTools": "Temukan, antrean, dan lampu",
-      "latticePageKeyboard": "Kontrol papan tombol Lattice lengkap",
-      "bravaisWallStructure": "Satu dinding, satu celah",
-      "bravaisWallPan": "Menyeret dan roda mouse",
-      "bravaisWallTiles": "Mengenali jenis ubin",
-      "bravaisWallOpen": "Membalik ke lapisan baru",
-      "bravaisWallFocus": "Kartu fokus",
-      "bravaisWallLook": "Tembus pandang dan Lattice",
+
       "helpPageOverview": "Ponder untuk operasi dan komponen rumit",
       "helpPageCommandPalette": "Palet perintah",
       "helpPageCommandExamples": "Contoh operasi umum",
@@ -5386,31 +5021,7 @@ export default {
       "lyricMatchLocal": "Tiga sakelar tambahan untuk lagu lokal"
     },
     "captions": {
-      "bravaisSeam": {
-        "levelsIntro": "Strip info adalah celah yang terbuka di tengah dinding. Judul, deskripsi, dan aksi tingkat ini semuanya ada di sana. Lebarnya ada tiga: penuh, punggung, dan terlipat.",
-        "levelsSpine": "Klik area judul (tanda kutip beserta judul vertikal besar) untuk menciutkannya jadi punggung yang sempit; dinding di kedua sisi ikut merapat. Klik judul vertikal di punggung untuk membentangkannya lagi.",
-        "levelsFold": "Supaya benar-benar menyingkir, pilih butir terakhir di “⋯ Lainnya”: “Lipat strip info”. Ikon di atas punggung, dua panah yang bertemu di tengah, juga melipatnya.",
-        "levelsHidden": "Setelah dilipat, dinding menutup jadi satu dan hanya tersisa tab vertikal berisi judul tingkat ini di samping. Klik tab itu untuk kembali ke lebar sebelumnya.",
-        "levelsGlobal": "Lebarnya berlaku global: ciutkan, buka playlist lain, dan strip tetap ciut. Jendela yang lebih sempit dari 900px dimulai dengan punggung. Ketiga lebar juga punya perintah masing-masing di palet perintah.",
-        "collectionCrumbs": "Paling atas: ‹ kembali dan remah roti, Pustaka › artis › album… Klik tingkat mana pun untuk langsung kembali ke sana; jika tingkat di tengah banyak, semuanya dilipat jadi “…”. Kolom bergaris bawah di bawahnya menyaring halaman ini.",
-        "collectionAbout": "Di bawah judul besar ada deskripsi tingkat ini: keterangan playlist atau catatan album. Di halaman artis isinya foto, nama, dan biografi, ditata seperti catatan penulis di sampul buku. Teks panjang dipotong; klik untuk membentangkan.",
-        "collectionActions": "Putar semua, tambah ke antrean, dan bintang di ujung baris untuk memfavoritkan (hanya untuk koleksi yang bisa difavoritkan). Di halaman artis, kedua tombol ini hanya untuk lagu populer.",
-        "collectionList": "“Daftar” melebarkan strip jadi daftar lagu, dan remah roti bertambah satu tingkat “Daftar”. Arahkan ke satu baris dan semua salinan lagu itu di dinding ikut menyala; klik untuk menuju ke sana, klik dua kali untuk memutar. Kembali menutup daftar lebih dulu.",
-        "homeTabs": "Di beranda, strip info adalah celah sempit: “Pustaka” dan tombol lipat di atas, lalu tab yang ditulis vertikal: Playlist, Radio, Album, Lokal, Navidrome.",
-        "homeFlip": "Ketuk tab untuk membalik strip informasi dan mengganti dinding ke tab itu.",
-        "homeSections": "Lokal dan Navidrome punya satu kolom bagian tambahan (folder, album, artis, playlist…). Hanya yang terpilih yang menuliskan namanya; sisanya ikon, arahkan untuk nama lengkap. Berganti bagian hanya mengganti isi dinding, tanpa membuka tingkat baru.",
-        "homeShortcuts": "Kata-kata vertikal kecil di bawahnya adalah pintasan: Lagu Disukai, FM Pribadi, Semua Lagu… Mengklik satu sama dengan mengklik kartunya di dinding; FM Pribadi langsung diputar. Kalau tempatnya tidak cukup, pintasan pindah ke “⋯”.",
-        "dockAccount": "Tepat di atas kisi alat ada pintu masuk akun: avatar dan nama saat masuk, “Hubungkan layanan streaming” saat belum. Tekan untuk membuka jendela masuk; ganti platform, masuk, dan keluar ada di sana.",
-        "dockTools": "Empat di paling bawah: cari di platform online, pengaturan, kolase antrean (masuk ke Lattice), dan “⋯”.",
-        "dockMenu": "Sisanya ada di “⋯”: butir tab ini lebih dulu (saring halaman ini, direktori, kelola yang disembunyikan, impor…), lalu setelah pemisah tujuan seperti “Kembali ke pemutar”.",
-        "dockStage": "Saat mode panggung aktif, baris “Panggung” selebar penuh muncul di atas kisi alat; ia membuka pemutar panggung.",
-        "filterType": "Ketuk kolom saring pada strip informasi lalu masukkan teks untuk menyaring item di dinding ini.",
-        "filterKeys": "Menyaring tidak pernah online; ia hanya mempersempit dinding di depanmu. Esc mengosongkan teks dulu, lalu mengakhiri pengetikan; ↓ atau Enter memberi fokus ke ubin pertama di dinding.",
-        "filterSearch": "Kaca pembesar itulah pencarian online (di beranda bisa juga tekan /): seluruh strip berubah jadi kotak pencarian berbingkai, dan mengirimnya membawamu ke halaman pencarian.",
-        "toolsQuick": "Tombol di pojok kanan bawah adalah alat dinding. Deretan ikon di atas berisi aksi sekali jalan: temukan lagu yang diputar, acak antrean, buat tema untuk lagu ini, antrean putar, buka Lattice, buka pemutar. Arahkan penunjuk ke ikon untuk melihat nama dan pintasannya.",
-        "toolsVolume": "Di tengah ada volume, sama dengan yang di bilah pemutar; klik ikon di kirinya untuk membisukan.",
-        "toolsAppearance": "Paling bawah adalah tampilan dinding: transparansi bergiliran di tiga tingkat, ditambah warna poster dan lampu nyala / mati. Geser tombol ini ke kiri untuk langsung membuka palet perintah."
-      },
+
       "queueShuffle": {
         "noMode": "Folia tidak menyediakan mode putar acak tradisional, dan tombol ulang tidak akan beralih ke acak. Untuk mendengar secara acak, acak antrean saat ini.",
         "once": "Mengacak adalah satu tindakan: antrean saat ini diacak di tempat lalu diputar dengan urutan baru. Acak lagi untuk urutan lain.",
@@ -5571,17 +5182,7 @@ export default {
         "playerShuffleNoSwitch": "Folia tidak punya sakelar acak. Kamu tidak menemukannya di bilah kontrol karena acak bukan mode yang menyala terus \u2014 ia satu tindakan: mengocok ulang antrean saat ini di tempat.",
         "playerShuffleHow": "Cara tercepat justru tanpa membuka apa pun: tekan tombol titik dua di halaman pemutar \u2014 jendelanya terbuka di mode eksekusi \u2014 lalu tekan r. Urutan barunya langsung berlaku; jalankan lagi untuk urutan lain.",
         "playerShuffleSlot": "Kalau sering dipakai, taruh \u201cAcak antrean\u201d di salah satu dari dua posisi kanan bilah kontrol, dan ia jadi satu tekanan saja.",
-        "lattice": "Lattice menyusun seluruh antrean putar sebagai satu bidang poster. Bergeraklah di bidang itu untuk melihat antrean dan pilih poster untuk bertindak pada lagu tersebut. Jika dibuka dari tab Jelajahi, yang disusun adalah album, playlist, artis, dan lagu dari tab itu.",
-        "latticeWall": "Lattice mengulang antrean di dinding poster tak beraturan agar dapat digeser terus. Lagu aktif membawa nomor antrean dan tanda sedang diputar.",
-        "latticeBack": "Tombol kiri atas kembali. {{mod}} + B juga menutup Lattice; Escape membongkar satu lapis demi satu \u2014 ia menutup poster yang terbuka atau membersihkan fokus keyboard dulu, dan baru tekanan berikutnya benar-benar kembali.",
-        "latticePan": "Seret bidang atau gunakan roda untuk menggeser kamera. Poster muncul mengikuti viewport dan momentum tidak mengubah urutan antrean.",
-        "latticeFocusKeys": "Tombol panah mula-mula memilih poster terdekat dari pusat viewport, lalu bergerak secara spasial sambil menjaga target terlihat.",
-        "latticePosterOpen": "Klik atau tekan Enter untuk memperluas poster. Lagu aktif menampilkan lirik sinkron; lagu lain menampilkan judul dan tombol putar tanpa mengubah antrean.",
-        "latticeChrome": "Poster terbuka berisi putar/jeda, slot ekstra, waktu, geser progres, dan Buka Player. Ketuk lagi atau tekan Spasi untuk menampilkan atau menyembunyikannya.",
-        "latticeTools": "Alat kanan bawah sama dengan dinding pustaka: deretan ikon memfokuskan lagu aktif, mengacak antrean, membuat tema, menampilkan antrean putar, kembali ke Beranda, dan membuka pemutar; di bawahnya ada volume, ikuti pergantian lagu, lampu, dan bantuan tombol. Geser ke kiri membuka perintah.",
-        "latticeLights": "Lampu mati meredupkan dinding namun mempertahankan strukturnya. Ini hanya tampilan; pemutaran dan urutan antrean tidak berubah.",
-        "latticePosterKeys": "Enter atau Spasi memperluas poster tertutup. Setelah terbuka, Enter memutar atau menjeda, Spasi mengubah kontrol, dan Escape menutup serta membersihkan fokus.",
-        "latticePageKeys": ": + C menemukan lagu yang diputar, {{mod}} + P membuka antrean, {{mod}} + B kembali, {{mod}} + K membuka jendela perintah; tombol panah memindahkan fokus poster.",
+
         "help": "Folia memisahkan penelusuran, pemutaran, perintah, dan opsi. Ctrl+G menjelaskan halaman terdepan; panduan komponen tersedia terpisah saat suatu komponen memiliki perilaku khusus.",
         "helpCommands": "{{mod}} + K mencari semua perintah dan pengaturan. Untuk opsi yang tersembunyi jauh, mencari namanya biasanya lebih cepat daripada mengingat letaknya.",
         "helpOperatingModel": "Pilih musik di kisi, lalu pemutaran berlanjut secara mandiri di Player atau Lattice. Bilah bawah mengontrol pemutaran di semua halaman; Bantuan dan Opsi adalah lapisan di atas halaman saat ini.",
@@ -5614,43 +5215,7 @@ export default {
         "executeEnter": "Mode eksekusi punya tepat satu pintu masuk: saat jendelanya tertutup dan fokus tidak di kotak teks mana pun, tekan tombol titik dua. Tidak ada tombol dan tidak ada pintasan lain \u2014 dan menekannya saat jendela sudah terbuka hanya mengetik titik dua ke dalam kueri.",
         "executeKeys": "Di dalamnya satu tombol adalah satu perintah: r mengacak antrean, v volume, o pengaturan, h bantuan. Tidak ada tombol yang jadi awalan tombol lain, jadi sekali tekan langsung jalan."
       },
-      "latticeChrome": {
-        "intro": "Buka satu poster di dinding dan sebuah bilah pemutaran tumbuh di bagian bawahnya. Bilah itu milik kartu yang terbuka saja; tutup kartunya, bilahnya hilang.",
-        "playAndSeek": "Putar/jeda ada di ujung kiri: kalau kartu ini bukan lagu yang sedang diputar, menekannya memulai dari lagu ini. Bilah di bawahnya bisa diseret untuk melompat.",
-        "openPlayer": "Panah miring di kanan kembali ke halaman pemutar. Bagian poster yang lain memilih dan membuka; hanya ini yang meninggalkan Lattice.",
-        "ends": "Dari empat tombol tengah, dua di ujung selalu sebelumnya dan berikutnya \u2014 posisi itu tidak bisa diatur.",
-        "sharedSlots": "Dua di dalamnya bukan set tombol kedua. Itu dua slot yang sama dengan di kanan bilah kontrol bawah: aksi sama, ikon sama, ketersediaan sama.",
-        "swap": "Jadi mengganti slot bilah bawah di pengaturan juga mengubah yang ini \u2014 tidak ada tempat kedua untuk mengaturnya, dan memang tidak perlu.",
-        "onlyWhenVisible": "Bilah ini hanya ada pada poster yang terbuka. Kalau tidak ada yang terbuka, atau yang terbuka tergulir keluar layar, ia tidak ada di layar.",
-        "barShows": "Di situlah bilah kontrol bawah menggantikan: begitu poster lagu yang diputar keluar dari tampilan, ia muncul; dan melipat lagi setelah poster itu terlihat kembali. Kontrol pemutaran tidak pernah benar-benar hilang."
-      },
-      "bravaisWall": {
-        "intro": "Bravais membentangkan pustaka sebagai satu dinding: playlist, album, artis, dan lagu semuanya ubin di dinding itu. Membuka, kembali, dan menyaring tidak pernah berganti halaman — hanya isi tiap posisi di dinding yang berganti.",
-        "seam": "Celah yang terbelah di tengah adalah strip info. Tab, judul, penyaring, dan berbagai aksi ada di sana, dan ia punya tutorial sendiri.",
-        "entrance": "Saat berganti tab beranda atau sumber, atau kembali ke pustaka dari tempat lain, seluruh dinding terangkat pergi, lalu isi baru mendarat kembali bergelombang dari kiri atas.",
-        "pan": "Tekan dan seret dinding; lepaskan dan ia terus meluncur sesuai kecepatan. Saat diseret ke samping, celah ikut bergerak bersama dinding. Beranda dan koleksi yang dibuka biasa adalah dinding tanpa akhir: isi yang sedikit diulang, jadi tidak pernah mentok di tepi.",
-        "wheel": "Roda mouse juga menggeser: setiap takik meluncur halus, dan takik beruntun menyatu jadi satu gerakan. Tahan Shift untuk menggulir ke samping. Trackpad tidak dihaluskan — langsung mengikuti jari.",
-        "finite": "Saat menyaring dari strip info, dinding menjadi dinding terbatas: hasil tidak lagi berulang, dan seretan berhenti di ujung. Hapus penyaring dan dinding kembali menjadi tanpa akhir.",
-        "song": "Lagu adalah poster penuh, dengan nomornya di sudut kiri atas.",
-        "collection": "Album, playlist, dan folder menampilkan tumpukan tepi halaman bergeser di kanan bawah, dan labelnya bertuliskan “jenis · jumlah lagu”. Membukanya memberi daftar lagu. Tepi halaman bisa dimatikan di pengaturan.",
-        "artist": "Artis adalah potret dua warna dengan nama lebih besar dan tanpa subjudul.",
-        "artistHover": "Arahkan penunjuk ke sana, atau pindahkan fokus papan tombol ke sana, dan potretnya kembali ke warna aslinya.",
-        "special": "Kartu khusus seperti Lagu Disukai, FM Pribadi, dan Semua Lagu mendapat label berwarna aksen dengan ikon kecil di depannya. FM Pribadi adalah radio: mengekliknya langsung memutar, bukan membuka lapisan baru.",
-        "open": "Mengeklik koleksi tidak berpindah ke halaman baru. Ubin yang diklik menjadi lagu ke-1 lapisan baru di tempatnya (sampul koleksi biasanya sampul lagu pertamanya), dan posisi lain berbalik ke isi baru melingkar dari sana.",
-        "openSeam": "Celah tetap terbuka; isinya berbalik menjadi strip info koleksi ini.",
-        "back": "Ketuk tombol kembali pada strip informasi untuk kembali ke dinding sebelumnya dan item yang dibuka.",
-        "expand": "Mengeklik lagu tidak langsung memutarnya. Lagu itu melebar di tempat menjadi kartu besar. Hanya ubin di bloknya sendiri yang bergeser; semua di luar blok tetap diam.",
-        "queue": "“Tambah ke antrean” memasukkan lagu ke antrean putar; tombolnya lalu bertuliskan “✓ Sudah di antrean”.",
-        "play": "Hanya tombol putar yang memulai pemutaran. Ke mana Anda dibawa sesudahnya mengikuti “Tampilan yang dibuka Putar” di pengaturan: pemutar visual, Lattice, atau tetap di tempat.",
-        "current": "Di kartu lagu yang sedang diputar, tombol putar menjadi jeda / lanjutkan, dan ada tombol “buka” tambahan ke pemutar atau Lattice.",
-        "keep": "Kembali dari pemutar atau Lattice, atau kembali ke lapisan ini, dan lagu yang sedang diputar melebar lagi dengan sendirinya. Setelah Anda menutupnya dengan Esc atau klik di dinding kosong, ia tidak lagi dipertahankan.",
-        "keyboard": "Papan tombol juga bisa: tombol panah memindahkan fokus, Enter melebarkan, Enter lagi memutar, Shift + Enter menambah ke antrean, dan Esc menutup satu tingkat demi satu tingkat.",
-        "tools": "Alat dinding ada di sudut kanan bawah: aksi sekali jalan di baris atas, volume di tengah, dan tampilan dinding di bawah.",
-        "windows": "“Tembus pandang” bergiliran di antara tiga tingkat. Pada sebagian, beberapa posisi tetap di tiap blok menjadi jendela ke visualisasi di bawahnya. Jendela tidak menutupi isi — isi hanya melompati posisi jendela.",
-        "clear": "Pada jernih, semua ubin menjadi jendela yang hanya menyisakan judul; kartu fokus yang terbuka tetap menampilkan sampulnya.",
-        "solid": "Klik sekali lagi untuk kembali ke padat. Padat sama dengan Lattice: dinding menutupi pemutar sepenuhnya, dan visualisasi tidak terus dirender di belakangnya.",
-        "lattice": "“Lattice” di atas ({{mod}} + B) mengubah seluruh dinding menjadi antrean putar: celah menutup, jendela tertutup, dan ubin berbalik keluar dari titik awal menjadi poster Lattice. Saat kembali, urutannya terbalik, dan lagu yang sedang diputar melebar bersama terbukanya celah."
-      },
+
       "sidePanel": {
         "controlsSteppers": "Dua baris ini memilih gaya lirik dan jenis latar belakang. Panah di kedua ujung hanya melangkah ke tetangganya — dengan belasan gaya berjajar, itu banyak sekali langkah.",
         "controlsModeList": "Klik bagian tengah baris dan sekisi gambar terbuka: klik yang kamu inginkan.",
@@ -5673,19 +5238,14 @@ export default {
         "sourceExportBatch": "Baris paling bawah adalah ekspor massal: membuka halaman ekspor di palet perintah dan menyimpan semua lirik tersimpan sekaligus. Baris Lirik di bawah Detail Cache pada Pengaturan · Penyimpanan & cadangan punya pintu masuk yang sama.",
         "coverTab": "Tab Sampul adalah lagu itu sendiri: sampul besar, judul, artis, dan album di bawahnya, lalu sebaris tindakan. Tidak ada isi lain di tab ini.",
         "coverTabDetail": "Artis dan album keduanya tautan ke koleksinya. Mengklik judul menyalin \u201cjudul - artis - album\u201d beserta tautan halaman sumbernya; Ctrl+klik malah membuka halaman lagu ini di platform sumbernya.",
-        "controlsTab": "Tab Kontrol diawali baris volume; tiga petak di bawahnya adalah ulang, Transisi pintar, dan Efek audio: dua yang pertama beralih dengan sekali klik, yang ketiga membuka jendela.",
+        "controlsTab": "Tab Kontrol diawali volume, diikuti kontrol ulang dan Efek audio. Ulang beralih dengan satu klik; Efek audio membuka jendela.",
         "controlsTabDetail": "Di bawahnya ada baris Gaya Lirik dan Jenis Latar Belakang serta sakelar “Latar belakang pemutar transparan”; dua baris terakhir adalah tema: sumbernya, tema saat ini, terang atau gelap, dan membuat tema AI. Penguatan audio dan offset lirik ada di tab sumber.",
         "queueTab": "Tab Playlist adalah seluruh antrean putar saat ini; baris di atas menyebutkan berapa lagu di dalamnya.",
         "queueTabDetail": "Klik satu baris untuk memutar dari lagu itu; arahkan penunjuk ke baris dan putar berikutnya, pindah ke akhir serta hapus muncul di kanannya. Dua tombol di kepala membentangkan antrean sebagai dinding Lattice dan mengacaknya. Barisnya tidak bisa diseret.",
         "accountTab": "Tab Kualitas mengurus sisi sumber musik yang sedang dipakai.",
         "accountTabDetail": "Tab Kualitas menampilkan status masuk, Kualitas Default, dan “Sinkronkan Data”. Saat belum masuk, yang tampil adalah tombol “Login di Beranda”."
       },
-      "transition": {
-        "enable": "Grup ini tentang bagaimana satu lagu menyambung ke lagu berikutnya. Sakelar di atas adalah nilai yang sama dengan petak “Transisi pintar” di tab Kontrol — dua tempat, satu pengaturan.",
-        "modes": "Mode transisi punya dua segmen: Folia Crossfade memudar dari satu lagu ke lagu berikutnya, Folia Automix menganalisis audio lalu memilih titik sambungnya.",
-        "badge": "Tanda kecil di kiri dua segmen itu adalah status berjalan: “Penuh” atau “Kompatibel” berarti Automix sedang berjalan; “Memakai crossfade” berarti ada syarat yang kurang dan aplikasi kembali memakai crossfade.",
-        "notice": "Automix butuh cache lagu; “Aktifkan cache lagu” di ujung kanan catatan menyalakannya saat itu juga."
-      },
+
       "libraryWatch": {
         "enable": "Dengan ini menyala, Folia mengawasi folder lokal yang kamu impor dan menjalankan pemindaian inkremental setiap kali berkasnya berubah \u2014 tak perlu kembali memindai manual setiap menambah musik.",
         "roots": "Daftarnya baru terbuka di bawah sakelar, satu baris per folder akar yang dipantau, dengan jalur aslinya di baris kecil di bawahnya.",
@@ -5792,11 +5352,7 @@ export default {
         "minScale": "Penggeser ini bukan mengatur ukuran kartu. Ia mengatur batas bawah peluruhan: kartu yang lebih jauh dari pusat viewport mengecil, dan ini sekecil apa mereka boleh jadi. Lebih tinggi membuat tepinya lebih mudah dibaca, lebih rendah membuat kedalamannya lebih kuat.",
         "minOpacity": "Begitu pula, yang ini adalah sepudar apa mereka boleh jadi. Bersama-sama keduanya menentukan apakah kisi ini terbaca datar atau berkedalaman.",
         "falloffReset": "Tekan ini untuk mengembalikan peluruhan ke bawaan. Ia hanya mereset kedua penggeser itu \u2014 dua sakelar bentuk sampul tidak tersentuh.",
-        "latticeVignette": "Vignette tepi memberi gelap tipis di sekeliling halaman kolase antrean, menarik mata ke poster di tengah. Ini hanya efek tampilan dan tidak menyentuh antrean.",
-        "latticeTint": "Warna fokus poster membuat poster yang diputar, difokuskan, dan disorot lebih menonjol. Matikan, dan baris intensitas serta warna kustomnya ikut tersembunyi.",
-        "latticeIntensity": "“Intensitas lapisan” baru ada setelah lapisannya menyala. Ia persentase: di 0 tidak ada lapisan; makin tinggi, poster biasa makin gelap dan yang sedang diputar makin menonjol.",
-        "latticeCustomColor": "Secara bawaan warnanya adalah gradien yang dihitung dari tema saat ini, jadi ikut berubah bersama tema. Menyalakan “Paksa warna khusus” menguncinya pada satu warna yang tidak digeser pergantian tema.",
-        "latticePicker": "Hanya saat itu menyala, pemilih warna muncul di bawah. Dinding poster mengikuti selagi kamu menyeret, dan warnanya disimpan saat dilepas."
+
       },
       "panelCoverActions": {
         "appear": "Di tab Sampul, baris di bawah judul ini selalu ada: tindakan untuk lagu ini di kiri, jalan ke beranda dan pengaturan di ujung kanan. Di tab lain baris ini disimpan dan hanya tombol suka yang tersisa, di atas.",

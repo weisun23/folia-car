@@ -2,7 +2,6 @@ import type { PlaybackNavigationOptions } from '../../../types/appPlayback';
 import type { SongResult } from '../../../types';
 import { useAppViewStore } from '../../../stores/useAppViewStore';
 import { locatePlayingSong } from '../playing-song-locator/playingSongLocator';
-import { locatePlayingSongOnWall } from '../lattice/wallLocate';
 import type { CommandPaletteContext } from '../../command-palette/types';
 import { setStatusMessage } from '../../../stores/useStatusMessageStore';
 import { useAudioSettingsStore } from '../../../stores/useAudioSettingsStore';
@@ -40,7 +39,7 @@ export type PlaybackCommandContextDeps = Pick<
 
 export type NavigationCommandContextDeps = Pick<
     CommandPaletteContext['navigation'],
-    | 'navigateToHome' | 'navigateToPlayer' | 'navigateToLattice' | 'selectHomeViewTab' | 'toggleBrowserFullscreen'
+    | 'navigateToHome' | 'navigateToPlayer' | 'selectHomeViewTab' | 'toggleBrowserFullscreen'
 >;
 
 export type PanelCommandContextDeps = CommandPaletteContext['panel'];
@@ -66,7 +65,7 @@ export const buildPlaybackCommandContext = (
         setQueuePaletteKeepOpen: interaction.setQueuePaletteKeepOpen,
         // Queue selection follows the surface that owns playback at execution time.
         playSong: (song, queue) => deps.playSong(song, queue, false, {
-            shouldNavigateToPlayer: useAppViewStore.getState().view !== 'lattice',
+            shouldNavigateToPlayer: true,
         }),
         volume: audio.volume,
         isMuted: audio.isMuted,
@@ -105,7 +104,6 @@ export const buildNavigationCommandContext = (
     deps: NavigationCommandContextDeps,
 ): CommandPaletteContext['navigation'] => ({
     ...deps,
-    locatePlayingSongOnWall,
     locatePlayingSong,
 });
 

@@ -77,15 +77,15 @@ describe('per-song random lyric styles', () => {
     });
 
     it('draws once per changed song, including equal ids from different providers', async () => {
-        state().handleSetRandomVisualizerModes(['classic', 'sonnet', 'tilt']);
+        state().handleSetRandomVisualizerModes(['classic', 'still']);
         state().handleToggleRandomVisualizerModePerSong(true);
         await show(song(1));
         expect(state().visualizerMode).toBe('classic');
         await show(song(2));
-        expect(state().visualizerMode).toBe('sonnet');
+        expect(state().visualizerMode).toBe('still');
         expect(state().randomVisualizerModePerSong).toBe(true);
         await show({ ...song(2), name: 'Updated metadata' });
-        expect(state().visualizerMode).toBe('sonnet');
+        expect(state().visualizerMode).toBe('still');
         expect(randomModes.pickRandomVisualizerMode).toHaveBeenCalledTimes(1);
         await show(song(2, 'qq'));
         expect(state().visualizerMode).toBe('classic');
@@ -93,51 +93,50 @@ describe('per-song random lyric styles', () => {
     });
 
     it('selects an eligible style once when enabled outside the pool under StrictMode', async () => {
-        state().handleSetRandomVisualizerModes(['sonnet', 'tilt']);
+        state().handleSetRandomVisualizerModes(['still']);
         state().handleToggleRandomVisualizerModePerSong(true);
         await show(song(1));
-        expect(state().visualizerMode).toBe('sonnet');
+        expect(state().visualizerMode).toBe('still');
         expect(randomModes.pickRandomVisualizerMode).toHaveBeenCalledTimes(1);
     });
 
     it('keeps the preview within the selection even before a song is loaded', async () => {
-        state().handleSetRandomVisualizerModes(['sonnet', 'tilt']);
+        state().handleSetRandomVisualizerModes(['still']);
         state().handleToggleRandomVisualizerModePerSong(true);
         await show(null);
-        expect(state().visualizerMode).toBe('sonnet');
+        expect(state().visualizerMode).toBe('still');
         expect(randomModes.pickRandomVisualizerMode).toHaveBeenCalledTimes(1);
         await show(song(1));
-        expect(state().visualizerMode).toBe('sonnet');
+        expect(state().visualizerMode).toBe('still');
         expect(randomModes.pickRandomVisualizerMode).toHaveBeenCalledTimes(1);
     });
 
     it('retains the last song across a temporary empty track', async () => {
-        state().handleSetRandomVisualizerModes(['classic', 'sonnet']);
+        state().handleSetRandomVisualizerModes(['classic', 'still']);
         state().handleToggleRandomVisualizerModePerSong(true);
         await show(song(1));
         await show(null);
         await show(song(2));
-        expect(state().visualizerMode).toBe('sonnet');
+        expect(state().visualizerMode).toBe('still');
     });
 
     it('respects edits to the pool and a single selected style', async () => {
         await show(song(1));
         await act(async () => {
-            state().handleSetRandomVisualizerModes(['sonnet']);
+            state().handleSetRandomVisualizerModes(['still']);
             state().handleToggleRandomVisualizerModePerSong(true);
         });
-        expect(state().visualizerMode).toBe('sonnet');
+        expect(state().visualizerMode).toBe('still');
         await show(song(2));
-        expect(state().visualizerMode).toBe('sonnet');
-        await act(async () => state().handleSetRandomVisualizerModes(['tilt']));
-        expect(state().visualizerMode).toBe('tilt');
+        expect(state().visualizerMode).toBe('still');
+        await act(async () => state().handleSetRandomVisualizerModes(['classic']));
+        expect(state().visualizerMode).toBe('classic');
     });
 
     it('manual selection exits random and leaves the pool and every style tuning intact', async () => {
         state().handleSetClassicTuning({ wordSpacing: 1.3, enableWordRotation: false });
-        state().handleSetSonnetTuning({ cameraIntensity: 0.4 });
         const tunings = collectVisualizerTunings(state() as unknown as Record<string, unknown>);
-        state().handleSetRandomVisualizerModes(['classic', 'sonnet']);
+        state().handleSetRandomVisualizerModes(['classic', 'still']);
         state().handleToggleRandomVisualizerModePerSong(true);
         await show(song(1));
         await show(song(2));
@@ -145,7 +144,7 @@ describe('per-song random lyric styles', () => {
         await show(song(3));
         expect(state().randomVisualizerModePerSong).toBe(false);
         expect(state().visualizerMode).toBe('classic');
-        expect(state().randomVisualizerModes).toEqual(['classic', 'sonnet']);
+        expect(state().randomVisualizerModes).toEqual(['classic', 'still']);
         expect(collectVisualizerTunings(state() as unknown as Record<string, unknown>)).toEqual(tunings);
         for (const [key, value] of Object.entries(tunings)) {
             expect(collectVisualizerTunings(state() as unknown as Record<string, unknown>)[key as keyof typeof tunings]).toBe(value);
@@ -153,37 +152,37 @@ describe('per-song random lyric styles', () => {
     });
 
     it.each(['shortcode', 'JSON'])('round-trips the selected pool through %s and applies only picked changes', format => {
-        state().handleSetRandomVisualizerModes(['sonnet', 'tilt']);
+        state().handleSetRandomVisualizerModes(['still']);
         state().handleToggleRandomVisualizerModePerSong(true);
         const exported = buildCurrentConfig(controls, 'none');
         const text = format === 'JSON' ? JSON.stringify(exported) : compressConfig(exported);
         state().handleSetRandomVisualizerModes(BUILTIN_VISUALIZER_MODES);
         state().handleToggleRandomVisualizerModePerSong(false);
         const { config, plan } = planConfigImport(text, controls);
-        expect(config.randomVisualizerModes).toEqual(['sonnet', 'tilt']);
+        expect(config.randomVisualizerModes).toEqual(['still']);
         expect(plan.changes.some(change => change.key === 'randomVisualizerModes')).toBe(true);
         applyImportedConfig(config, ['randomVisualizerModes'], controls);
-        expect(state().randomVisualizerModes).toEqual(['sonnet', 'tilt']);
+        expect(state().randomVisualizerModes).toEqual(['still']);
         expect(state().randomVisualizerModePerSong).toBe(false);
         applyImportedConfig(config, ['randomVisualizerModePerSong'], controls);
         expect(state().randomVisualizerModePerSong).toBe(true);
     });
 
     it('keeps the random flag and selection across a complete sync round-trip', () => {
-        state().handleSetRandomVisualizerModes(['sonnet', 'tilt']);
+        state().handleSetRandomVisualizerModes(['still']);
         state().handleToggleRandomVisualizerModePerSong(true);
         const record = buildSyncedSettingsRecord(readSyncableSettingsState());
         const parsed = parseSyncedSettingsRecord(JSON.parse(JSON.stringify(record)))!;
         state().handleSetVisualizerMode('classic', { notify: false });
         state().handleSetRandomVisualizerModes(BUILTIN_VISUALIZER_MODES);
         applySyncedVisualSettings(readSyncableSettingsState(), parsed.data);
-        expect(state().randomVisualizerModes).toEqual(['sonnet', 'tilt']);
+        expect(state().randomVisualizerModes).toEqual(['still']);
         expect(state().randomVisualizerModePerSong).toBe(true);
     });
 
     it.each([
-        { pool: ['sonnet'], expected: ['sonnet'] },
-        { pool: ['unknown', 'sonnet', 'sonnet'], expected: ['sonnet'] },
+        { pool: ['still'], expected: ['still'] },
+        { pool: ['unknown', 'still', 'still'], expected: ['still'] },
         { pool: [], expected: BUILTIN_VISUALIZER_MODES },
     ])('decodes a standalone minified random-style pool: $pool', ({ pool, expected }) => {
         expect(decompressConfig(JSON.stringify({ rvm: pool }))).toEqual({ randomVisualizerModes: expected });
@@ -193,38 +192,38 @@ describe('per-song random lyric styles', () => {
         state().handleSetClassicTuning({ wordSpacing: 1.3 });
         const tunings = collectVisualizerTunings(state() as unknown as Record<string, unknown>);
         const mode = state().visualizerMode;
-        const { config, plan } = planConfigImport('{"rvm":["sonnet"]}', controls);
+        const { config, plan } = planConfigImport('{"rvm":["still"]}', controls);
         expect(plan.changes.map(change => change.key)).toEqual(['randomVisualizerModes']);
 
         applyImportedConfig(config, ['randomVisualizerModes'], controls);
-        expect(state().randomVisualizerModes).toEqual(['sonnet']);
+        expect(state().randomVisualizerModes).toEqual(['still']);
         expect(state().randomVisualizerModePerSong).toBe(false);
         expect(state().visualizerMode).toBe(mode);
         expect(collectVisualizerTunings(state() as unknown as Record<string, unknown>)).toEqual(tunings);
     });
 
     it('filters invalid imported ids and leaves the pool alone when an old config omits it', () => {
-        expect(decompressConfig(JSON.stringify({ randomVisualizerModes: ['sonnet', 'mod:test:style', 'sonnet', false] })).randomVisualizerModes)
-            .toEqual(['sonnet']);
-        state().handleSetRandomVisualizerModes(['tilt']);
+        expect(decompressConfig(JSON.stringify({ randomVisualizerModes: ['still', 'mod:test:style', 'still', false] })).randomVisualizerModes)
+            .toEqual(['still']);
+        state().handleSetRandomVisualizerModes(['classic']);
         state().handleToggleRandomVisualizerModePerSong(true);
         applyImportedConfig({ visualizerMode: 'classic' }, ['visualizerMode'], controls);
-        expect(state().randomVisualizerModes).toEqual(['tilt']);
+        expect(state().randomVisualizerModes).toEqual(['classic']);
         expect(state().randomVisualizerModePerSong).toBe(true);
         const record = parseSyncedSettingsRecord({
             schemaVersion: 1,
             updatedAt: new Date().toISOString(),
-            data: { randomVisualizerModePerSong: true, randomVisualizerModes: ['sonnet', 1, 'mod:test:style'] },
+            data: { randomVisualizerModePerSong: true, randomVisualizerModes: ['still', 1, 'mod:test:style'] },
         })!;
-        expect(record.data.randomVisualizerModes).toEqual(['sonnet']);
+        expect(record.data.randomVisualizerModes).toEqual(['still']);
     });
 
     it('persists the pool and restores safe defaults for old or corrupt storage', () => {
         expect(readStoredRandomVisualizerModes()).toEqual(BUILTIN_VISUALIZER_MODES);
         localStorage.setItem(RANDOM_VISUALIZER_MODES_STORAGE_KEY, '{broken');
         expect(readStoredRandomVisualizerModes()).toEqual(BUILTIN_VISUALIZER_MODES);
-        state().handleSetRandomVisualizerModes(['tilt', 'sonnet', 'tilt']);
-        expect(readStoredRandomVisualizerModes()).toEqual(['sonnet', 'tilt']);
+        state().handleSetRandomVisualizerModes(['classic', 'still']);
+        expect(readStoredRandomVisualizerModes()).toEqual(['classic', 'still']);
         state().handleSetRandomVisualizerModes([]);
         expect(readStoredRandomVisualizerModes()).toEqual(BUILTIN_VISUALIZER_MODES);
     });

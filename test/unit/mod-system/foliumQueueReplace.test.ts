@@ -303,13 +303,6 @@ describe('replaceQueue: what it refuses, leaving the queue as it was', () => {
         return result;
     };
 
-    it('transition, while a blend holds the picture', async () => {
-        render();
-        usePlaybackStore.setState({ playQueue: [a, b], currentSong: b, transitionDisplay: { song: a, lyrics: null, coverUrl: null, duration: 1 } });
-        const version = versionNow();
-        expect(await refusedWith([dto(c)], version)).toMatchObject({ status: 'refused', reason: 'transition', version });
-    });
-
     it('stale-version, after another change of the queue', async () => {
         render();
         usePlaybackStore.setState({ playQueue: [a, b], currentSong: a });
@@ -354,7 +347,7 @@ describe('replaceQueue: what it refuses, leaving the queue as it was', () => {
         await expect(playbackB().replaceQueue([dto(d)], { expectedVersion: versionNow() })).resolves.toMatchObject({ status: 'replaced' });
     });
 
-    it('checks in the contract\'s order: stage, transition, stale-version, the songs, rate-limited', async () => {
+    it('checks in the contract\'s order: stale-version, the songs, rate-limited', async () => {
         render();
         usePlaybackStore.setState({ playQueue: [a], currentSong: a });
         await playbackA().replaceQueue([dto(b)], { expectedVersion: versionNow() });
@@ -362,9 +355,6 @@ describe('replaceQueue: what it refuses, leaving the queue as it was', () => {
         const reasonOf = async (songs: FoliumSong[], expectedVersion: string) => (await refusedWith(songs, expectedVersion) as Extract<FoliumQueueReplaceResult, { status: 'refused' }>).reason;
 
         // Rate-limited throughout (no time passes), with a stale song and a stale version too.
-        usePlaybackStore.setState({ transitionDisplay: { song: b, lyrics: null, coverUrl: null, duration: 1 } });
-        expect(await reasonOf([goneDto()], stale)).toBe('transition');
-        usePlaybackStore.setState({ transitionDisplay: null });
         expect(await reasonOf([goneDto()], stale)).toBe('stale-version');
         // Back from the Stage the queue has a version of its own again: that is the one to pass.
         const current = versionNow();
@@ -398,18 +388,6 @@ describe('replaceQueue: the event it leaves', () => {
         expect(fromB.mock.calls).toEqual([[{ length: 2, currentIndex: 1, version: result.version, byThisMod: false }]]);
     });
 
-    it('comes once more when a blend ends, also with the displayed song\'s key unchanged', async () => {
-        render();
-        usePlaybackStore.setState({ playQueue: [a, b], currentSong: a, transitionDisplay: { song: { ...a }, lyrics: null, coverUrl: null, duration: 1 } });
-        await flushMicrotasks();
-        const handler = vi.fn();
-        addFoliumEventHandler('mod-a', 'playback.queueChanged', handler);
-
-        usePlaybackStore.getState().releaseTransitionDisplay('cancelled');
-        await flushMicrotasks();
-
-        expect(handler.mock.calls).toEqual([[expect.objectContaining({ currentIndex: 0, byThisMod: false })]]);
-    });
 });
 
 describe('replaceQueue: saving and fetching ahead', () => {
@@ -513,13 +491,13 @@ describe('replaceQueue: the notice and the undo', () => {
         expect(store().isFmMode).toBe(false);
     });
 
-    it('does not put FM back during a blend away from the song shown then, though that song is still on screen', async () => {
+    it('does not put FM back after the current song changes', async () => {
         render();
         const original = [a, b];
         usePlaybackStore.setState({ playQueue: original, currentSong: a, isFmMode: true });
         await playbackA().replaceQueue([dto(a), dto(c), dto(d)], { expectedVersion: versionNow() });
-        // Automix blends from A into C: the picture holds A, the host is on C already.
-        usePlaybackStore.setState({ currentSong: c, transitionDisplay: { song: a, lyrics: null, coverUrl: null, duration: 1 } });
+        // 撤销队列不能把已切歌后的播放器恢复成旧 FM 状态。
+        usePlaybackStore.setState({ currentSong: c });
 
         expect(await undoCommand.execute('', {} as never)).toBe(true);
         expect(store().playQueue).toBe(original);

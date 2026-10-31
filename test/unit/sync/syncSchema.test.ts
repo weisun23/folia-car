@@ -85,60 +85,16 @@ describe('sync schema parsing', () => {
         expect(record?.data.homeLayoutStyle).toBe('grid');
     });
 
-    it('accepts the Nomand background mode and tuning', () => {
-        const record = parseSyncedSettingsRecord({
-            schemaVersion: 1,
-            updatedAt: '2026-07-08T00:00:00.000Z',
-            data: {
-                visualizerBackgroundMode: 'nomand',
-                nomandBackgroundTuning: {
-                    imageSource: 'cover-derived',
-                    ditheringType: '8x8',
-                    size: 2,
-                    colorSteps: 2,
-                    overlayEnabled: true,
-                    overlayOpacity: 0.35,
-                },
-            },
-        });
 
-        expect(record?.data.visualizerBackgroundMode).toBe('nomand');
-        expect(record?.data.nomandBackgroundTuning).toEqual({
-            imageSource: 'cover-derived',
-            ditheringType: '8x8',
-            size: 2,
-            colorSteps: 2,
-            overlayEnabled: true,
-            overlayOpacity: 0.35,
-        });
-    });
 
-    it('accepts the Latent background mode and tuning', () => {
-        const latentBackgroundTuning = {
-            displayMode: 'both',
-            dynamicOnlyInPlayer: true,
-            ditheringSpeed: 0.35,
-            ditheringAudioSpeed: 2,
-            ditheringSize: 2.5,
-            ditheringOpacity: 0.55,
-            meshSpeed: 0.3,
-            meshAudioSpeed: 2,
-            meshDistortion: 0.8,
-            meshSwirl: 0.1,
-            overlayEnabled: true,
-            overlayOpacity: 0.35,
-        };
-        const record = parseSyncedSettingsRecord({
-            schemaVersion: 1,
-            updatedAt: '2026-07-08T00:00:00.000Z',
-            data: {
-                visualizerBackgroundMode: 'latent',
-                latentBackgroundTuning,
-            },
-        });
 
-        expect(record?.data.visualizerBackgroundMode).toBe('latent');
-        expect(record?.data.latentBackgroundTuning).toEqual(latentBackgroundTuning);
+
+    it.each(['nomand', 'latent'])('忽略旧 %s 背景而保留其他同步设置', mode => {
+        const record = parseSyncedSettingsRecord({ schemaVersion: 1, updatedAt: '2026-07-08T00:00:00.000Z', data: { visualizerBackgroundMode: mode, [`${mode}BackgroundTuning`]: { overlayEnabled: true }, followSystemTheme: true, backgroundOpacity: 0.4 } });
+        expect(record?.data.visualizerBackgroundMode).toBeUndefined();
+        expect(record?.data).not.toHaveProperty(`${mode}BackgroundTuning`);
+        expect(record?.data.followSystemTheme).toBe(true);
+        expect(record?.data.backgroundOpacity).toBe(0.4);
     });
 
     it('parses theme records and normalizes invalid sources', () => {

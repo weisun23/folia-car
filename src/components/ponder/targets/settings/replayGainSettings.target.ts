@@ -85,6 +85,6 @@ export default {
     category: 'playback',
     summaryKey: 'ponder.summaries.replay_gain_settings',
     hoverSelector: '[data-settings-row="replayGainSettings"]',
-    relatedTargetIds: ['panel-source-tab', 'transition-settings'],
+    relatedTargetIds: ['panel-source-tab'],
     scenes: [modes, mirrored],
 } satisfies PonderTargetDefinition;

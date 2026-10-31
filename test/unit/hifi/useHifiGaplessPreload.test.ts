@@ -197,7 +197,7 @@ const mount = (overrides: Partial<BridgeParams> = {}, { withScrobbleReporter = f
     function ProbeWithReporter(props: BridgeParams) {
         useHifiPlaybackBridge(props);
         const currentSong = usePlaybackStore(state => state.currentSong);
-        useNavidromeScrobbleReporter({ audioRef: deckRef, currentSong, activeDeck: 'a' });
+        useNavidromeScrobbleReporter({ audioRef: deckRef, currentSong });
         return null;
     }
     const Component = withScrobbleReporter ? ProbeWithReporter : Probe;

@@ -17,23 +17,7 @@ import { VisualizerModeGlyph } from '@/components/visualizer/modeGlyphs';
 // Locks the discoverable visualizer registry contract.
 describe('visualizer registry', () => {
     it('auto-loads the built-in visualizer entries in stable order', () => {
-        expect(VISUALIZER_REGISTRY.map(entry => entry.mode)).toEqual([
-            'sonnet',
-            'tempera',
-            'lumiere',
-            'hanabi',
-            'classic',
-            'cadenza',
-            'partita',
-            'fume',
-            'tilt',
-            'claddagh',
-            'monet',
-            'pendolo',
-            'cappella',
-            'diorama',
-            'still',
-        ]);
+        expect(VISUALIZER_REGISTRY.map(entry => entry.mode)).toEqual(['classic', 'still']);
     });
 
     it('keeps visualizer modes unique', () => {
@@ -45,7 +29,7 @@ describe('visualizer registry', () => {
     it('recognizes registered modes and rejects unknown modes', () => {
         expect(hasVisualizerMode('classic')).toBe(true);
         expect(hasVisualizerMode('still')).toBe(true);
-        expect(hasVisualizerMode('fume')).toBe(true);
+        expect(hasVisualizerMode('fume')).toBe(false);
         expect(hasVisualizerMode('missing-mode')).toBe(false);
         expect(DEFAULT_VISUALIZER_MODE).toBe('classic');
     });
@@ -55,9 +39,9 @@ describe('visualizer registry', () => {
     });
 
     it('uses label fallback when the translation key is missing', () => {
-        const label = getVisualizerModeLabel('partita', key => key);
+        const label = getVisualizerModeLabel('still', key => key);
 
-        expect(label).toBe('云阶');
+        expect(label).toBe(getVisualizerRegistryEntry('still').labelFallback);
     });
 
     // What a mod's style looks like once the loader has turned it into an entry: no icon, no command.
@@ -78,7 +62,7 @@ describe('visualizer registry', () => {
         const modes = VISUALIZER_REGISTRY.map(candidate => candidate.mode);
         removeVisualizerEntry(entry.mode);
 
-        expect(modes.slice(0, 3)).toEqual(['sonnet', entry.mode, 'tempera']);
+        expect(modes.slice(0, 3)).toEqual([entry.mode, 'classic', 'still']);
         expect(VISUALIZER_REGISTRY.map(candidate => candidate.mode)).not.toContain(entry.mode);
     });
 

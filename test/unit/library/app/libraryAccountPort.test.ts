@@ -6,9 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // 集合导航清空；App 的句柄按调用现读。播放器里有没有歌决定要不要先问。
 // HiFi 路线上的声音在 mpv 里：清空时也离开这条路线（服务是替身，只钉住清空叫了它、叫在清掉歌之前）。
 
-const services = vi.hoisted(() => ({ clearPrefetchRuntime: vi.fn(), clearTrackProfileRuntime: vi.fn() }));
+const services = vi.hoisted(() => ({ clearPrefetchRuntime: vi.fn() }));
 vi.mock('@/services/prefetchService', () => ({ clearPrefetchRuntime: services.clearPrefetchRuntime }));
-vi.mock('@/services/automix/profileService', () => ({ clearTrackProfileRuntime: services.clearTrackProfileRuntime }));
 const playback = vi.hoisted(() => ({ forgetPlaybackCache: vi.fn(async () => { }) }));
 vi.mock('@/components/app/playback/persistPlaybackCache', () => ({ forgetPlaybackCache: playback.forgetPlaybackCache }));
 // HiFi 路线的出口：mpv 停下、独占设备放开、路线切回 web；不在这条路线上时它自己什么都不做。
@@ -43,13 +42,11 @@ describe('provider switch cleanup port', () => {
         const resetRuntime = vi.spyOn(useSearchNavigationStore.getState(), 'resetRuntime');
         const clearNavigation = vi.spyOn(useCollectionNavigationStore.getState(), 'clear');
         const audio = fakeAudio();
-        const automix = { abortTransition: vi.fn() };
         const setLyrics = vi.fn();
         const setIsLyricsLoading = vi.fn();
         const shouldAutoPlay = { current: true };
         const host: LibraryAccountSwitchHost = {
             audioRef: { current: audio as unknown as HTMLAudioElement },
-            automixRef: { current: automix },
             shouldAutoPlay,
             setLyrics,
             setIsLyricsLoading,
@@ -58,7 +55,6 @@ describe('provider switch cleanup port', () => {
 
         port.resetForProviderSwitch('kugou', 'netease');
 
-        expect(automix.abortTransition).toHaveBeenCalledTimes(1);
         expect(audio.pause).toHaveBeenCalledTimes(1);
         expect(hifi.leaveHifiRoute).toHaveBeenCalledTimes(1);
         expect(audio.removeAttribute).toHaveBeenCalledWith('src');
@@ -77,7 +73,6 @@ describe('provider switch cleanup port', () => {
             playerState: PlayerState.IDLE,
         });
         expect(services.clearPrefetchRuntime).toHaveBeenCalledTimes(1);
-        expect(services.clearTrackProfileRuntime).toHaveBeenCalledTimes(1);
         expect(resetRuntime).toHaveBeenCalledWith('kugou');
         expect(clearNavigation).toHaveBeenCalledTimes(1);
         revoke.mockRestore();
@@ -88,7 +83,6 @@ describe('provider switch cleanup port', () => {
         usePlaybackStore.setState({ audioSrc: 'https://example.test/a.mp3' });
         let host: LibraryAccountSwitchHost = {
             audioRef: { current: null },
-            automixRef: { current: null },
             shouldAutoPlay: { current: false },
             setLyrics: vi.fn(),
             setIsLyricsLoading: vi.fn(),
@@ -112,7 +106,6 @@ describe('provider switch cleanup port', () => {
         });
         const host: LibraryAccountSwitchHost = {
             audioRef: { current: null },
-            automixRef: { current: null },
             shouldAutoPlay: { current: true },
             setLyrics: vi.fn(),
             setIsLyricsLoading: vi.fn(),

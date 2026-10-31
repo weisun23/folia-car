@@ -63,6 +63,6 @@ export default {
     hoverSelector: '[data-settings-row="grid3dCardStyle"]',
     // 只有网格界面有这一行（设置页同一个谓词），别的资料库界面下无处可讲。
     isAvailable: isGridLibraryActive,
-    relatedTargetIds: ['grid-view-card-settings', 'lattice-style-settings', 'settings-page'],
+    relatedTargetIds: ['grid-view-card-settings', 'settings-page'],
     scenes: [styles],
 } satisfies PonderTargetDefinition;

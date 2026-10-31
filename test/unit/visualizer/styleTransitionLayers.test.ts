@@ -122,7 +122,7 @@ describe('a change that waits to start', () => {
 describe('which background a backdrop draws', () => {
     const common = (patch: Partial<VisualizerBackgroundConfig> = {}): VisualizerBackgroundConfig => ({
         mode: 'common',
-        common: { opacity: 0.75, disableGeometricBackground: false },
+        common: { opacity: 0.75, useCoverColorBg: false },
         ...patch,
     });
 
@@ -133,7 +133,7 @@ describe('which background a backdrop draws', () => {
     });
 
     it('does not change with a setting inside the type, so the background redraws in place', () => {
-        expect(shownBackgroundMode(common({ common: { opacity: 0.3, disableGeometricBackground: true } }), true)).toBe('common');
+        expect(shownBackgroundMode(common({ common: { opacity: 0.3, useCoverColorBg: true } }), true)).toBe('common');
     });
 
     it('is none over a style without a background and on a transparent player page', () => {

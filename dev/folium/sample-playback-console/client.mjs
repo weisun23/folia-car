@@ -63,7 +63,6 @@ const TEXT = {
     staleRef: '有的歌已经认不出了，没有倒过来。',
     notQueueable: '队列里有放不进播放队列的歌，没有倒过来。',
     waiting: {
-      transition: '正在过渡（automix），过渡结束后自动再试。',
       other: '宿主这次没有替换，队列再变化时自动再试。',
     },
     gaveUp: '还是没能倒过来，稍后再点一次。',
@@ -107,7 +106,6 @@ const TEXT = {
     staleRef: 'Some songs can no longer be found; the queue was not reversed.',
     notQueueable: 'The queue holds a song that cannot be in the play queue; it was not reversed.',
     waiting: {
-      transition: 'A blend (automix) is under way; trying again when it ends.',
       other: 'The host did not replace the queue this time; trying again once the queue changes.',
     },
     gaveUp: 'Still not reversed; try again in a moment.',
@@ -399,11 +397,8 @@ const mountConsole = (folium, failures, container, ctx) => {
   });
   // ---- Folium 1.7: the whole queue reversed in one step
   const canReplace = folium.host.folium.minor >= 7 && typeof playback.replaceQueue === 'function';
-  // A reversal the host refused for a passing reason (the Stage, a blend) is tried again once, on the next
-  // playback.queueChanged; one refused `rate-limited`, once after `retryAfterMs`.
-  // "Once" is per wait, and a wait never gives up: a queueChanged can come while the reason still holds
-  // (the arriving song landing mid-blend), so a try refused for it again simply waits again, and a `stage`
-  // wait only tries once the queue is no longer the Stage's. `{ reason, run }` while waiting, else null.
+  // 未知的临时拒绝等待下一次队列事件，再读取当前版本重试。
+
   let retryOnChange = null;
   let retryTimer = null;
 
@@ -451,7 +446,7 @@ const mountConsole = (folium, failures, container, ctx) => {
     } else if (result.reason === 'not-queueable') {
       status.textContent = t.notQueueable;
     } else {
-      // `stage`, `transition`, and reasons a later Folium may add (treated like `transition`): wait for a
+      // An unknown reason from a later Folium: wait for a
       // queueChanged, and again after each refusal for the same reason, however many there are.
       status.textContent = t.waiting[result.reason] ?? t.waiting.other;
       retryOnChange = { reason: result.reason, run: () => attemptReverse(false) };

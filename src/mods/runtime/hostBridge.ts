@@ -7,14 +7,12 @@ import {
     selectDisplayLyrics,
     selectDisplayPlayerState,
     selectDisplaySong,
-    selectIsShowingTail,
 } from '@/stores/usePlaybackStore';
 import { useVisualizerSettingsStore } from '@/stores/useVisualizerSettingsStore';
 import { useAudioSettingsStore } from '@/stores/useAudioSettingsStore';
 import { currentTime } from '@/stores/motionSignals';
 import { getPlaybackSongKey } from '@/utils/appPlaybackGuards';
 import { clampMediaVolume } from '@/utils/appPlaybackHelpers';
-import type { VisualizerTuningBundle } from '@/components/visualizer/tuningRegistry';
 import { isModsBridgeAvailable, pushRuntimeSnapshot } from '../ipc';
 import type { FoliumPlaybackState } from '../folium/contract';
 import { toFoliumLines, toFoliumSong, toFoliumTheme } from '../folium/dto';
@@ -59,23 +57,13 @@ export const useFoliumHostBridge = (theme: Theme, isDaylight: boolean) => {
     /*
      * Seek detection: a position change that does not match how far playback
      * should have moved. Time only advances while playing, and the baseline is
-     * re-taken whenever the transport state, the displayed song or the automix
-     * hold changes, so resuming after a pause is not a seek.
+     * re-taken whenever the transport state or displayed song changes, so
+     * resuming after a pause is not a seek.
      *
      * A new track resets the position in the same tick it swaps the song (in
      * either order), so a jump is confirmed a microtask later against the song
      * that was displayed before the tick, compared by playback key. Only a net
-     * change of track drops it: an automix blend cancelled by a seek flips the
-     * displayed song away and back within the tick, and that seek must still
-     * be reported.
-     *
-     * While an automix blend holds the picture the clock is the outgoing deck's,
-     * and its only jumps are the host's own corrections at the edges of the hold
-     * (App.tsx re-reads the displayed deck there). A seek during a blend cancels
-     * it first, so ignoring the clock for the hold loses no seek. When the hold
-     * ends on the arriving track, its first position write is a resync too.
-     * Same rule the remote window and the media session follow: during a blend,
-     * trust the displayed deck. This hook only observes; it never touches playback.
+     * change of track drops it. This hook only observes; it never touches playback.
      */
     useEffect(() => {
         const displaySongKey = () => {
@@ -87,8 +75,6 @@ export const useFoliumHostBridge = (theme: Theme, isDaylight: boolean) => {
         // The displayed song as of the last settled tick; refreshed a microtask after a change.
         let settledSongKey = displaySongKey();
         let settlePending = false;
-        let holdEndedThisTick = false;
-        let resyncPending = false;
         const rebase = () => {
             last = currentTime.get();
             lastAt = performance.now();
@@ -96,20 +82,16 @@ export const useFoliumHostBridge = (theme: Theme, isDaylight: boolean) => {
         const settle = () => {
             settlePending = false;
             const songKey = displaySongKey();
-            if (holdEndedThisTick && songKey !== settledSongKey) resyncPending = true;
-            holdEndedThisTick = false;
             settledSongKey = songKey;
         };
         const unsubscribeStore = usePlaybackStore.subscribe((state, previous) => {
             const songChanged = selectDisplaySong(state) !== selectDisplaySong(previous);
-            const holdChanged = selectIsShowingTail(state) !== selectIsShowingTail(previous);
-            if (holdChanged && !selectIsShowingTail(state)) holdEndedThisTick = true;
-            if ((songChanged || holdChanged) && !settlePending) {
+            if (songChanged && !settlePending) {
                 settlePending = true;
                 queueMicrotask(settle);
             }
             if (
-                songChanged || holdChanged
+                songChanged
                 || selectDisplayPlayerState(state) !== selectDisplayPlayerState(previous)
                 || state.isLoadingToPlay !== previous.isLoadingToPlay
             ) {
@@ -125,11 +107,6 @@ export const useFoliumHostBridge = (theme: Theme, isDaylight: boolean) => {
                 : last;
             last = value;
             lastAt = now;
-            if (selectIsShowingTail(state)) return;
-            if (resyncPending) {
-                resyncPending = false;
-                return;
-            }
             if (Math.abs(value - expected) <= SEEK_JUMP_SEC) return;
             const songKeyBefore = settledSongKey;
             queueMicrotask(() => {

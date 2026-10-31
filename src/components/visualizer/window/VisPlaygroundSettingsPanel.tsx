@@ -22,8 +22,6 @@ import {
     VISUALIZER_BACKGROUND_REGISTRY,
 } from '../backgrounds/registry';
 import BackgroundPicture from '../preview/BackgroundPicture';
-import SmartBeatSettingsCard from '../SmartBeatSettingsCard';
-import BeatEffectsGroup from '../BeatEffectsGroup';
 import RandomPoolGroup from '../random/RandomPoolGroup';
 import { useRandomPool } from '../random/useRandomPool';
 import { useVisualizerSettingsStore } from '../../../stores/useVisualizerSettingsStore';
@@ -110,14 +108,13 @@ interface VisPlaygroundSettingsPanelProps {
     onSliderCommit?: () => void;
 }
 
-const SECTION_OPTIONS: VisPlaygroundEditSection[] = ['visualizer', 'background', 'common', 'subtitle', 'global'];
+const SECTION_OPTIONS: VisPlaygroundEditSection[] = ['visualizer', 'background', 'common', 'subtitle'];
 
 const SECTION_LABEL_KEYS: Record<VisPlaygroundEditSection, string> = {
     visualizer: 'options.previewVisualizerSettings',
     background: 'options.previewBackgroundSettings',
     common: 'options.previewCommonSettings',
     subtitle: 'options.previewSubtitleSettings',
-    global: 'options.previewGlobalSettings',
 };
 
 // The window's own groups. A group without a heading still needs a name for assistive tech.
@@ -293,14 +290,6 @@ const VisPlaygroundSettingsPanel: React.FC<VisPlaygroundSettingsPanelProps> = (p
                             )}
                             {/* The style's own options: kit groups, stacked as they come. */}
                             <div key={visualizerMode} className="st-page-in">
-                                {/* Its 智能动感模式 effects, each named, switched and scaled on its own. */}
-                                <BeatEffectsGroup
-                                    t={t}
-                                    effects={visualizerEntry.beatEffects}
-                                    onSliderPointerDown={onSliderPointerDown}
-                                    onSliderCommit={onSliderCommit}
-                                    onOpenSmartBeat={() => onSectionChange('global')}
-                                />
                                 {stylePanel}
                                 {/* Folium tunings other mods registered for this mode (registries.tunings): cards of the mods' own make. */}
                                 <div className="mt-7 space-y-4 empty:hidden">
@@ -320,8 +309,6 @@ const VisPlaygroundSettingsPanel: React.FC<VisPlaygroundSettingsPanelProps> = (p
                         </>
                     )}
 
-                    {/* 智能动感模式: a setting of the whole picture, with no one style's options. */}
-                    {activeSection === 'global' && <SmartBeatSettingsCard t={t} />}
 
                     {activeSection === 'background' && (
                         <>

@@ -10,15 +10,11 @@ export const shouldShowNowPlayingToast = ({
     mode,
     view,
     showOnHome,
-    homeIsWall = false,
 }: {
     mode: StageTrackPillMode;
     view: AppView;
     showOnHome: boolean;
-    /** The home page shows a wall library (bravais), which carries the card the way Lattice does. */
-    homeIsWall?: boolean;
 }) => mode !== 'never' && (
     view === 'player'
-    || view === 'lattice'
-    || (view === 'home' && (showOnHome || homeIsWall))
+    || (view === 'home' && showOnHome)
 );

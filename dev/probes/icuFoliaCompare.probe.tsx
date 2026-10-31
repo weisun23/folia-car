@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useMotionValue } from 'framer-motion';
 import { DEFAULT_THEME } from '../../src/services/baseThemes';
 import { getVisualizerRegistryEntry } from '../../src/components/visualizer/registry';
-import { DEFAULT_LUMIERE_TUNING, DEFAULT_PENDOLO_TUNING, DEFAULT_SONNET_TUNING, type Line } from '../../src/types';
+import { type Line } from '../../src/types';
 import { applyAutoWordSegmentation, loadIcuFolia } from '../../src/utils/lyrics/icuFolia';
 import { SONGS, buildSongLines } from './icu-folia/songs';
 import type { ProbeDefinition } from './definition';
@@ -11,9 +11,9 @@ import type { ProbeDefinition } from './definition';
 
 /**
  * 同一首中文歌、同一时刻，分别用旧的默认分词（Intl.Segmenter）和 icu-folia 渲染一个 visualizer，
- * 用来对比两套分词在凝彩（hero 词、按词入场）等按词排版的模式里的效果。
+ * 用来对比两套分词在Classic 的逐字歌词里的效果。
  *
- * `?probe=icuFoliaCompare&seg=icu|folia|both&song=wanfeng|songbie&vis=tempera&t=<秒>`
+ * `?probe=icuFoliaCompare&seg=icu|folia|both&song=wanfeng|songbie&vis=classic&t=<秒>`
  * 给了 t 就定格在那一刻；不给就按 speed 倍速循环播放。icu-folia 的引擎异步加载，烘焙完成后
  * `document.body.dataset.segReady` 置为 1，截图脚本等它再拍。
  *
@@ -25,7 +25,7 @@ const SEG = params.get('seg') === 'icu' ? 'icu' : params.get('seg') === 'both' ?
 /** Wall-clock ms the song starts at; side-by-side frames share it so they play in lockstep. */
 const EPOCH = params.has('epoch') ? Number(params.get('epoch')) : null;
 const SONG = SONGS.find(song => song.id === params.get('song')) ?? SONGS[1]!;
-const MODE = params.get('vis') ?? 'tempera';
+const MODE = params.get('vis') === 'still' ? 'still' : 'classic';
 const FROZEN_AT = params.has('t') ? Number(params.get('t')) : null;
 const SPEED = Number(params.get('speed') ?? '1');
 const BASE_LINES = buildSongLines(SONG);
@@ -90,9 +90,6 @@ const IcuFoliaCompareProbe: React.FC = () => {
                 seed: `icu-folia-compare-${SONG.id}`,
                 coverUrl: null,
                 songTitle: SONG.title,
-                pendoloTuning: DEFAULT_PENDOLO_TUNING,
-                sonnetTuning: DEFAULT_SONNET_TUNING,
-                lumiereTuning: DEFAULT_LUMIERE_TUNING,
             } as never)}
         </div>
     );
@@ -126,7 +123,7 @@ const definition: ProbeDefinition = {
     id: 'icuFoliaCompare',
     title: '分词对比 · Intl.Segmenter vs icu-folia',
     description: '同一首中文歌、同一时刻，用旧默认分词或 icu-folia 渲染一个按词排版的 visualizer。'
-        + ' 参数：seg=icu|folia|both（both 左右并排同步播放） song=wanfeng|songbie vis=<mode>（默认 tempera） t=<秒>（定格） speed=<倍速>',
+        + ' 参数：seg=icu|folia|both（both 左右并排同步播放） song=wanfeng|songbie vis=<mode>（默认 classic） t=<秒>（定格） speed=<倍速>',
     Component: SEG === 'both' ? SideBySide : IcuFoliaCompareProbe,
 };
 

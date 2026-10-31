@@ -1,7 +1,4 @@
 import type { SongResult } from '../../types';
-import { getPlaybackSongKey } from '../../utils/appPlaybackGuards';
-import { getTrackProfile, onProgramMeasured, readStoredTrackProfile } from '../automix/profileService';
-import { programIsWholeTrack, TRACK_PROFILE_VERSION } from '../automix/trackProfile';
 import { getFromCache, saveToCache } from '../db';
 import { getPlaybackAnalysisKey } from '../playbackRecovery/representationRegistry';
 import { whyNotTheSongPlayed } from '../wholeSongCheck';
@@ -11,12 +8,12 @@ import { isAudible, TYPICAL_SIZE, VOLUME_BALANCE_TARGET_DB, whyNotWholePlay, typ
 // What the volume balance knows of each song, in records of its own (cache keys volume_balance_*, their own
 // 智能平衡数据 category on the storage page): the file's measured loudness, the loudness learned from a whole play, and the gains
 // of the last whole readings for the typical guess. Read straight from the cache when a song starts or
-// prefetch names it, never behind the analysis queue. Nothing here writes into an automix profile.
+// 预取只读取已有独立响度记录，实时整首播放结束后再学习并保存。
 
 export const VOLUME_BALANCE_KEY_PREFIX = 'volume_balance_';
 const TYPICAL_KEY = `${VOLUME_BALANCE_KEY_PREFIX}typical`;
 const recordKey = (analysisKey: string) => `${VOLUME_BALANCE_KEY_PREFIX}${analysisKey}`;
-/** As many as automix keeps profiles in memory; each is a few dozen bytes. */
+/** 限制运行时响度缓存数量，每条只保留必要数值。 */
 const MAX_RECORDS = 200;
 
 export interface BalanceRecord {
@@ -30,8 +27,6 @@ export interface BalanceRecord {
 const records = new Map<string, BalanceRecord | null>();
 const loading = new Map<string, Promise<void>>();
 const listeners = new Set<() => void>();
-/** When each song last started, by playback key, for the timing line. */
-const songStarts = new Map<string, number>();
 let typical: Array<{ key: string; gainDb: number }> = [];
 let typicalLoad: Promise<void> | null = null;
 /** Moved on by each clear: a read begun before it writes nothing after it. */
@@ -100,12 +95,7 @@ const publish = async (analysisKey: string, kind: keyof BalanceRecord, measured:
     await saveToCache(recordKey(analysisKey), record);
 };
 
-/**
- * Reads a song's record from the cache, once. A song measured before the balance kept records has its
- * whole-track automix profile's reading taken over as the file's, in memory only: it can be read from the
- * profile again, so it is not saved, and it counts into the typical guess when the song plays, not when
- * prefetch names it. A load that a clear overtook keeps nothing.
- */
+/** 读取歌曲已有的独立响度记录；清空缓存前发起的读取不回填。 */
 export const loadBalanceRecord = (song: SongResult): Promise<void> => {
     void loadTypical();
     const analysisKey = getPlaybackAnalysisKey(song);
@@ -116,15 +106,7 @@ export const loadBalanceRecord = (song: SongResult): Promise<void> => {
     const load: Promise<void> = (async () => {
         const stored = await readRecord(analysisKey);
         if (at !== generation || records.has(analysisKey)) return;
-        if (stored) return remember(analysisKey, stored);
-        const profile = await readStoredTrackProfile(analysisKey);
-        // A reading published while the profile was read is newer than the profile's.
-        if (at !== generation || records.has(analysisKey)) return;
-        const file = programIsWholeTrack(profile) && profile.version === TRACK_PROFILE_VERSION
-            && typeof profile.programLoudness === 'number' && !whyNotTheSongPlayed(song, null, profile.duration)
-            ? { loudness: profile.programLoudness, peak: profile.peak ?? null }
-            : null;
-        remember(analysisKey, file && isAudible(file) ? { file } : null);
+        remember(analysisKey, stored);
     })().catch((error) => {
         console.warn('[VolumeBalance] reading a stored record failed', error);
     }).finally(() => {
@@ -146,28 +128,6 @@ export const clearBalanceRuntime = (): void => {
     typicalLoad = null;
 };
 
-/** Notes that a song started now, for the timing line. */
-export const noteSongStarted = (song: SongResult): void => {
-    capped(songStarts, getPlaybackSongKey(song), performance.now());
-};
-
-const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
-
-onProgramMeasured((measured) => {
-    void publish(measured.key, 'file', { loudness: measured.loudness, peak: measured.peak });
-    const started = songStarts.get(getPlaybackSongKey(measured.song));
-    const zero = started ?? measured.queuedAt;
-    void measured.profiled.then((profiledAt) => console.log(
-        `[VolumeBalance] loudness of "${measured.song.name}" arrived ${seconds(measured.measuredAt - zero)}`
-        + ` after ${started === undefined ? 'it was queued' : 'the song started'}:`
-        + ` waiting in the queue ${seconds(measured.startedAt - measured.queuedAt)},`
-        + ` reading bytes ${seconds(measured.bytesAt - measured.startedAt)},`
-        + ` decoding ${seconds(measured.decodedAt - measured.bytesAt)},`
-        + ` measuring ${seconds(measured.measuredAt - measured.decodedAt)};`
-        + ` full profile ${profiledAt === null ? 'failed' : `at ${seconds(profiledAt - zero)}`}`,
-    ));
-});
-
 const peakDb = (peak: number) => (peak > 0 ? `${(20 * Math.log10(peak)).toFixed(1)} dBFS` : 'silent');
 
 /** Keeps what a deck heard as the song's learned reading, if it heard the song whole. */
@@ -176,7 +136,6 @@ export const learnPlayedSong = (song: SongResult, play: MeteredPlay | null, elem
     const duration = element.duration;
     const whyNot = whyNotWholePlay(play, {
         duration,
-        leadInSec: getTrackProfile(song)?.leadIn,
         clip: whyNotTheSongPlayed(song, element.currentSrc || null, duration),
     });
     if (whyNot) {

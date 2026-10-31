@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { MotionValue } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { getCacheUsageByCategory, clearCacheByCategory } from '../../services/db';
-import { forgetSettledDrumHits } from '../../services/analysis/drumHits';
 import { clearBalanceRuntime } from '../../services/volumeBalance/balanceRecords';
 import { DualTheme, Theme, ThemeMode, type ReplayGainMode } from '../../types';
 import { getNavidromeConfig, saveNavidromeConfig, clearNavidromeConfig, hashPassword, navidromeApi, setNavidromeEnabled, getCachedNavidromeServerProfile, refreshNavidromeServerProfile, getNavidromeConfigOrigin, dismissNavidromeServerPreset } from '../../services/navidromeService';
@@ -44,7 +43,6 @@ import type { ThemeCacheSongKey } from '../../services/themeCache';
 import type { ThemeGenerationSource } from '../../services/themePreferences';
 import { selectVisualizerSettingsSnapshot, useVisualizerSettingsStore } from '../../stores/useVisualizerSettingsStore';
 import { backgroundTuningConfig } from '../visualizer/tuningRegistry';
-import { selectVisualizerAssetSnapshot, useVisualizerAssetStore } from '../../stores/useVisualizerAssetStore';
 import { selectLyricSettingsSnapshot, useLyricSettingsStore } from '../../stores/useLyricSettingsStore';
 import { selectTypographySettingsSnapshot, useTypographySettingsStore } from '../../stores/useTypographySettingsStore';
 import { selectThemeSettingsSnapshot, useThemeSettingsStore } from '../../stores/useThemeSettingsStore';
@@ -198,39 +196,20 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         lyricStaffPattern,
     } = useLyricSettingsStore(useShallow(selectLyricSettingsSnapshot));
     const {
-        handleToggleDisableVisualizerVignette: onToggleDisableVisualizerVignette,
-        handleToggleDisableVisualizerGeometricBackground: onToggleDisableVisualizerGeometricBackground,
         handleSetBackgroundOpacity: setBackgroundOpacity,
         handleSetVisualizerOpacity: setVisualizerOpacity,
         handleSetVisualizerBackgroundMode: onVisualizerBackgroundModeChange,
         handleSetVisualizerMode: onVisualizerModeChange,
-        handleUploadMonetBackgroundImage: onUploadMonetBackgroundImage,
-        handleClearMonetBackgroundImage: onClearMonetBackgroundImage,
-        handleAddUrlBackgroundItem: onAddUrlBackgroundItem,
-        handleUpdateUrlBackgroundItem: onUpdateUrlBackgroundItem,
-        handleDeleteUrlBackgroundItem: onDeleteUrlBackgroundItem,
-        handleSetUrlBackgroundSelectedId: onSetUrlBackgroundSelectedId,
     } = useVisualizerSettingsStore(useShallow(selectVisualizerSettingsSnapshot));
     const {
-        disableVisualizerVignette,
-        disableVisualizerGeometricBackground,
         backgroundOpacity,
         visualizerOpacity,
         visualizerBackgroundMode,
         visualizerMode,
-        urlBackgroundList,
-        urlBackgroundSelectedId,
     } = useVisualizerSettingsStore(useShallow(selectVisualizerSettingsSnapshot));
     // The store's fields as one object: the backgrounds' tunings are taken from it by their declarations.
     const visualizerSettings = useVisualizerSettingsStore(useShallow(selectVisualizerSettingsSnapshot));
     const visualizerTunings = useVisualizerTunings();
-    const {
-        cappellaCustomEmojiImages,
-        cappellaCustomAvatarImages,
-        monetBackgroundImage,
-        isLoadingMonetBackgroundImage,
-        monetPortraitImage,
-    } = useVisualizerAssetStore(useShallow(selectVisualizerAssetSnapshot));
 
     const setIsSubSettingsViewOpen = useSettingsModalStore(state => state.setIsSubSettingsViewOpen);
     // Help is a page of the same window, reached from the foot of the side list.
@@ -658,7 +637,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         if (category === 'volumeBalance') clearBalanceRuntime();
         await clearCacheByCategory(category);
         // The drum hits' memory of which tracks are stored goes with the stored analyses.
-        if (category === 'analysis') forgetSettledDrumHits();
         await fetchCacheUsage();
         setIsCleaning(null);
     };
@@ -1023,34 +1001,14 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                             common: {
                                 useCoverColorBg,
                                 opacity: backgroundOpacity,
-                                disableVignette: disableVisualizerVignette,
-                                disableGeometricBackground: disableVisualizerGeometricBackground,
                             },
-                            customImage: monetBackgroundImage,
                             ...backgroundTuningConfig(visualizerSettings),
-                            url: {
-                                items: urlBackgroundList,
-                                selectedId: urlBackgroundSelectedId,
-                            },
                         }}
                         backgroundActions={{
                             onModeChange: onVisualizerBackgroundModeChange,
                             common: {
                                 onCoverColorChange: onToggleCoverColorBg,
                                 onOpacityChange: setBackgroundOpacity,
-                                onDisableVignetteChange: onToggleDisableVisualizerVignette,
-                                onDisableGeometricChange: onToggleDisableVisualizerGeometricBackground,
-                            },
-                            customImage: {
-                                onUpload: onUploadMonetBackgroundImage,
-                                onClear: onClearMonetBackgroundImage,
-                                isLoading: isLoadingMonetBackgroundImage,
-                            },
-                            url: {
-                                onAdd: onAddUrlBackgroundItem,
-                                onUpdate: onUpdateUrlBackgroundItem,
-                                onDelete: onDeleteUrlBackgroundItem,
-                                onSelect: onSetUrlBackgroundSelectedId,
                             },
                         }}
                         hideTranslationSubtitle={hidePlayerTranslationSubtitle}
@@ -1113,19 +1071,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                             common: {
                                 useCoverColorBg,
                                 opacity: backgroundOpacity,
-                                disableVignette: disableVisualizerVignette,
-                                disableGeometricBackground: disableVisualizerGeometricBackground,
                             },
-                            customImage: monetBackgroundImage,
                             ...backgroundTuningConfig(visualizerSettings),
-                            url: {
-                                items: urlBackgroundList,
-                                selectedId: urlBackgroundSelectedId,
-                            },
                         }}
-                        cappellaCustomEmojiImages={cappellaCustomEmojiImages}
-                        cappellaCustomAvatarImages={cappellaCustomAvatarImages}
-                        monetPortraitImage={monetPortraitImage}
                         showSubtitleTranslation={showSubtitleTranslation}
                         subtitleContentMode={subtitleContentMode}
                         lyricsFontStyle={lyricsFontStyle}

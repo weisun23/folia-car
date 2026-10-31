@@ -1,4 +1,4 @@
-import { ABSOLUTE_GATE_LUFS, gatedLoudness, kWeightStep, LUFS_OFFSET_DB } from '../automix/signalAnalysis';
+import { ABSOLUTE_GATE_LUFS, gatedLoudness, kWeightStep, LUFS_OFFSET_DB } from './loudness';
 import { LIVE_MIN_SOUND_SEC, PLAY_MISS_TOLERANCE_SEC, type BrokenPlay, type MeteredPlay } from './balanceRules';
 
 // src/services/volumeBalance/balanceMeter.ts

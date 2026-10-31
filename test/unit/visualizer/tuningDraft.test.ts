@@ -1,15 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getBackgroundTunings, getVisualizerTuning } from '@/components/visualizer/tuningRegistry';
+import { getVisualizerTuning } from '@/components/visualizer/tuningRegistry';
 import {
     createSaveGate,
-    draftTarget,
     shownTuning,
     styleDraftTarget,
     withChange,
     withoutDraft,
     type TuningDrafts,
 } from '@/components/visualizer/window/tuningDraft';
-import { DEFAULT_CLASSIC_TUNING, DEFAULT_NOMAND_BACKGROUND_TUNING, DEFAULT_PARTITA_TUNING, type PartitaTuning } from '@/types';
+import { DEFAULT_CLASSIC_TUNING, type ClassicTuning } from '@/types';
 
 // test/unit/visualizer/tuningDraft.test.ts
 // The one draft of the lyric style window. None of this shows as an error when it is wrong: a
@@ -17,41 +16,38 @@ import { DEFAULT_CLASSIC_TUNING, DEFAULT_NOMAND_BACKGROUND_TUNING, DEFAULT_PARTI
 // was never saved.
 
 const NO_DRAFTS: TuningDrafts = {};
-const partitaMerge = getVisualizerTuning('partita')!.storage!.merge as (held: PartitaTuning, patch: Partial<PartitaTuning>) => PartitaTuning;
+const classicMerge = getVisualizerTuning('classic')!.storage!.merge as (held: ClassicTuning, patch: Partial<ClassicTuning>) => ClassicTuning;
 
 describe('what the window shows for a tuning', () => {
     it('is what is saved while nothing was changed', () => {
-        expect(shownTuning(NO_DRAFTS, 'style:partita', DEFAULT_PARTITA_TUNING)).toBe(DEFAULT_PARTITA_TUNING);
+        expect(shownTuning(NO_DRAFTS, 'style:classic', DEFAULT_CLASSIC_TUNING)).toBe(DEFAULT_CLASSIC_TUNING);
     });
 
     it('is the change laid onto what is saved by the tuning\'s own merge', () => {
-        const saved: PartitaTuning = { ...DEFAULT_PARTITA_TUNING, staggerMin: 40, staggerMax: 150 };
-        // A lower end sent alone, above the upper one: the declared merge puts the smaller one
-        // first. This is not what a drag past the other end gives: Partita's sliders send both
-        // ends, the other one taken along (PartitaSettingsPanel), so both follow the pointer.
-        const drafts = withChange(NO_DRAFTS, 'style:partita', saved, { staggerMin: 170 }, partitaMerge);
-        expect(shownTuning(drafts, 'style:partita', saved)).toEqual({ ...saved, staggerMin: 150, staggerMax: 170 });
+        const saved: ClassicTuning = { ...DEFAULT_CLASSIC_TUNING, wordSpacing: 0.4, breathingFloatMultiplier: 1.5 };
+        const drafts = withChange(NO_DRAFTS, 'style:classic', saved, { wordSpacing: 1.7 }, classicMerge);
+        expect(shownTuning(drafts, 'style:classic', saved)).toEqual({ ...saved, wordSpacing: 1.7, breathingFloatMultiplier: 1.5 });
         // What is shown is what a save of the change gives.
-        expect(shownTuning(drafts, 'style:partita', saved)).toEqual(partitaMerge(saved, { staggerMin: 170 }));
+        expect(shownTuning(drafts, 'style:classic', saved)).toEqual(classicMerge(saved, { wordSpacing: 1.7 }));
     });
 
     it('adds up the changes made over the same saved tuning, and stays the same object between changes', () => {
-        const saved: PartitaTuning = { ...DEFAULT_PARTITA_TUNING, staggerMin: 40, staggerMax: 150 };
-        let drafts = withChange(NO_DRAFTS, 'style:partita', saved, { staggerMin: 60 }, partitaMerge);
-        drafts = withChange(drafts, 'style:partita', saved, { staggerMin: 80 }, partitaMerge);
-        drafts = withChange(drafts, 'style:partita', saved, { showGuideLines: !saved.showGuideLines }, partitaMerge);
-        const shown = shownTuning(drafts, 'style:partita', saved);
-        expect(shown).toEqual({ ...saved, staggerMin: 80, showGuideLines: !saved.showGuideLines });
-        expect(shownTuning(drafts, 'style:partita', saved)).toBe(shown);
+        const saved: ClassicTuning = { ...DEFAULT_CLASSIC_TUNING, wordSpacing: 0.4, breathingFloatMultiplier: 1.5 };
+        let drafts = withChange(NO_DRAFTS, 'style:classic', saved, { wordSpacing: 0.6 }, classicMerge);
+        drafts = withChange(drafts, 'style:classic', saved, { wordSpacing: 0.8 }, classicMerge);
+        drafts = withChange(drafts, 'style:classic', saved, { enableWordRotation: !saved.enableWordRotation }, classicMerge);
+        const shown = shownTuning(drafts, 'style:classic', saved);
+        expect(shown).toEqual({ ...saved, wordSpacing: 0.8, enableWordRotation: !saved.enableWordRotation });
+        expect(shownTuning(drafts, 'style:classic', saved)).toBe(shown);
     });
 
     it('is what is saved again once another tuning is saved, and a new change starts from that one', () => {
-        const saved: PartitaTuning = { ...DEFAULT_PARTITA_TUNING, staggerMin: 40, staggerMax: 150 };
-        const drafts = withChange(NO_DRAFTS, 'style:partita', saved, { staggerMin: 60 }, partitaMerge);
-        const savedNow: PartitaTuning = { ...saved, staggerMin: 55 };
-        expect(shownTuning(drafts, 'style:partita', savedNow)).toBe(savedNow);
-        const next = withChange(drafts, 'style:partita', savedNow, { staggerMax: 100 }, partitaMerge);
-        expect(shownTuning(next, 'style:partita', savedNow)).toEqual({ ...savedNow, staggerMax: 100 });
+        const saved: ClassicTuning = { ...DEFAULT_CLASSIC_TUNING, wordSpacing: 0.4, breathingFloatMultiplier: 1.5 };
+        const drafts = withChange(NO_DRAFTS, 'style:classic', saved, { wordSpacing: 0.6 }, classicMerge);
+        const savedNow: ClassicTuning = { ...saved, wordSpacing: 0.55 };
+        expect(shownTuning(drafts, 'style:classic', savedNow)).toBe(savedNow);
+        const next = withChange(drafts, 'style:classic', savedNow, { breathingFloatMultiplier: 1.0 }, classicMerge);
+        expect(shownTuning(next, 'style:classic', savedNow)).toEqual({ ...savedNow, breathingFloatMultiplier: 1.0 });
     });
 
     it('keeps the drafts of two tunings apart, and drops one without the other', () => {
@@ -99,27 +95,16 @@ describe('when a change is saved', () => {
         expect(saved).toEqual([0.6]);
     });
 
-    it('to the style the slider was dragged for, also when another style is chosen before the release', () => {
+    it('切换到没有参数的Still后仍保存先前Classic滑杆', () => {
         const gate = createSaveGate();
-        const classicSave = vi.fn();
-        const partitaSave = vi.fn();
-        const settings = {
-            classicTuning: DEFAULT_CLASSIC_TUNING, handleSetClassicTuning: classicSave, handleResetClassicTuning: vi.fn(),
-            partitaTuning: DEFAULT_PARTITA_TUNING, handleSetPartitaTuning: partitaSave, handleResetPartitaTuning: vi.fn(),
-        };
-        const classic = styleDraftTarget('classic', settings)!;
+        const save = vi.fn();
+        const target = styleDraftTarget('classic', { classicTuning: DEFAULT_CLASSIC_TUNING, handleSetClassicTuning: save, handleResetClassicTuning: vi.fn() })!;
         gate.hold();
-        gate.save(`${classic.key}/wordSpacing`, () => classic.save({ wordSpacing: 1.2 }));
-        // The shelf now shows partita, and one of its controls is changed before the held slider is let go.
-        const partita = styleDraftTarget('partita', settings)!;
-        expect(partita.key).not.toBe(classic.key);
-        gate.save(`${partita.key}/showGuideLines`, () => partita.save({ showGuideLines: false }));
-        expect(classicSave).not.toHaveBeenCalled();
+        gate.save(`${target.key}/wordSpacing`, () => target.save({ wordSpacing: 1.2 }));
+        expect(styleDraftTarget('still', {})).toBeNull();
+        expect(save).not.toHaveBeenCalled();
         gate.release();
-        expect(classicSave).toHaveBeenCalledTimes(1);
-        expect(classicSave).toHaveBeenCalledWith({ wordSpacing: 1.2 });
-        expect(partitaSave).toHaveBeenCalledTimes(1);
-        expect(partitaSave).toHaveBeenCalledWith({ showGuideLines: false });
+        expect(save).toHaveBeenCalledExactlyOnceWith({ wordSpacing: 1.2 });
     });
 
     it('everything changed while a slider is held, each with its last value, in the order of its latest change', () => {
@@ -190,13 +175,13 @@ describe('which tuning a style or a background brings to the window', () => {
     it('a style with a stored tuning: its saved tuning, its declared merge and the store\'s two actions', () => {
         const set = vi.fn();
         const reset = vi.fn();
-        const target = styleDraftTarget('partita', { partitaTuning: DEFAULT_PARTITA_TUNING, handleSetPartitaTuning: set, handleResetPartitaTuning: reset })!;
-        expect(target.key).toBe('style:partita');
-        expect(target.saved).toBe(DEFAULT_PARTITA_TUNING);
-        expect(target.merge).toBe(getVisualizerTuning('partita')!.storage!.merge);
-        target.save({ staggerMin: 10 });
+        const target = styleDraftTarget('classic', { classicTuning: DEFAULT_CLASSIC_TUNING, handleSetClassicTuning: set, handleResetClassicTuning: reset })!;
+        expect(target.key).toBe('style:classic');
+        expect(target.saved).toBe(DEFAULT_CLASSIC_TUNING);
+        expect(target.merge).toBe(getVisualizerTuning('classic')!.storage!.merge);
+        target.save({ wordSpacing: 10 });
         target.reset();
-        expect(set).toHaveBeenCalledWith({ staggerMin: 10 });
+        expect(set).toHaveBeenCalledWith({ wordSpacing: 10 });
         expect(reset).toHaveBeenCalledTimes(1);
     });
 
@@ -205,17 +190,4 @@ describe('which tuning a style or a background brings to the window', () => {
         expect(styleDraftTarget('still', {})).toBeNull();
     });
 
-    it('a background: under a key of its own, apart from the style of the same name', () => {
-        const nomand = getBackgroundTunings().find(tuning => tuning.mode === 'nomand')!;
-        const monet = getBackgroundTunings().find(tuning => tuning.mode === 'monet')!;
-        const set = vi.fn();
-        const target = draftTarget(`background:${nomand.mode}`, nomand, {
-            nomandBackgroundTuning: DEFAULT_NOMAND_BACKGROUND_TUNING, handleSetNomandBackgroundTuning: set, handleResetNomandBackgroundTuning: vi.fn(),
-        });
-        expect(target.saved).toBe(DEFAULT_NOMAND_BACKGROUND_TUNING);
-        target.save({ size: 5 });
-        expect(set).toHaveBeenCalledWith({ size: 5 });
-        // 莫奈 is a lyric style and a background: two tunings, two store fields.
-        expect(monet.settingsKey).not.toBe(getVisualizerTuning('monet')!.settingsKey);
-    });
 });

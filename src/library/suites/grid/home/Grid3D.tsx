@@ -13,11 +13,8 @@ import HomeLoginPanel from '../../../../components/login/HomeLoginPanel';
 import SwitcherPill from '../../../../components/login/SwitcherPill';
 import ExploreSurface from '../../../../components/app/home/explore/ExploreSurface';
 import { createOnlineGridViewCollection } from '../../../../components/app/home/gridViewCollectionAdapters';
-import { hasExploreWallEntries } from '../../../../components/app/lattice/exploreWall';
 import type { ProviderCollection, ProviderUser } from '../../../../types/onlineMusic';
 import { useThemeSettingsStore } from '../../../../stores/useThemeSettingsStore';
-import type { LatticeSource } from '../../../../stores/useAppViewStore';
-import { useExploreFeedStore } from '../../../../stores/useExploreFeedStore';
 import { countRender } from '../../../../dev/renderCount';
 import type { LibraryAccountController } from '../../../core/account/account.contract';
 import type { LibraryDirectoryBatchController } from '../../../core/directory/directory.contract';
@@ -75,7 +72,6 @@ interface Grid3DProps {
     theme: Theme;
     onOpenSettings?: (initialTab?: 'help' | 'options') => void;
     /** `source`: what the wall shows; the play queue when left out. */
-    onOpenLattice?: (source?: LatticeSource) => void;
     navidromeEnabled?: boolean;
     onPlayAll?: (songs: SongResult[]) => void;
     onAddAllToQueue?: (songs: SongResult[]) => void;
@@ -111,7 +107,6 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         onSearchCommitted,
         theme,
         onOpenSettings,
-        onOpenLattice,
         navidromeEnabled = false,
         onOpenGridView,
         account,
@@ -170,11 +165,6 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         && activeAccountView !== 'accountless'
         && activeAccountView !== 'resolving'
         && activeAccountView !== 'guest';
-    // On the explore tab the wall (队列拼贴) shows the page's entries, not the play queue: it is
-    // offered there once the page has an entry to show, with or without a song on the player.
-    const opensExploreWall = homeViewTab === 'explore' && online.canUseExplore;
-    const hasExploreWall = useExploreFeedStore(state => opensExploreWall && hasExploreWallEntries(state.feed));
-
     const [focusedIndex, setFocusedIndex] = useState(0);
     const gridRootRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
@@ -393,23 +383,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                     已经有五个内容 tab，多一个常驻文字就把胶囊撑得太长。点击始终直达。
                                     在「探索」页签上它打开的是同一面墙，铺的是探索页的条目（探索拼贴）：
                                     探索页有条目可铺时出现，不看有没有在播歌曲。 */}
-                                {onOpenLattice && (opensExploreWall ? hasExploreWall : currentTrack) && (
-                                    <button
-                                        onClick={() => onOpenLattice(opensExploreWall ? 'explore' : 'queue')}
-                                        data-testid="home-lattice-pill"
-                                        title={t(opensExploreWall ? 'home.latticeExplore' : 'home.lattice')}
-                                        aria-label={t(opensExploreWall ? 'home.latticeExplore' : 'home.lattice')}
-                                        className={`group relative inline-flex items-center justify-center px-3 py-1.5 rounded-full text-xs md:text-sm font-medium transition-colors duration-300 whitespace-nowrap ${navPillInactiveText}`}
-                                    >
-                                        <PanelsTopLeft size={14} className="relative z-10 shrink-0" />
-                                        <span
-                                            aria-hidden="true"
-                                            className="relative z-10 max-w-0 overflow-hidden opacity-0 transition-all duration-300 ease-out group-hover:ml-1.5 group-hover:max-w-28 group-hover:opacity-100 group-focus-visible:ml-1.5 group-focus-visible:max-w-28 group-focus-visible:opacity-100"
-                                        >
-                                            {t(opensExploreWall ? 'home.latticeExplore' : 'home.latticeLabel')}
-                                        </span>
-                                    </button>
-                                )}
+
                             </div>
                         </div>
                     </div>

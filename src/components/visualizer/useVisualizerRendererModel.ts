@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { PlayerState, type Theme, type VisualizerMode } from '../../types';
-import type { VisualizerBackgroundConfig } from './backgrounds/definition';
 import { audioBands, audioPower, lyricCurrentTime } from '../../stores/motionSignals';
 import { useAppViewStore } from '../../stores/useAppViewStore';
 import { useAppChromeStore } from '../../stores/useAppChromeStore';
@@ -16,19 +15,13 @@ import {
     selectDisplayLyrics,
     selectDisplayPlayerState,
     selectDisplaySong,
-    selectIsShowingTail,
     usePlaybackStore,
 } from '../../stores/usePlaybackStore';
 import { getSongAlbumLabel, getSongArtistLabel } from '../../services/onlineMusic/songMetadata';
-import { getVisualizerRegistryEntry } from './registry';
 import { useVisualizerBackgroundConfig } from './useVisualizerBackgroundConfig';
-import { useVisualizerStyleAssets } from './useVisualizerStyleAssets';
+import { getVisualizerRegistryEntry } from './registry';
 import { useVisualizerTunings } from './useVisualizerTunings';
-import { useVisualizerSongHandoff } from './useVisualizerSongHandoff';
-import { useShownTheme } from './useShownTheme';
 import { NO_LYRIC_LINES } from '../../utils/lyrics/noLyricLines';
-import { selectLibraryPlayerBackdrop, useLibraryPlayerOcclusionStore } from '../../stores/useLibraryPlayerOcclusionStore';
-import { resolveVisualizerShowText } from '../app/presentation/playerVisualizerBackdrop';
 
 // src/components/visualizer/useVisualizerRendererModel.ts
 //
@@ -68,16 +61,11 @@ export const useVisualizerRendererModel = ({
     const isPlayerChromeHidden = useAppChromeStore(state => state.isPlayerChromeHidden);
     const onPlayerPanelGuideHotspotChange = useAppChromeStore(state => state.setIsPlayerPanelGuideHotspotActive);
     const isSettingsModalOpen = useSettingsModalStore(state => state.settingsModalState.isOpen);
-    const isSettingsSubviewOpen = useSettingsModalStore(state => state.isSubSettingsViewOpen);
-    // 首页墙后面透出来的 visualizer 要不要画歌词（bravais「墙后的画面」，stage 经契约报告；没有 stage 时为 false）。
-    const backdropLyrics = useLibraryPlayerOcclusionStore(state => selectLibraryPlayerBackdrop(state).lyrics);
     const isDaylight = useThemeSettingsStore(state => state.isDaylight);
     const staticMode = useThemeSettingsStore(state => state.staticMode);
     const alwaysShowPlayerBackButton = usePlayerChromeSettingsStore(state => state.alwaysShowPlayerBackButton);
     const visualizerMode = useVisualizerSettingsStore(state => state.visualizerMode);
     const visualizerOpacity = useVisualizerSettingsStore(state => state.visualizerOpacity);
-    const disableGeometricBackground = useVisualizerSettingsStore(state => state.disableVisualizerGeometricBackground);
-    const onMonetTuningChange = useVisualizerSettingsStore(state => state.handleSetMonetTuning);
     const typography = useTypographySettingsStore(useShallow(state => ({
         lyricsFontScale: state.lyricsFontScale,
         subtitleFontScale: state.subtitleFontScale,
@@ -89,7 +77,6 @@ export const useVisualizerRendererModel = ({
         showSubtitleTranslation: state.showSubtitleTranslation,
         subtitleContentMode: state.subtitleContentMode,
     })));
-    const assets = useVisualizerStyleAssets();
     const currentLineIndex = usePlaybackStore(state => state.currentLineIndex);
     // The held picture throughout: song, lyrics, cover and transport must describe one track for the
     // whole length of a blend.
@@ -98,11 +85,6 @@ export const useVisualizerRendererModel = ({
     const displayCoverUrl = usePlaybackStore(selectDisplayCoverUrl);
     const displayPlayerState = usePlaybackStore(selectDisplayPlayerState);
     const displayDuration = usePlaybackStore(selectDisplayDuration);
-    // The theme too: the live one is the incoming song's once it comes (useShownTheme).
-    const liveThemes = useMemo(() => ({ theme, subtitleTheme }), [theme, subtitleTheme]);
-    const shownThemes = useShownTheme(liveThemes, usePlaybackStore(selectIsShowingTail), displaySong?.id);
-    // A blend's incoming song, for the style that draws the hand-off; the others switch at the settle.
-    const songHandoff = useVisualizerSongHandoff(getVisualizerRegistryEntry(visualizerMode).followsSongHandoff === true, liveThemes);
     const backgroundConfig = useVisualizerBackgroundConfig();
     const visualizerTunings = useVisualizerTunings();
 
@@ -115,16 +97,6 @@ export const useVisualizerRendererModel = ({
         [displaySong],
     );
 
-    const background = useMemo<VisualizerBackgroundConfig>(() => ({
-        ...backgroundConfig,
-        common: {
-            ...backgroundConfig.common,
-            // A settings subview covers the geometry anyway, and drawing it under an opaque panel
-            // is the one place the cost buys nothing.
-            disableGeometricBackground: disableGeometricBackground || isSettingsSubviewOpen,
-        },
-    }), [backgroundConfig, disableGeometricBackground, isSettingsSubviewOpen]);
-
     const mode: VisualizerMode = visualizerMode;
 
     return {
@@ -133,8 +105,8 @@ export const useVisualizerRendererModel = ({
         duration: Number.isFinite(displayDuration) ? displayDuration : 0,
         currentLineIndex,
         lines: displayLyrics?.lines || NO_LYRIC_LINES,
-        theme: shownThemes.theme,
-        subtitleTheme: shownThemes.subtitleTheme,
+        theme,
+        subtitleTheme,
         isDaylight,
         audioPower,
         audioBands,
@@ -142,25 +114,17 @@ export const useVisualizerRendererModel = ({
         songArtist,
         songAlbum,
         coverUrl: displayCoverUrl,
-        showText: resolveVisualizerShowText({ currentView, isSettingsModalOpen, isPanelOpen, backdropLyrics }),
+        showText: currentView === 'player' && !isSettingsModalOpen,
         seed,
-        songHandoff,
         staticMode,
-        backgroundStaticMode: shouldPauseVisualizerBackground
-            || (
-                background.mode === 'latent'
-                && background.latent?.tuning?.dynamicOnlyInPlayer
-                && currentView !== 'player'
-            ),
+        backgroundStaticMode: shouldPauseVisualizerBackground,
         paused: displayPlayerState !== PlayerState.PLAYING,
         visualizerOpacity,
-        background,
+        background: backgroundConfig,
         ...typography,
         isPlayerChromeHidden,
         hideTranslationSubtitle,
         visualizerTunings,
-        onMonetTuningChange,
-        ...assets,
         // Only a style that reads a click on a lyric line says so in its entry; the rest have no line
         // hit-testing at all.
         onLyricLineSeek: getVisualizerRegistryEntry(visualizerMode).seeksOnLineClick ? onLyricLineSeek : undefined,

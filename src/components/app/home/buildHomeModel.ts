@@ -34,7 +34,6 @@ export type HomeModelDeps = {
     // App's playSong: its 4th argument is navigation options, not the surface's `from`, so it is wrapped below.
     playSong: (song: SongResult, queue?: SongResult[], isFmCall?: boolean) => void;
     navigateToPlayer: HomeSurfaceProps['onBackToPlayer'];
-    navigateToLattice: NonNullable<HomeSurfaceProps['onOpenLattice']>;
     /** fb3：暂停 / 继续（应用的 togglePlay；useHomeModel 给它稳定身份）。 */
     togglePlayback: NonNullable<HomeSurfaceProps['onTogglePlayback']>;
     /** fb3：按「播放后进入的视图」进入播放视图（播放胶囊的同一个导航）。 */
@@ -76,7 +75,6 @@ export const buildHomeModel = ({
     activeProvider,
     playSong,
     navigateToPlayer,
-    navigateToLattice,
     togglePlayback,
     enterPlaybackView,
     refreshOnlineProviderPlaylists,
@@ -125,7 +123,6 @@ export const buildHomeModel = ({
                 playSong(song, queue, isFmCall);
             },
             onBackToPlayer: navigateToPlayer,
-            onOpenLattice: navigateToLattice,
             onTogglePlayback: togglePlayback,
             onEnterPlaybackView: enterPlaybackView,
             onRefreshUser: () => refreshOnlineProviderPlaylists(),

@@ -8,15 +8,12 @@ import {
     HEX_CARD_MIN_SCALE_BOUNDS,
     HEX_CARD_MIN_SCALE_DEFAULT,
 } from '../../../../utils/hexCardFalloff';
-import { chooseLibrarySuite, listLibrarySuiteOptions, useActiveLibrarySuiteId } from '../../../../library/app/librarySuiteChoice';
 import { isGridLibraryActive, useIsGridLibraryActive } from '../../../../library/app/gridLibraryActive';
-import { hasLibrarySuiteChoice } from '../../../../library/registry';
 import { omni } from '../../../../services/onlineMusic/omni';
 import { useGridViewSettingsStore } from '../../../../stores/useGridViewSettingsStore';
 import { useHomeLayoutSettingsStore } from '../../../../stores/useHomeLayoutSettingsStore';
 import { useOnlineProviderAccountStore } from '../../../../stores/useOnlineProviderAccountStore';
-import { Button, Chips, Group, PictureChoice, Reveal, Row, Segmented, Slider, Toggle, option, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
-import { BRAVAIS_WALL_OPTIONS, BravaisWallGroup } from './BravaisWallGroup';
+import { Button, Chips, Group, PictureChoice, Reveal, Row, Slider, Toggle, option, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
 import { GridCardsPreview, HomeCardStylePicture } from './pictures';
 
 // src/components/modal/settings/pages/HomePage.tsx
@@ -28,13 +25,11 @@ import { GridCardsPreview, HomeCardStylePicture } from './pictures';
 // (isGridLibraryActive), so under another UI they are not drawn and the search leaves them out.
 
 // The choice of suite is not part of the config export.
-const SUITE: SettingsGroupDef = { id: 'librarySuite', titleKey: 'options.librarySuite', available: hasLibrarySuiteChoice };
 const HOME: SettingsGroupDef = { id: 'homeScreen', titleKey: 'options.settingsHeadingHome' };
 const GRID: SettingsGroupDef = { id: 'gridViewCardSettings', titleKey: 'options.gridViewCardSettings', available: isGridLibraryActive };
 const GRID_ONLY = { available: isGridLibraryActive };
 
 const O = {
-    suite: option(SUITE, 'librarySuiteChoice', 'options.librarySuite'),
     tabs: option(HOME, 'homeTabsVisibility', 'options.homeTabsVisibility'),
     tabPlaylist: option(HOME, 'showHomeTabPlaylist', 'options.showHomeTabPlaylist'),
     tabRadio: option(HOME, 'showHomeTabRadio', 'options.showHomeTabRadio'),
@@ -49,13 +44,12 @@ const O = {
     minCardOpacity: option(GRID, 'gridViewMinCardOpacity', 'options.gridViewMinCardOpacity'),
 };
 
-export const OPTIONS: SettingsOptionDef[] = [...Object.values(O), ...BRAVAIS_WALL_OPTIONS];
+export const OPTIONS: SettingsOptionDef[] = Object.values(O);
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
 const HomePage: React.FC = () => {
     const { t } = useTranslation();
-    const activeSuiteId = useActiveLibrarySuiteId();
     const isGridActive = useIsGridLibraryActive();
     const home = useHomeLayoutSettingsStore(useShallow(state => ({
         tabPlaylist: state.showHomeTabPlaylist,
@@ -90,19 +84,6 @@ const HomePage: React.FC = () => {
 
     return (
         <>
-            {hasLibrarySuiteChoice() && (
-                <Group def={SUITE} bare>
-                    <Row option={O.suite} note={t('options.librarySuiteDesc')}>
-                        <Segmented
-                            value={activeSuiteId}
-                            options={listLibrarySuiteOptions().map(suite => ({ value: suite.id, label: t(suite.labelKey) }))}
-                            onChange={chooseLibrarySuite}
-                        />
-                    </Row>
-                </Group>
-            )}
-            <BravaisWallGroup />
-
             <Group def={HOME}>
                 {/* The entries are one option: one row, a chip for each, named and ordered as the home screen has them. */}
                 <Row option={O.tabs}>

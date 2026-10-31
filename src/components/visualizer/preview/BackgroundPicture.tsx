@@ -54,7 +54,6 @@ export const BackgroundPicture: React.FC<BackgroundPictureProps> = memo(({ mode,
     }
     const imageKey = pictureKey(
         ['background', mode, stage, theme, isDaylight, clock.placeholder.coverUrl, (background as Record<string, unknown> | undefined)?.[mode]],
-        background?.customImage,
     );
     return (
         <LivePicture imageKey={imageKey} glyph={glyph} {...state}>

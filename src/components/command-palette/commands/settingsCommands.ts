@@ -5,12 +5,9 @@ import { createToggleCommand, createAppLanguageCommand, createSettingsCommand, c
 import { nowPlayingCardPositionCommand } from './nowPlayingCardPositionCommand';
 import { sleepTimerCommand } from './sleepTimerCommand';
 import { lyricExportCommands } from './lyricExportCommands';
-import { Gauge, Images, Layers3, Library } from 'lucide-react';
-import { latticePosterTintSurface } from '../surfaces/latticePosterTintSurface';
+import { Gauge, Images, Layers3 } from 'lucide-react';
 import { gridViewCardsSurface } from '../surfaces/gridViewCardsSurface';
 import { reduceMotionSurface } from '../surfaces/reduceMotionSurface';
-import { librarySuitePickerSurface } from '../surfaces/librarySuitePickerSurface';
-import { libraryWallLookCommands } from './libraryWallLookCommands';
 import { openCurrentPagePonder } from '../../../services/ponder/pagePonderTarget';
 import { copyText } from '../../../utils/system/clipboard';
 import { carCommands } from './carCommands';
@@ -76,19 +73,6 @@ export const settingsCommands: CommandPaletteCommand[] = [
             return true;
         },
     },
-    {
-        id: 'playback-entry-view-lattice',
-        isAvailable: context => (context ? context.settings.playbackEntryView !== 'lattice' : true),
-        group: 'settings',
-        title: 'Play opens: Lattice',
-        description: 'Pressing play opens the queue collage',
-        keywords: ['entry view lattice', 'open lattice on play', 'queue collage', '播放进入队列拼贴', '播放进入海报墙'],
-        execute: (_input, context) => {
-            if (context.settings.playbackEntryView === 'lattice') return false;
-            context.settings.setPlaybackEntryView('lattice');
-            return true;
-        },
-    },
     // fb3：第三个值「留在原处」——点播放只开始播放、不跳转（资料库卡片 / 墙上的按钮变成暂停 / 继续）。
     {
         id: 'playback-entry-view-stay',
@@ -103,31 +87,6 @@ export const settingsCommands: CommandPaletteCommand[] = [
             return true;
         },
     },
-    // 资料库界面（Library UI suite）：锚点跳到界面设置里的那一节，picker 直接切换。两条都只在可用的 suite 不止一套时出现，
-    // 与设置节用同一个判断（hasLibrarySuiteChoice，经 context 透出）。
-    createSettingsAnchorCommand(
-        'settings-library-suite',
-        'Library interface',
-        'Jump to which interface the library uses',
-        ['library ui', 'library suite', 'library view', '资料库界面', '集合界面', '界面套件'],
-        'librarySuite',
-        { isAvailable: context => context?.settings.canChooseLibrarySuite() ?? true },
-    ),
-    defineCommand({
-        id: 'library-suite-picker',
-        group: 'settings',
-        title: 'Pick a library interface',
-        description: 'Switch the interface the library is browsed in',
-        keywords: ['library ui picker', 'switch library suite', 'library suite', '切换资料库界面', '选择资料库界面'],
-        icon: Library,
-        isAvailable: context => context?.settings.canChooseLibrarySuite() ?? true,
-        requiresInput: true,
-        surface: librarySuitePickerSurface,
-        placeholder: context => context.shared.t('commandPalette.pickerFilterPlaceholder', 'Type to filter, then click or press Enter'),
-        execute: () => false,
-    }),
-    // bravais 的透光档位与每块窗数：只在生效 suite 是 bravais 时可用（与设置分区同一个谓词）。
-    ...libraryWallLookCommands,
     createSettingsAnchorCommand('settings-pinned-commands', 'Pinned command slots', 'Choose the three commands pinned in the palette', ['pinned commands', 'quick slots', '固定命令'], 'pinnedCommands'),
     createSettingsCommand('settings-interaction', 'Interaction settings', 'Open touch menu and grid interaction settings', ['interaction', 'keyboard', 'hotkey', '交互', '快捷键设置'], 'options', 'interaction'),
 
@@ -148,70 +107,10 @@ export const settingsCommands: CommandPaletteCommand[] = [
         { isAvailable: context => context?.settings.canReportPlayback() ?? true },
     ),
     createSettingsAnchorCommand('settings-audio-output', 'Audio output', 'Jump to the audio output device and format settings', ['output device', 'audio device', 'sound card', '输出设备'], 'audioOutputSettings'),
-    createSettingsAnchorCommand('settings-transition', 'Smart transition', 'Jump to the FOLIA transition settings', ['automix', 'crossfade', 'transition', '智能过渡', '转场'], 'transitionSettings'),
     createSettingsAnchorCommand('settings-local-lyrics-priority', 'Local song lyrics priority', 'Choose whether local songs prefer local or online lyrics', ['local lyrics priority', 'online lyrics first', 'local song lyrics', '本地歌曲歌词优先级', '在线优先', '本地歌词', 'bendigeciyouxianji', 'bdgcyxj'], 'lyrics'),
     createSettingsAnchorCommand('settings-local-lyric-format-order', 'Local lyric file format priority', 'Choose which format wins when a track has several lyric files', ['lyric format priority', 'lyric file order', 'lrc ttml priority', '本地歌词文件格式优先级', '歌词格式', '格式优先级', 'geciwenjiangeshi', 'gcgsyxj'], 'localLyricFormatOrder'),
     createSettingsCommand('settings-integration', 'Integration settings', 'Open music service and synchronization settings', ['integration', 'stage', 'now playing', 'navidrome settings', '集成', '连接'], 'options', 'integration'),
     createSettingsAnchorCommand('settings-navidrome', 'Navidrome server', 'Jump to the Navidrome server connection', ['navidrome', 'subsonic', 'music server', '音乐服务器'], 'navidrome'),
-
-    {
-        id: 'automix-toggle',
-        group: 'settings',
-        title: 'Smart transition',
-        description: 'Turn FOLIA smart transitions on or off',
-        keywords: ['automix', 'blend', 'auto mix', 'transition', '智能过渡', '自动混音', '过渡', '开启过渡', 'znguodu'],
-        execute: (_input, context) => {
-            context.settings.toggleAutomix();
-            return true;
-        },
-    },
-    {
-        id: 'transition-mode-crossfade',
-        isAvailable: context => (context ? context.settings.transitionMode !== 'crossfade' : true),
-        group: 'settings',
-        title: 'Transition mode: Folia Crossfade',
-        description: 'Use the simple one-out one-in crossfade',
-        keywords: ['crossfade', 'folia crossfade', 'transition mode crossfade', '交叉淡化', '过渡模式交叉淡化', 'gdmscf'],
-        execute: (_input, context) => {
-            if (context.settings.transitionMode === 'crossfade') return false;
-            context.settings.setTransitionMode('crossfade');
-            return true;
-        },
-    },
-    {
-        id: 'transition-mode-automix',
-        isAvailable: context => (context ? context.settings.transitionMode !== 'automix' : true),
-        group: 'settings',
-        title: 'Transition mode: Folia Automix',
-        description: 'Analyse both tracks and mix them automatically',
-        keywords: ['automix', 'folia automix', 'transition mode automix', '自动混音', '过渡模式自动混音', 'gdmsauto'],
-        execute: (_input, context) => {
-            if (context.settings.transitionMode === 'automix') return false;
-            context.settings.setTransitionMode('automix');
-            return true;
-        },
-    },
-    {
-        id: 'transition-performance-toggle',
-        platform: ['electron'],
-        // Hidden without a stem model, matching the disabled switch in the transition settings.
-        // Without this the command could persist `transitionPerformance = true` in a state the
-        // settings panel refuses to produce, and the mode would then be silently on the moment a
-        // model finished downloading.
-        isAvailable: context => (context ? context.settings.canUseTransitionPerformance() : true),
-        group: 'settings',
-        title: 'Transition performance mode',
-        description: 'Toggle the more aggressive transition (needs the stem model)',
-        keywords: ['performance mode', 'transition performance', 'aggressive transition', '表现模式', '过渡表现', '性能模式'],
-        execute: (_input, context) => {
-            context.settings.toggleTransitionPerformance();
-            return true;
-        },
-    },
-
-
-
-
 
     createSettingsCommand('settings-storage', 'Storage settings', 'Open cache and storage settings', ['storage', 'cache', '存储', '缓存'], 'options', 'storage'),
     createSettingsAnchorCommand('settings-media-cache', 'Media cache', 'Jump to the downloaded audio cache', ['audio cache', 'downloads', 'offline songs', '音频缓存'], 'mediaCache'),
@@ -419,8 +318,6 @@ export const settingsCommands: CommandPaletteCommand[] = [
     },
     createToggleCommand('settings-toggle-daylight', 'settings', 'Toggle light/dark', 'Toggle theme daylight/midnight mode', ['daylight', 'midnight', 'light', 'dark', '明暗', '切换明暗', '日夜', '日间', '夜间'], context => context.settings.toggleDaylightMode(), {  }),
     createToggleCommand('settings-toggle-player-back-button', 'settings', 'Always show player back button', 'Toggle whether the player page back button stays visible', ['always show back button', 'player back button', 'back button', '返回按钮', '始终显示返回按钮', '播放页返回按钮', 'fanhui annniu', 'bofangye fanhui annniu', 'fh', 'bfyfh'], context => context.settings.toggleAlwaysShowPlayerBackButton()),
-    createToggleCommand('settings-toggle-lattice-vignette', 'settings', 'Poster wall vignette', 'Turn the edge vignette on the queue collage (Lattice) and the library wall on or off', ['lattice', 'vignette', 'lattice vignette', 'queue collage vignette', 'collage vignette', 'library wall vignette', 'tile wall appearance', 'bravais', '暗角', '边缘暗角', '队列拼贴', '队列拼贴暗角', '拼贴暗角', '资料库墙', '海报墙暗角', '拼贴墙外观'], context => context.settings.toggleLatticeVignette()),
-    createToggleCommand('settings-toggle-lattice-auto-focus', 'settings', 'Lattice auto-focus', 'Toggle whether the queue collage follows the playing song when tracks change', ['lattice', 'lattice auto focus', 'queue collage', 'follow playing song', 'follow track changes', 'poster wall follow', '队列拼贴', '切歌自动聚焦', '自动聚焦当前歌曲', '海报墙跟随'], context => context.settings.toggleLatticeAutoFocusOnSongChange()),
     defineCommand({
         id: 'settings-gridview-cards',
         group: 'settings',
@@ -447,18 +344,6 @@ export const settingsCommands: CommandPaletteCommand[] = [
         { isAvailable: context => (context ? context.settings.isGridLibraryActive() && context.settings.canUseGridViewSquareCards() : false) },
     ),
     defineCommand({
-        id: 'lattice-poster-tint',
-        group: 'settings',
-        title: 'Poster wall tint',
-        description: 'Adjust the overlay that quiets posters outside the focus on the queue collage (Lattice) and the library wall',
-        keywords: ['lattice', 'lattice tint', 'lattice poster tint', 'poster overlay', 'focus tint', 'queue collage', 'queue collage tint', 'library wall tint', 'tile wall appearance', 'bravais', '队列拼贴', '海报叠色', '聚焦叠层', '队列拼贴叠层', '资料库墙', '海报墙叠色', '拼贴墙外观'],
-        icon: Layers3,
-        requiresInput: true,
-        surface: latticePosterTintSurface,
-        placeholder: context => context.shared.t('commandPalette.latticePosterTintPlaceholder', 'Adjust the controls below'),
-        execute: () => false,
-    }),
-    defineCommand({
         id: 'settings-reduce-motion',
         group: 'settings',
         title: 'Reduce motion',
@@ -473,7 +358,6 @@ export const settingsCommands: CommandPaletteCommand[] = [
     }),
     // The queue collage is the surface #370 was filed about, so it gets a direct toggle as well as
     // a row on the panel above: the listener who lost its animation should not have to find it.
-    createToggleCommand('settings-toggle-reduce-lattice-motion', 'settings', 'Reduce queue collage motion', 'Turn the queue collage expansion, camera flight and entrance wave down to instant', ['reduce lattice motion', 'lattice animation', 'queue collage animation', 'collage motion', 'poster wall animation', '队列拼贴动画', '拼贴动效', '降低拼贴动态效果', '海报墙动画'], context => context.settings.toggleReduceLatticeMotion()),
     createToggleCommand('settings-toggle-follow-system-reduced-motion', 'settings', 'Follow system reduced motion', 'Toggle whether the system animation setting is allowed to reduce motion in the app', ['system animation setting', 'os reduced motion', 'system motion preference', '跟随系统动画设置', '跟随系统减少动画', '系统动效偏好'], context => context.settings.toggleFollowSystemReducedMotion()),
     createToggleCommand('settings-toggle-track-switch-buttons', 'settings', 'Always show track switch arrows', 'Toggle whether the progress bar track switch arrows stay visible beside the title', ['track switch buttons', 'previous next arrows', 'progress bar arrows', 'song switch buttons', '切歌箭头', '切换箭头', '始终显示切歌按钮', '进度条切歌按钮', '上一首下一首按钮', 'jinduting qiege', 'sysqgan'], context => context.settings.toggleAlwaysShowTrackSwitchButtons()),
     createToggleCommand('settings-toggle-main-window-titlebar', 'settings', 'Always show window control buttons', 'Toggle whether the main window control buttons stay visible', ['always show window controls', 'window control buttons', 'always show titlebar', 'main window titlebar', 'titlebar', '标题栏', '控制按钮', '始终显示标题栏', '始终显示控制按钮', '主窗口标题栏', 'kongzhi annniu', 'bt', 'zckbt'], context => context.settings.toggleAlwaysShowMainWindowTitlebar()),

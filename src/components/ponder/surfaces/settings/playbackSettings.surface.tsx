@@ -14,77 +14,16 @@ import {
     LYRICS_SOURCE_GEOMETRY as L,
     QUEUE_SETTINGS_GEOMETRY as Q,
     REPLAY_GAIN_GEOMETRY as R,
-    TRANSITION_SETTINGS_GEOMETRY as T,
 } from './playbackSettings.geometry';
 import { relativeRectStyle } from '../relativeRectStyle';
 import type { PonderSurfaceDeclarations } from '../surfaceDeclarations';
 
 // src/components/ponder/surfaces/settings/playbackSettings.surface.tsx
-// 播放与交互那几组设置：过渡与自动混音、本地文件夹监视、加入队列的默认行为、
-// 歌词来源、网格上的 S 归谁、音频增益。
+// 播放与交互设置：本地文件夹监视、加入队列的默认行为、
+// 歌词来源与音频增益。
 //
 // 放一个文件，因为它们是同一类形状 —— 分组标题加一张卡，卡里几行开关和分段选项。
 // 形状本身来自 ponderSettingsParts；各拆一个文件只会多出五个几十行的模块。
-
-/**
- * 过渡与自动混音。
- *
- * 要讲的是那枚徽章：选中 automix 不等于它真的在跑 —— 缺条件时会悄悄退回淡化，
- * 而唯一的提示就是「过渡模式」那一行两段左边那一小块字变成「已退回淡化」。
- */
-const PonderTransitionSettingsSurface: React.FC<SurfaceProps> = ({ accent, line, outline, registerStateNode }) => (
-    <div className="absolute inset-0 overflow-hidden" data-ponder-transition-settings-structure>
-        <PonderSurfaceBase registerStateNode={registerStateNode}>
-            <Heading rect={T.heading} line={line} />
-            <div className="rounded-xl border" style={{ ...relativeRectStyle(T.card), borderColor: outline }}>
-                <span className="absolute inset-x-0 top-[16%] h-px" style={{ backgroundColor: outline }} />
-            </div>
-            <ToggleRow marker="data-ponder-transition-enable" rect={T.enable} line={line} accent={accent} withDesc={false} on />
-            {/* 「过渡模式」一行：左边名字，右端先是状态徽章，再是淡化 / 自动混音两段。 */}
-            <span className="rounded-full" style={{ ...relativeRectStyle(T.modeLabel), backgroundColor: line }} />
-            <span className="rounded-lg" style={{ ...relativeRectStyle(T.modeTrack), backgroundColor: line }} />
-            <Segment marker="data-ponder-transition-crossfade" rect={T.modeCrossfade} outline={outline} accent={accent} />
-            <Segment marker="data-ponder-transition-automix" rect={T.modeAutomix} outline={outline} accent={accent} selected />
-            <span
-                data-ponder-transition-badge
-                className="flex items-center justify-center rounded-full"
-                style={{ ...relativeRectStyle(T.badge), backgroundColor: `${accent}3d` }}
-            >
-                <span className="h-1 w-[62%] rounded-full" style={{ backgroundColor: accent }} />
-            </span>
-            <div className="flex flex-col justify-center gap-[16%]" style={relativeRectStyle(T.detail)}>
-                <span className="flex items-center gap-2">
-                    <span className="h-1.5 w-[32%] rounded-full opacity-70" style={{ backgroundColor: line }} />
-                    <span className="flex-1" />
-                    <span className="h-1.5 w-[10%] rounded-full opacity-50" style={{ backgroundColor: line }} />
-                </span>
-                <span className="relative h-1.5 rounded-full" style={{ backgroundColor: line }}>
-                    <span className="absolute inset-y-0 left-0 w-[46%] rounded-full" style={{ backgroundColor: accent, opacity: 0.8 }} />
-                </span>
-            </div>
-
-            {/* automix 缺条件时那条提示，右端一颗就地开启歌曲缓存的按钮。 */}
-            <div
-                data-ponder-transition-notice
-                className="flex items-center gap-[4%] rounded-xl px-[4%]"
-                style={{
-                    ...relativeRectStyle(T.notice),
-                    boxShadow: 'inset 0 0 0 1px var(--st-warn)',
-                    backgroundColor: 'color-mix(in srgb, var(--st-warn) 12%, transparent)',
-                }}
-            >
-                <AlertTriangle className="h-[42%] w-auto shrink-0" style={{ color: 'var(--st-warn)' }} />
-                <span className="flex flex-1 flex-col gap-1">
-                    <span className="h-1 w-[72%] rounded-full opacity-70" style={{ backgroundColor: 'var(--st-warn)' }} />
-                    <span className="h-1 w-[34%] rounded-full" style={{ backgroundColor: 'var(--st-warn)' }} />
-                </span>
-                <span data-ponder-transition-notice-button className="flex h-[56%] w-[24%] shrink-0 items-center justify-center rounded-md" style={{ backgroundColor: line }}>
-                    <span className="h-1 w-[60%] rounded-full" style={{ backgroundColor: outline }} />
-                </span>
-            </div>
-        </PonderSurfaceBase>
-    </div>
-);
 
 /**
  * 本地文件夹监视。
@@ -236,7 +175,6 @@ const PonderReplayGainSurface: React.FC<SurfaceProps> = ({ accent, line, outline
 );
 
 export default {
-    'transition-settings': PonderTransitionSettingsSurface,
     'library-watch-settings': PonderLibraryWatchSurface,
     'queue-settings': PonderQueueSettingsSurface,
     'lyrics-source-settings': PonderLyricsSourceSurface,

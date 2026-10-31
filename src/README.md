@@ -14,7 +14,7 @@ src/index.tsx
        -> App.tsx
 ```
 
-`src/bootstrap.tsx` 直接挂载 `src/App.tsx`。car.6 已删除 OBS、远控、外部舞台和电脑快捷键的独占入口与实现。
+`src/bootstrap.tsx` 直接挂载 `src/App.tsx`。car.6 已删除 OBS、远控、外部舞台和电脑快捷键；car.7 继续删除重效果、混音分析与重复曲库，保留主题配色及正常播放。
 
 普通应用的主要装配关系：
 
@@ -22,8 +22,8 @@ src/index.tsx
 App.tsx
   -> AppShell（窗口 chrome + audio 节点）
   -> Home（GridViewOverlayHost + Grid3D）
-  -> VisualizerRenderer（registry mode + background + harmony overlay）
-  -> AppOverlays（搜索、浮动控制、debug）
+  -> VisualizerRenderer（Classic／Still + 静态配色背景）
+  -> AppOverlays 模型（搜索、浮动控制、debug；主入口未挂载的既有问题见 car.7 记录）
   -> PlayerPanel（UnifiedPanel 的 app-level model）
   -> AppDialogs（设置、歌词匹配、替代歌曲、toast 等）
   -> CommandPalette / ThemeQuickEditorHost / UserGuideModal
@@ -41,8 +41,8 @@ App.tsx
 | overlays | `components/app/overlays/AppOverlays.tsx` | `buildAppOverlaysModel.ts`、`search/*` |
 | dialogs | `components/app/dialogs/AppDialogs.tsx` | `buildAppDialogsModel.ts`、`buildSettingsDialogModel.ts` |
 | Home 导航和 surface | `components/app/home/*` | `gridViewCollectionAdapters.ts`；本地 / Navidrome 首页在 `library/suites/grid/home/` |
-| 定位正在播放的歌 | `components/app/playing-song-locator/playingSongLocator.ts` | 两个动作，各管一件事：歌单页自己的按钮（网格右下角、列表面板里）`locatePlayingSongOnPage` 只在这一页已有的卡片里找，按下就回答；播放页封面上的“播放自 …”、命令和控制槽 `locatePlayingSong` 回到队列开始的那张歌单。同目录：`usePlayingFromCollection.ts`、`GridLocateButton.tsx`。队列的来源和发给页面的询问存在 `stores/usePlayingSongLocatorStore.ts`；回答询问的是歌单页（`library/suites/grid/collection/GridView.tsx`），说明队列从哪里开始的是 `home/buildHomeModel.ts`。Navidrome 的专辑、歌单、随机歌曲、收藏歌曲的页面不自己读歌，歌由 `library/app/GridViewOverlayHost.tsx` 读好给它；读取失败时同一处用 `externalTracksFailed` 告诉页面，页面就回答“没读完”而不是“这里没有”，空页面写“加载失败”而不是“暂无内容”（Navidrome 的歌手页是另一个组件 `library/suites/grid/artist/ArtistGridView.tsx`，自己读，没有定位按钮）。拼贴（队列拼贴和探索拼贴，`components/app/lattice/`）右下角工具按钮上方是同一个 `GridLocateButton`：拼贴用自己的页面键（`lattice/wallLocate.ts` 的 `wallPageKey`）被问，命令 `lattice-focus-current`、拼贴上的正在播放卡片和底栏按的是同一个 `locatePlayingSongOnWall`；回答在 `lattice/useLatticePlaybackFocus.ts`：有这首歌的海报就放大并把镜头移过去，没有就回答“这里没有” |
-| 首页“探索”分页 | `components/app/home/explore/ExploreSurface.tsx` | 页签本身（平台有推荐页、设置里开着才有）是 core 的 `library/core/home/homeSources.ts`，网格首页 `library/suites/grid/home/Grid3D.tsx` 在它上面挂这一页（bravais 暂时不显示这个页签，`library/suites/bravais/BravaisHome.tsx`）。同目录：界面各部分，怎么动都写在 `exploreMotion.ts`；属于整页而不属于某个条目的三件事各一个文件：垫在列表后面的那层光 `ExploreLight.tsx`、图片朝指针倾斜 `exploreTilt.ts`、正在播放的那首歌的标记和拍子 `ExplorePlaying.tsx`（后两个只写 CSS 变量，画法在 `index.css`）；应用自己的两栏 `ownSections.ts`（“最近播放”“再听一次”），它们读的播放记录 `recentPlays.ts` 和写记录的 `useRecentPlaysRecorder.ts`。平台推荐页的数据在 `stores/useExploreFeedStore.ts`（store 放 `src/stores/`，或在 `library/core/` 的功能文件夹里叫 `use*Store.ts`：`test/unit/stores/storeContract.test.ts` 只检查这两处的 store），它跨会话记住的东西在这个目录的 `exploreFeedMemory.ts`；各平台的实现在 `services/onlineMusic/<平台>/` |
+| 定位正在播放的歌 | `components/app/playing-song-locator/playingSongLocator.ts` | `locatePlayingSongOnPage` 定位当前页卡片；`locatePlayingSong` 回到队列来源歌单。请求与来源状态在 `stores/usePlayingSongLocatorStore.ts`；曲库页由 `library/suites/grid/collection/GridView.tsx` 回答。本地和 Navidrome 集合加载由 `library/app/GridViewOverlayHost.tsx` 管理。 |
+| 首页“探索”分页 | `components/app/home/explore/ExploreSurface.tsx` | `library/core/home/homeSources.ts` 控制页签可用性；网格首页 `Grid3D.tsx` 挂载。`stores/useExploreFeedStore.ts` 管理平台推荐，`ownSections.ts` 与 `recentPlays.ts` 管理本地播放历史。 |
 | 播放恢复和 URL | `components/app/playback/restore/*` | `restorePlaybackSource.ts`、`createOnlineRecoveryController.ts` |
 | 搜索 | `components/app/search/SearchWorkspace.tsx` | `SearchResultsList.tsx`、`searchTrackActions.ts` |
 | app-level 导航 | `components/app/navigation/*` | `createLocalLibraryNavigation.ts`、`createPanelNavigation.ts` |
@@ -53,7 +53,7 @@ App.tsx
 ### Components
 
 - 基础/遗留展示组件：`src/components/*.tsx`，例如 `UnifiedPanel.tsx`、`FloatingPlayerControls.tsx`。
-- 集合浏览（Library）：`src/library/`——`core/`（契约、纯变换、资源、状态、hooks）、`suites/grid/`（`Grid3D`、`GridView`、`GridMap`、`ArtistGridView`、hex 视口与卡片、打开转场）、`suites/tui/`、`app/`（集合宿主与端口）。
+- 集合浏览（Library）：`src/library/core/` 管理账户与数据契约，`suites/grid/` 提供唯一触控界面，`app/` 装配。旧 suite 值回退 grid。
 - 本地库实体编辑：`src/components/local-library-entity/*`。
 - 命令面板：`src/components/command-palette/*`。
 - 设置和业务弹窗：`src/components/modal/*`、`src/components/modal/settings/*`。
@@ -66,7 +66,7 @@ App.tsx
 - 本地和在线库：`useLocalLibraryCatalog`、`useNeteaseLibrary`、`useAccountReads`、`useOnlineProviderPlatform`；在线账户的扫码登录、选平台、切换确认与登出在 Library Core 的账户 controller（`library/app/useLibraryAccountController`、`library/core/account/providerAccountController.service`），登录窗口在 `components/login/`（`LoginHost` 挂在 `App.tsx`，各处经 `loginWindowStore.ts` 的 `openLoginWindow` 打开）。
 - 恢复、主题和窗口：`useSessionRestoreController`、`useThemeController`、`useAppPreferences`、Electron bridge hooks。
 - 导航/搜索/集合：`useAppNavigation.ts`、`useSearchNavigationStore.ts`、`useCollectionNavigationStore.ts`。
-- 设置按领域拆分：`useThemeSettingsStore.ts`、`useTypographySettingsStore.ts`、`useLyricSettingsStore.ts`、`useVisualizerSettingsStore.ts`、`useVisualizerAssetStore.ts`、`usePlayerChromeSettingsStore.ts`、`useHomeLayoutSettingsStore.ts`、`useAutomixSettingsStore.ts`、`useAudioSettingsStore.ts`、`useDesktopSettingsStore.ts`、`useStageSettingsStore.ts`、`useSleepTimerStore.ts`、`useSettingsModalStore.ts`。
+- 设置按领域拆分：`useThemeSettingsStore.ts`、`useTypographySettingsStore.ts`、`useLyricSettingsStore.ts`、`useVisualizerSettingsStore.ts`、`usePlayerChromeSettingsStore.ts`、`useHomeLayoutSettingsStore.ts`、`useAudioSettingsStore.ts`、`useDesktopSettingsStore.ts`、`useStageSettingsStore.ts`、`useSleepTimerStore.ts`、`useSettingsModalStore.ts`。
 - 账户/quick editor：`useOnlineProviderAccountStore.ts`、`useThemeQuickEditorStore.ts`。
 
 ### Services
@@ -75,9 +75,9 @@ App.tsx
 - 本地库：`localLibraryCatalogService.ts`、`localLibraryCatalogInternals.ts`、`localLibraryImportCatalog.ts`、`localMusicService.ts`、`localPlaylistService.ts`。
 - 本地实体：`localLibraryEntityMutations.ts`、`localLibraryEntityRepository.ts`。
 - Navidrome：`navidromeService.ts`；它是独立 Subsonic 服务，不是 Omni provider。
-- 播放：`onlinePlayback.ts`、`playbackAdapters.ts`、`prefetchService.ts`。
+- 播放：`onlinePlayback.ts`、`playbackAdapters.ts`、`prefetchService.ts`；普通单路音源与恢复在 `components/app/playback/bridges/usePlaybackDeck.ts`，Web 音量链在 `services/playbackDeckGraph.ts`。
 - 缓存/数据库：`db.ts`、`appDatabase.ts`、`repositories/*`、`coverCache.ts`、`audioCache.ts`、`binaryAssetStore.ts`。
-- 主题：`themeCache.ts`、`themePreferences.ts`、`themeSanitizer.ts`、`visualizerImageAsset.ts`、Monet image services。
+- 主题：`themeCache.ts`、`themePreferences.ts`、`themeSanitizer.ts`。
 - 同步：`services/sync/*`；编排从 `syncCoordinator.ts` 开始，配置快照在 `settingsSnapshot.ts`。
 
 ## Lyrics and visualizer

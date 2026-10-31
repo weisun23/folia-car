@@ -403,7 +403,7 @@ export type LibrarySuiteStageProps = {
      * 进入 Lattice（首页数据的 onOpenLattice，与首页工具格「队列拼贴」同一个入口；翻牌交接照常发生）。bravais 右下角工具面板的
      * 「前往 Lattice」用它；缺省时不画那一格。
      */
-    onOpenLattice?: () => void;
+
 };
 
 /**

@@ -8,8 +8,6 @@ import {
     useHomeProbeModel,
     type HomeProbeLibrary,
 } from './homeBehavior/useHomeProbeHarness';
-import { WallToolsHostContext } from '../../src/components/wall/wallToolsHost';
-import { PROBE_WALL_TOOLS_HOST } from './homeBehavior/probeWallToolsHost';
 // dev/probes/homeBehavior.probe.tsx
 
 /**
@@ -27,9 +25,7 @@ import { PROBE_WALL_TOOLS_HOST } from './homeBehavior/probeWallToolsHost';
 const HomeProbeStage: React.FC<{ library: HomeProbeLibrary }> = ({ library }) => {
     const { model, mountKey } = useHomeProbeModel(library);
     return (
-        <WallToolsHostContext.Provider value={PROBE_WALL_TOOLS_HOST}>
             <Home key={mountKey} model={model} />
-        </WallToolsHostContext.Provider>
     );
 };
 

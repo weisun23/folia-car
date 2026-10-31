@@ -11,8 +11,6 @@ import {
     CARD_TITLE_ATTR,
     GRID3D_CARD_INDEX_ATTR,
     GRID_CARD_ITEM_ID_ATTR,
-    LATTICE_TILE_ATTR,
-    LATTICE_WALL_ATTR,
     LEAVING_GRID_ATTR,
     MORPH_FRAME_ATTR,
     MORPH_SHADE_ATTR,
@@ -194,12 +192,6 @@ export const activeGridRoot = (): ParentNode | null => {
 /** The page that is leaving (its marker says so from the commit that takes it off the navigation); null where none is. */
 export const leavingGridRoot = (): HTMLElement | null => markedRoot(LEAVING_GRID_ATTR);
 
-// The source key of the poster wall's grown tile is this and the tile's id.
-const LATTICE_KEY = 'lattice:';
-
-/** The source key of the poster wall's tile with this id, grown. */
-export const latticeSourceKey = (tileId: string): string => `${LATTICE_KEY}${tileId}`;
-
 const cardSelectorForSourceKey = (sourceKey: string): string | null => {
     if (sourceKey.startsWith('grid3d:')) {
         return `[${GRID3D_CARD_INDEX_ATTR}="${CSS.escape(sourceKey.slice('grid3d:'.length))}"]`;
@@ -210,22 +202,8 @@ const cardSelectorForSourceKey = (sourceKey: string): string | null => {
     if (sourceKey.startsWith('source:')) {
         return `[${MORPH_SOURCE_ATTR}="${CSS.escape(sourceKey.slice('source:'.length))}"]`;
     }
-    if (sourceKey.startsWith(LATTICE_KEY)) {
-        return `[${LATTICE_TILE_ATTR}="${CSS.escape(sourceKey.slice(LATTICE_KEY.length))}"]`;
-    }
     return null;
 };
-
-/**
- * Whether the card a source key stands for, not on the page now, is still to come: the poster
- * wall's tile, while the wall is on the page. The navigation back to the wall puts it up anew,
- * and it measures itself before it draws a tile. A flight back to such a card waits for it.
- */
-export const isCardToCome = (sourceKey: string | null): boolean => (
-    Boolean(sourceKey?.startsWith(LATTICE_KEY))
-    && typeof document !== 'undefined'
-    && document.querySelector(`[${LATTICE_WALL_ATTR}]`) !== null
-);
 
 /** The card a source key stands for, where it is under `root` now (the whole page by default). */
 export const findMorphCard = (sourceKey: string | null, root?: ParentNode | null): HTMLElement | null => {
@@ -316,9 +294,7 @@ export const captureClickedCard = (card: HTMLElement): CollectionMorphCapture | 
             ? `item:${card.dataset.foliaGridItemId}`
             : card.dataset.foliaMorphSource !== undefined
                 ? `source:${card.dataset.foliaMorphSource}`
-                : card.dataset.foliaLatticeTile !== undefined
-                    ? `${LATTICE_KEY}${card.dataset.foliaLatticeTile}`
-                    : null;
+                : null;
     return { ...cardOf(measured), sourceKey };
 };
 

@@ -3,7 +3,7 @@ import { APP_VERSION, GUIDE_VERSION_STORAGE_KEY, waitForAppMounted } from '../he
 
 // test/ui/commandPalette.spec.ts
 // 覆盖命令面板的三类入口：默认匹配列表、surface 接管（音量 / 队列 / 模式选择器），
-// 以及执行模式的单键立即执行。这些路径在重构后不再有按 id 硬编码的分支，需要真实浏览器验证。
+// 普通列表与播放控件继续通过真实浏览器验证。这些路径在重构后不再有按 id 硬编码的分支，需要真实浏览器验证。
 
 const QUEUE_FIXTURE = [
     { id: 1, name: 'Current', artists: [{ id: 10, name: 'Alpha' }], album: { id: 20, name: 'Shared Album' }, durationMs: 180_000 },
@@ -20,7 +20,6 @@ const readStore = (page: import('@playwright/test').Page, key: string) => page.e
         '/src/stores/useThemeSettingsStore.ts',
         '/src/stores/usePlayerChromeSettingsStore.ts',
         '/src/stores/useAudioSettingsStore.ts',
-        '/src/stores/useAutomixSettingsStore.ts',
         '/src/stores/usePlaybackStore.ts',
     ];
     for (const modulePath of modulePaths) {
@@ -319,15 +318,7 @@ test('queue smoothly centers the playing song after Enter', async ({ page }) => 
  * 执行模式的入口是单键 ':'，进去之后每个字符都会被当成命令键，所以不能像 s 那样反复敲到开为止。
  * 先用 s 探一次全局监听是否已装好（开了就关掉，无副作用），再精确敲一次 ':'。
  */
-const openExecuteMode = async (page: import('@playwright/test').Page) => {
-    await pressUntilPaletteOpens(page, 's');
-    await page.keyboard.press('Escape');
-    await expect(palette(page)).toBeHidden();
 
-    await page.keyboard.press(':');
-    await expect(palette(page)).toBeVisible();
-    await expect(palette(page).getByText('执行模式')).toBeVisible();
-};
 
 /** 打开可视化选择器：等命令行出现再回车，再等 surface 的行画出来。 */
 const openVisualizerPicker = async (page: import('@playwright/test').Page) => {
@@ -421,27 +412,6 @@ test('typing -- documents a command\'s flags, for any command that declares them
     await page.keyboard.press('Enter');
     await expect(paletteInput(page)).toHaveValue('--off');
     await expect(hints).toBeHidden();
-});
-
-test('execute mode runs a command from a single key', async ({ page }) => {
-    await openPlayerPage(page);
-    await openExecuteMode(page);
-
-    // d 是明暗切换；敲下去应立即执行并关闭面板，不需要回车。
-    const before = await readStore(page, 'isDaylight');
-    await paletteInput(page).pressSequentially('d');
-
-    await expect.poll(() => readStore(page, 'isDaylight')).not.toBe(before);
-    await expect(palette(page)).toBeHidden();
-});
-
-test('execute mode reports an unknown key instead of guessing', async ({ page }) => {
-    await openPlayerPage(page);
-    await openExecuteMode(page);
-    await paletteInput(page).pressSequentially('z');
-
-    await expect(palette(page).getByText(/没有命令使用/)).toBeVisible();
-    await expect(palette(page)).toBeVisible();
 });
 
 const readPersonalFmSelection = (page: import('@playwright/test').Page) => page.evaluate(async () => {

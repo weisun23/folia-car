@@ -13,7 +13,6 @@ import {
     cardOf,
     centredCardOf,
     findMorphCard,
-    isCardToCome,
     leavingGridRoot,
     measureSourceCard,
     probeMorphTarget,
@@ -300,7 +299,6 @@ export const CollectionMorphOverlay: React.FC<CollectionMorphOverlayProps> = ({ 
         start('out', exit.from, landing, centred, {
             fromTheAir: true,
             // The poster wall has not drawn its tile yet: the card waits for it where it stands.
-            waiting: !landing && isCardToCome(exit.sourceKey) ? () => measureSourceCard(exit.sourceKey) : undefined,
         });
     }, [enabled, exit, navigation, start]);
 

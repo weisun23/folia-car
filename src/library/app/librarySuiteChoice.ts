@@ -40,7 +40,7 @@ export const listLibrarySuiteOptions = (): readonly LibrarySuiteOption[] => SUIT
  * 首启引导第一页只问这两套：网格（经典）与 bravais（无限），顺序固定。TUI 这类开发用 suite 即使在这个构建里
  * 可用也不出现——引导是给第一次打开的人看的，设置页与命令面板照旧列出全部可用的 suite。
  */
-export const ONBOARDING_LIBRARY_SUITE_IDS: readonly LibrarySuiteId[] = Object.freeze(['grid', 'bravais']);
+export const ONBOARDING_LIBRARY_SUITE_IDS: readonly LibrarySuiteId[] = Object.freeze(['grid']);
 
 /** 从可用的 suite 里挑出引导要问的那几套（按 ONBOARDING_LIBRARY_SUITE_IDS 的顺序）。 */
 export const pickOnboardingLibrarySuiteIds = (available: readonly LibrarySuiteId[]): readonly LibrarySuiteId[] => (
@@ -64,11 +64,6 @@ export const confirmOnboardingLibrarySuite = (): void => {
     store.setSuite(resolveActiveLibrarySuiteId(store.suite));
 };
 
-/**
- * 首页这套 suite 是不是一面墙（bravais）：墙与 Lattice 是同一类界面，左下角的正在播放卡片在墙上与在 Lattice 上一样常在，
- * 不看「在首页显示」开关（那个开关管网格 / TUI 的首页）。
- */
-export const isWallLibrarySuite = (suiteId: LibrarySuiteId): boolean => suiteId === 'bravais';
 
 /** 此刻实际生效的 suite（非响应式，命令面板用）。 */
 export const getActiveLibrarySuiteId = (): LibrarySuiteId => (

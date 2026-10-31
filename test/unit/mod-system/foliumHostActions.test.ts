@@ -335,16 +335,7 @@ describe('folium play queue', () => {
         expect(createFoliumPlaybackService(mod, 'main').getQueue().currentIndex).toBe(1);
     });
 
-    it('follows the displayed song during an automix blend', () => {
-        render(appActions());
-        const queue = songs(3);
-        usePlaybackStore.setState({
-            playQueue: queue,
-            currentSong: queue[2],
-            transitionDisplay: { song: queue[1], lyrics: null, coverUrl: null, duration: 200 },
-        });
-        expect(createFoliumPlaybackService(mod, 'main').getQueue().currentIndex).toBe(1);
-    });
+
 
     it('reports Personal FM and normal playback in kind', () => {
         render(appActions());

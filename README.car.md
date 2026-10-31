@@ -17,7 +17,7 @@
 
 ## 当前状态
 
-当前为 `0.7.23-car.6` 功能测试版，保留官方完整历史和独立包名 `io.github.weisun23.foliacar`。本轮实际删除电脑专用快捷键、壁纸／窗口辅助、桌面更新、Discord、OBS／外部舞台／远控及视频导出源码，保留 car.5 的网络、封面、启动和触控修复。删除范围及完整验证边界见 [car.6 源码精简记录](docs/car/car6-source-removal-2026-10-30.md)。
+当前为 `0.7.23-car.7` 功能测试版，保留官方完整历史和独立包名 `io.github.weisun23.foliacar`。本轮继续实际删除重视觉、混音／音频分析和重复曲库，仅保留 Classic／Still、静态配色／封面、grid 触控曲库及正常原生播放；AI 配色主题保留。范围和完整验证边界见 [car.7 轻量版记录](docs/car/car7-lightweight-2026-10-31.md)。
 
 实现与验证边界见 [首版实现状态](docs/car/implementation-status.md)。车机实测、真实账号登录和会员播放仍待验收；实时 AI 生成等待确定服务及额度，当前可使用预置和已保存主题。
 
@@ -27,7 +27,7 @@
 
 ## 安装与使用
 
-最新测试安装包见 [GitHub Release：0.7.23-car.6](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.6)，在 Assets 中下载 `.apk`，同时提供 SHA256 文件。仓库为私有，下载时需要登录有权限的 GitHub 账号。签名延续此前测试包，可覆盖安装。
+最新测试安装包见 [GitHub Release：0.7.23-car.7](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.7)，在 Assets 中下载 `.apk`，同时提供 SHA256 文件。仓库为私有，下载时需要登录有权限的 GitHub 账号。签名延续此前测试包，可覆盖安装。
 
 car.4 保留原生启动诊断：若仍无法启动，可在诊断页读取实际 Android／WebView 信息。不要把尚未取得的实车信息推定为模拟器版本。
 

@@ -83,7 +83,7 @@ describe('Navidrome scrobble on the HiFi route', () => {
         const deck = Object.assign(new EventTarget(), { currentTime: 0, paused: true, ended: false, duration: Number.NaN });
         const audioRef = { current: deck as unknown as HTMLAudioElement };
         function Probe() {
-            useNavidromeScrobbleReporter({ audioRef, currentSong: navidromeSong, activeDeck: 'A' });
+            useNavidromeScrobbleReporter({ audioRef, currentSong: navidromeSong });
             return null;
         }
         render(React.createElement(Probe));

@@ -26,7 +26,6 @@ const SECTIONS = [
     { id: 'themePresets', label: 'Bravo Section', icon: Monitor, height: 260 },
     { id: 'stageTrackPill', label: 'Charlie Section', icon: Cpu, height: 900 },
     { id: 'grid3dCardStyle', label: 'Delta Section', icon: Database, height: 320 },
-    { id: 'latticeSettings', label: 'Echo Section', icon: Boxes, height: 480 },
 ] as const satisfies ReadonlyArray<{ id: SettingsAnchorId; label: string; icon: typeof Sparkles; height: number }>;
 
 /** Stands in for a section gated on an async status that has not arrived yet. */

@@ -197,8 +197,6 @@ export const useHomeProbeModel = (initial: HomeProbeLibrary): { model: HomeViewM
 
     const activeCollections = activeProvider?.collections;
     // 前往 Lattice（首页工具格「队列拼贴」、bravais 工具面板）：只记账。缺省不给（首页工具格与原来一样），用例经 setLattice 打开。
-    const [latticeEnabled, setLatticeEnabled] = useState(false);
-    const openLattice = useCallback(() => recordProbeCall({ kind: 'openLattice', ids: [] }), []);
     const surfaceProps = useMemo<HomeSurfaceProps>(() => ({
         ...PROBE_SURFACE_CALLBACKS,
         onRefreshUser: () => void refreshUser(),
@@ -216,7 +214,6 @@ export const useHomeProbeModel = (initial: HomeProbeLibrary): { model: HomeViewM
         setNavidromeFocusedAlbumIndex,
         onSearchCommitted: (query, sourceTab) => recordProbeCall({ kind: 'searchCommitted', ids: [], text: query, key: String(sourceTab) }),
         onOpenSettings: () => {},
-        onOpenLattice: latticeEnabled ? openLattice : undefined,
         theme: DEFAULT_THEME,
     }), [
         activeCollections,
@@ -228,8 +225,6 @@ export const useHomeProbeModel = (initial: HomeProbeLibrary): { model: HomeViewM
         activeProvider?.user,
         refreshLocal,
         refreshUser,
-        openLattice,
-        latticeEnabled,
     ]);
 
     const model = useMemo<HomeViewModel>(() => ({
@@ -257,7 +252,6 @@ export const useHomeProbeModel = (initial: HomeProbeLibrary): { model: HomeViewM
         activeProvider: () => latestRef.current.account.getSnapshot().activeProviderId,
         switchProvider: providerId => switchAndConfirm(latestRef.current.account, providerId),
         signOut: providerId => useOnlineProviderAccountStore.getState().clearAccount(providerId),
-        setLattice: setLatticeEnabled,
     }), []);
 
     return { model, mountKey };

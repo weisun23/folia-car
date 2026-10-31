@@ -81,7 +81,6 @@ export interface LibraryHomeData {
     theme: Theme;
     onOpenSettings?: (initialTab?: 'help' | 'options') => void;
     /** `source`: what the wall shows (the app's LatticeSource in stores/useAppViewStore); the play queue when left out. */
-    onOpenLattice?: (source?: 'queue' | 'explore') => void;
     navidromeEnabled?: boolean;
     onPlayAll?: (songs: SongResult[], from?: GridViewCollectionDescriptor) => void;
     onAddAllToQueue?: (songs: SongResult[], options?: { suppressToast?: boolean }) => number | void;

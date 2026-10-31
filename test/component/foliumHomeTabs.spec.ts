@@ -5,22 +5,13 @@ import '../../dev/probes/homeBehavior/probeApi';
 
 // test/component/foliumHomeTabs.spec.ts
 // Real Home adapters in both suites: owned page lifecycle, full-size layout, and ShadowRoot input isolation.
-// 另外：页头原生页签走首页 surface 的页签句柄（Bravais 收起搜索框）、集合 / 目录图开着时打开的页面画在最上面、
 // 页内 Tab 只在越过首尾时才绕回。
-// 再有：页面开着时显式打开集合会关掉页面、页面不从别的接管键盘的窗口里抢焦点、Bravais 的 F6 在页面里接着循环、
-// TUI 下命令面板重选当前页签也能关掉页面。
 
 type HomeTabWindow = Window & {
     __homeTabTest: { mounts: number; cleanups: number; unregister: () => void };
 };
 
-/** Bravais 首页缝里的全局搜索框开没开；open 给了就先把它设成这个值。 */
-const bravaisSearchOpen = (page: Page, open?: boolean) => page.evaluate(async value => {
-    const storePath = '/src/library/suites/bravais/bravaisHomeUiStore.ts';
-    const { setBravaisSearchOpen, useBravaisHomeUiStore } = await import(storePath);
-    if (value !== undefined) setBravaisSearchOpen(value);
-    return useBravaisHomeUiStore.getState().searchOpen as boolean;
-}, open);
+
 
 /** 与 ui.openHomeTab 一样从模组那边打开页面（不经首页上的入口）。 */
 const openPageFromMod = (page: Page, id = 'home-test:messages') => page.evaluate(async value => {
@@ -63,16 +54,15 @@ async function registerPage(page: Page) {
     });
 }
 
-for (const suite of ['grid', 'bravais'] as const) {
+for (const suite of ['grid'] as const) {
     test(`${suite}: contributed navigation opens a full page, isolates input, and returns to native tabs`, async ({ mount, page }) => {
         await page.route(LOCAL_MUSIC_SERVICE_ROUTE, route => route.fulfill({ contentType: 'text/javascript', body: buildServiceStubModule() }));
         await mount('homeBehavior');
         await expect.poll(() => page.evaluate(() => window.__homeProbe?.ready() ?? false)).toBe(true);
         await page.evaluate(value => window.__homeProbe!.setSuite(value), suite);
         await registerPage(page);
-        const nativeRoot = suite === 'grid' ? page.locator('[data-ponder-page-scope="grid-page"]') : page.locator('[data-bravais-seam]');
-        const entry = suite === 'grid' ? nativeRoot.getByRole('button', { name: 'Home Messages', exact: true })
-            : nativeRoot.locator('[data-bravais-tab="home-test:messages"]');
+        const nativeRoot = page.locator('[data-ponder-page-scope="grid-page"]');
+        const entry = nativeRoot.getByRole('button', { name: 'Home Messages', exact: true });
         await entry.click();
         const homePage = page.locator('[data-folium-home-page="home-test:messages"]');
         await expect(homePage.getByText('Owned message page')).toBeVisible();
@@ -110,13 +100,10 @@ for (const suite of ['grid', 'bravais'] as const) {
         await expect(homePage).toHaveCount(0);
         await entry.click();
         await expect(homePage.getByText('Owned message page')).toBeVisible();
-        // 页头的原生页签走首页 surface 的页签句柄，而不是直接写 homeViewTab：Bravais 选页签时收起缝里的搜索框，
         // 这一步不能被绕过（直接写 homeViewTab 时搜索框会一直开着）。
-        if (suite === 'bravais') expect(await bravaisSearchOpen(page, true)).toBe(true);
         await homePage.getByRole('button', { name: 'Albums', exact: true }).click();
         await expect(homePage).toHaveCount(0);
         expect(await page.evaluate(() => window.__homeProbe!.tab())).toBe('albums');
-        if (suite === 'bravais') expect(await bravaisSearchOpen(page)).toBe(false);
         expect(await page.evaluate(() => {
             const state = (window as unknown as HomeTabWindow).__homeTabTest;
             return state.mounts === state.cleanups;
@@ -229,72 +216,6 @@ test('grid: a page opened over an open collection or the directory map is drawn 
     expect(await page.evaluate(() => window.__homeProbe!.isMapOpen())).toBe(true);
 });
 
-test('bravais: F6 includes contributed pages and aria-selected follows the open page', async ({ mount, page }) => {
-    await page.route(LOCAL_MUSIC_SERVICE_ROUTE, route => route.fulfill({ contentType: 'text/javascript', body: buildServiceStubModule() }));
-    await mount('homeBehavior');
-    await expect.poll(() => page.evaluate(() => window.__homeProbe?.ready() ?? false)).toBe(true);
-    await page.evaluate(() => window.__homeProbe!.setSuite('bravais'));
-    const stage = page.locator('[data-library-stage="bravais"]');
-    const settled = () => expect(stage).not.toHaveAttribute('data-bravais-settling', /.*/, { timeout: 10_000 });
-    await expect(stage).toHaveAttribute('data-bravais-layer', 'home:playlist', { timeout: 15_000 });
-    await settled();
-    await registerPage(page);
-    const seam = page.locator('[data-bravais-seam]');
-    const entry = seam.locator('[data-bravais-tab="home-test:messages"]');
-    const selected = seam.locator('[data-bravais-tab][aria-selected="true"]');
-    await expect(entry).toHaveAttribute('aria-selected', 'false');
-    await expect(seam.locator('[data-bravais-tab="playlist"]')).toHaveAttribute('aria-selected', 'true');
-    // Shift+F6 from the first native tab wraps to the contributed page at the end of the row.
-    await page.keyboard.press('Shift+F6');
-    const homePage = page.locator('[data-folium-home-page="home-test:messages"]');
-    await expect(homePage.getByText('Owned message page')).toBeVisible();
-    await expect(entry).toHaveAttribute('aria-selected', 'true');
-    await expect(selected).toHaveCount(1);
-    expect(await page.evaluate(() => window.__homeProbe!.tab())).toBe('playlist');
-    await homePage.getByRole('button', { name: 'Back to library' }).click();
-    await expect(homePage).toHaveCount(0);
-    await expect(entry).toHaveAttribute('aria-selected', 'false');
-    await expect(seam.locator('[data-bravais-tab="playlist"]')).toHaveAttribute('aria-selected', 'true');
-    await expect(selected).toHaveCount(1);
-    // F6 from the last native tab continues into the contributed page as well.
-    await seam.locator('[data-bravais-tab="navidrome"]').click();
-    await expect(stage).toHaveAttribute('data-bravais-layer', 'home:navidrome');
-    await settled();
-    await page.keyboard.press('F6');
-    await expect(homePage.getByText('Owned message page')).toBeVisible();
-    await expect(entry).toHaveAttribute('aria-selected', 'true');
-    await expect(seam.locator('[data-bravais-tab="navidrome"]')).toHaveAttribute('aria-selected', 'false');
-    expect(await page.evaluate(() => window.__homeProbe!.tab())).toBe('navidrome');
-
-    // 进了页面之后 F6 接着循环：墙的按键监听让出了，页面经首页 surface 的页签句柄转交。
-    await registerSecondPage(page);
-    const messagesTab = homePage.getByRole('button', { name: 'Home Messages', exact: true });
-    const notesPage = page.locator('[data-folium-home-page="home-test:notes"]');
-    // 在模组的输入框里按的不接（与缝里的过滤框一样）。
-    await homePage.getByRole('textbox', { name: 'Message draft' }).press('F6');
-    await expect(homePage).toBeVisible();
-    // 下一个模组页面：页面换成它，焦点跟到它的页签上。
-    await messagesTab.press('F6');
-    await expect(notesPage.getByText('Owned notes page')).toBeVisible();
-    await expect(notesPage.getByRole('button', { name: 'Home Notes', exact: true })).toBeFocused();
-    await expect(seam.locator('[data-bravais-tab="home-test:notes"]')).toHaveAttribute('aria-selected', 'true');
-    // 最后一个模组页面再按 F6：绕回第一个原生页签，页面关掉。
-    await page.keyboard.press('F6');
-    await expect(page.locator('[data-folium-home-page]')).toHaveCount(0);
-    await expect(seam.locator('[data-bravais-tab="playlist"]')).toHaveAttribute('aria-selected', 'true');
-    expect(await page.evaluate(() => window.__homeProbe!.tab())).toBe('playlist');
-    await expect(stage).toHaveAttribute('data-bravais-layer', 'home:playlist');
-    await settled();
-    // Shift+F6 反方向：从第一个原生页签绕到最后一个模组页面，再往前是前一个模组页面，再往前回到最后一个原生页签。
-    await page.keyboard.press('Shift+F6');
-    await expect(notesPage.getByText('Owned notes page')).toBeVisible();
-    await page.keyboard.press('Shift+F6');
-    await expect(homePage.getByText('Owned message page')).toBeVisible();
-    await page.keyboard.press('Shift+F6');
-    await expect(page.locator('[data-folium-home-page]')).toHaveCount(0);
-    expect(await page.evaluate(() => window.__homeProbe!.tab())).toBe('navidrome');
-});
-
 test('grid: explicitly opening a collection while a page is open closes the page and shows the collection', async ({ mount, page }) => {
     await page.route(LOCAL_MUSIC_SERVICE_ROUTE, route => route.fulfill({ contentType: 'text/javascript', body: buildServiceStubModule() }));
     await mount('homeBehavior');
@@ -371,33 +292,6 @@ test('a page opened from inside another keyboard window leaves focus there until
     await expect(homePage.getByRole('button', { name: 'Home Messages', exact: true })).toBeFocused();
 });
 
-test('tui: reselecting the current native tab from the palette closes a page the mod opened', async ({ mount, page }) => {
-    await page.route(LOCAL_MUSIC_SERVICE_ROUTE, route => route.fulfill({ contentType: 'text/javascript', body: buildServiceStubModule() }));
-    await mount('homeBehavior');
-    await expect.poll(() => page.evaluate(() => window.__homeProbe?.ready() ?? false)).toBe(true);
-    await page.evaluate(() => window.__homeProbe!.setSuite('tui'));
-    await registerPage(page);
-    // TUI 不画入口，页面只能由模组打开；它照样盖在 TUI 首页上。
-    expect(await openPageFromMod(page)).toBe(true);
-    const homePage = page.locator('[data-folium-home-page="home-test:messages"]');
-    await expect(homePage.getByText('Owned message page')).toBeVisible();
-    const nativeTab = await page.evaluate(() => window.__homeProbe!.tab());
-    // 命令面板重选当前页签：TUI 的页签句柄照契约通知宿主（onNativeTabSelected），homeViewTab 不变也能关掉页面。
-    expect(await page.evaluate(async key => {
-        const factoryPath = '/src/components/command-palette/commandFactories.ts';
-        const surfacePath = '/src/library/core/home/useLibraryHomeSurfaceStore.ts';
-        const { createHomeTabCommand } = await import(factoryPath);
-        const { useLibraryHomeSurfaceStore } = await import(surfacePath);
-        const handled = Boolean(useLibraryHomeSurfaceStore.getState().tabs);
-        createHomeTabCommand(key, '', '', []).execute('', { navigation: {
-            selectHomeViewTab: () => { throw new Error('the TUI tab handle should take the tab'); }, navigateToHome: () => {},
-        } });
-        return handled;
-    }, nativeTab)).toBe(true);
-    await expect(homePage).toHaveCount(0);
-    expect(await page.evaluate(() => window.__homeProbe!.tab())).toBe(nativeTab);
-});
-
 test('the Home shell does not re-render for native tab changes while no page is open', async ({ mount, page }) => {
     await page.route(LOCAL_MUSIC_SERVICE_ROUTE, route => route.fulfill({ contentType: 'text/javascript', body: buildServiceStubModule() }));
     await mount('homeBehavior');
@@ -422,7 +316,7 @@ test('the Home shell does not re-render for native tab changes while no page is 
     expect(await homeRenders('local')).toBe(0);
 });
 
-test('an open page survives suite changes and disappears with owner teardown, including safe re-enabling', async ({ mount, page }) => {
+test('grid: owner teardown closes an open page and safe re-enabling opens it again', async ({ mount, page }) => {
     await page.route(LOCAL_MUSIC_SERVICE_ROUTE, route => route.fulfill({ contentType: 'text/javascript', body: buildServiceStubModule() }));
     await mount('homeBehavior');
     await expect.poll(() => page.evaluate(() => window.__homeProbe?.ready() ?? false)).toBe(true);
@@ -430,22 +324,16 @@ test('an open page survives suite changes and disappears with owner teardown, in
     await page.getByRole('button', { name: 'Home Messages', exact: true }).click();
     const homePage = page.locator('[data-folium-home-page]');
     await expect(homePage.getByText('Owned message page')).toBeVisible();
-    const count = await page.evaluate(() => (window as unknown as HomeTabWindow).__homeTabTest.mounts);
-    await page.evaluate(() => window.__homeProbe!.setSuite('bravais'));
-    await expect(page.locator('[data-library-stage="bravais"]')).toBeAttached();
-    await expect(homePage.getByText('Owned message page')).toBeVisible();
-    expect(await page.evaluate(() => (window as unknown as HomeTabWindow).__homeTabTest.mounts)).toBe(count);
     await page.evaluate(() => (window as unknown as HomeTabWindow).__homeTabTest.unregister());
     await expect(homePage).toHaveCount(0);
     expect(await page.evaluate(() => window.__homeProbe!.tab())).toBe('playlist');
     expect(await page.evaluate(() => {
         const state = (window as unknown as HomeTabWindow).__homeTabTest; return state.mounts === state.cleanups;
     })).toBe(true);
-    await expect(page.locator('[data-bravais-tab="home-test:messages"]')).toHaveCount(0);
+    await expect(page.locator('[data-ponder-page-scope="grid-page"]').getByRole('button', { name: 'Home Messages', exact: true })).toHaveCount(0);
     await registerPage(page);
-    await page.locator('[data-bravais-tab="home-test:messages"]').click();
+    await page.locator('[data-ponder-page-scope="grid-page"]').getByRole('button', { name: 'Home Messages', exact: true }).click();
     await expect(homePage.getByText('Owned message page')).toBeVisible();
     await homePage.getByRole('button', { name: 'Back to library' }).click();
     await expect(homePage).toHaveCount(0);
-    await expect(page.locator('[data-library-stage="bravais"]')).toHaveAttribute('data-bravais-active', 'true');
 });

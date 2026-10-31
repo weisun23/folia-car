@@ -32,7 +32,6 @@ const mount = () => {
     const deck = { paused: true, ended: false, currentTime: 0 };
     const params: Parameters<typeof usePlaybackInteractionBridge>[0] = {
         audioRef: { current: deck as unknown as HTMLAudioElement },
-        isTransitionAudible: () => false,
         handleNextTrack: vi.fn(),
         pausePlayback: vi.fn(),
         resumePlayback: vi.fn(async () => undefined),

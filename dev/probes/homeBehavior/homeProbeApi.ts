@@ -6,7 +6,6 @@ import type { HomeViewTab, SongResult } from '../../../src/types';
 import { setCurrentSong, setPlayerState, setPlayQueue } from '../../../src/stores/usePlaybackStore';
 import { usePlaybackEntryViewStore } from '../../../src/stores/usePlaybackEntryViewStore';
 import { useAudioSettingsStore } from '../../../src/stores/useAudioSettingsStore';
-import { setProbeWallToolsHost } from './probeWallToolsHost';
 import { PlayerState } from '../../../src/types';
 import DesktopGrid3DSurface from '../../../src/library/suites/grid/home/DesktopGrid3DSurface';
 import { Grid3DSlider, type Grid3DSliderItem } from '../../../src/library/suites/grid/home/Grid3DSlider';
@@ -27,7 +26,6 @@ import { useLibrarySuiteStore } from '../../../src/library/core/suite/useLibrary
 import { switchLibrarySuite } from '../../../src/library/app/switchLibrarySuite';
 import { getLibrarySuite, listLibrarySuites, resolveLibrarySurface } from '../../../src/library/registry';
 import { useLibrarySuiteChromeStore } from '../../../src/library/core/suite/useLibrarySuiteChromeStore';
-import LibraryTuiDirectory from '../../../src/library/suites/tui/LibraryTuiDirectory';
 import { getLibraryDirectorySession, useLibraryDirectorySessionStore } from '../../../src/library/core/directory/useLibraryDirectorySessionStore';
 import { useLibraryDirectorySurfaceStore } from '../../../src/library/core/directory/useLibraryDirectorySurfaceStore';
 import { COMMAND_PALETTE_COMMANDS, isCommandPaletteCommandEnabled } from '../../../src/components/command-palette/commandRegistry';
@@ -54,12 +52,6 @@ import {
     firstHostElement,
     propsOf,
 } from './reactFiberProbe';
-import {
-    bravaisDirectoryProps,
-    closeBravaisDirectoryPanel,
-    isBravaisPanelOpen,
-    openBravaisDirectoryPanel,
-} from './bravaisHomeProbe';
 
 // dev/probes/homeBehavior/homeProbeApi.ts
 // `window.__homeProbe` 的实现。页签、当前列表的条目 / section / 动作 / 加载态 / 隐藏作用域 / 批量类型 / 目录树
@@ -90,7 +82,7 @@ import {
 
 const HIDDEN_STORAGE_KEY = 'hidden_grid_playlists';
 
-type HarnessBindings = Pick<HomeProbeApi, 'sandbox' | 'ready' | 'remount' | 'localSongIds' | 'localPlaylists' | 'providers' | 'activeProvider' | 'switchProvider' | 'signOut' | 'setLattice'>;
+type HarnessBindings = Pick<HomeProbeApi, 'sandbox' | 'ready' | 'remount' | 'localSongIds' | 'localPlaylists' | 'providers' | 'activeProvider' | 'switchProvider' | 'signOut'>;
 
 type SliderProps = { items: Grid3DSliderItem[]; onSelect: (item: Grid3DSliderItem, index: number) => void };
 type GridMapProps = {
@@ -120,13 +112,7 @@ const mapDisplayItems = (): GridMapItem[] | null => {
     return propsOf<{ items: GridMapItem[] }>(findPresentComponent(SidePanelList, map))?.items ?? null;
 };
 
-type TuiDirectoryProps = {
-    directoryKey: string;
-    hiddenScope: LibraryHiddenScope;
-    items: LibraryHomeCard[];
-    batchConfig?: LibraryDirectoryBatchConfig;
-    onOpen: (card: LibraryHomeCard) => void;
-};
+
 
 /** 此刻渲染首页的 suite（选中的 suite 没实现首页时回退网格）。 */
 const homeSuite = () => resolveLibrarySurface('home', useLibrarySuiteStore.getState().suite).suiteId;
@@ -139,10 +125,10 @@ const probeOnlineSong = (key: string): SongResult => {
         sourceRef: { kind: 'online', providerId, mediaId },
     } as SongResult;
 };
-const isTuiHome = () => homeSuite() === 'tui';
-const tuiDirectoryProps = () => (isTuiHome() ? propsOf<TuiDirectoryProps>(findPresentComponent(LibraryTuiDirectory)) : null);
-const isBravaisHome = () => homeSuite() === 'bravais';
-const bravaisProps = () => (isBravaisHome() ? bravaisDirectoryProps() : null);
+
+
+
+
 
 /** 当前的目录（网格：打开着的 GridMap；TUI：列表），以及它的会话 key、条目与批量配置。 */
 type ProbeDirectory = {
@@ -153,26 +139,8 @@ type ProbeDirectory = {
     batchOpen: boolean;
 };
 const currentDirectory = (): ProbeDirectory | null => {
-    if (isBravaisHome()) {
-        const props = bravaisProps();
-        if (!props) return null;
-        return {
-            sessionId: props.directoryKey,
-            items: props.items.map(homeCardToDirectoryItem),
-            batchConfig: props.batchConfig,
-            batchOpen: isBravaisPanelOpen(props),
-        };
-    }
-    if (isTuiHome()) {
-        const props = tuiDirectoryProps();
-        if (!props) return null;
-        return {
-            sessionId: props.directoryKey,
-            items: props.items.map(homeCardToDirectoryItem),
-            batchConfig: props.batchConfig,
-            batchOpen: Boolean(props.batchConfig),
-        };
-    }
+
+
     const props = gridMapProps();
     if (!props) return null;
     const panel = batchPanelProps();
@@ -292,7 +260,6 @@ export const installHomeProbeApi = (bindings: HarnessBindings): (() => void) => 
             setPlayerState(playbackKey ? (playing ? PlayerState.PLAYING : PlayerState.PAUSED) : PlayerState.IDLE);
         },
         setEntryView: view => usePlaybackEntryViewStore.getState().setPlaybackEntryView(view),
-        setWallToolsHost: setProbeWallToolsHost,
         volume: () => {
             const { volume, isMuted } = useAudioSettingsStore.getState();
             return { volume, isMuted };
@@ -324,10 +291,8 @@ export const installHomeProbeApi = (bindings: HarnessBindings): (() => void) => 
             }));
         },
         visibleItems: () => {
-            const bravais = bravaisProps();
-            if (bravais) return filterDirectoryByVisibility(bravais.items, currentHiddenIds(), 'browse').map(item => asId(item.id));
-            const tui = tuiDirectoryProps();
-            if (tui) return filterDirectoryByVisibility(tui.items, currentHiddenIds(), 'browse').map(item => asId(item.id));
+
+
             return (sliderProps()?.items ?? []).map(item => asId(item.id));
         },
         scope: () => listState()?.hiddenScope ?? null,
@@ -347,13 +312,7 @@ export const installHomeProbeApi = (bindings: HarnessBindings): (() => void) => 
         },
 
         open: id => {
-            const tui = tuiDirectoryProps() ?? bravaisProps();
-            if (tui) {
-                const card = filterDirectoryByVisibility(tui.items, currentHiddenIds(), 'browse').find(item => asId(item.id) === id);
-                if (!card) return false;
-                tui.onOpen(card);
-                return true;
-            }
+
             const props = sliderProps();
             const index = props?.items.findIndex(item => asId(item.id) === id) ?? -1;
             if (!props || index < 0) return false;
@@ -365,50 +324,24 @@ export const installHomeProbeApi = (bindings: HarnessBindings): (() => void) => 
         closeCollection: () => useCollectionNavigationStore.getState().clear(),
 
         openMap: () => {
-            if (isBravaisHome()) {
-                const props = bravaisProps();
-                if (!props) return false;
-                openBravaisDirectoryPanel(props);
-                return true;
-            }
-            if (isTuiHome()) return Boolean(tuiDirectoryProps());
+
+
             const onOpenMap = propsOf<{ onOpenMap?: () => void }>(findPresentComponent(GridViewTabs, surfaceFiber()))?.onOpenMap;
             if (!onOpenMap) return false;
             onOpenMap();
             return true;
         },
         closeMap: () => {
-            const bravais = bravaisProps();
-            if (bravais) closeBravaisDirectoryPanel(bravais);
-            const tui = tuiDirectoryProps() ?? bravais;
-            if (tui) {
-                const store = useLibraryDirectorySessionStore.getState();
-                store.closeDirectory(tui.directoryKey);
-                store.openDirectory(tui.directoryKey);
-                return true;
-            }
+
+
             const props = gridMapProps();
             if (!props) return false;
             props.onBack();
             return true;
         },
-        isMapOpen: () => (isBravaisHome() ? Boolean(bravaisProps()) : isTuiHome() ? Boolean(tuiDirectoryProps()) : Boolean(gridMapFiber())),
+        isMapOpen: () => (Boolean(gridMapFiber())),
         mapItems: () => {
-            if (isTuiHome() || isBravaisHome()) {
-                const scope = currentBatchScope();
-                if (!scope) return [];
-                const hiddenIds = currentHiddenIds();
-                return scope.displayItems.map(item => ({
-                    id: asId(item.id),
-                    name: item.name,
-                    type: item.type,
-                    path: item.path,
-                    description: item.description,
-                    trackIds: item.trackIds,
-                    ...(item.isVirtual ? { isVirtual: true as const } : {}),
-                    hidden: isDirectoryItemHidden(item, hiddenIds),
-                }));
-            }
+
             const items = mapDisplayItems();
             if (!gridMapFiber() || !items) return [];
             const hiddenIds = currentHiddenIds();
@@ -437,12 +370,8 @@ export const installHomeProbeApi = (bindings: HarnessBindings): (() => void) => 
 
         batchAvailable: () => Boolean(listState()?.batchSelectionType),
         openPanel: () => {
-            if (isBravaisHome()) {
-                const props = bravaisProps();
-                if (props) openBravaisDirectoryPanel(props);
-                return Boolean(props);
-            }
-            if (isTuiHome()) return Boolean(tuiDirectoryProps());
+
+
             if (isPanelOpen()) return true;
             const button = titleButton();
             if (!button || button.disabled) return false;
@@ -450,12 +379,8 @@ export const installHomeProbeApi = (bindings: HarnessBindings): (() => void) => 
             return true;
         },
         closePanel: () => {
-            if (isBravaisHome()) {
-                const props = bravaisProps();
-                if (props) closeBravaisDirectoryPanel(props);
-                return Boolean(props);
-            }
-            if (isTuiHome()) return Boolean(tuiDirectoryProps());
+
+
             if (!isPanelOpen()) return true;
             const button = titleButton();
             if (!button) return false;
@@ -526,13 +451,7 @@ export const installHomeProbeApi = (bindings: HarnessBindings): (() => void) => 
         })),
 
         toggleHidden: id => {
-            const tui = tuiDirectoryProps() ?? bravaisProps();
-            if (tui) {
-                const card = tui.items.find(candidate => asId(candidate.id) === id);
-                if (!card || !isHideableDirectoryItem(card)) return false;
-                useHiddenCollectionsStore.getState().toggleHidden(tui.hiddenScope, asId(card.id));
-                return true;
-            }
+
             const props = gridMapProps();
             const item = props?.items.find(candidate => asId(candidate.id) === id);
             if (!props?.onTogglePlaylistHidden || !item || !isHideableDirectoryItem(item)) return false;
@@ -541,13 +460,7 @@ export const installHomeProbeApi = (bindings: HarnessBindings): (() => void) => 
         },
         hiddenView: readHiddenView,
         setHiddenView: async view => {
-            const tui = tuiDirectoryProps() ?? bravaisProps();
-            if (tui) {
-                if (tui.batchConfig) return false;
-                useLibraryDirectorySessionStore.getState().setVisibilityMode(tui.directoryKey, view);
-                await wait(0);
-                return readHiddenView() === view;
-            }
+
             if (!gridMapFiber() || batchPanelProps()) return false;
             if (!isPanelOpen()) {
                 titleButton()?.click();
@@ -588,4 +501,3 @@ export const installHomeProbeApi = (bindings: HarnessBindings): (() => void) => 
         if (window.__homeProbe === api) delete window.__homeProbe;
     };
 };
-

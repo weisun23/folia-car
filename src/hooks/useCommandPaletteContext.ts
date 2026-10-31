@@ -23,7 +23,6 @@ import { buildSettingsCommandContext, type SettingsCommandContextDeps } from '..
 import { buildVisualizerCommandContext } from '../components/app/command-palette-context/buildVisualizerCommandContext';
 import { useAddToPlaylistStore } from '../stores/useAddToPlaylistStore';
 import { useAudioSettingsStore } from '../stores/useAudioSettingsStore';
-import { useAutomixSettingsStore } from '../stores/useAutomixSettingsStore';
 import { useDesktopSettingsStore } from '../stores/useDesktopSettingsStore';
 import { useLyricSettingsStore } from '../stores/useLyricSettingsStore';
 import { usePersonalFmModeStore } from '../stores/usePersonalFmModeStore';
@@ -33,7 +32,6 @@ import { useSleepTimerStore } from '../stores/useSleepTimerStore';
 import { useTypographySettingsStore } from '../stores/useTypographySettingsStore';
 import { useVisualizerSettingsStore } from '../stores/useVisualizerSettingsStore';
 import { useLyricSegmentationStore } from '../stores/useLyricSegmentationStore';
-import { useLatticeSettingsStore } from '../stores/useLatticeSettingsStore';
 import { useInteractionSettingsStore } from '../stores/useInteractionSettingsStore';
 import type { LyricSegmentationActions } from '../components/app/playback/createLyricSegmentationActions';
 import { selectNativeHomeTabWithoutSurface } from '../components/app/home/foliumHomePageDismissal';
@@ -111,22 +109,11 @@ export const useCommandPaletteContext = (
     const desktopSignals = useDesktopSettingsStore(useShallow(state => ({
         modSystemEnabled: state.modSystemEnabled,
     })));
-    const automixSignals = useAutomixSettingsStore(useShallow(state => ({
-        automixEnabled: state.automixEnabled,
-        transitionMode: state.transitionMode,
-        transitionPerformance: state.transitionPerformance,
-    })));
     const sleepTimerSignals = useSleepTimerStore(useShallow(state => ({
         sleepTimerEnabled: state.sleepTimerEnabled,
         sleepTimerHours: state.sleepTimerHours,
         sleepTimerMinutes: state.sleepTimerMinutes,
         sleepTimerDeadlineMs: state.sleepTimerDeadlineMs,
-    })));
-    const latticeSignals = useLatticeSettingsStore(useShallow(state => ({
-        latticePosterTintEnabled: state.latticePosterTintEnabled,
-        latticePosterTintUseCustomColor: state.latticePosterTintUseCustomColor,
-        latticePosterTintColor: state.latticePosterTintColor,
-        latticePosterTintIntensity: state.latticePosterTintIntensity,
     })));
     const audioSignals = useAudioSettingsStore(useShallow(state => ({
         volume: state.volume,
@@ -209,8 +196,8 @@ export const useCommandPaletteContext = (
         ...valueDeps,
         ambient,
         queuePaletteKeepOpen,
-        settingsSignals, chromeSignals, desktopSignals, automixSignals,
-        sleepTimerSignals, latticeSignals, audioSignals, visualizerSignals,
+        settingsSignals, chromeSignals, desktopSignals,
+        sleepTimerSignals, audioSignals, visualizerSignals,
         lyricStaffPolicy, lyricStaffAbsorbMode, personalFmSelection, personalFmCatalogs, providerFmSelections, activeProviderId, view, commandFilter, gridSurface, directorySurface, artistSurface, suiteChrome, canAddCurrentSongToPlaylist,
         lyricSegmentationRecord, lyricSegmentationActions,
     ]);

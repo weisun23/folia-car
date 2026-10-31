@@ -4,8 +4,7 @@ import { percent, SliderRow, ToggleRow } from '../../panelRows';
 import type { VisualizerBackgroundSettingsProps } from '../definition';
 
 // src/components/visualizer/backgrounds/common/CommonBackgroundSettingsCard.tsx
-// Configures the built-in cover-color and geometric background layers: two groups of the settings kit.
-const SHELL_GROUP: SettingsGroupDef = { id: 'bg-common', titleKey: 'options.visualizerBackgroundModeCommon' };
+// Configures the built-in cover-color background layer: one group of the settings kit.
 const COVER_GROUP: SettingsGroupDef = { id: 'bg-common-cover', titleKey: 'options.previewCoverBackgroundSettings' };
 
 const CommonBackgroundSettingsCard: React.FC<VisualizerBackgroundSettingsProps> = ({
@@ -21,21 +20,6 @@ const CommonBackgroundSettingsCard: React.FC<VisualizerBackgroundSettingsProps> 
 
     return (
         <>
-            <Group def={SHELL_GROUP} bare>
-                <ToggleRow
-                    label={t('options.disableVisualizerVignette')}
-                    note={t('options.disableVisualizerVignetteDesc')}
-                    checked={common?.disableVignette ?? false}
-                    onChange={checked => commonActions?.onDisableVignetteChange?.(checked)}
-                />
-                <ToggleRow
-                    label={t('options.disableVisualizerGeometricBackground')}
-                    note={t('options.disableVisualizerGeometricBackgroundDesc')}
-                    checked={common?.disableGeometricBackground ?? false}
-                    onChange={checked => commonActions?.onDisableGeometricChange?.(checked)}
-                />
-            </Group>
-
             <Group def={COVER_GROUP}>
                 <ToggleRow
                     label={t('theme.addCoverColor')}

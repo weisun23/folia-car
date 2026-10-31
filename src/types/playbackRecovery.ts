@@ -47,10 +47,10 @@ export interface TranscodeFallbackResult {
     message?: string;
 }
 
-export type PlaybackRecoveryDeckRole = 'active' | 'warm' | 'tail';
+export type PlaybackRecoveryDeckRole = 'active';
 
 export interface PlaybackRecoveryTarget {
-    deck: 'A' | 'B';
+    deck: 'A';
     role: PlaybackRecoveryDeckRole;
     song: SongResult | null;
     source: string | null;

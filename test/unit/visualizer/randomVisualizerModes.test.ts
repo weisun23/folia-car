@@ -9,15 +9,15 @@ describe('random visualizer pool', () => {
     });
 
     it('removes unknown modes, mod modes and duplicates without weighting repeated ids', () => {
-        expect(normalizeRandomVisualizerModes(['tilt', 'classic', 'tilt', 'mod:test:style', 123]))
-            .toEqual(['classic', 'tilt']);
+        expect(normalizeRandomVisualizerModes(['classic', 'classic', 'classic', 'mod:test:style', 123]))
+            .toEqual(['classic']);
     });
 
     it('picks only selected styles, with no consecutive repeat when alternatives exist', () => {
-        for (const current of ['classic', 'sonnet', 'tilt', 'monet']) {
+        for (const current of ['classic', 'still', 'classic', 'monet']) {
             for (const value of [0, 0.25, 0.5, 0.999999]) {
-                const next = pickRandomVisualizerMode(['sonnet', 'tilt'], current, () => value);
-                expect(['sonnet', 'tilt']).toContain(next);
+                const next = pickRandomVisualizerMode(['still', 'classic'], current, () => value);
+                expect(['still', 'classic']).toContain(next);
                 expect(next).not.toBe(current);
             }
         }

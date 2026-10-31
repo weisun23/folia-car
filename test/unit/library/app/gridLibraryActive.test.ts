@@ -26,7 +26,7 @@ describe('isGridLibraryActive', () => {
         useLibrarySuiteStore.setState({ suite: 'grid' });
         expect(isGridLibraryActive()).toBe(true);
         useLibrarySuiteStore.setState({ suite: 'bravais' });
-        expect(isGridLibraryActive()).toBe(false);
+        expect(isGridLibraryActive()).toBe(true);
         // An id the registry does not know resolves to the default suite, the grid.
         useLibrarySuiteStore.setState({ suite: 'retired' });
         expect(isGridLibraryActive()).toBe(true);

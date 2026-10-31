@@ -10,8 +10,6 @@
 
 export {
     CARD_TITLE_ATTR,
-    LATTICE_TILE_ATTR,
-    LATTICE_WALL_ATTR,
     MORPH_SHADE_ATTR,
     MORPH_SOURCE_ATTR,
 } from '../../../../components/collectionFlight';

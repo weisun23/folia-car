@@ -64,17 +64,11 @@ export const applyAudioEqualizerSettings = (
     });
 };
 
-/**
- * How a change of the equalizer reaches the sound. A mod's change waits while an automix blend can be heard
- * (the effect chain switches at once, and mid-blend it would change both songs' sound: the equalizer sits
- * after the mix point) and glides its gains in; every other change (the listener's, a command's, the host's)
- * is applied at once, as before. An origin that is not given reads as not a mod's.
- */
-export const planAudioEqualizerApply = ({ origin, transitionAudible }: {
+/** 模组曲线保留较长平滑时长，用户操作沿用较短平滑时长。 */
+export const planAudioEqualizerApply = ({ origin }: {
     origin: AudioEqualizerChangeOrigin | undefined;
-    transitionAudible: boolean;
-}): { defer: boolean; timeConstant: number } => (
+}): { timeConstant: number } => (
     origin?.kind === 'mod'
-        ? { defer: transitionAudible, timeConstant: MOD_EQUALIZER_GLIDE_SECONDS }
-        : { defer: false, timeConstant: EQUALIZER_TIME_CONSTANT_SECONDS }
+        ? { timeConstant: MOD_EQUALIZER_GLIDE_SECONDS }
+        : { timeConstant: EQUALIZER_TIME_CONSTANT_SECONDS }
 );

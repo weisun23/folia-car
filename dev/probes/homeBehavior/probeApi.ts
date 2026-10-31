@@ -170,7 +170,6 @@ export type HomeProbeApi = {
     /** 让这个 provider 回到未登录（账户 store 的 clearAccount）：首页在线页签变成 guest。 */
     signOut: (providerId: string) => void;
     /** 宿主给不给「前往 Lattice」（onOpenLattice，缺省不给）；给了之后点它记一笔 openLattice。 */
-    setLattice: (enabled: boolean) => void;
 
     // ---- suite ----
     /** 选中的 suite（core/suite/useLibrarySuiteStore）。 */
@@ -199,12 +198,11 @@ export type HomeProbeApi = {
      */
     setNowPlaying: (playbackKey: string | null, playing?: boolean) => void;
     /** fb3：「播放后进入的视图」（与设置页、命令面板同一个 setter）。 */
-    setEntryView: (view: 'player' | 'lattice' | 'stay') => void;
+    setEntryView: (view: 'player' | 'stay') => void;
     /**
      * 墙面工具面板的假宿主（probeWallToolsHost）：摆可用性（合并；null 复位成「没有歌」）。生成主题、洗牌、音量预览、
      * 前往播放页与队列编辑只记账（generateTheme / shuffleQueue / previewVolume / openPlayer / playQueueSong …）。
      */
-    setWallToolsHost: (snapshot: { themeGeneration?: 'ready' | 'busy' | 'unavailable'; canShuffleQueue?: boolean } | null) => void;
     /** 应用的音量 store（useAudioSettingsStore：播放条、播放页面板、工具面板读写的同一份）。 */
     volume: () => { volume: number; isMuted: boolean };
 

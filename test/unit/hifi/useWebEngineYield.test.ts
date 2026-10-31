@@ -57,16 +57,14 @@ afterEach(() => {
 });
 
 describe('installWebEngineYield', () => {
-    it('stops the blend, pauses and unloads both decks and suspends the AudioContext inside the route write', () => {
+    it('pauses and unloads the playback elements and suspends the AudioContext inside the route write', () => {
         const log: string[] = [];
         const deckA = playingDeck('A', log);
         const deckB = playingDeck('B', log);
         const context = fakeContext();
-        const abortTransition = vi.fn(() => { log.push('abort transition'); });
         unsubscribe = installWebEngineYield({
             decks: () => findPlaybackDecks(null),
             audioContext: () => context as unknown as AudioContext,
-            abortTransition,
         });
 
         // What beginHifiTrack writes; nothing is awaited in between.
@@ -74,7 +72,6 @@ describe('installWebEngineYield', () => {
         setPlaybackRoute('hifi');
 
         expect(log).toEqual([
-            'abort transition',
             'pause A',
             'load A src=null',
             'pause B',
@@ -91,18 +88,15 @@ describe('installWebEngineYield', () => {
         const log: string[] = [];
         playingDeck('A', log);
         const context = fakeContext();
-        const abortTransition = vi.fn();
         unsubscribe = installWebEngineYield({
             decks: () => findPlaybackDecks(null),
             audioContext: () => context as unknown as AudioContext,
-            abortTransition,
         });
 
         setPlaybackRoute('hifi');
         usePlaybackStore.setState({ duration: 42 });
         setPlaybackRoute('hifi');
 
-        expect(abortTransition).toHaveBeenCalledOnce();
         expect(context.suspend).toHaveBeenCalledOnce();
     });
 
@@ -111,7 +105,6 @@ describe('installWebEngineYield', () => {
         unsubscribe = installWebEngineYield({
             decks: () => [],
             audioContext: () => context as unknown as AudioContext,
-            abortTransition: vi.fn(),
         });
         setPlaybackRoute('hifi');
         await Promise.resolve();
@@ -128,7 +121,6 @@ describe('installWebEngineYield', () => {
         unsubscribe = installWebEngineYield({
             decks: () => [],
             audioContext: () => context as unknown as AudioContext,
-            abortTransition: vi.fn(),
         });
         usePlaybackStore.setState({ playbackRoute: 'hifi', audioSrc: null });
         context.state = 'suspended';
@@ -145,25 +137,11 @@ describe('installWebEngineYield', () => {
 
     it('leaves a context that is not running alone on the way to HiFi', () => {
         const closed = fakeContext('closed');
-        unsubscribe = installWebEngineYield({ decks: () => [], audioContext: () => closed as unknown as AudioContext, abortTransition: vi.fn() });
+        unsubscribe = installWebEngineYield({ decks: () => [], audioContext: () => closed as unknown as AudioContext });
         setPlaybackRoute('hifi');
         expect(closed.suspend).not.toHaveBeenCalled();
     });
 
-    it('still unloads the decks when the blend cannot be stopped', () => {
-        const log: string[] = [];
-        playingDeck('A', log);
-        unsubscribe = installWebEngineYield({
-            decks: () => findPlaybackDecks(null),
-            audioContext: () => null,
-            abortTransition: () => { throw new Error('no session'); },
-        });
-        setPlaybackRoute('hifi');
-        expect(log).toEqual(['pause A', 'load A src=null']);
-    });
-});
-
-describe('findPlaybackDecks', () => {
     it('finds the marked decks and the active one, once each, and nothing else on the page', () => {
         const log: string[] = [];
         const deckA = playingDeck('A', log);
@@ -178,45 +156,40 @@ describe('findPlaybackDecks', () => {
 });
 
 describe('useWebEngineYield', () => {
-    it('subscribes on mount, reads the newest automix, and unsubscribes on unmount', () => {
+    it('subscribes on mount and unsubscribes on unmount', () => {
         const log: string[] = [];
         playingDeck('A', log);
         const context = fakeContext();
-        const first = { abortTransition: vi.fn() };
-        const second = { abortTransition: vi.fn() };
         const audioRef = { current: null as HTMLAudioElement | null };
         const audioContextRef = { current: context as unknown as AudioContext };
-        function Probe({ automix }: { automix: { abortTransition: () => void } }) {
-            useWebEngineYield({ audioRef, audioContextRef, automix });
+        function Probe() {
+            useWebEngineYield({ audioRef, audioContextRef });
             return null;
         }
         root = createRoot(document.createElement('div'));
-        act(() => root!.render(React.createElement(Probe, { automix: first })));
-        act(() => root!.render(React.createElement(Probe, { automix: second })));
+        act(() => root!.render(React.createElement(Probe)));
+        act(() => root!.render(React.createElement(Probe)));
 
         act(() => setPlaybackRoute('hifi'));
-        expect(first.abortTransition).not.toHaveBeenCalled();
-        expect(second.abortTransition).toHaveBeenCalledOnce();
         expect(log).toEqual(['pause A', 'load A src=null']);
 
         act(() => root!.unmount());
         root = null;
         act(() => setPlaybackRoute('web'));
         act(() => setPlaybackRoute('hifi'));
-        expect(second.abortTransition).toHaveBeenCalledOnce();
     });
 });
 
 describe('the decks in App', () => {
     const app = fs.readFileSync(path.resolve(__dirname, '../../../src/App.tsx'), 'utf8');
-    const deckStart = app.indexOf('const renderAudioDeck = ');
+    const deckStart = app.indexOf('const renderAudio = ');
     const deck = app.slice(deckStart, app.indexOf('\n    );\n', deckStart));
 
     it('mounts the yield with the decks it unloads, and marks each deck so it can be found', () => {
-        expect(app).toMatch(/useWebEngineYield\(\{ audioRef, audioContextRef, automix \}\);/);
-        expect(deck).toContain(`${PLAYBACK_DECK_ATTRIBUTE}={deck}`);
+        expect(app).toMatch(/useWebEngineYield\(\{ audioRef, audioContextRef \}\);/);
+        expect(deck).toContain(`${PLAYBACK_DECK_ATTRIBUTE}="A"`);
         // No deck is handed a source while mpv plays the song.
-        expect(deck).toContain("src={playbackRoute === 'hifi' ? undefined : automix.deckSrc(deck)}");
+        expect(deck).toContain("src={playbackRoute === 'hifi' ? undefined : audioSrc ?? undefined}");
     });
 
     it.each(['onPlay', 'onPlaying', 'onPause', 'onTimeUpdate', 'onSeeked', 'onEnded', 'onLoadedMetadata', 'onError'])(

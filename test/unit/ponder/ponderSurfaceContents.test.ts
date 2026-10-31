@@ -51,7 +51,6 @@ describe('PonderSurfaceContents', () => {
         'grid-page',
         'grid-view-page',
         'player-page',
-        'lattice-page',
         'settings-page',
     ] as const)('%s 有自己的页面轮廓', kind => {
         const markup = renderSurface(kind);
@@ -100,45 +99,9 @@ describe('PonderSurfaceContents', () => {
         expect(LOCAL_GRID_MAP_GEOMETRY.actions.height).toBeLessThanOrEqual(0.06);
     });
 
-    it('Lattice surface 是不规则海报墙，并包含展开、工具和灯光结果', () => {
-        const markup = renderSurface('lattice-page');
-        expect(markup).toContain('data-ponder-lattice-page-structure');
-        expect(markup).toContain('data-ponder-lattice-wall');
-        expect(markup.match(/data-ponder-lattice-poster/g)?.length ?? 0).toBeGreaterThanOrEqual(12);
-        ['wall-panned', 'poster-focused', 'poster-expanded', 'tools-open', 'lights-off', 'command-open'].forEach(state => {
-            expect(markup).toContain(`data-ponder-surface-state="${state}"`);
-        });
-    });
 
-    it('bravais 墙是缝在正中的磁贴墙，每一次操作的结果层都预渲染在场', () => {
-        const markup = renderSurface('bravais-wall');
-        expect(markup).toContain('data-ponder-bravais-wall-structure');
-        expect(markup).toContain('data-ponder-bravais-seam="home"');
-        expect(markup).toContain('data-ponder-bravais-seam="collection"');
-        // 四种样子都在墙上：歌曲海报、集合（叠页边 + 「种类 · N」）、歌手人像、强调色底的特殊标签。
-        ['track', 'album', 'playlist', 'artist', 'folder', 'feed'].forEach(kind => {
-            expect(markup).toContain(`data-kind="${kind}"`);
-        });
-        expect(markup).toContain('data-ponder-bravais-badge="special"');
-        expect(markup).toContain('data-ponder-bravais-portrait="duotone"');
-        expect(markup).toContain('data-ponder-bravais-portrait="color"');
-        ['open', 'queued', 'playing'].forEach(state => {
-            expect(markup).toContain(`data-ponder-bravais-focus-card="${state}"`);
-        });
-        expect(markup).toContain('data-ponder-bravais-focus-enter');
-        ['solid', 'partial', 'clear'].forEach(look => {
-            expect(markup).toContain(`data-ponder-bravais-tools-panel="${look}"`);
-        });
-        expect(markup).toContain('data-ponder-bravais-window=');
-        expect(markup).toContain('data-ponder-bravais-lattice');
-        [
-            'wall-panned', 'wall-scrolled', 'tab-out', 'tab-seam', 'tab-in-0', 'artist-color', 'open-ring-0', 'open-seam',
-            'back-ring-0', 'focus-expanded', 'focus-playing', 'tools-dock', 'tools-open', 'look-windows', 'look-clear', 'look-solid',
-            'lattice-handoff',
-        ].forEach(state => {
-            expect(markup).toContain(`data-ponder-surface-state="${state}"`);
-        });
-    });
+
+
 
     it('控制栏设置画的是滑杆加「在播放页拖动调整」，不是泛化的下拉框', () => {
         const markup = renderSurface('bottom-ui-settings');

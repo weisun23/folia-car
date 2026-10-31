@@ -371,56 +371,9 @@ describe('sample-playback-console client: replaceQueue', () => {
         close();
     });
 
-    it('reads the whole queue under one version and hands it back reversed, trying a blend\'s refusal again on the next queueChanged', async () => {
-        const { fake, container, buttonNamed, close } = await mountPage(7);
-        const replaceQueue = vi.mocked(fake.playback.replaceQueue);
-        fake.replaceAnswers.push(refusal(fake, 'transition'));
 
-        buttonNamed('Reverse the queue')!.click();
-        await flush();
-        expect(replaceQueue).toHaveBeenCalledTimes(1);
-        const [songs, options] = replaceQueue.mock.calls[0];
-        expect(songs.map((song) => song.title)).toEqual(Array.from({ length: 120 }, (_, index) => `Song ${119 - index}`));
-        expect(options).toEqual({ expectedVersion: 'v1' });
-        expect(container.textContent).toContain('A blend (automix) is under way');
 
-        // The blend ends: the host's queueChanged, not this mod's.
-        fake.emit('playback.queueChanged', { length: 120, currentIndex: 70, version: 'v1', byThisMod: false });
-        await flush();
-        expect(replaceQueue).toHaveBeenCalledTimes(2);
-        expect(container.textContent).toContain('The queue is reversed');
-        expect(container.textContent).toContain('That was this mod\'s replacement.');
-        // Tried once: a later change does not start it again.
-        fake.emit('playback.queueChanged', { length: 120, currentIndex: 70, version: fake.state.version, byThisMod: false });
-        await flush();
-        expect(replaceQueue).toHaveBeenCalledTimes(2);
-        expect(container.textContent).not.toContain('That was this mod\'s replacement.');
-        close();
-    });
 
-    it('keeps waiting through a blend: a queueChanged mid-blend that is refused again is no reason to give up', async () => {
-        const { fake, container, buttonNamed, close } = await mountPage(7);
-        const replaceQueue = vi.mocked(fake.playback.replaceQueue);
-        fake.replaceAnswers.push(refusal(fake, 'transition'), refusal(fake, 'transition'));
-
-        buttonNamed('Reverse the queue')!.click();
-        await flush();
-        expect(replaceQueue).toHaveBeenCalledTimes(1);
-
-        // The arriving song lands in the queue while the blend still runs: tried, refused again.
-        fake.emit('playback.queueChanged', { length: 120, currentIndex: 70, version: 'v1', byThisMod: false });
-        await flush();
-        expect(replaceQueue).toHaveBeenCalledTimes(2);
-        expect(container.textContent).toContain('A blend (automix) is under way');
-        expect(container.textContent).not.toContain('Still not reversed');
-
-        // The blend ends.
-        fake.emit('playback.queueChanged', { length: 120, currentIndex: 70, version: 'v1', byThisMod: false });
-        await flush();
-        expect(replaceQueue).toHaveBeenCalledTimes(3);
-        expect(container.textContent).toContain('The queue is reversed');
-        close();
-    });
 
     it('refreshes and stops on a stale version, waits out the rate limit once, and reads again for a stale ref', async () => {
         const { fake, container, buttonNamed, close } = await mountPage(7);

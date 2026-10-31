@@ -44,8 +44,6 @@ export const HomeCardStylePicture: React.FC<{ style: 'image' | 'card' }> = ({ st
     </span>
 );
 
-/** Twelve posters on a five by three wall; the second one is the large poster in focus. */
-const WALL_TILES = Array.from({ length: 12 }, (_, index) => SAMPLE_COVERS[(index * 3 + 1) % SAMPLE_COVERS.length]);
 
 /** Eight library cards in four by two; the third one is the song that was pressed. */
 const STAY_CARDS = 8;
@@ -56,7 +54,7 @@ const STAY_PLAYING_INDEX = 2;
  * bar under them; 'lattice' is the queue collage, a wall of covers; 'stay' is the library left as
  * it was, the pressed card in colour with a pause sign on it.
  */
-export const EntryViewPicture: React.FC<{ view: 'player' | 'lattice' | 'stay' }> = ({ view }) => (
+export const EntryViewPicture: React.FC<{ view: 'player' | 'stay' }> = ({ view }) => (
     view === 'stay' ? (
         <span className="grid h-full grid-cols-4 grid-rows-2 gap-1 p-2">
             {Array.from({ length: STAY_CARDS }, (_, index) => (
@@ -72,7 +70,7 @@ export const EntryViewPicture: React.FC<{ view: 'player' | 'lattice' | 'stay' }>
                 )
             ))}
         </span>
-    ) : view === 'player' ? (
+    ) : (
         <span className="flex h-full flex-col justify-center gap-[5px] px-3.5 pb-2">
             <span className="h-[3px] w-2/5 rounded-full bg-[var(--st-t1)] opacity-30" />
             <span className="h-1 w-3/4 rounded-full bg-[var(--st-t1)]" />
@@ -81,12 +79,7 @@ export const EntryViewPicture: React.FC<{ view: 'player' | 'lattice' | 'stay' }>
                 <span className="block h-full w-1/3 rounded-full bg-[var(--st-t2)]" />
             </span>
         </span>
-    ) : (
-        <span className="grid h-full grid-cols-5 grid-rows-3 gap-0.5">
-            {WALL_TILES.map((color, index) => (
-                <span key={index} className={index === 1 ? 'col-span-2 row-span-2' : undefined} style={{ background: color }} />
-            ))}
-        </span>
+
     )
 );
 

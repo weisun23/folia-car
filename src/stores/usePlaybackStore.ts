@@ -2,36 +2,9 @@ import { create } from 'zustand';
 import type React from 'react';
 import { PlayerState, type ActiveLocalLyricsSource, type LyricData, type ReplayGainMode, type SongResult } from '../types';
 import { createCoverUrlResolver } from '../components/app/playback/createCoverUrlResolver';
-import type { AutomixTransitionEnd } from '../services/automix/automixSession';
 import type { PlaybackRoute } from '../types/hifi';
 
-/** The now-playing picture, frozen for as long as a transition is running. */
-export interface TransitionDisplay {
-    song: SongResult | null;
-    lyrics: LyricData | null;
-    /** Held with the song: the cover cache is repointed at the arriving track during the blend. */
-    coverUrl: string | null;
-    /** Held for the same reason, or the progress bar reads the old position against a new length. */
-    duration: number;
-}
-
-// src/stores/usePlaybackStore.ts
-// What is playing, and what the listener is being shown while it plays.
-//
-// Two layers, and the distinction is load-bearing:
-//
-//   raw     — what the machine is doing right now.
-//   display — what the listener perceives. During an automix blend the outgoing deck is still
-//             audible while the raw state has already moved on to the arriving track.
-//
-// The display layer is exported as *selectors*, never as stored fields. Keeping a second copy is
-// how it drifts, and the drift is not subtle: the command palette once read the raw transport, so
-// for the length of every blend its Play command paused and its Pause command did nothing.
-//
-// Nothing here is a per-frame value. Playback position, the lyric clock and the analyser bands are
-// MotionValues in ./motionSignals and must stay there. `currentLineIndex` is the fastest field in
-// this store and it only moves when the lyric line changes, guarded by a ref at the call site.
-
+// 普通播放的歌曲、队列和离散状态；逐帧时钟保存在 motionSignals。
 type SetState<T> = React.Dispatch<React.SetStateAction<T>>;
 
 type PlaybackStoreState = {
@@ -53,11 +26,6 @@ type PlaybackStoreState = {
      */
     isLoadingToPlay: boolean;
     currentLineIndex: number;
-    /**
-     * The incoming track's lyric line while a blend holds the picture; -1 from the blend's start until
-     * the line is known, and the last line after it, until the next blend. Guarded like currentLineIndex.
-     */
-    handoffLineIndex: number;
     playQueue: SongResult[];
     isFmMode: boolean;
     replayGainMode: ReplayGainMode;
@@ -66,19 +34,6 @@ type PlaybackStoreState = {
     /** True while 智能平衡 plays the song on a stand-in reading, until the song is read whole. */
     replayGainEstimated: boolean;
     lyricTimelineOffsetMs: number;
-    /**
-     * The picture frozen on the outgoing track for the length of a blend.
-     *
-     * Written synchronously from the session's own block, not from an effect: the session calls
-     * `advanceTrack` a few lines later, and an effect-scheduled snapshot would race that advance and
-     * capture whichever of the two React had committed. A store write has the ref's timing.
-     */
-    transitionDisplay: TransitionDisplay | null;
-    /**
-     * How the last blend let go of the picture, written in the same update that clears
-     * `transitionDisplay`. Only meaningful at that change: it is left as it was until the next blend ends.
-     */
-    transitionEnd: AutomixTransitionEnd | null;
     /**
      * Which engine is sounding the current song: 'web' is the <audio> decks, 'hifi' is mpv in the main
      * process. Not persisted: every start of a song decides it again.
@@ -95,17 +50,13 @@ type PlaybackStoreState = {
     startLoadingToPlay: () => void;
     endLoadingToPlay: () => void;
     setCurrentLineIndex: SetState<number>;
-    setHandoffLineIndex: SetState<number>;
     setPlayQueue: SetState<SongResult[]>;
     setIsFmMode: SetState<boolean>;
     setReplayGainMode: SetState<ReplayGainMode>;
     setReplayGainAppliedDb: SetState<number>;
     setReplayGainEstimated: SetState<boolean>;
     setLyricTimelineOffsetMs: SetState<number>;
-    setTransitionDisplay: SetState<TransitionDisplay | null>;
     setPlaybackRoute: SetState<PlaybackRoute>;
-    /** Lets go of the frozen picture, saying how the blend ended - one update, so a subscriber sees both. */
-    releaseTransitionDisplay: (end: AutomixTransitionEnd) => void;
     /** Puts a whole new queue in and sets Personal FM in the same update, so a subscriber sees both at once. */
     replacePlayQueue: (queue: SongResult[], isFmMode: boolean) => void;
 };
@@ -130,15 +81,12 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     playerState: PlayerState.IDLE,
     isLoadingToPlay: false,
     currentLineIndex: -1,
-    handoffLineIndex: -1,
     playQueue: [],
     isFmMode: false,
     replayGainMode: readStoredReplayGainMode(),
     replayGainAppliedDb: 0,
     replayGainEstimated: false,
     lyricTimelineOffsetMs: 0,
-    transitionDisplay: null,
-    transitionEnd: null,
     playbackRoute: 'web',
 
     setCurrentSong: (next) => set({ currentSong: resolve(next, get().currentSong) }),
@@ -153,16 +101,13 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     startLoadingToPlay: () => set({ playerState: PlayerState.IDLE, isLoadingToPlay: true }),
     endLoadingToPlay: () => set({ isLoadingToPlay: false }),
     setCurrentLineIndex: (next) => set({ currentLineIndex: resolve(next, get().currentLineIndex) }),
-    setHandoffLineIndex: (next) => set({ handoffLineIndex: resolve(next, get().handoffLineIndex) }),
     setPlayQueue: (next) => set({ playQueue: resolve(next, get().playQueue) }),
     setIsFmMode: (next) => set({ isFmMode: resolve(next, get().isFmMode) }),
     setReplayGainMode: (next) => set({ replayGainMode: resolve(next, get().replayGainMode) }),
     setReplayGainAppliedDb: (next) => set({ replayGainAppliedDb: resolve(next, get().replayGainAppliedDb) }),
     setReplayGainEstimated: (next) => set({ replayGainEstimated: resolve(next, get().replayGainEstimated) }),
     setLyricTimelineOffsetMs: (next) => set({ lyricTimelineOffsetMs: resolve(next, get().lyricTimelineOffsetMs) }),
-    setTransitionDisplay: (next) => set({ transitionDisplay: resolve(next, get().transitionDisplay) }),
     setPlaybackRoute: (next) => set({ playbackRoute: resolve(next, get().playbackRoute) }),
-    releaseTransitionDisplay: (end) => set({ transitionDisplay: null, transitionEnd: end }),
     replacePlayQueue: (queue, isFmMode) => set({ playQueue: queue, isFmMode }),
 }));
 
@@ -182,14 +127,12 @@ export const setPlayerState: SetState<PlayerState> = (next) => usePlaybackStore.
 export const startLoadingToPlay = () => usePlaybackStore.getState().startLoadingToPlay();
 export const endLoadingToPlay = () => usePlaybackStore.getState().endLoadingToPlay();
 export const setCurrentLineIndex: SetState<number> = (next) => usePlaybackStore.getState().setCurrentLineIndex(next);
-export const setHandoffLineIndex: SetState<number> = (next) => usePlaybackStore.getState().setHandoffLineIndex(next);
 export const setPlayQueue: SetState<SongResult[]> = (next) => usePlaybackStore.getState().setPlayQueue(next);
 export const setIsFmMode: SetState<boolean> = (next) => usePlaybackStore.getState().setIsFmMode(next);
 export const setReplayGainMode: SetState<ReplayGainMode> = (next) => usePlaybackStore.getState().setReplayGainMode(next);
 export const setReplayGainAppliedDb: SetState<number> = (next) => usePlaybackStore.getState().setReplayGainAppliedDb(next);
 export const setReplayGainEstimated: SetState<boolean> = (next) => usePlaybackStore.getState().setReplayGainEstimated(next);
 export const setLyricTimelineOffsetMs: SetState<number> = (next) => usePlaybackStore.getState().setLyricTimelineOffsetMs(next);
-export const setTransitionDisplay: SetState<TransitionDisplay | null> = (next) => usePlaybackStore.getState().setTransitionDisplay(next);
 export const setPlaybackRoute: SetState<PlaybackRoute> = (next) => usePlaybackStore.getState().setPlaybackRoute(next);
 export const replacePlayQueue = (queue: SongResult[], isFmMode: boolean) => usePlaybackStore.getState().replacePlayQueue(queue, isFmMode);
 
@@ -199,24 +142,10 @@ export const selectCoverUrl = (state: PlaybackStoreState) => (
     createCoverUrlResolver(state.cachedCoverUrl, state.currentSong)()
 );
 
-/** True while the outgoing deck still owns the picture. */
-export const selectIsShowingTail = (state: PlaybackStoreState) => state.transitionDisplay !== null;
-
-export const selectDisplaySong = (state: PlaybackStoreState) => (
-    state.transitionDisplay?.song ?? state.currentSong
-);
-
-export const selectDisplayLyrics = (state: PlaybackStoreState) => (
-    state.transitionDisplay ? state.transitionDisplay.lyrics : state.lyrics
-);
-
-export const selectDisplayCoverUrl = (state: PlaybackStoreState) => (
-    state.transitionDisplay ? state.transitionDisplay.coverUrl : selectCoverUrl(state)
-);
-
-export const selectDisplayDuration = (state: PlaybackStoreState) => (
-    state.transitionDisplay ? state.transitionDisplay.duration : state.duration
-);
+export const selectDisplaySong = (state: PlaybackStoreState) => state.currentSong;
+export const selectDisplayLyrics = (state: PlaybackStoreState) => state.lyrics;
+export const selectDisplayCoverUrl = (state: PlaybackStoreState) => selectCoverUrl(state);
+export const selectDisplayDuration = (state: PlaybackStoreState) => state.duration;
 
 /**
  * The transport the picture belongs to, which is not idle just because the next track is.
@@ -230,7 +159,7 @@ export const selectDisplayDuration = (state: PlaybackStoreState) => (
  * change - the play button, the system media controls, the visualizer.
  */
 export const selectDisplayPlayerState = (state: PlaybackStoreState) => (
-    state.playerState === PlayerState.IDLE && (selectIsShowingTail(state) || state.isLoadingToPlay)
+    state.playerState === PlayerState.IDLE && state.isLoadingToPlay
         ? PlayerState.PLAYING
         : state.playerState
 );

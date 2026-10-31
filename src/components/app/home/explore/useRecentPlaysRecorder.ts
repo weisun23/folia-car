@@ -28,8 +28,6 @@ const MAX_STEP_SECONDS = 2;
 type UseRecentPlaysRecorderParams = {
     audioRef: RefObject<HTMLAudioElement | null>;
     currentSong: SongResult | null;
-    /** Changes when automix hands playback to the other deck, so the listener follows it. */
-    activeDeck: string;
 };
 
 /**
@@ -66,7 +64,7 @@ const lengthOf = (audio: ObservedMedia, song: SongResult | null): number => {
     return Math.max(length, 2 * RECENT_PLAY_SECONDS);
 };
 
-export const useRecentPlaysRecorder = ({ audioRef, currentSong, activeDeck }: UseRecentPlaysRecorderParams): void => {
+export const useRecentPlaysRecorder = ({ audioRef, currentSong }: UseRecentPlaysRecorderParams): void => {
     // The song as it is when it has been heard: its details may be filled in while it plays, and
     // each time the app holds another object for the same song.
     const song = useRef(currentSong);
@@ -95,7 +93,6 @@ export const useRecentPlaysRecorder = ({ audioRef, currentSong, activeDeck }: Us
             if (reports === 0) noteSongPlayed(heard, accountId);
             else noteSongListened(heard, accountId, lengthOf(audio, heard) * 1000, reports > 1);
         });
-        // `activeDeck`: `audioRef` names another element after an automix swap; `playbackRoute`: the
-        // HiFi media shim stands in for the deck.
-    }, [audioRef, activeDeck, playbackRoute, songKey]);
+        // 切换到 HiFi 时重新绑定媒体观察对象；普通播放始终使用同一个元素。
+    }, [audioRef, playbackRoute, songKey]);
 };

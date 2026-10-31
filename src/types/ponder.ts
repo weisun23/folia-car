@@ -28,7 +28,6 @@ export type PonderTargetId =
     | 'grid-view-page'
     | 'local-grid-map-page'
     | 'player-page'
-    | 'lattice-page'
     | 'help-page'
     | 'settings-page'
     | 'command-palette'
@@ -42,12 +41,10 @@ export type PonderTargetId =
     | 'panel-controls-tab'
     | 'panel-queue-tab'
     | 'panel-account-tab'
-    | 'lattice-chrome'
     | 'lyrics-animation-settings'
     | 'theme-settings'
     | 'grid3d-card-style'
     | 'grid-view-card-settings'
-    | 'lattice-style-settings'
     | 'grid-action-button'
     | 'grid-view-edit-mode'
     | 'local-folder-actions'
@@ -61,7 +58,6 @@ export type PonderTargetId =
     | 'folia-transport'
     | 'folia-desktop'
     | 'queue-command-surface'
-    | 'transition-settings'
     | 'local-library-watch'
     | 'queue-settings'
     | 'lyrics-settings'
@@ -83,8 +79,6 @@ export type PonderTargetId =
     // 随机播放在哪：没有随机模式，只有打乱队列，以及它的四个入口。连点循环按钮的提示送人来这里。
     | 'queue-shuffle'
     // bravais 资料库：墙（页面教程，bravais 的首页 / 集合 / 歌手页都映射到它；平移、翻牌、磁贴、聚焦卡、透光）与中间那道缝（信息条）各是一篇，互为 related。
-    | 'bravais-wall'
-    | 'bravais-seam'
     // 登录：主页的登录按钮、右下角那一枚，和它们打开的登录窗口。
     | 'sign-in'
     // 匹配歌词的窗口：面板来源页的「在线匹配」打开它。
@@ -199,19 +193,16 @@ export type PonderSurfaceKind =
     | 'grid-view-page'
     | 'local-grid-map'
     | 'player-page'
-    | 'lattice-page'
     | 'settings-page'
     | 'player-bar'
     /** 入门教程的示意图：思索自己是怎么用的，不对应任何一个真实页面。 */
     | 'ponder-onboarding'
     | 'bottom-ui-settings'
     | 'side-panel'
-    | 'lattice-chrome'
     | 'lyrics-animation-settings'
     | 'theme-settings'
     | 'grid3d-card-style'
     | 'grid-view-card-settings'
-    | 'lattice-style-settings'
     | 'grid-action-button'
     | 'grid-view-cards'
     | 'local-folder-actions'
@@ -220,7 +211,6 @@ export type PonderSurfaceKind =
     | 'online-collection-actions'
     | 'desktop-features'
     | 'queue-command'
-    | 'transition-settings'
     | 'library-watch-settings'
     | 'queue-settings'
     | 'lyrics-source-settings'
@@ -235,11 +225,8 @@ export type PonderSurfaceKind =
     /** 命令面板里的批量导出歌词页：输入行、三节多选卡（范围 / 格式 / 命名），底边一条操作栏。 */
     | 'lyric-export'
     /** bravais 的墙：缝在正中、左右两半的磁贴墙，以及平移、翻牌、聚焦卡、透光、进 Lattice 的结果层。 */
-    | 'bravais-wall'
     /** bravais 首页：墙中间 120px 的窄缝（页签、二级切换、直达、账户、工具格）。 */
-    | 'bravais-seam-home'
     /** bravais 集合 / 歌手页：300px 的完整信息条，以及书脊、折叠、列表面板几档。 */
-    | 'bravais-seam-strip'
     /** 没有人登录时的主页，和盖在它上面的登录窗口。 */
     | 'sign-in'
     /** 匹配歌词的窗口：左边来源、搜索和结果，右边选中的那一条和它的歌词。 */

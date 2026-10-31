@@ -119,7 +119,7 @@ describe('store contract', () => {
         const keys = tunings.map(tuning => tuning.storage.key);
         expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([]);
         expect(keys.filter((key, index) => keys.indexOf(key) !== index)).toEqual([]);
-        expect(tunings.length).toBeGreaterThanOrEqual(17);
+        expect(tunings.map(tuning => tuning.settingsKey)).toEqual(['classicTuning']);
     });
 
     it('keeps the store dependency graph acyclic', () => {
@@ -162,11 +162,6 @@ describe('store contract', () => {
         // NEW dependency between two domain stores, which is how a set of independent stores turns
         // back into one tangle. Every edge below had a reason; a new one needs the same.
         const ALLOWED: Record<string, string[]> = {
-            // Clearing a monet/cappella asset has to fall its tuning back, so the settings store
-            // drives the asset store. The reverse edge is deliberately absent: it would close a cycle.
-            // The edge runs through the styles' folders (cappella, monet, the monet background),
-            // which the settings store loads: see storesBehindTunings.
-            useVisualizerSettingsStore: ['useVisualizerAssetStore'],
             // Turning off "remember home card position" has to drop the positions already kept,
             // so the settings store drives the position store. Same shape as the edge above, and
             // the reverse edge is likewise absent: the position store imports no store at all.
@@ -190,8 +185,8 @@ describe('store contract', () => {
         }
 
         expect(edges).toEqual([]);
-        // The argued edge is there, and it is found: a scan that stopped following the folders would pass the lines above with nothing to check.
-        expect(storesBehindTunings()).toContain('useVisualizerAssetStore');
+        // 资源型歌词模式已删除，轻量模式不能恢复对旧资产 store 的依赖。
+        expect(storesBehindTunings()).not.toContain('useVisualizerAssetStore');
     });
 
     it('leaves no reference to a store module that no longer exists', () => {

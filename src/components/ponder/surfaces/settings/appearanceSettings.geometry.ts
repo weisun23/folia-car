@@ -47,13 +47,3 @@ export const GRID_VIEW_CARD_GEOMETRY = {
  * 叠色是层层嵌套的：开了叠色才有缩进的「强制使用自定义颜色」和「叠色强度」，开了自定义颜色才有取色器。
  * 骨架照这个嵌套分两层结果层画，读者才看得出为什么自己那屏上没有取色器。
  */
-export const LATTICE_STYLE_GEOMETRY = {
-    heading: { left: 0.04, top: 0.015, width: 0.14, height: 0.055 },
-    card: { left: 0.03, right: 0.03, top: 0.085, bottom: 0.02 },
-    entryView: { left: 0.06, right: 0.06, top: 0.10, height: 0.19 },
-    vignette: { left: 0.06, right: 0.06, top: 0.31, height: 0.095 },
-    tint: { left: 0.06, right: 0.06, top: 0.425, height: 0.095 },
-    customColor: { left: 0.10, right: 0.06, top: 0.54, height: 0.095 },
-    picker: { left: 0.10, right: 0.06, top: 0.655, height: 0.17 },
-    intensity: { left: 0.10, right: 0.06, top: 0.855, height: 0.095 },
-} satisfies Record<string, PonderRelativeRect>;

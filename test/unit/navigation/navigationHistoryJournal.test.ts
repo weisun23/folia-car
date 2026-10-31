@@ -59,7 +59,7 @@ describe('navigation history journal', () => {
 
         journal.record(entry(3, 'player', snap('home', root, polaris)), 'push');
         journal.observe(entry(1, 'home', snap('home', root)));
-        journal.record(entry(2, 'lattice'), 'push');
+        journal.record(entry(2, 'player'), 'push');
         expect(journal.entries()).toHaveLength(3);
         expect(journal.get(3)).toBeUndefined();
     });
@@ -155,7 +155,7 @@ describe('findCollectionTraversal', () => {
         const otherVisit = journalOf(
             ['home', null],
             ['home', snap('home', root)],
-            ['lattice', null],
+            ['player', null],
             ['home', snap('home', root, skyline)],
             ['home', from],
         );

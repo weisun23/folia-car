@@ -25,53 +25,7 @@ export default {
       "deviceError": "Could not read device diagnostics. Refresh to try again.",
       "systemLimitHint": "Android and vehicle permissions limit startup, background playback and showing the app. You may need to grant access in system settings."
   },
-  "libraryBravais": {
-    "suiteName": "Bravais wall",
-    "homeTitle": "Library",
-    "wallLabel": "Library wall",
-    "seamLabel": "Info strip",
-    "emptyCollection": "Nothing here yet",
-    "trackCount_one": "{{count}} track",
-    "trackCount_other": "{{count}} tracks",
-    "playNow": "Play now",
-    "addToQueue": "Add to queue",
-    "inQueue": "In queue",
-    "insertIntoQueue": "Insert into queue",
-    "pausePlayback": "Pause",
-    "resumePlayback": "Resume",
-    "enterPlayer": "Open the player",
-    "enterLattice": "Open Lattice",
-    "playAll": "Play all",
-    "enqueueAll": "Add to queue",
-    "seamBack": "Back",
-    "seamCollapseStrip": "Collapse the info strip",
-    "seamFoldStrip": "Fold the info strip",
-    "seamFold": "Fold",
-    "seamExpand": "Expand",
-    "seamRestore": "Expand the info strip",
-    "seamReopenHere": "Split here",
-    "crumbMore": "Show every level",
-    "crumbSearch": "Search",
-    "crumbPlayer": "Now Playing",
-    "tools": "Wall tools",
-    "toolsLattice": "Go to Lattice",
-    "toolsAppearance": "Wall appearance",
-    "helpMove": "Move the focus (wall or info strip)",
-    "helpOpen": "Open a song card or a collection",
-    "helpPlay": "Play the song in the open card",
-    "helpEnqueue": "Add the focused song to the queue",
-    "helpBack": "Step back one level",
-    "helpSeam": "Move between the wall and the info strip",
-    "helpTabs": "Switch the home tabs",
-    "helpLocate": "Locate the playing song",
-    "helpShuffle": "Shuffle the play queue",
-    "helpLattice": "Go to Lattice (queue collage)",
-    "helpCommands": "Open the command palette",
-    "helpFilter": "Type to filter this page",
-    "helpSearch": "Search online platforms (home)",
-    "filterPlaceholder": "Filter this page",
-    "kind": {"track": "Song", "playlist": "Playlist", "album": "Album", "artist": "Artist", "folder": "Folder", "feed": "Radio"}
-  },
+
   "wallTools": {
     "shuffle": "Shuffle the queue",
     "shuffleUnavailable": "Needs two or more songs in the queue (not in Personal FM)",
@@ -103,41 +57,7 @@ export default {
     "goHome": "Go to Home",
     "wallSection": "Wall"
   },
-  "libraryBravaisHome": {
-    "hide": "Hide",
-    "unhide": "Unhide",
-    "directory": "Directory",
-    "directoryCrumb": "Directory",
-    "clearSelection": "Clear selection",
-    "manageHidden": "Manage hidden",
-    "hiddenOnly": "Hidden only",
-    "manageDone": "Done",
-    "search": "Search",
-    "searchPlaceholder": "Search online platforms",
-    "searchHint": "Searches songs, artists and albums online; results open on the search page. It does not narrow this wall.",
-    "searchOnline": "Search online platforms",
-    "searchSubmit": "Search",
-    "searchClose": "Close search",
-    "backToPlayer": "Back to the player",
-    "stagePlayer": "Stage player",
-    "stageShort": "Stage",
-    "settings": "Settings",
-    "more": "More",
-    "scanProgress": "Scanning {{percent}}%",
-    "connect": "Connect a streaming service",
-    "noMatch": "Nothing on this page matches",
-    "shortcuts": "Jump to",
-    "wallHint": {
-      "guestTitle": "No streaming service connected yet",
-      "guestBody": "Choose “{{connect}}” in the info strip to sign in, and your playlists, radio and saved albums will fill this wall.",
-      "guestBodyWithLocal": "Choose “{{connect}}” in the info strip to sign in, and your playlists, radio and saved albums will fill this wall. Or import a music folder on the {{local}} tab.",
-      "reloginTitle": "Your {{provider}} sign-in has expired",
-      "reloginBody": "Choose “{{connect}}” in the info strip to sign in again, and your playlists will fill this wall again.",
-      "localTitle": "No local music imported yet",
-      "localBody": "Choose “{{action}}” under “⋯” in the info strip, and your folders, albums and artists will fill this wall."
-    },
-    "special": {"liked": "Liked Songs", "cloud": "Cloud Drive", "personal-fm": "Personal FM", "daily": "Daily Picks", "all-songs": "All Songs", "local-favorites": "Favorites", "navidrome-random": "Random", "navidrome-favorites": "Starred"}
-  },
+
   "libraryTui": {
     "back": "Back",
     "sourceOnline": "online · {{provider}}",
@@ -216,29 +136,7 @@ export default {
     "columnYear": "Year",
     "artistHints": "↑↓ move · Tab songs/albums · Enter play/open · Shift+Enter queue · Ctrl+Enter play all · Ctrl+Shift+Enter queue top songs · Esc back"
   },
-  "libraryBravaisCollection": {
-    "matchCount": "{{matches}} / {{total}}",
-    "clearFilter": "Clear filter",
-    "more": "More",
-    "list": "List",
-    "listCrumb": "List",
-    "panelTitle": "Tracks",
-    "removeEntry": "Remove from playlist",
-    "dislike": "Not interested",
-    "rename": "Rename",
-    "renameTitle": "Rename this playlist",
-    "save": "Save",
-    "cancel": "Cancel",
-    "createPlaylistEntry": "New playlist…",
-    "noPlaylists": "No playlists you can add to",
-    "actionFailed": "That didn't work",
-    "actionStale": "That item has moved; try again",
-    "actionUnsupported": "This collection does not support that"
-  },
-  "libraryBravaisAccount": {
-    "notSignedIn": "Not signed in",
-    "notConfigured": "Not configured"
-  },
+
   "notifications": {
     "coverColorAdded": "Cover color added",
     "coverColorDefault": "Using default color",
@@ -432,8 +330,7 @@ export default {
     "confirm": "Confirm",
     "stageWaiting": "Waiting for external Stage input",
     "stageActionUnavailable": "This action is unavailable in Stage mode",
-    "latticeUnavailableInFm": "Lattice does not support Personal FM mode",
-    "latticeFmOpenedInPlayer": "Lattice does not support Personal FM mode. Opened the standard player instead",
+
     "noPlayableSongs": "No playable songs in this list",
     "songUnavailableTag": "Unavailable",
     "songVideoTag": "MV",
@@ -568,7 +465,7 @@ export default {
     "sleepTimerHoursLabel": "Hours",
     "sleepTimerMinutesLabel": "Minutes",
     "sleepTimerInputPlaceholder": "Enter minutes, --on, or --off",
-    "latticePosterTintPlaceholder": "Adjust the controls below",
+
     "gridViewCardsPlaceholder": "Adjust the controls below",
     "reduceMotionPlaceholder": "Adjust the controls below",
     "lyricExportPlaceholder": "Choose what to export below",
@@ -659,9 +556,9 @@ export default {
       "settings-local-lyrics-priority": { "title": "Local song lyrics priority", "description": "Choose whether local songs prefer local or online lyrics" },
       "settings-local-lyric-format-order": { "title": "Local lyric file format priority", "description": "Choose which format wins when a track has several lyric files" },
       "settings-integration": { "title": "Integration settings", "description": "Open Stage, Now Playing, and Navidrome settings" },
-      "automix-toggle": { "title": "Smart transition", "description": "Turn FOLIA smart transitions on or off" },
+
       "transition-mode-crossfade": { "title": "Transition mode: Folia Crossfade", "description": "Use the simple one-out one-in crossfade" },
-      "transition-mode-automix": { "title": "Transition mode: Folia Automix", "description": "Analyse both tracks and mix them automatically" },
+
       "transition-performance-toggle": { "title": "Transition performance mode", "description": "Toggle the more aggressive transition (needs the stem model)" },
       "settings-discord-presence": { "title": "Discord playback status", "description": "Open Discord Rich Presence settings" },
       "lyric-staff-policy-cycle": { "title": "Opening credits handling", "description": "Cycle how the credit block at the start of the lyrics is handled" },
@@ -711,19 +608,9 @@ export default {
       "sleep-timer": { "title": "Sleep timer", "description": "Pause playback after a chosen duration, or close the desktop app" },
       "navigate-home": { "title": "Go home", "description": "Return to home view" },
       "navigate-player": { "title": "Go player", "description": "Return to player view" },
-      "lattice-focus-current": { "title": "Lattice locate playing song", "description": "Centre the poster of the playing song on the collage" },
+
       "locate-playing-song": { "title": "Locate the playing song", "description": "Open the album or playlist it is in and centre its card" },
-      "bravais-list": { "title": "Open the track list", "description": "Widen the seam on the library wall into this collection's track list" },
-      "bravais-directory": { "title": "Open the directory", "description": "Widen the seam on the library home into the local folder tree and select in batches" },
-      "bravais-seam-full": { "title": "Expand the info strip", "description": "Open the seam on the library wall to its full info strip" },
-      "bravais-seam-spine": { "title": "Collapse the info strip", "description": "Narrow the seam on the library wall to a book spine" },
-      "bravais-seam-hide": { "title": "Fold the info strip", "description": "Close the seam and keep only a tab at the screen edge" },
-      "bravais-seam-here": { "title": "Split the wall here", "description": "Open a new seam in the current view after the old one slid off screen" },
-      "bravais-locate-playing": { "title": "Locate the playing song", "description": "Move the wall focus to the song that is playing now" },
-      "bravais-wall-look": { "title": "Cycle wall see-through", "description": "Switch the library wall between solid, partly see-through and see-through" },
-      "bravais-more-windows": { "title": "Open more wall windows", "description": "Add one see-through window to every block of the library wall" },
-      "bravais-fewer-windows": { "title": "Open fewer wall windows", "description": "Close one see-through window in every block of the library wall" },
-      "navigate-lattice": { "title": "Lattice open", "description": "Show the play queue as a queue collage" },
+
       "browser-fullscreen": { "title": "Fullscreen", "description": "Toggle browser fullscreen" },
       "home-playlist": { "title": "Open playlists", "description": "Open playlist home tab" },
       "home-local": { "title": "Open local music", "description": "Open local music tab" },
@@ -771,13 +658,13 @@ export default {
       "home-card-position-toggle": { "title": "Remember home card position", "description": "Toggle restoring each home section to its last card" },
       "settings-playback-entry-view": { "title": "Play opens", "description": "Jump to which view pressing play opens" },
       "playback-entry-view-player": { "title": "Play opens: Visualizer", "description": "Pressing play opens the player and its visualizer" },
-      "playback-entry-view-lattice": { "title": "Play opens: Lattice", "description": "Pressing play opens the queue collage" },
+
       "playback-entry-view-stay": { "title": "Play opens: Stay here", "description": "Pressing play only starts the song and leaves you where you are" },
       "settings-library-suite": { "title": "Library interface", "description": "Jump to which interface the library uses" },
       "library-suite-picker": { "title": "Pick a library interface", "description": "Switch the interface the library is browsed in" },
       "library-wall-look-picker": { "title": "Pick wall transparency", "description": "Choose how much of the visualizer shows through the library wall" },
       "library-wall-windows-picker": { "title": "Pick windows per block", "description": "Choose how many tiles in each wall block are windows" },
-      "settings-bravais": { "title": "Bravais wall settings", "description": "Jump to the settings that only apply to the Bravais wall" },
+
       "library-wall-stack-edges-toggle": { "title": "Collection stack edges", "description": "Show or hide the page edges on album, playlist and folder tiles" },
       "library-wall-seam-clear-toggle": { "title": "See-through info strip", "description": "Let the info strip show the visualizer behind the wall" },
       "library-wall-seam-style-picker": { "title": "Pick info strip style", "description": "Choose the look of the solid info strip" },
@@ -873,11 +760,9 @@ export default {
       "settings-gridview-cards": { "title": "Grid card look", "description": "Adjust full-bleed covers and how far grid cards shrink and fade with distance" },
       "settings-toggle-gridview-full-bleed-cover": { "title": "Full-bleed grid covers", "description": "Toggle whether grid card artwork fills the whole card" },
       "settings-toggle-gridview-square-cards": { "title": "Square grid cards", "description": "Toggle whether full-bleed grid cards are square instead of poster-shaped" },
-      "settings-toggle-lattice-vignette": { "title": "Poster wall vignette", "description": "Turn the edge vignette on the queue collage (Lattice) and the library wall on or off" },
-      "settings-toggle-lattice-auto-focus": { "title": "Lattice auto-focus", "description": "Toggle whether the queue collage follows the playing song when tracks change" },
-      "lattice-poster-tint": { "title": "Poster wall tint", "description": "Adjust the overlay that quiets posters outside the focus on the queue collage (Lattice) and the library wall" },
+
       "settings-reduce-motion": { "title": "Reduce motion", "description": "Turn down the animation on each surface that has one, or follow the system setting" },
-      "settings-toggle-reduce-lattice-motion": { "title": "Reduce queue collage motion", "description": "Turn the queue collage expansion, camera flight and entrance wave down to instant" },
+
       "settings-toggle-follow-system-reduced-motion": { "title": "Follow system reduced motion", "description": "Toggle whether the system animation setting is allowed to reduce motion in the app" },
       "settings-toggle-track-switch-buttons": { "title": "Always show track switch arrows", "description": "Toggle whether the progress bar track switch arrows stay visible beside the title" },
       "settings-toggle-main-window-titlebar": { "title": "Always show window control buttons", "description": "Toggle whether the main window control buttons stay visible" },
@@ -937,18 +822,7 @@ export default {
     "visualizerStill": "Still",
     "visualizerClassic": "Luminous",
     "visualizerCadenze": "Mindscape",
-    "visualizerPartita": "Partita",
-    "visualizerFume": "Fume",
-    "visualizerMonet": "Monet",
-    "visualizerCappella": "Cappella",
-    "visualizerTilt": "Tilt",
-    "visualizerCladdagh": "Claddagh",
-    "visualizerDiorama": "Diorama",
-    "visualizerPendolo": "Pendolo",
-    "visualizerSonnet": "Sonnet",
-    "visualizerTempera": "Tempera",
-    "visualizerLumiere": "Lumiere",
-    "visualizerHanabi": "Hanabi",
+
     "cadenzeTuning": "Mindscape Tuning",
     "resetVisualizerTuning": "Reset Lyrics Animation Tuning",
     "cadenzeOnly": "Mindscape only",
@@ -970,7 +844,7 @@ export default {
     "pause": "Pause",
     "close": "Close",
     "volume": "Volume",
-    "automix": "Smart transition",
+
     "equalizerTitle": "Audio effects",
     "equalizerDescription": "Band equalization and audio effects",
     "equalizerEnabled": "Processing on",
@@ -1477,29 +1351,7 @@ export default {
   },
   "home": {
     "welcome": "Welcome to Folia",
-    "lattice": "Queue collage",
-    "latticeLabel": "Queue collage",
-    "latticeExplore": "Explore collage",
-    "latticeSections": "Sections",
-    "latticeBack": "The top-left button returns. {{mod}} + B also closes Lattice; Escape first collapses a poster or clears keyboard focus, then returns on the next press.",
-    "latticePlay": "PLAY",
-    "latticeLights": "Poster lighting",
-    "latticeLightsOn": "Lights on",
-    "latticeLightsOff": "Lights off",
-    "latticeTools": "Lattice tools",
-    "latticeHelp": "Operation guide",
-    "latticeHelpPoster": "Press Enter to expand the selected song, then Enter again to play",
-    "latticeHelpReturn": "Back",
-    "latticeHelpMove": "Use the arrow keys to move the selection",
-    "latticeHelpCommands": "Open the command palette",
-    "latticeHelpOpen": "Exit Lattice",
-    "latticePlaybackControls": "Playback controls",
-    "latticeOpenPlayer": "OPEN PLAYER",
-    "latticeOpenCollection": "OPEN",
-    "latticeClose": "Close poster",
-    "latticeEmptyTitle": "QUEUE IS EMPTY",
-    "latticeEmptyText": "Play anything and the queue will spread out here.",
-    "latticeBadgeNow": "NOW PLAYING",
+
     "loginPrompt": "Login with Netease Cloud Music to access your playlists.",
     "loginBtn": "Login via QR Code",
     "yourPlaylists": "Your Playlists",
@@ -2042,12 +1894,11 @@ export default {
     "transitionMode": "Transition mode",
     "transitionCrossfade": "Folia Crossfade",
     "transitionCrossfadeDesc": "One fade out into one fade in.",
-    "transitionAutomix": "Folia Automix",
-    "transitionAutomixDesc": "Analyses both tracks and mixes them automatically.",
+
     "transitionFellBack": "Using crossfade",
     "crossfadeMaxSeconds": "Maximum transition length",
     "crossfadeSecondsValue": "{{seconds}}s",
-    "transitionAutomixUnavailable": "Automix is unavailable in this environment: audio cannot be decoded for analysis, so song changes fall back to the stable crossfade.",
+
     "transitionEngineFull": "Full",
     "transitionEngineLite": "Compatible",
     "transitionEngineLiteDesc": "In the browser the mix is about half as good as in the desktop app.",
@@ -2068,8 +1919,7 @@ export default {
     "transitionAnimationRingDesc": "Drawn at the centre of the screen. Any key dismisses it.",
     "transitionAnimationCard": "Card border",
     "transitionAnimationCardDesc": "Drawn on the track card's border, on the pages that card appears on.",
-    "transitionAutomixNeedsCache": "Song caching is off, so online tracks are never analysed. Automix ends up about 50% less effective.",
-    "transitionAutomixEnableCache": "Turn song caching on",
+
     "lyricApi": "Lyrics API",
     "lyricApiDesc": "Other programs can read the current lyrics. Listens on 127.0.0.1 only.",
     "lyricApiAddress": "Endpoint",
@@ -2104,36 +1954,7 @@ export default {
     "libraryWallWindows": "Windows per block",
     "libraryWallWindowsDesc": "How many of the 12 tiles in each block are windows.",
     "libraryWallWindowsOption": "{{count}} of 12 tiles ({{percent}}%)",
-    "bravaisSettings": "Bravais wall",
-    "bravaisSettingsDesc": "Settings that only apply while the library uses the Bravais wall.",
-    "bravaisStackEdges": "Collection stack edges",
-    "bravaisStackEdgesDesc": "Albums, playlists and folders show a couple of offset page edges at the bottom right, like a stack of records. When off they look like ordinary posters; the track count stays in the label.",
-    "bravaisSeamClear": "See-through info strip",
-    "bravaisSeamClearDesc": "The info strip (home strip, spine, collection and artist strips, panels) drops its solid paper and lets the visualizer behind it show through a light veil, even on a solid wall, so the visualizer keeps running there. The info strip styles below do not apply while this is on.",
-    "bravaisSeamStyle": "Info strip style",
-    "bravaisSeamStyleDesc": "The paper of the solid info strip. Theme styles follow your colours; the print styles use fixed paper and ink. The wall's transparency does not change them.",
-    "bravaisSeamStyleDisabled": "The info strip is see-through, so these styles do not apply. Turn off “See-through info strip” to use one.",
-    "bravaisSeamStylePaper": "Theme paper",
-    "bravaisSeamStyleWhite": "White print",
-    "bravaisSeamStyleBlack": "Black print",
-    "bravaisSeamStyleFrost": "Frosted accent",
-    "bravaisSeamStyleDots": "Dot grid",
-    "bravaisSeamStyleHatch": "Hatching",
-    "bravaisSeamStyleContour": "Contours",
-    "bravaisSeamStyleCheck": "Gingham",
-    "bravaisSeamSwatchGlyph": "Aa",
-    "bravaisBackdropLyrics": "Lyrics behind the wall",
-    "bravaisBackdropLyricsDesc": "Draw the lyrics in the visualizer that shows through windows and a see-through info strip. Off keeps the home page calm; the player page always shows them.",
-    "bravaisBackdropBlur": "Blur behind the wall",
-    "bravaisBackdropBlurDesc": "Blur the visualizer wherever it shows through the wall or the info strip. It is one full-screen blur on the visualizer layer and can cost frames on slower machines with high refresh rates. Only applies while something is see-through.",
-    "bravaisSeamDirection": "Info strip direction",
-    "bravaisSeamDirectionDesc": "Vertical opens the info strip between two block columns, parting the wall left and right. Horizontal opens it between two block rows, parting the wall top and bottom, with the strip running across the screen. List panels, forms and the artist / album posters always stay vertical.",
-    "bravaisSeamDirectionAuto": "Automatic",
-    "bravaisSeamDirectionAutoDesc": "A row on tall screens (a phone held upright, a tall window), a column on wide ones; switches when the screen turns.",
-    "bravaisSeamDirectionVertical": "Vertical",
-    "bravaisSeamDirectionVerticalDesc": "Opens between two block columns; the wall parts left and right.",
-    "bravaisSeamDirectionHorizontal": "Horizontal",
-    "bravaisSeamDirectionHorizontalDesc": "Opens between two block rows; the wall parts top and bottom.",
+
     "homeTabsVisibility": "Top Capsule Entries",
     "rememberHomeCardPosition": "Remember home card position",
     "rememberHomeCardPositionDesc": "Return to the last card in each section when switching tabs or leaving the player. Positions are kept until you close or reload the app.",
@@ -2260,8 +2081,7 @@ export default {
     "reduceMotionFollowSystemDesc": "The system's animation setting decides all motion",
     "reduceMotionForcedBySystem": "Currently reduced by the system setting above.",
     "reduceMotionForcedNotice": "The system asks for reduced motion: everything below is reduced",
-    "reduceMotionLattice": "Queue collage",
-    "reduceMotionLatticeDesc": "Poster expansion, camera flight, the opening wave, drag inertia",
+
     "reduceMotionTransitionOverlay": "Mix transition",
     "reduceMotionTransitionOverlayDesc": "The automix progress ring and the card's progress border",
     "reduceMotionCollectionMorph": "Collection open transition",
@@ -2367,15 +2187,7 @@ export default {
     "disableVisualizerVignette": "Disable vignette",
     "visualizerVignette": "Vignette",
     "disableVisualizerVignetteDesc": "Only removes the geometric background edge vignette. Transparent background and geometric shapes stay separate.",
-    "latticeSettings": "Tile wall appearance",
-    "latticeVignette": "Edge vignette",
-    "latticeVignetteDesc": "Darkens the edges of the queue collage and the library wall so the middle of the wall carries the eye.",
-    "latticePosterTint": "Poster focus tint",
-    "latticePosterTintDesc": "Colour inactive posters so the playing, focused, or hovered poster stands out.",
-    "latticePosterTintCustomColor": "Force a custom colour",
-    "latticePosterTintCustomColorDesc": "Replace the theme-derived gradient with one fixed overlay colour.",
-    "latticePosterTintColor": "Overlay colour",
-    "latticePosterTintIntensity": "Overlay intensity",
+
     "gridViewCardSettings": "Grid cards",
     "gridViewFullBleedCover": "Full-bleed cover",
     "gridViewFullBleedCoverHint": "The cover fills the whole card; title and artist sit on the cover",
@@ -2670,22 +2482,11 @@ export default {
     "sonnetPostProcessLensDispersion": "Lens dispersion",
     "sonnetPostProcessHalftone": "Halftone screen",
     "sonnetPostProcessVignette": "Vignette",
-    "smartBeat": "Smart beat mode",
-    "smartBeatMode": "Mode",
-    "smartBeatOn": "On",
-    "smartBeatCached": "Analysed only",
-    "smartBeatOff": "Off",
-    "smartBeatModeOn": "On",
-    "smartBeatModeCached": "Analysed only",
-    "smartBeatModeOff": "Off",
-    "smartBeatDesc_on": "The beat effects listed in each lyric renderer's own settings drive the picture from the music, each with its own switch and strength. Beat effects follow the beats beat_this detects, drum effects the drums HTDemucs separates, each analysed only while an effect on screen uses it. A local track is analysed for a few seconds on its first play; an online track from its stream on its first play. Analysed tracks are remembered.",
-    "smartBeatDesc_cached": "The beat effects play, but only from what this computer has already analysed: smart beat itself analyses no new track and leaves the GPU alone; a track never analysed keeps its original picture. Automix is not affected by this setting, and the beats it analyses are used too.",
-    "smartBeatDesc_off": "Every picture keeps its original spectrum response; smart beat reads and runs no analysis. Automix is not affected by this setting.",
+
     "beatFxUnavailable_noGpu": "No usable WebGPU on this device, so beat effects have no effect.",
     "beatFxUnavailable_desktopOnly": "Beat effects are only available in the desktop app.",
     "beatEffects": "Beat effects",
-    "beatEffectsNeedSmartBeat": "Turn on smart beat mode on the Global tab for these effects to play.",
-    "beatEffectsOpenSmartBeat": "Go to Global",
+
     "beatEffectStrength": "Strength",
     "beatEffectNeedsDrums": "The HTDemucs model is missing from this install; reinstall Folia. On a song without drums there is no effect either.",
     "beatEffect_sonnetLensTear": "Lens Tear",
@@ -3296,10 +3097,7 @@ export default {
     },
     "v0_7_1": {
       "intro": "Welcome to 0.7.1, the Pleiades Update—a major release spanning playback, extensions, desktop integration, and visuals.",
-      "pleiadesAutomix": {
-        "title": "Folia Automix Smart Transitions",
-        "description": "Folia analyzes beats, tempo, key, loudness, and song sections to choose beat cuts, bass swaps, tail rides, or blends. Desktop users can download optional models for precise beat grids, stem handoffs, and Performance mode."
-      },
+
       "modsPlatform": {
         "title": "Forge-style Mods (Experimental)",
         "description": "Desktop users can drop zip packages into the Mods panel and manage mod commands, visualizers, and exports with dependency, permission, and content-change checks. Mods are disabled by default and run with full app privileges, so only enable trusted sources."
@@ -3335,10 +3133,7 @@ export default {
         "title": "Whole-line Shots for Tempera",
         "description": "Tempera can keep a complete lyric line in one shot, automatically reducing the type size for long lines. Turn it off to retain the larger phrase-by-phrase compositions."
       },
-      "independentAutomixVisuals": {
-        "title": "Independent Automix Visuals",
-        "description": "The center ring and Now Playing card border now have separate switches and previews, with better synchronization across navigation and mid-transition mounts. Transitions shorter than five seconds remain intentionally unanimated."
-      }
+
     },
     "v0_7_3": {
       "intro": "Version 0.7.3 makes commands, lyric tuning, player controls, and Tempera assets more flexible, and adds optional playback resumption at launch.",
@@ -3369,10 +3164,7 @@ export default {
     },
     "v0_7_4": {
       "intro": "Version 0.7.4 adds the queue collage view, wallpaper mode on macOS, and automatic conversion of audio your browser cannot decode.",
-      "latticeQueueCollage": {
-        "title": "Queue Collage View",
-        "description": "Open it from the command palette or the button beside the progress bar to spread the whole play queue across a poster wall: pan it or move with the arrow keys, press Enter to expand a song and Enter again to play it, with running lyrics on the expanded poster. Auto-focus can recenter the playing poster on every track change, and the vignette and poster tint are adjustable. Ctrl/Cmd+B toggles it directly; not available in private FM mode."
-      },
+
       "macWallpaperMode": {
         "title": "Wallpaper Mode on macOS",
         "description": "Mac can now sink Folia below the desktop icons as a lyric wallpaper, switching in place without relaunching, with an option to auto-hide the Dock while it is on. Mouse forwarding needs Folia enabled under System Settings → Privacy & Security → Input Monitoring; the keyboard stays unavailable in this mode."
@@ -3435,10 +3227,7 @@ export default {
         "title": "Cleaner Embedded Translation and Romanization",
         "description": "Embedded bilingual and trilingual lyrics now keep aligned translation and romanization tracks instead of mixing them into the main lyrics or dropping romanization."
       },
-      "latticeArtworkEfficiency": {
-        "title": "Lighter Lattice Artwork Loading",
-        "description": "Lattice now loads cover sizes suited to each poster and prewarms larger artwork when opening a song, reducing unnecessary image decoding while keeping expansion transitions clear."
-      }
+
     },
     "v0_7_8": {
       "intro": "Version 0.7.8 introduces Ponder interactive tutorials and a collection-opening transition, lets you tone down motion per surface, extends wallpaper mode to multiple monitors, and lets QQ Music read your private playlists.",
@@ -3531,10 +3320,7 @@ export default {
         "title": "Explore",
         "description": "The home screen has a new Explore tab with recommended playlists, charts, new songs and new albums from NetEase Cloud Music, QQ Music, Spotify and YouTube Music, plus your recent plays and \"Play it again\" kept on this device, with a button to bring in a new batch. Bravais gets an Explore tab too, and opening Lattice from Explore lays it all out as a poster wall. You can turn it off in Settings → Home & playlists; QQ Music's Explore needs qq-music-api 3.3.3 or later on the backend."
       },
-      "smartBeat": {
-        "title": "Smart Beat Mode",
-        "description": "Lyric styles on desktop gain Smart beat mode: Sonnet pushes the camera in on every beat and tears with light on the first beat of a bar, Diorama's particles ripple on the beat while the word being sung hops, and Pendolo's dial swells with the separated kick, snare and cymbals. Each effect has its own switch and strength, and the whole mode can be toggled from the command palette. It needs a GPU with WebGPU; a song is analysed for a moment the first time it plays and remembered afterwards. The models now ship with the installer, so automix no longer needs a separate model download either."
-      },
+
       "qqMusic": {
         "title": "QQ Music: App Sign-in and More",
         "description": "QQ Music can now sign in by scanning with the QQ Music app (on desktop, Docker and Node, the same code also works with mobile QQ and WeChat); on the web version with a Serverless backend, sign-in renews itself for up to 30 days. Signed-in search is steadier, and when the platform refuses a search you see an error instead of \"no results\". New: the music cloud drive (only songs that can play), membership level, playlist play counts and creating empty playlists; when no full-length source is available, Folia plays the preview and says so. These need qq-music-api 3.3.3 on the backend."
@@ -3558,10 +3344,7 @@ export default {
         "title": "More Reliable Video Export",
         "description": "Desktop video export now writes to disk while recording, so large files such as 4K no longer fail at the last step. It also records Folia's own page directly: Linux (including Wayland) no longer fails to find a capture source, covered windows still record correctly, and 4K recording runs at a much higher frame rate. Exported MP4 files now show the right duration."
       },
-      "automixIntelMac": {
-        "title": "Stem Separation on Intel Macs",
-        "description": "The stem separation model used by automix now runs on Intel Macs (macOS 13 or later), and separation is slightly faster on other platforms."
-      },
+
       "modHomePages": {
         "title": "Mods Can Add Home Pages",
         "description": "Folium 1.5: mods can add their own pages to the home screen, next to the built-in tabs. They can read and change volume, mute and loop mode, view and play from the queue, and react to playback failures. The mod panel shows how much space each mod uses and can clear its cache; dropdowns in mod settings now match the rest of Folia. Mods from the community Beta channel are marked in purple and warn you before you enable them."
@@ -3627,10 +3410,7 @@ export default {
     },
     "v0_7_17": {
       "intro": "Welcome to 0.7.17, the Spica Update—a major release. The library gets a brand-new interface, Bravais: a poster wall you can drag around. After updating, Folia asks once whether you want Bravais or the classic grid; the view opened by Play gains a \"Stay here\" option, and local songs can now be marked as instrumental.",
-      "bravais": {
-        "title": "Bravais, a New Library Interface",
-        "description": "The library becomes a poster wall: opening a playlist, album or artist flips the posters over to the new content, while the page details and actions live in a strip that opens in the wall. Drag to browse, move with the arrow keys, or just type to filter the current page. The classic grid is still available under Options → Interface → Library interface."
-      },
+
       "chooseLibrary": {
         "title": "Pick Your Interface, Stay Where You Are",
         "description": "After updating, Folia asks once whether you want Bravais or the classic grid (new installs are also asked which view Play should open). The new \"Stay here\" option keeps you where you pressed Play, and the playing card turns into pause / resume."
@@ -4335,26 +4115,7 @@ export default {
     "nowPlayingStageDescription": "Now Playing is being controlled by an external player. Folia is only responsible for displaying lyrics and visual effects.",
     "stageLocalInputDescription": "Stage is in local single-input mode. External devices can push lyrics or media, but playback and display are controlled by Folia itself.",
   },
-  "libraryBravaisArtist": {
-    "playTopSongs": "Play top songs",
-    "songCount_one": "{{count}} song",
-    "songCount_other": "{{count}} songs",
-    "albumCount_one": "{{count}} album",
-    "albumCount_other": "{{count}} albums",
-    "aliases": "Also known as {{names}}",
-    "filterPlaceholder": "Filter albums",
-    "albumMatchCount": "{{matches}} / {{total}} albums",
-    "noMatchingAlbums": "No matching albums",
-    "albumsSyncing": "Loading albums {{loaded}} / {{total}}",
-    "albumsSyncingOpen": "Loading albums… {{loaded}}",
-    "albumsInterrupted": "Albums stopped at {{loaded}}",
-    "panelTitle": "Top songs and albums",
-    "posterLabel": "Artist poster",
-    "posterTopSongs": "Top songs"
-  },
-  "libraryBravaisAlbum": {
-    "posterLabel": "Album poster"
-  },
+
   "artistGrid": {
     "localArtist": "Local Artist: {{artistName}}",
     "popularSongs": "Popular / POPULAR",
@@ -4439,10 +4200,7 @@ export default {
       "title": "Visualizer",
       "description": "A customizable single-song lyrics view with multiple lyric animations and background combinations."
     },
-    "lattice": {
-      "title": "Lattice (queue collage)",
-      "description": "The whole play queue as a poster wall, with the playing song lifted out of it."
-    },
+
     "stay": {
       "title": "Stay here",
       "description": "Play only starts the song. You stay in the library, and the card you pressed turns into pause / resume."
@@ -4457,11 +4215,7 @@ export default {
       "tag": "Classic",
       "description": "A tidy grid of cards: search and navigation along the top, open a card to see its songs."
     },
-    "bravais": {
-      "title": "Bravais",
-      "tag": "Infinite",
-      "description": "One endless wall of tiles you drag around. Content flips into place on the wall, and the page's info and actions sit in a seam in the middle."
-    }
+
   },
   "userGuide": {
     "title": "Welcome to Folia",
@@ -4605,7 +4359,7 @@ export default {
       "seen": "Already watched"
     },
     "summaries": {
-      "bravais_seam": "The gap down the middle of the wall: its three widths, the home tabs and tools, and filtering vs. searching.",
+
       "queue_shuffle": "Folia has no shuffle mode; it shuffles the queue instead. Here are the four ways to do it.",
       "audio_equalizer": "Ten bands and an effect chain \u2014 and one drag rewrites a custom slot.",
       "vis_playground": "Three invisible click regions sit on the preview.",
@@ -4626,10 +4380,7 @@ export default {
       "grid_view_edit_mode": "What happens to the cards, and when a rename actually counts.",
       "grid_view_page": "The collection page: structure, dragging, keyboard movement, filtering.",
       "help_page": "Ponder, the command palette, common examples, and the official documentation.",
-      "lattice_chrome": "The controls under an expanded poster; the middle two are the bottom bar’s slots.",
-      "lattice_page": "The whole play queue laid out as a poster wall.",
-      "bravais_wall": "Dragging the endless wall, flipping to a new layer, telling tiles apart, the focus card, see-through looks, and going to Lattice.",
-      "lattice_style_settings": "The vignette, and the poster tint that unlocks one layer at a time.",
+
       "local_folder_actions": "Re-scan, tidy up tags, and the red button that deletes things.",
       "local_grid_controls": "Switch local folders, albums, artists and playlists; import or refresh the library.",
       "online_collection_actions": "Actions available for an online or server collection.",
@@ -4639,7 +4390,7 @@ export default {
       "local_track_sorting": "Only local folders sort, and the choice sticks across sessions.",
       "lyrics_animation_settings": "Where the lyric style is changed in Settings, and what opens.",
       "panel_account_tab": "Sign-in, default quality and sync for the current source.",
-      "panel_controls_tab": "Volume, the loop, Smart transition and Audio effects tiles, and the lyric style and background rows.",
+      "panel_controls_tab": "Volume, the loop control and Audio effects, plus lyric style and background settings.",
       "panel_cover_actions": "The row on the Cover tab: like, add to a playlist, back to where it plays from, home and settings.",
       "panel_cover_tab": "Title, artist and album for the current song, and what clicking them does.",
       "panel_queue_tab": "The queue list: per-row actions, shuffle, lay it out as a wall.",
@@ -4719,48 +4470,10 @@ export default {
       "openGridActionButton": "Go change the slide target",
       "openGrid3dCardStyle": "Open 3D Grid Card Style",
       "openGridViewCard": "Open grid card settings",
-      "openBravaisSettings": "Open Bravais wall settings",
-      "openLatticeSettings": "Open the player page view settings"
+
     },
     "anchors": {
-      "bravaisSeam": {
-        "collectionPage": "Collection page",
-        "strip": "Info strip",
-        "crumbs": "Back & breadcrumbs",
-        "title": "Title area",
-        "about": "Description",
-        "actions": "Play & favourite",
-        "list": "List",
-        "more": "⋯ More",
-        "menuFold": "Fold the info strip",
-        "spine": "Spine",
-        "spineTitle": "Vertical title",
-        "edgeTab": "Side tab",
-        "panel": "List panel",
-        "hoverRow": "Hovered row",
-        "linkedTile": "Same song on the wall",
-        "homePage": "Home",
-        "homeSeam": "Home strip",
-        "tabs": "Tabs",
-        "tabLocal": "Local",
-        "sections": "Sections",
-        "shortcuts": "Shortcuts",
-        "account": "Account entry",
-        "tools": "Tool grid",
-        "searchTool": "Search online platforms",
-        "homeMore": "⋯",
-        "menuPopup": "⋯ menu",
-        "stageRow": "Stage",
-        "filter": "Filter field",
-        "wall": "Wall",
-        "searchSeam": "Search",
-        "searchBox": "Search box",
-        "toolsButton": "Wall tools",
-        "toolsPanel": "Tools panel",
-        "toolsQuick": "One-shot actions",
-        "toolsVolume": "Volume",
-        "toolsAppearance": "Wall appearance"
-      },
+
       "audioEqualizer": {
         "panel": "Audio effects",
         "enable": "On / off",
@@ -4867,7 +4580,7 @@ export default {
         "grid": "Poster grid",
         "gridView": "Collection grid",
         "player": "Player",
-        "lattice": "Lattice",
+
         "help": "Help",
         "settings": "Options",
         "commandPalette": "Command palette"
@@ -4885,51 +4598,8 @@ export default {
         "results": "Result list",
         "firstResult": "Current result"
       },
-      "latticeChrome": {
-        "card": "Expanded poster",
-        "chrome": "Playback controls",
-        "play": "Play / pause",
-        "prev": "Previous",
-        "slotPrimary": "First slot",
-        "slotSecondary": "Second slot",
-        "next": "Next",
-        "time": "Time",
-        "openPlayer": "Back to player",
-        "progress": "Progress bar",
-        "bottomBar": "Bottom control bar"
-      },
-      "bravaisWall": {
-        "page": "Bravais wall",
-        "wall": "Tile wall",
-        "seam": "Info strip",
-        "seamTab": "Another tab",
-        "song": "Song",
-        "collection": "Collection",
-        "artist": "Artist",
-        "special": "Special collection",
-        "fm": "Personal FM",
-        "origin": "The collection you clicked",
-        "focusSong": "A song",
-        "block": "Its block",
-        "focusCard": "Focus card",
-        "focusPlay": "Play now",
-        "focusQueue": "Add to queue",
-        "focusEnter": "Open the playback view",
-        "window": "Window",
-        "tools": "Wall tools",
-        "toolsPanel": "Tools panel",
-        "toolsLattice": "Go to Lattice",
-        "toolsLook": "See-through"
-      },
-      "transition": {
-        "panel": "Settings \u00b7 Transitions",
-        "enable": "Transition switch",
-        "crossfade": "Folia Crossfade",
-        "automix": "Folia Automix",
-        "badge": "Running state",
-        "detail": "Settings for this mode",
-        "notice": "Unmet-requirement notice"
-      },
+
+
       "libraryWatch": {
         "panel": "Settings \u00b7 Local folder watch",
         "enable": "Auto scan",
@@ -5052,14 +4722,7 @@ export default {
         "minOpacity": "Minimum card opacity",
         "reset": "Restore default falloff"
       },
-      "latticeStyle": {
-        "panel": "Settings · Player page · View",
-        "vignette": "Edge vignette",
-        "tint": "Poster focus tint",
-        "customColor": "Force a custom colour",
-        "picker": "Colour picker",
-        "intensity": "Overlay intensity"
-      },
+
       "lyricsAnimation": {
         "panel": "Settings \u00b7 Lyric animation",
         "entry": "Lyric animation style",
@@ -5132,15 +4795,7 @@ export default {
         "focusedCard": "Focused poster",
         "focusedCopy": "Focused collection details"
       },
-      "lattice": {
-        "back": "Back",
-        "wall": "Queue poster wall",
-        "poster": "Queue poster",
-        "expanded": "Expanded song",
-        "chrome": "Playback controls",
-        "tools": "Lattice tools",
-        "toolsPanel": "Tools panel"
-      },
+
       "gridView": {
         "back": "Back one level",
         "title": "Collection title and info toggle",
@@ -5175,7 +4830,7 @@ export default {
       }
     },
     "targets": {
-      "bravaisSeam": "Bravais info strip",
+
       "queueShuffle": "Where is shuffle",
       "audioEqualizer": "Audio effects window",
       "visPlayground": "Lyrics Style window",
@@ -5191,7 +4846,7 @@ export default {
       "gridViewPage": "Collection grid page",
       "playerPage": "Player page",
       "commandPalette": "Command window",
-      "latticeChrome": "Expanded poster playback controls",
+
       "lyricsAnimationSettings": "Lyric animation settings",
       "themeSettings": "Theme and song themes",
       "sidePanel": "Side control panel",
@@ -5206,7 +4861,7 @@ export default {
       "localGridMapDirectoryTree": "GridMap folder tree",
       "grid3dCardStyle": "3D Grid Card Style",
       "gridViewCardSettings": "Grid card settings",
-      "latticeStyleSettings": "Tile wall appearance",
+
       "panelCoverActions": "The row of buttons under the cover",
       "panelCoverTab": "Panel \u00b7 Artwork tab",
       "panelSourceTab": "Panel \u00b7 Source tab",
@@ -5214,8 +4869,7 @@ export default {
       "panelControlsTab": "Panel \u00b7 Controls tab",
       "panelQueueTab": "Panel · Playlist tab",
       "panelAccountTab": "Panel \u00b7 Quality tab",
-      "latticePage": "Lattice page",
-      "bravaisWall": "Bravais wall",
+
       "helpPage": "Getting to know Folia",
       "ponderBasics": "How Ponder works",
       "foliaTransport": "Playback and media keys",
@@ -5232,12 +4886,7 @@ export default {
       "lyricMatch": "The Match Data window"
     },
     "scenes": {
-      "bravaisSeamLevels": "Three widths: full, spine, folded",
-      "bravaisSeamCollection": "The strip on collection and artist pages",
-      "bravaisSeamHomeNavigation": "Home: tabs, sections and shortcuts",
-      "bravaisSeamHomeDock": "Account entry and tool grid",
-      "bravaisSeamFilter": "Filtering this page is not searching",
-      "bravaisSeamTools": "The wall tools in the corner",
+
       "queueShuffleNoMode": "No shuffle mode, just a queue shuffle",
       "queueShuffleCommand": "Shuffle with a command",
       "queueShuffleSlot": "Put it on the control bar",
@@ -5292,9 +4941,7 @@ export default {
       "commandPaletteSearch": "Search it, press Enter",
       "commandPaletteArgument": "Giving a command an argument",
       "commandPaletteExecuteMode": "Colon enters execute mode",
-      "latticeChromeLayout": "What is on this control bar",
-      "latticeChromeSharedSlots": "The middle two mirror the bottom bar",
-      "latticeChromeBottomBar": "The bottom bar steps in",
+
       "sidePanelCoverTab": "Artwork tab",
       "sidePanelControlsTab": "Controls tab",
       "sidePanelQueueTab": "Playlist tab",
@@ -5324,8 +4971,7 @@ export default {
       "grid3dCardStyleOptions": "What the two card styles look like",
       "gridViewCardCover": "How the cover fills the card",
       "gridViewCardFalloff": "How far things fade toward the edges",
-      "latticeStyleTint": "Vignette and poster tint",
-      "latticeStyleCustomColor": "Pin it to one fixed colour",
+
       "panelSourceTabWhere": "When this cell is there at all",
       "panelSourceTabContents": "Lyrics, timeline and gain",
       "panelSourceTabExport": "Importing and exporting lyric files",
@@ -5335,18 +4981,7 @@ export default {
       "panelCoverActionsRight": "At the right end: home and settings",
       "sidePanelStructure": "What is in the panel",
       "sidePanelTabs": "Switching tabs",
-      "latticePageOverview": "How Lattice is organized",
-      "latticePageStructure": "Queue wall, back, and tools",
-      "latticePageNavigation": "Move focus across the endless wall",
-      "latticePagePoster": "Expand a poster and control playback",
-      "latticePageTools": "Locate, queue, and lights",
-      "latticePageKeyboard": "Complete Lattice keyboard control",
-      "bravaisWallStructure": "One wall, one seam",
-      "bravaisWallPan": "Dragging and the wheel",
-      "bravaisWallTiles": "Telling tiles apart",
-      "bravaisWallOpen": "Flipping to a new layer",
-      "bravaisWallFocus": "The focus card",
-      "bravaisWallLook": "See-through and Lattice",
+
       "helpPageOverview": "Ponder complex controls and components",
       "helpPageCommandPalette": "The command palette",
       "helpPageCommandExamples": "Common operation examples",
@@ -5386,31 +5021,7 @@ export default {
       "lyricMatchLocal": "Three extra switches for a local song"
     },
     "captions": {
-      "bravaisSeam": {
-        "levelsIntro": "The info strip is the gap that opens down the middle of the wall. This level’s title, description and actions all live in it. It has three widths: full, spine and folded.",
-        "levelsSpine": "Click the title area (the quote marks plus the big vertical title) to collapse it into a narrow spine; the wall closes in on both sides. Click the vertical title on the spine to expand it back.",
-        "levelsFold": "To get it out of the way entirely, pick the last item in “⋯ More”: “Fold the info strip”. The icon at the top of the spine, two arrows meeting in the middle, folds it too.",
-        "levelsHidden": "Once folded, the wall closes into one piece and only a vertical tab with this level’s title stays at the side. Click it to return to the width you had before.",
-        "levelsGlobal": "The width is global: collapse it, open another playlist, and it stays collapsed. Windows narrower than 900px start with the spine. Each of the three widths also has a command in the command palette.",
-        "collectionCrumbs": "At the top: ‹ back and the breadcrumbs, Library › artist › album… Click any level to go straight back to it; when there are many in between they fold into “…”. The underlined field below filters this page.",
-        "collectionAbout": "Under the big title is this level’s description: the playlist blurb or album notes. On artist pages it holds the photo, name and bio, set like the author note on a book flap. Long text is clipped; click it to expand.",
-        "collectionActions": "Play all, add to queue, and the star at the end of the row to favourite it (only where the collection can be favourited). On artist pages these two act on the top songs.",
-        "collectionList": "“List” widens the strip into a song list, and the breadcrumbs gain a “List” level. Hover a row and every copy of that song on the wall lights up; click to go to it, double-click to play. Back closes the list first.",
-        "homeTabs": "On the home page the info strip is a narrow gap: “Library” and the fold button at the top, then the tabs written vertically: Playlists, Radio, Albums, Local, Navidrome.",
-        "homeFlip": "Switching tabs flips the information strip and changes the wall to that tab.",
-        "homeSections": "Local and Navidrome get an extra column of sections (folders, albums, artists, playlists…). Only the selected one spells out its name; the rest are icons, hover for the full name. Switching changes the wall without opening a new level.",
-        "homeShortcuts": "The small vertical words below are shortcuts: Liked Songs, Personal FM, All Songs… Clicking one is the same as clicking its card on the wall; Personal FM starts playing straight away. When space runs out they move into “⋯”.",
-        "dockAccount": "Right above the tool grid is the account entry: your avatar and name when signed in, “Connect a streaming service” when not. Press it to open the sign-in window, where you switch platforms, sign in and sign out.",
-        "dockTools": "The bottom four: search online platforms, settings, the queue collage (into Lattice), and “⋯”.",
-        "dockMenu": "Everything else lives in “⋯”: this tab’s items first (filter this page, directory, manage hidden, import…), then after a divider the places to go, like “Back to the player”.",
-        "dockStage": "With stage mode on, a full-width “Stage” row appears at the top of the tool grid; it opens the stage player.",
-        "filterType": "Tap the filter field in the information strip and enter text to narrow this wall to matching items.",
-        "filterKeys": "Filtering never goes online; it only narrows the wall in front of you. Esc clears the text first, then ends typing; ↓ or Enter hands focus to the first tile on the wall.",
-        "filterSearch": "The magnifier is the online search (on the home page you can also press /): the whole strip turns into a boxed search field, and submitting takes you to the search page.",
-        "toolsQuick": "The button in the bottom-right corner is the wall tools. The row of icons on top holds one-shot actions: locate the playing song, shuffle the queue, generate a theme for this song, the play queue, go to Lattice, open the player. Hover an icon to see its name and shortcut.",
-        "toolsVolume": "In the middle is the volume, the same one as on the player bar; click the icon on its left to mute.",
-        "toolsAppearance": "At the bottom is the wall appearance: transparency cycles through three levels, plus poster tint and lights on / off. Swipe the button left to open the command palette directly."
-      },
+
       "queueShuffle": {
         "noMode": "Folia has no traditional shuffle mode, and the loop button never switches to one. To listen in random order, shuffle the current queue.",
         "once": "Shuffling is a single action: the current queue is reordered in place and plays in the new order. Shuffle again for a different order.",
@@ -5571,17 +5182,7 @@ export default {
         "playerShuffleNoSwitch": "Folia has no shuffle switch. You cannot find one on the control bar because shuffle is not a mode that stays on \u2014 it is a single action: deal the current queue again, in place.",
         "playerShuffleHow": "The quickest route is to open nothing at all: press the colon key on the player page \u2014 the window opens in execute mode \u2014 then press r. The new order then stands; run it again for another one.",
         "playerShuffleSlot": "If you use it often, put \u201cShuffle queue\u201d in one of the two places on the right of the control bar and it becomes one press.",
-        "lattice": "Lattice lays the play queue out as one poster field. Move through the field to inspect the queue, and select a poster to act on that song. Opened from the Explore tab, it lays out that tab's albums, playlists, artists and songs instead.",
-        "latticeWall": "Lattice repeats the play queue across an irregular poster wall so it can pan continuously. The current song carries its queue number and a now-playing mark.",
-        "latticeBack": "The top-left button returns. {{mod}} + B also closes Lattice; Escape unwinds one layer at a time \u2014 it collapses an expanded poster or clears keyboard focus first, and only the next press actually goes back.",
-        "latticePan": "Drag the field or use the wheel to pan the camera. Posters enter as the viewport moves, and momentum never changes queue order.",
-        "latticeFocusKeys": "Arrow keys first adopt the nearest poster to the viewport center, then move spatially and pan the camera to keep the next target visible.",
-        "latticePosterOpen": "Click or press Enter to expand a poster. The current song shows synchronized lyrics; another song shows its title and play entry without reordering the queue.",
-        "latticeChrome": "The expanded poster contains play/pause, extra slots, time, scrubbing, and Open Player. Tap the expanded poster again, or press Space, to reveal or hide it.",
-        "latticeTools": "The bottom-right tools match the library wall: the icon row focuses the current song, shuffles the queue, generates a theme, shows the play queue, goes home and opens the player; below are volume, follow track changes, lights and key help. Sliding the button left opens commands.",
-        "latticeLights": "Lights Off dims the wall while retaining its structure. It is only a display setting: playback and queue order are unchanged.",
-        "latticePosterKeys": "Enter or Space expands a closed poster. Once open, Enter plays or pauses, Space toggles controls, and Escape collapses and clears focus first.",
-        "latticePageKeys": ": + C locates the playing song, {{mod}} + P opens the queue, {{mod}} + B goes back, {{mod}} + K opens the command window; arrow keys move poster focus.",
+
         "help": "Folia separates browsing, playback, commands, and options. Ctrl+G explains the page currently in front of you; component guides appear separately when that component has special behavior.",
         "helpCommands": "{{mod}} + K searches every command and setting. For options buried deep, searching the name is usually faster than remembering which level it sits on.",
         "helpOperatingModel": "Choose music in a grid, then playback continues independently in Player or Lattice. The bottom bar controls transport everywhere; Help and Options are overlays above the current page.",
@@ -5614,43 +5215,7 @@ export default {
         "executeEnter": "Execute mode has exactly one entrance: with the window closed and focus outside any text box, press the colon key. There is no button and no other shortcut \u2014 and pressing it while the window is already open simply types a colon into the query.",
         "executeKeys": "Inside, one key is one command: r shuffles the queue, v volume, o settings, h help. No key is a prefix of another, so a press runs straight away."
       },
-      "latticeChrome": {
-        "intro": "Expand a poster on the wall and a playback bar grows along its bottom. It belongs to that expanded card alone; collapse the card and it is gone.",
-        "playAndSeek": "Play/pause is at the far left: when the card is not the current song, pressing it starts from this one. The bar underneath seeks by dragging.",
-        "openPlayer": "The diagonal arrow on the right returns to the player page. Everywhere else on the poster selects and expands; only this leaves Lattice.",
-        "ends": "Of the four middle buttons, the outer two are always previous and next \u2014 those positions are not configurable.",
-        "sharedSlots": "The inner two are not a second set of buttons. They are the same two slots as on the right of the bottom control bar: same action, same icon, same availability.",
-        "swap": "So swapping a bottom-bar slot in settings changes this too \u2014 there is no second place to configure, and no need for one.",
-        "onlyWhenVisible": "This bar exists only on an expanded poster. With nothing expanded, or the expanded one scrolled out of view, it is not on screen.",
-        "barShows": "That is when the bottom control bar steps in: the moment the playing song's poster leaves the viewport it appears, and it folds away again once that poster is back in view. Playback control never actually disappears."
-      },
-      "bravaisWall": {
-        "intro": "Bravais lays your library out as one wall: playlists, albums, artists and songs are all tiles on it. Opening, going back and filtering never change pages — they only change what sits in each spot on the wall.",
-        "seam": "The seam split down the middle is the info strip. Tabs, titles, filtering and actions live there, and it has a tutorial of its own.",
-        "entrance": "When you switch home tabs or sources, or come back to the library from elsewhere, the whole wall lifts away and the new content lands back in waves from the top left.",
-        "pan": "Press and drag the wall; let go and it glides on with your speed. Drag sideways and the seam travels with the wall. Home and normally opened collections are endless walls: short content repeats, so you never reach an edge.",
-        "wheel": "The mouse wheel pans too: each notch glides smoothly, and quick notches add up into one run. Hold Shift to scroll sideways. A trackpad is not smoothed — it follows your fingers directly.",
-        "finite": "Filter from the info strip and the wall becomes a finite one: results no longer repeat, and dragging stops at the end. Clear the filter and it flips back to the endless wall.",
-        "song": "A song is a full-bleed poster, with its number in the top-left corner.",
-        "collection": "Albums, playlists and folders show a stack of offset page edges at the bottom right, and their label reads “kind · track count”. Opening one gives you a track list. The page edges can be turned off in settings.",
-        "artist": "An artist is a duotone portrait with a larger name and no subtitle.",
-        "artistHover": "Point at it, or move the keyboard focus onto it, and the portrait returns to its original colors.",
-        "special": "Special cards such as Liked Songs, Personal FM and All Songs get a label in the accent color with a small icon in front. Personal FM is a radio stream: clicking it starts playback right away instead of opening a new layer.",
-        "open": "Clicking a collection does not jump to a new page. The tile you clicked becomes track 1 of the new layer in place (a collection’s cover is usually its first song’s), and every other spot flips to new content in rings around it.",
-        "openSeam": "The seam stays open; its content flips to this collection’s info strip.",
-        "back": "Use the back button in the information strip to return to the previous wall and the item you opened.",
-        "expand": "Clicking a song does not play it. It expands in place into a large card. Only the tiles in its own block make room; everything outside the block stays put.",
-        "queue": "“Add to queue” puts the song in the play queue; the button then reads “✓ In queue”.",
-        "play": "Only the play button starts playback. Where you land afterwards follows “View opened by Play” in settings: the visualizer player, Lattice, or staying where you are.",
-        "current": "On the card of the song that is playing, the play button becomes pause / resume, and an extra “open” button takes you to the player or Lattice.",
-        "keep": "Come back from the player or Lattice, or go back to this layer, and the playing song expands again by itself. Once you collapse it with Esc or a click on empty wall, it stops doing so.",
-        "keyboard": "The keyboard works too: arrow keys move focus, Enter expands, Enter again plays, Shift + Enter adds to the queue, and Esc closes things one level at a time.",
-        "tools": "The wall tools sit in the bottom-right corner: one-off actions along the top, volume in the middle, and the wall’s appearance below.",
-        "windows": "“See-through” cycles through three looks. In partial, a few fixed spots in every block become windows onto the visualizer below. Windows never cover content — it simply skips past them.",
-        "clear": "In clear, every tile is a window that keeps only its title; an expanded focus card still shows its cover.",
-        "solid": "Click once more for solid. Solid matches Lattice: the wall fully covers the player, and the visualizer does not keep rendering behind it.",
-        "lattice": "“Lattice” at the top ({{mod}} + B) turns the whole wall into the play queue: the seam closes, the windows shut, and the tiles flip outward from the origin into Lattice’s posters. Coming back runs in reverse, and the playing song expands as the seam opens."
-      },
+
       "sidePanel": {
         "controlsSteppers": "These two rows pick the lyric style and the background type. The arrows at the ends only step to the neighbour — with a dozen styles in line, that is a lot of stepping.",
         "controlsModeList": "Click the middle of the row and a grid of pictures opens: click the one you want.",
@@ -5673,19 +5238,14 @@ export default {
         "sourceExportBatch": "The bottom row is the batch export: it opens the export page in the command palette and saves every lyric cached on this device at once. The Lyrics row under Cache Details in Settings · Storage & backup has the same entry.",
         "coverTab": "The Cover tab is the song itself: the large cover, the title, artists and album under it, then a row of actions. There is nothing else on this tab.",
         "coverTabDetail": "Artist and album are both links into their collections. Clicking the title copies \u201ctitle - artist - album\u201d together with the source page link; Ctrl-click opens this song's page on its source platform instead.",
-        "controlsTab": "The Controls tab starts with the volume row; the three tiles under it are loop, Smart transition and Audio effects: the first two switch on a click, the third opens a window.",
+        "controlsTab": "The Controls tab starts with volume, followed by the loop control and Audio effects. Loop switches with one click; Audio effects opens a window.",
         "controlsTabDetail": "Below are the Lyrics Style and Background Type rows and the “Transparent player background” switch; the last two rows are the theme: its source, the current theme, light or dark, and generating an AI theme. Audio gain and the lyric offset are on the source tab.",
         "queueTab": "The Playlist tab is the whole of the current play queue; the line at the top says how many songs are in it.",
         "queueTabDetail": "Click a row to play from that song; hover one and play next, move to the end and remove appear at its right. The header buttons lay the queue out as the Lattice wall and shuffle it. Rows cannot be dragged to reorder.",
         "accountTab": "The Quality tab is about the side of the current music source.",
         "accountTabDetail": "The Quality tab shows the sign-in state, the Default Quality and “Sync Data”. Signed out, it shows a “Login on Home” button instead."
       },
-      "transition": {
-        "enable": "This group is about how one song joins the next. The switch at the top is the same value as the “Smart transition” tile in the Controls tab — two places, one setting.",
-        "modes": "The transition mode has two segments: Folia Crossfade fades from one song to the next, Folia Automix analyses the audio and picks the joining point.",
-        "badge": "The small tag left of the two segments is the running state: “Full” or “Compatible” means Automix is running; “Using crossfade” means a condition is missing and the app fell back to a crossfade.",
-        "notice": "Automix needs song caching; “Turn song caching on” at the right end of the notice switches it on right there."
-      },
+
       "libraryWatch": {
         "enable": "With this on, Folia keeps an eye on the local folders you imported and runs an incremental scan whenever their files change \u2014 no going back to re-scan by hand every time you add music.",
         "roots": "The list only unfolds below the switch, one row per watched root folder, with its real path in the small line underneath.",
@@ -5792,11 +5352,7 @@ export default {
         "minScale": "This slider does not set the card size. It sets the floor of the falloff: cards further from the centre of the viewport get smaller, and this is how small they are allowed to get. Higher makes the edges easier to read, lower makes the depth stronger.",
         "minOpacity": "Likewise, this one is how faint they are allowed to get. Together the two decide whether the grid reads as flat or as having depth.",
         "falloffReset": "Press this to put the falloff back to default. It only resets those two sliders \u2014 the two cover-shape switches are left alone.",
-        "latticeVignette": "The edge vignette lays a faint darkening around the queue collage page, drawing the eye to the posters in the middle. It is only a visual effect and does not touch the queue.",
-        "latticeTint": "The poster focus tint makes the playing, focused and hovered posters stand out. Turn it off and the rows for its intensity and its custom colour are hidden as well.",
-        "latticeIntensity": "“Overlay intensity” only exists once the tint is on. It is a percentage: at 0 there is no tint; higher makes ordinary posters darker and the playing one stand out more.",
-        "latticeCustomColor": "By default the tint is a gradient worked out from the current theme, so it changes with the theme. Turning on “Force a custom colour” pins it to one colour that no theme change moves.",
-        "latticePicker": "Only with it on does the colour picker appear below. The poster wall follows while you drag, and the colour is stored when you let go."
+
       },
       "panelCoverActions": {
         "appear": "On the Cover tab this row under the title is always there: actions for this song on the left, the way home and the settings at the right end. On other tabs the row is put away and only the like button stays, at the top.",

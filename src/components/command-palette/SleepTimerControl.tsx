@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Timer } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Theme } from '../../types';
-import { DioramaSettingsToggle } from '../visualizer/diorama/DioramaSettingsToggle';
+import { Toggle } from '../modal/settings/kit';
 
 // src/components/command-palette/SleepTimerControl.tsx
 
@@ -122,12 +122,9 @@ const SleepTimerControl: React.FC<SleepTimerControlProps> = ({
                             </div>
                         </div>
                     </div>
-                    <DioramaSettingsToggle
+                    <Toggle
                         checked={enabled}
-                        label={t('commandPalette.sleepTimerTitle', 'Sleep timer')}
                         onChange={onEnabledChange}
-                        theme={theme}
-                        isDaylight={isDaylight}
                     />
                 </div>
 

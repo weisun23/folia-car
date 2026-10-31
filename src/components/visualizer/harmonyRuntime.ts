@@ -1,8 +1,27 @@
 import type { Line, LyricBackgroundVocal, SubtitleContentMode, Word } from '../../types';
 import { resolveLyricAlternateText, resolveSubtitleContentMode } from '../../utils/lyrics/alternateText';
+import { layoutWithLines, prepareWithSegments } from '@chenglou/pretext';
+import { measurePrefixOffsets, rememberBounded } from './textMeasureCache';
 
 // src/components/visualizer/harmonyRuntime.ts
 // Builds the small discrete state used by the shared top harmony overlay.
+
+const harmonyGraphemeOffsetsCache = new Map<string, number[]>();
+const harmonyGraphemeSegmenter = typeof Intl !== 'undefined' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+
+/** 保留和声逐字扫色所需的测量，避免依赖已移除的歌词样式。 */
+export const measureHarmonyGraphemeOffsets = (text: string, fontPx: number, fontSpec: string): number[] => {
+    const key = `${fontPx}|${fontSpec}|${text}`;
+    const cached = harmonyGraphemeOffsetsCache.get(key);
+    if (cached) return cached;
+    const graphemes = harmonyGraphemeSegmenter ? Array.from(harmonyGraphemeSegmenter.segment(text), ({ segment }) => segment) : Array.from(text);
+    const offsets = measurePrefixOffsets(graphemes, prefix => {
+        const prepared = prepareWithSegments(prefix || ' ', fontSpec);
+        const layout = layoutWithLines(prepared, 99999, fontPx * 1.2);
+        return layout.lines[0]?.width ?? Math.max(prefix.length, 1) * fontPx * 0.6;
+    });
+    return rememberBounded(harmonyGraphemeOffsetsCache, key, offsets, 420);
+};
 
 export type HarmonyTokenStatus = 'waiting' | 'active' | 'passed' | 'static';
 

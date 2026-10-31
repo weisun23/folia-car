@@ -51,30 +51,30 @@ describe('motion settings store', () => {
     });
 
     it('restores the stored choices on load', async () => {
-        values.set('reduce_motion_lattice', 'true');
+        values.set('reduce_motion_collectionMorph', 'true');
         values.set('reduce_motion_follow_system', 'true');
         vi.resetModules();
         const fresh = await import('@/stores/useMotionSettingsStore');
         const state = fresh.useMotionSettingsStore.getState();
 
-        expect(state.reducedMotionSurfaces.lattice).toBe(true);
-        expect(state.reducedMotionSurfaces.monetBackground).toBe(false);
+        expect(state.reducedMotionSurfaces.collectionMorph).toBe(true);
+        expect(state.reducedMotionSurfaces.transitionOverlay).toBe(false);
         expect(state.followSystemReducedMotion).toBe(true);
     });
 
     it('ignores the system preference until the listener opts into following it', () => {
         useMotionSettingsStore.setState({ systemPrefersReducedMotion: true });
-        expect(readReducedMotion('lattice')).toBe(false);
+        expect(readReducedMotion('collectionMorph')).toBe(false);
 
         useMotionSettingsStore.getState().handleToggleFollowSystemReducedMotion(true);
-        expect(readReducedMotion('lattice')).toBe(true);
+        expect(readReducedMotion('collectionMorph')).toBe(true);
     });
 
     it('reduces only the surface that was switched off', () => {
-        useMotionSettingsStore.getState().handleToggleReducedMotionSurface('lattice', true);
+        useMotionSettingsStore.getState().handleToggleReducedMotionSurface('collectionMorph', true);
 
-        expect(readReducedMotion('lattice')).toBe(true);
-        expect(readReducedMotion('monetBackground')).toBe(false);
+        expect(readReducedMotion('collectionMorph')).toBe(true);
+        expect(readReducedMotion('transitionOverlay')).toBe(false);
         expect(readReducedMotion('settingsScroll')).toBe(false);
     });
 
@@ -87,13 +87,13 @@ describe('motion settings store', () => {
     });
 
     it('keeps a surface reduced when the system preference is also on', () => {
-        useMotionSettingsStore.getState().handleToggleReducedMotionSurface('lattice', true);
+        useMotionSettingsStore.getState().handleToggleReducedMotionSurface('collectionMorph', true);
         useMotionSettingsStore.setState({ followSystemReducedMotion: true, systemPrefersReducedMotion: true });
-        expect(readReducedMotion('lattice')).toBe(true);
+        expect(readReducedMotion('collectionMorph')).toBe(true);
 
         // 关掉跟随系统不应该把这一面自己的选择也一起关掉。
         useMotionSettingsStore.getState().handleToggleFollowSystemReducedMotion(false);
-        expect(readReducedMotion('lattice')).toBe(true);
+        expect(readReducedMotion('collectionMorph')).toBe(true);
         expect(readReducedMotion('uiMicroMotion')).toBe(false);
     });
 
@@ -113,11 +113,11 @@ describe('motion settings store', () => {
         });
 
         it('lists every reduced surface as a space separated word for `~=` selectors', () => {
-            useMotionSettingsStore.getState().handleToggleReducedMotionSurface('lattice', true);
+            useMotionSettingsStore.getState().handleToggleReducedMotionSurface('collectionMorph', true);
             useMotionSettingsStore.getState().handleToggleReducedMotionSurface('uiMicroMotion', true);
-            expect(attributes.get('data-reduce-motion')).toBe('lattice uiMicroMotion');
+            expect(attributes.get('data-reduce-motion')).toBe('collectionMorph uiMicroMotion');
 
-            useMotionSettingsStore.getState().handleToggleReducedMotionSurface('lattice', false);
+            useMotionSettingsStore.getState().handleToggleReducedMotionSurface('collectionMorph', false);
             expect(attributes.get('data-reduce-motion')).toBe('uiMicroMotion');
         });
 
@@ -136,10 +136,10 @@ describe('motion settings store', () => {
         });
 
         it('is already written when the module finishes loading', async () => {
-            values.set('reduce_motion_monetBackground', 'true');
+            values.set('reduce_motion_transitionOverlay', 'true');
             vi.resetModules();
             await import('@/stores/useMotionSettingsStore');
-            expect(attributes.get('data-reduce-motion')).toBe('monetBackground');
+            expect(attributes.get('data-reduce-motion')).toBe('transitionOverlay');
         });
     });
 });

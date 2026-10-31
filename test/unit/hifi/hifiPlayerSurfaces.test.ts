@@ -488,9 +488,9 @@ describe('the HiFi player surfaces', () => {
     describe('the controls tab', () => {
         const tiles = () => React.createElement(SoundTiles, { loopMode: 'off', onToggleLoop: vi.fn(), loopToggleDisabled: false });
 
-        it('keeps the loop, automix and effects tiles on the web route', () => {
+        it('keeps the loop and effects tiles on the web route', () => {
             draw(tiles());
-            expect(place.querySelectorAll('button')).toHaveLength(3);
+            expect(place.querySelectorAll('button')).toHaveLength(2);
             expect(place.querySelector('[data-ponder="audio-equalizer"]')).not.toBeNull();
         });
 

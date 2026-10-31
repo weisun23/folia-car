@@ -92,15 +92,12 @@ type PlaybackStoreState = ReturnType<typeof usePlaybackStore.getState>;
 const displayedSongKey = (song: SongResult | null) => (song ? getPlaybackSongKey(song) : null);
 
 /*
- * What playback.queueChanged reports moved: the queue array, FM / Stage, or the displayed song's key.
- * Folium 1.7: also the end of an automix blend (cancelled back to the outgoing song too, where the key
- * stays), so a mod whose replaceQueue was refused `transition` hears when to try again.
+ * 播放队列、私人 FM 或当前显示歌曲变化时报告队列状态。
  */
 const queueOutlineChanged = (state: PlaybackStoreState, previous: PlaybackStoreState) => {
     if (
         state.playQueue !== previous.playQueue
         || state.isFmMode !== previous.isFmMode
-        || (previous.transitionDisplay !== null && state.transitionDisplay === null)
     ) {
         return true;
     }

@@ -15,14 +15,11 @@ import { getObservedMedia } from '../services/hifi/hifiMediaShim';
 type UseNavidromeScrobbleReporterParams = {
     audioRef: RefObject<HTMLAudioElement | null>;
     currentSong: SongResult | null;
-    /** Changes when automix hands playback to the other deck, so the listeners follow it. */
-    activeDeck: string;
 };
 
 export const useNavidromeScrobbleReporter = ({
     audioRef,
     currentSong,
-    activeDeck,
 }: UseNavidromeScrobbleReporterParams): void => {
     const currentSongRef = useRef<SongResult | null>(currentSong);
     const trackerRef = useRef<NavidromeScrobbleSessionTracker | null>(null);
@@ -136,5 +133,5 @@ export const useNavidromeScrobbleReporter = ({
         // under-report and needs the exit track driven from the settle path instead of the active deck.
         //
         // `playbackRoute` rebinds them between a deck and the HiFi media shim, which no deck swap signals.
-    }, [audioRef, activeDeck, playbackRoute]);
+    }, [audioRef, playbackRoute]);
 };

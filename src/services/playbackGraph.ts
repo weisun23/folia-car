@@ -14,8 +14,8 @@ type BuildPlaybackGraphParams = {
     context: AudioContext;
     /** Where the mix lands. Everything downstream of here is per-listener, not per-track. */
     analyser: AnalyserNode;
-    /** Wires both automix decks into the shared mix point. Returns false if a deck is missing. */
-    connectDecks: (context: AudioContext, output: AudioNode) => boolean;
+    /** 将普通播放器接入输出，元素未挂载时返回 false。 */
+    connectSource: (context: AudioContext, output: AudioNode) => boolean;
     equalizerNodesRef: { current: BiquadFilterNode[] };
     settings: AudioEqualizerSettings;
 };
@@ -25,27 +25,25 @@ export type PlaybackGraph = {
     gainNode: GainNode;
     /**
      * Play/pause fade, unity at rest. Its own node because the volume node is rewritten by
-     * syncOutputGain on every volume, mute and track start, and the deck gains belong to automix.
+     * syncOutputGain on every volume, mute and track start.
      * Owned by services/playbackFade; nothing else may write it.
      */
     fadeNode: GainNode;
     effectChain: AudioEffectChain;
-    /** False when a deck was missing, so automix will stay idle. Audio still flows. */
-    decksConnected: boolean;
+    /** 音源元素尚未连接时为 false，供播放器报告设置失败。 */
+    sourceConnected: boolean;
 };
 
 export const buildPlaybackGraph = ({
     context,
     analyser,
-    connectDecks,
+    connectSource,
     equalizerNodesRef,
     settings,
 }: BuildPlaybackGraphParams): PlaybackGraph => {
-    // The shared mix point. Both decks land here, so the equaliser and the analyser each exist
-    // once and see the sum: the tone never steps mid-blend and the visualiser draws what is
-    // actually being heard.
+    // 保留音源、均衡器、音效、音量和暂停淡入淡出的既有顺序。
     const mixNode = context.createGain();
-    const decksConnected = connectDecks(context, mixNode);
+    const sourceConnected = connectSource(context, mixNode);
 
     // Keeps a stable seam between the equalizer bands and the effect chain.
     const equalizerOutput = context.createGain();
@@ -105,5 +103,5 @@ export const buildPlaybackGraph = ({
         + ` noise ${settings.effects.noise}, crush ${settings.effects.crush}, punch ${settings.effects.punch})`,
     );
 
-    return { gainNode, fadeNode, effectChain, decksConnected };
+    return { gainNode, fadeNode, effectChain, sourceConnected };
 };

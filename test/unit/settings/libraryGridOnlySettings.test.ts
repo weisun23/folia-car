@@ -3,9 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { CommandPaletteContext } from '@/components/command-palette/types';
 
 // test/unit/settings/libraryGridOnlySettings.test.ts
-// 设置里只对一种资料库界面起作用的项，在别的界面下不出现：首页卡片样式、记住首页卡片位置、「网格卡片」整组、
-// 海报墙按钮的滑动去向只在网格生效时出现；正在播放卡片的「在首页显示」在 bravais（墙）下不出现（卡片在墙上常在）。
-// 这里钉住设置搜索与对应命令的可用性，页面本身与它们读同一个谓词。
+// 精简后只保留网格；旧 Bravais 选择回退时仍应显示实际可用的网格设置。
 
 const echo = (key: string) => key;
 
@@ -34,7 +32,7 @@ const searchTargets = async () => {
 const GRID_ONLY_TARGETS = ['grid3dCardStyle', 'rememberHomeCardPosition', 'gridViewCardSettings', 'gridViewFullBleedCover', 'gridSlideTarget'];
 
 describe('settings that only one library UI reads', () => {
-    it('are found by the search only under the UI that reads them', async () => {
+    it('保留网格设置搜索，旧界面选择回退后同样可用', async () => {
         await useSuite('grid');
         const underGrid = await searchTargets();
         for (const target of GRID_ONLY_TARGETS) expect(underGrid.has(target), target).toBe(true);
@@ -42,8 +40,8 @@ describe('settings that only one library UI reads', () => {
 
         await useSuite('bravais');
         const underBravais = await searchTargets();
-        for (const target of GRID_ONLY_TARGETS) expect(underBravais.has(target), target).toBe(false);
-        expect(underBravais.has('stageTrackPillOnHome')).toBe(false);
+        for (const target of GRID_ONLY_TARGETS) expect(underBravais.has(target), target).toBe(true);
+        expect(underBravais.has('stageTrackPillOnHome')).toBe(true);
         // 首页入口保留；电脑快捷键已移除，不再作为任一界面的设置出现。
         expect(underBravais.has('homeTabsVisibility')).toBe(true);
         expect(underBravais.has('gridPaletteHotkey')).toBe(false);

@@ -73,9 +73,6 @@ export const LyricStylePicture: React.FC<LyricStylePictureProps> = memo(({ mode,
             modSettings,
             modTunings,
         },
-        look.cappellaCustomEmojiImages,
-        look.cappellaCustomAvatarImages,
-        look.monetPortraitImage,
     );
 
     return (

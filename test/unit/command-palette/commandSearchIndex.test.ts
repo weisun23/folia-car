@@ -86,7 +86,7 @@ describe('command search index', () => {
             ['sleep-timer', 'sleep timer'],
             ['playback-fm-mode', 'personal fm mode'],
             ['visualizer-picker', 'pick a visualizer'],
-            ['visualizer-sonnet', 'visualizer: sonnet'],
+            ['visualizer-still', 'visualizer: still'],
         ];
 
         expected.forEach(([id, term]) => {

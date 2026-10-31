@@ -12,7 +12,6 @@ import {
     hasWordSegmentationOverride,
     segmentLyricWords,
 } from '../../../../src/utils/lyrics/wordSegmentation';
-import { getLyricsSignature } from '../../../../src/components/visualizer/songHandover';
 import { buildPostLyricLayoutUnits } from '../../../../src/utils/lyrics/cjkSemanticLayout';
 import type { Line, LyricData, Word } from '../../../../src/types';
 import { GOLDEN, KNOWN_GAPS } from './corpus';
@@ -207,7 +206,7 @@ describe('segmentLyricWords with icu-folia', () => {
     });
 });
 
-describe('cache keys and the lyric signature see the icu-folia split', () => {
+describe('cache keys see the icu-folia split', () => {
     it('keys a baked split, and keeps it apart from a saved split of the same shape', () => {
         const auto = line('故事的结局', { autoWordSegments: ['故事的', '结局'] });
         const saved = line('故事的结局', { wordSegments: ['故事的', '结局'] });
@@ -216,11 +215,7 @@ describe('cache keys and the lyric signature see the icu-folia split', () => {
         expect(getWordSegmentationKey(auto)).not.toBe(getWordSegmentationKey(saved));
     });
 
-    it('changes the lyric signature when the split is baked onto lyrics already on screen', () => {
-        const plain = [line('故事的结局'), line('你好')];
-        const baked = plain.map(source => ({ ...source, autoWordSegments: segmentIcuFolia(source.fullText)! }));
-        expect(getLyricsSignature(baked)).not.toBe(getLyricsSignature(plain));
-    });
+
 });
 
 describe('applyAutoWordSegmentation', () => {

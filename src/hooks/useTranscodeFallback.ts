@@ -11,6 +11,7 @@ import { setStatusMessage } from '../stores/useStatusMessageStore';
 import { usePlaybackStore } from '../stores/usePlaybackStore';
 import { getPlaybackSongKey, isLocalPlaybackSong, isNavidromePlaybackSong } from '../utils/appPlaybackGuards';
 import i18n from '../i18n/config';
+import { startOfAskedSong } from '../components/app/playback/currentSong';
 
 // Coordinates asynchronous recovery ownership without rebuilding the playback graph or song state.
 
@@ -25,9 +26,6 @@ type UseTranscodeFallbackParams = {
     shouldAutoPlayRef: MutableRefObject<boolean>;
     getRecoveryTarget: (element: HTMLAudioElement) => PlaybackRecoveryTarget | null;
     replaceRecoverySource: (element: HTMLAudioElement, failedSource: string, nextSource: string) => boolean;
-    clearFailedWarmSource: (element: HTMLAudioElement, failedSource: string) => void;
-    abortTransition: () => void;
-    handleTailEnded: () => void;
     skipAfterPlaybackFailure: () => void;
 };
 
@@ -39,17 +37,12 @@ export function useTranscodeFallback({
     shouldAutoPlayRef,
     getRecoveryTarget,
     replaceRecoverySource,
-    clearFailedWarmSource,
-    abortTransition,
-    handleTailEnded,
     skipAfterPlaybackFailure,
 }: UseTranscodeFallbackParams) {
     const enabled = useAudioSettingsStore(state => state.enableTranscodeFallback);
     const generationRef = useRef(0);
     const activeRequestsRef = useRef(new Map<string, string>());
-    // Keyed by the song's source revision rather than by the media element: the automix arming
-    // effect re-arms the warm deck with the same URL on every timeupdate, so a track FFmpeg cannot
-    // decode would otherwise respawn a failing job several times a second for the whole arm window.
+    // 同一失败源只尝试一次转码，避免连续 error 事件重复拉起任务。
     const failedRepresentationsRef = useRef(new Set<string>());
 
     useEffect(() => {
@@ -69,11 +62,6 @@ export function useTranscodeFallback({
         const target = getRecoveryTarget(element);
         if (!target) return false;
 
-        if (target.role === 'tail') {
-            handleTailEnded();
-            return true;
-        }
-
         const song = target.song;
         const canRecover = Boolean(
             enabled
@@ -89,32 +77,32 @@ export function useTranscodeFallback({
         const bindingKey = `${target.deck}:${failedSource}`;
         if (activeRequestsRef.current.has(bindingKey)) return true;
 
-        // A remembered failure still owns the error - it clears the warm slot or skips the track,
+        // A remembered failure still owns the error and skips the track,
         // the same way the first attempt did - it just does not start another transcode or toast.
         const failureKey = `${getPlaybackSongKey(song)}:${song.playbackSourceRevision ?? ''}:${failedSource}`;
         if (failedRepresentationsRef.current.has(failureKey)) {
-            if (target.role === 'warm') {
-                clearFailedWarmSource(element, failedSource);
-            } else {
-                abortTransition();
-                skipAfterPlaybackFailure();
-            }
+            // 重播已失败的源仍要完成错误处理，避免错误被接管后停在静音状态。
+            skipAfterPlaybackFailure();
             return true;
         }
 
         const generation = generationRef.current;
+        const songStart = startOfAskedSong();
+        const targetIsCurrent = () => {
+            const latest = getRecoveryTarget(element);
+            return startOfAskedSong() === songStart && Boolean(latest?.song && latest.source === failedSource && getPlaybackSongKey(latest.song) === getPlaybackSongKey(song));
+        };
         const resumeAt = Math.max(0, element.currentTime || currentTime.get());
-        const wantsPlayback = target.role === 'active' && (
+        const wantsPlayback = (
             (!element.paused && !element.ended)
             || usePlaybackStore.getState().playerState === PlayerState.PLAYING
             || shouldAutoPlayRef.current
         );
 
-        if (target.role === 'active') abortTransition();
         setStatusMessage({ type: 'info', text: i18n.t('status.transcodeFallbackStarting') });
 
         void (async () => {
-            const request = startPlayableTranscode(song, failedSource, localSongs, target.role === 'warm' ? 'warm' : 'playback');
+            const request = startPlayableTranscode(song, failedSource, localSongs, 'playback');
             const requestId = request.requestId;
             activeRequestsRef.current.set(bindingKey, requestId);
             console.info('[TranscodeFallback] recovery-start', {
@@ -130,15 +118,13 @@ export function useTranscodeFallback({
                     new Error(result.message || 'Transcode failed'),
                     { code: result.errorCode },
                 );
-                if (generationRef.current !== generation) return;
+                if (generationRef.current !== generation || !targetIsCurrent()) return;
+                // 歌曲切换可能早于 effect 的代次更新，拒绝旧歌曲迟到的恢复结果。
                 registerPlaybackRepresentation(representation);
 
-                if (target.role === 'active') {
-                    const latestTime = currentTime.get();
-                    pendingResumeTimeRef.current = Number.isFinite(latestTime) ? Math.max(0, latestTime) : resumeAt;
-                    shouldAutoPlayRef.current = wantsPlayback
-                        && usePlaybackStore.getState().playerState !== PlayerState.PAUSED;
-                }
+                const latestTime = currentTime.get();
+                pendingResumeTimeRef.current = Number.isFinite(latestTime) ? Math.max(0, latestTime) : resumeAt;
+                shouldAutoPlayRef.current = wantsPlayback && usePlaybackStore.getState().playerState !== PlayerState.PAUSED;
                 if (!replaceRecoverySource(element, failedSource, representation.url)) return;
                 console.info('[TranscodeFallback] source-replaced', {
                     requestId,
@@ -148,7 +134,7 @@ export function useTranscodeFallback({
                 });
                 setStatusMessage({ type: 'success', text: i18n.t('status.transcodeFallbackReady') });
             } catch (error) {
-                if (generationRef.current !== generation) return;
+                if (generationRef.current !== generation || !targetIsCurrent()) return;
                 const code = (error as { code?: string }).code || 'TRANSCODE_FAILED';
                 // A cancellation is this hook's own doing, not a verdict on the source.
                 if (code !== 'CANCELLED') {
@@ -164,8 +150,7 @@ export function useTranscodeFallback({
                     code,
                 });
                 setStatusMessage({ type: 'error', text: i18n.t('status.transcodeFallbackFailed') });
-                if (target.role === 'warm') clearFailedWarmSource(element, failedSource);
-                else skipAfterPlaybackFailure();
+                skipAfterPlaybackFailure();
             } finally {
                 if (requestId && activeRequestsRef.current.get(bindingKey) === requestId) {
                     activeRequestsRef.current.delete(bindingKey);
@@ -174,12 +159,9 @@ export function useTranscodeFallback({
         })();
         return true;
     }, [
-        abortTransition,
-        clearFailedWarmSource,
         currentTime,
         enabled,
         getRecoveryTarget,
-        handleTailEnded,
         localSongs,
         pendingResumeTimeRef,
         replaceRecoverySource,

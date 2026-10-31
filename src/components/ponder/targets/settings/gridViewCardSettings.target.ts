@@ -103,6 +103,6 @@ export default {
     hoverSelector: '[data-settings-anchor="gridViewCardSettings"]',
     // 只有网格界面有这一组（设置页同一个谓词），别的资料库界面下无处可讲。
     isAvailable: isGridLibraryActive,
-    relatedTargetIds: ['grid3d-card-style', 'lattice-style-settings', 'grid-view-page'],
+    relatedTargetIds: ['grid3d-card-style', 'grid-view-page'],
     scenes: [coverShape, falloff],
 } satisfies PonderTargetDefinition;

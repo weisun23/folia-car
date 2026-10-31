@@ -3,9 +3,9 @@ import path from 'node:path';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_DIORAMA_TUNING, DEFAULT_SONNET_TUNING, type VisualizerMode } from '../../../src/types';
+import { DEFAULT_CLASSIC_TUNING, type VisualizerMode } from '../../../src/types';
 import type { VisualizerSharedProps } from '../../../src/components/visualizer/definition';
-import dioramaTuning from '../../../src/components/visualizer/diorama/tuning';
+import classicTuning from '../../../src/components/visualizer/classic/tuning';
 import {
     applyVisualizerTuning,
     applyVisualizerTuningsToSettings,
@@ -28,51 +28,39 @@ describe('visualizer tuning registry', () => {
     });
 
     it('reads a style its own tuning: the stored object itself, or its defaults when there is none', () => {
-        const stored = { ...DEFAULT_DIORAMA_TUNING };
+        const stored = { ...DEFAULT_CLASSIC_TUNING };
 
-        expect(dioramaTuning.read({ diorama: stored })).toBe(stored);
-        expect(dioramaTuning.read({})).toBe(DEFAULT_DIORAMA_TUNING);
-        expect(dioramaTuning.read()).toBe(DEFAULT_DIORAMA_TUNING);
+        expect(classicTuning.read({ classic: stored })).toBe(stored);
+        expect(classicTuning.read({})).toBe(DEFAULT_CLASSIC_TUNING);
+        expect(classicTuning.read()).toBe(DEFAULT_CLASSIC_TUNING);
     });
 
     // The mod export window hands the bundle over only as the third argument; a style without `apply`
     // reads it from the props.
     it('puts the bundle on the props for a style with apply and for one without', () => {
-        const stored = { ...DEFAULT_DIORAMA_TUNING };
-        const bundle = { diorama: stored };
+        const stored = { ...DEFAULT_CLASSIC_TUNING };
+        const bundle = { classic: stored };
         const bare = {} as VisualizerSharedProps;
 
-        const withApply = applyVisualizerTuning('diorama', bare, bundle);
+        const withApply = applyVisualizerTuning('classic', bare, bundle);
         const withoutApply = applyVisualizerTuning('no-such-style' as VisualizerMode, bare, bundle);
 
         expect(withApply.visualizerTunings).toBe(bundle);
         expect(withoutApply.visualizerTunings).toBe(bundle);
-        expect(dioramaTuning.read(withoutApply.visualizerTunings)).toBe(stored);
-        expect(applyVisualizerTuning('diorama', bare)).toBe(bare);
+        expect(classicTuning.read(withoutApply.visualizerTunings)).toBe(stored);
+        expect(applyVisualizerTuning('classic', bare)).toBe(bare);
     });
 
-    it('collects and applies Diorama tuning through its discovered adapter', () => {
-        const handleSetDioramaTuning = vi.fn();
+    it('collects and applies Classic tuning through its discovered adapter', () => {
+        const handleSetClassicTuning = vi.fn();
         const settings = {
-            dioramaTuning: DEFAULT_DIORAMA_TUNING,
-            handleSetDioramaTuning,
+            classicTuning: DEFAULT_CLASSIC_TUNING,
+            handleSetClassicTuning,
         };
 
-        expect(collectVisualizerTunings(settings).diorama).toEqual(DEFAULT_DIORAMA_TUNING);
-        applyVisualizerTuningsToSettings(settings, { diorama: DEFAULT_DIORAMA_TUNING });
-        expect(handleSetDioramaTuning).toHaveBeenCalledWith(DEFAULT_DIORAMA_TUNING);
-    });
-
-    it('collects and applies Sonnet tuning through its discovered adapter', () => {
-        const handleSetSonnetTuning = vi.fn();
-        const settings = {
-            sonnetTuning: DEFAULT_SONNET_TUNING,
-            handleSetSonnetTuning,
-        };
-
-        expect(collectVisualizerTunings(settings).sonnet).toEqual(DEFAULT_SONNET_TUNING);
-        applyVisualizerTuningsToSettings(settings, { sonnet: DEFAULT_SONNET_TUNING });
-        expect(handleSetSonnetTuning).toHaveBeenCalledWith(DEFAULT_SONNET_TUNING);
+        expect(collectVisualizerTunings(settings).classic).toEqual(DEFAULT_CLASSIC_TUNING);
+        applyVisualizerTuningsToSettings(settings, { classic: DEFAULT_CLASSIC_TUNING });
+        expect(handleSetClassicTuning).toHaveBeenCalledWith(DEFAULT_CLASSIC_TUNING);
     });
 
     // The renderer, the OBS source and the mod export all take the bundle from this hook.
@@ -86,7 +74,6 @@ describe('visualizer tuning registry', () => {
         const state = useVisualizerSettingsStore.getState();
 
         expect(Object.keys(tunings).sort()).toEqual(getVisualizerTuningModes().sort());
-        expect(tunings.diorama).toBe(state.dioramaTuning);
-        expect(tunings.sonnet).toBe(state.sonnetTuning);
+        expect(tunings.classic).toBe(state.classicTuning);
     });
 });

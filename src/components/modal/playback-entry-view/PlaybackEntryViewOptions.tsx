@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LatticeViewArt, PlayerViewArt, StayViewArt } from './playbackEntryViewArt';
+import { PlayerViewArt, StayViewArt } from './playbackEntryViewArt';
 import { OnboardingChoiceCards, type OnboardingChoiceArt, type OnboardingChoiceCard } from './OnboardingChoiceCards';
 import type { PlaybackEntryView } from '../../../stores/usePlaybackEntryViewStore';
 
@@ -20,7 +20,6 @@ type PlaybackEntryViewOptionsProps = {
 
 const OPTIONS: Array<{ value: PlaybackEntryView; art: OnboardingChoiceArt; i18nKey: string }> = [
     { value: 'player', art: PlayerViewArt, i18nKey: 'player' },
-    { value: 'lattice', art: LatticeViewArt, i18nKey: 'lattice' },
     { value: 'stay', art: StayViewArt, i18nKey: 'stay' },
 ];
 

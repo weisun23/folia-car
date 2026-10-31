@@ -1,11 +1,9 @@
 import { collectVisualizerTunings } from '../../components/visualizer/tuningRegistry';
 import { readStoredThemeAutoGenerateEnabled, readStoredThemeAutoSwitchEnabled, readStoredThemeGenerationSource } from '../themePreferences';
 import { useVisualizerSettingsStore } from '../../stores/useVisualizerSettingsStore';
-import { toStoredSmartBeat } from '../../stores/visualizerSettingsPersistence';
 import { useTypographySettingsStore } from '../../stores/useTypographySettingsStore';
 import { useThemeSettingsStore } from '../../stores/useThemeSettingsStore';
 import { useStageSettingsStore } from '../../stores/useStageSettingsStore';
-import { useLibraryWallLookStore } from '../../stores/useLibraryWallLookStore';
 import { usePlayerChromeSettingsStore } from '../../stores/usePlayerChromeSettingsStore';
 
 // src/services/obs/visualSettingsConfig.ts
@@ -39,8 +37,6 @@ export function buildVisualSettingsConfig(): Record<string, unknown> {
     // them out here made the two OBS paths disagree — and a copied config silently lost the cover-color,
     // geometric-background and vignette toggles on re-import.
     useCoverColorBg: storeThemeSettings.useCoverColorBg,
-    disableVisualizerGeometricBackground: storeVisualizer.disableVisualizerGeometricBackground,
-    disableVisualizerVignette: storeVisualizer.disableVisualizerVignette,
     // Static mode is not merely an audio-reactivity switch: it selects the low-motion branch inside
     // several renderers, so a web overlay without it animates where the main window does not.
     staticMode: storeThemeSettings.staticMode,
@@ -74,26 +70,7 @@ export function buildVisualSettingsConfig(): Record<string, unknown> {
     // Frozen: the 13 lyric-style tunings below predate the visualizerTunings bundle, which carries any
     // new style. Do not add a lyric style here.
     classicTuning: storeVisualizer.classicTuning,
-    cadenzaTuning: storeVisualizer.cadenzaTuning,
-    partitaTuning: storeVisualizer.partitaTuning,
-    fumeTuning: storeVisualizer.fumeTuning,
-    claddaghTuning: storeVisualizer.claddaghTuning,
-    cappellaTuning: storeVisualizer.cappellaTuning,
-    tiltTuning: storeVisualizer.tiltTuning,
-    dioramaTuning: storeVisualizer.dioramaTuning,
-    monetBackgroundTuning: storeVisualizer.monetBackgroundTuning,
-    nomandBackgroundTuning: storeVisualizer.nomandBackgroundTuning,
-    latentBackgroundTuning: storeVisualizer.latentBackgroundTuning,
-    soraBackgroundTuning: storeVisualizer.soraBackgroundTuning,
-    monetTuning: storeVisualizer.monetTuning,
-    pendoloTuning: storeVisualizer.pendoloTuning,
-    sonnetTuning: storeVisualizer.sonnetTuning,
     // With the one switch an older build reads (toStoredSmartBeat).
-    smartBeat: toStoredSmartBeat(storeVisualizer.smartBeat),
-    temperaTuning: storeVisualizer.temperaTuning,
-    lumiereTuning: storeVisualizer.lumiereTuning,
-    urlBackgroundList: storeVisualizer.urlBackgroundList,
-    urlBackgroundSelectedId: storeVisualizer.urlBackgroundSelectedId,
     // The now playing card. Not a visualizer setting, but it is chrome the listener sees over the
     // same picture, and all three legs are needed together: the mode alone restores a card that
     // hides after someone else's timeout, and on a page the importer never asked for.
@@ -104,17 +81,11 @@ export function buildVisualSettingsConfig(): Record<string, unknown> {
     // The bravais wall's collection stack edges (a tile look, so it travels with a shared look by the
     // settings rule). The wall's transparency and windows per block deliberately stay out — the user
     // decided so; see useLibraryWallLookStore.
-    libraryWallStackEdges: useLibraryWallLookStore.getState().collectionStackEdges,
     // The bravais info strip's material (always see-through, or the solid preset) and how the
     // visualizer behind the wall is drawn (lyrics, blur): visual settings with no user exception,
     // so they travel with a shared look as well.
-    libraryWallSeamClear: useLibraryWallLookStore.getState().seamClear,
-    libraryWallSeamStyle: useLibraryWallLookStore.getState().seamStyle,
-    libraryWallBackdropLyrics: useLibraryWallLookStore.getState().backdropLyrics,
-    libraryWallBackdropBlur: useLibraryWallLookStore.getState().backdropBlur,
     // Which way the info strip opens (a column split, a row split across the wall, or by the screen's
     // shape): part of the wall's look, no user exception.
-    libraryWallSeamDirection: useLibraryWallLookStore.getState().seamDirection,
     // The frosted bar behind the player page's titlebar: a look of the player page, no user exception.
     // The OBS overlay draws no titlebar and ignores it; it rides along so a copied look keeps it.
     playerHeaderBlur: usePlayerChromeSettingsStore.getState().playerHeaderBlur,

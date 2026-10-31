@@ -150,25 +150,18 @@ describe('ponder registry', () => {
         expect(findPonderTarget('grid-page')?.scenes.length).toBeGreaterThanOrEqual(5);
         expect(findPonderTarget('grid-view-page')?.scenes.length).toBeGreaterThanOrEqual(5);
         expect(findPonderTarget('local-grid-map-page')?.scenes.length).toBeGreaterThanOrEqual(3);
-        expect(findPonderTarget('lattice-page')?.scenes.length).toBeGreaterThanOrEqual(4);
-        expect(findPonderTarget('bravais-wall')?.scenes.length).toBeGreaterThanOrEqual(6);
     });
 
     it('surfaceState 引用的结果层都由对应 surface 实现', () => {
         const states: Partial<Record<PonderSurfaceKind, Set<string>>> = {
             'grid-page': new Set(['tab-switched', 'collection-open', 'map-open', 'search-open', 'command-open']),
             'grid-view-page': new Set(['card-focused', 'info-open', 'filter-open']),
-            'lattice-page': new Set(['wall-panned', 'poster-focused', 'poster-expanded', 'tools-open', 'lights-off', 'command-open']),
             'player-bar': new Set(['title-hovered', 'slots-shuffle', 'slots-volume', 'collapsed']),
             'player-page': new Set(['palette-open', 'palette-closed', 'panel-open']),
             'side-panel': new Set(['cover-tab', 'source-tab', 'controls-tab', 'queue-tab', 'account-tab', 'controls-mode-list', 'fm-tab', 'source-tab-file-dialog']),
-            'lattice-chrome': new Set(['slots-swapped', 'bottom-bar-shown']),
-            'bravais-seam-strip': new Set(['spine', 'strip-again', 'strip-more', 'hidden', 'list-panel']),
-            'bravais-seam-home': new Set(['home-local', 'account-open', 'base-again', 'menu-open', 'filtering', 'search-open', 'tools-open']),
             'lyrics-animation-settings': new Set(['playground-open']),
             'theme-settings': new Set(['theme-park-open']),
             'grid-view-card-settings': new Set(['full-bleed-on']),
-            'lattice-style-settings': new Set(['tint-on', 'custom-color-on']),
             'grid-action-button': new Set(['list-open', 'slide-target-open']),
             'grid-view-cards': new Set(['metadata-pencil', 'edit-mode']),
             'local-folder-actions': new Set(['delete-confirm']),
@@ -184,11 +177,6 @@ describe('ponder registry', () => {
             'vis-playground': new Set(['hotspots-visible', 'section-background', 'section-common', 'section-subtitle']),
             'theme-park': new Set(['save-blocked']),
             'lyric-export': new Set(['running']),
-            'bravais-wall': new Set([
-                'wall-panned', 'wall-scrolled', 'tab-out', 'tab-seam', 'tab-in-0', 'tab-in-1', 'tab-in-2', 'artist-color',
-                'open-ring-0', 'open-ring-1', 'open-ring-2', 'open-ring-3', 'open-seam', 'back-seam', 'back-ring-0', 'back-ring-1', 'back-ring-2',
-                'focus-expanded', 'focus-queued', 'focus-playing', 'tools-open', 'look-windows', 'look-clear', 'look-solid', 'lattice-handoff',
-            ]),
             'sign-in': new Set(['window-open', 'window-account']),
             'lyric-match': new Set(['picked', 'local-file']),
             'lyric-style': new Set([

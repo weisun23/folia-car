@@ -14,12 +14,12 @@ import { create } from 'zustand';
 import { getVisualizerModeLabel } from '../components/visualizer/registry';
 import type { StoredTuning, VisualizerTuningSettings } from '../components/visualizer/tuningDefinition';
 import { getBackgroundSettingsSlices, getStoredVisualizerTunings } from '../components/visualizer/tuningRegistry';
-import { type SmartBeatSettings, type VisualizerBackgroundMode, type VisualizerFrameRate, type VisualizerMode } from '../types';
+import { type VisualizerBackgroundMode, type VisualizerFrameRate, type VisualizerMode } from '../types';
 import { VISUALIZER_FRAME_RATE_STORAGE_KEY, setGlobalVisualizerFrameRate } from '../utils/frameRateLimiter';
 import { GLOW_BLUR_QUANTIZE_STORAGE_KEY, readStoredGlowBlurQuantize, setGlowBlurQuantized } from '../utils/glowBlurQuantize';
 import i18n from '../i18n/config';
 import { setStatusMessage } from './useStatusMessageStore';
-import { SMART_BEAT_STORAGE_KEY, type SmartBeatPatch, VISUALIZER_OPACITY_STORAGE_KEY, readStoredBackgroundOpacity, readStoredSmartBeatSettings, resolveSmartBeatSettings, readStoredTuning, readStoredVisualizerBackgroundMode, readStoredVisualizerFrameRate, readStoredVisualizerMode, readStoredVisualizerOpacity, toStoredSmartBeat, writeStoredTuning } from './visualizerSettingsPersistence';
+import { VISUALIZER_OPACITY_STORAGE_KEY, readStoredBackgroundOpacity, readStoredTuning, readStoredVisualizerBackgroundMode, readStoredVisualizerFrameRate, readStoredVisualizerMode, readStoredVisualizerOpacity, writeStoredTuning } from './visualizerSettingsPersistence';
 import { getStoredBoolean, setStoredBoolean, setStoredString } from './storagePrimitives';
 import { RANDOM_VISUALIZER_MODES_STORAGE_KEY, readStoredRandomVisualizerModes } from './visualizerSettingsPersistence';
 import { normalizeRandomVisualizerModes, type RandomVisualizerMode } from '../utils/randomVisualizerModes';
@@ -27,8 +27,6 @@ import { normalizeRandomVisualizerModes, type RandomVisualizerMode } from '../ut
 export type SetVisualizerModeOptions = { notify?: boolean; preserveRandom?: boolean };
 
 type OwnSettingsState = {
-    disableVisualizerVignette: boolean;
-    disableVisualizerGeometricBackground: boolean;
     backgroundOpacity: number;
     visualizerOpacity: number;
     visualizerBackgroundMode: VisualizerBackgroundMode | null;
@@ -38,10 +36,6 @@ type OwnSettingsState = {
     randomVisualizerModes: RandomVisualizerMode[];
     /** Snap animated glow blur radii to a bounded set. See components/visualizer/wordGlow.ts. */
     glowBlurQuantize: boolean;
-    /** 智能动感模式, shared by every visualizer and background that draws beat FX: no one style's tuning. */
-    smartBeat: SmartBeatSettings;
-    handleToggleDisableVisualizerVignette: (disable: boolean) => void;
-    handleToggleDisableVisualizerGeometricBackground: (disable: boolean) => void;
     handleSetBackgroundOpacity: (opacity: number) => void;
     handleSetVisualizerOpacity: (opacity: number) => void;
     handleSetVisualizerBackgroundMode: (mode: VisualizerBackgroundMode) => void;
@@ -51,7 +45,6 @@ type OwnSettingsState = {
     handleToggleRandomVisualizerModePerSong: (enable: boolean, options?: { notify?: boolean }) => void;
     handleSetRandomVisualizerModes: (modes: readonly VisualizerMode[]) => void;
     handleToggleGlowBlurQuantize: (enable: boolean) => void;
-    handleSetSmartBeat: (patch: SmartBeatPatch) => void;
 };
 
 export type VisualizerSettingsState = OwnSettingsState & VisualizerTuningSettings;
@@ -105,8 +98,6 @@ const declaredFields = (set: (fields: object) => void, get: () => Fields) => {
 
 export const useVisualizerSettingsStore = create<VisualizerSettingsState>((set, get) => ({
     ...declaredFields(set as (fields: object) => void, get as unknown as () => Fields),
-    disableVisualizerVignette: getStoredBoolean('disable_visualizer_vignette', false),
-    disableVisualizerGeometricBackground: getStoredBoolean('disable_visualizer_geometric_background', false),
     backgroundOpacity: readStoredBackgroundOpacity(),
     visualizerOpacity: readStoredVisualizerOpacity(),
     visualizerBackgroundMode: readStoredVisualizerBackgroundMode(),
@@ -115,28 +106,6 @@ export const useVisualizerSettingsStore = create<VisualizerSettingsState>((set, 
     randomVisualizerModePerSong: getStoredBoolean('random_visualizer_mode_per_song', false),
     randomVisualizerModes: readStoredRandomVisualizerModes(),
     glowBlurQuantize: readStoredGlowBlurQuantize(),
-    smartBeat: readStoredSmartBeatSettings(),
-    handleSetSmartBeat: (patch) => {
-        const next = resolveSmartBeatSettings(patch, get().smartBeat);
-        if (typeof window !== 'undefined') localStorage.setItem(SMART_BEAT_STORAGE_KEY, JSON.stringify(toStoredSmartBeat(next)));
-        set({ smartBeat: next });
-    },
-    handleToggleDisableVisualizerVignette: (disable) => {
-        setStoredBoolean('disable_visualizer_vignette', disable);
-        set({ disableVisualizerVignette: disable });
-        setStatusMessage({
-            type: 'info',
-            text: i18n.t('notifications.' + (disable ? 'vignetteOff' : 'vignetteOn')),
-        });
-    },
-    handleToggleDisableVisualizerGeometricBackground: (disable) => {
-        setStoredBoolean('disable_visualizer_geometric_background', disable);
-        set({ disableVisualizerGeometricBackground: disable });
-        setStatusMessage({
-            type: 'info',
-            text: i18n.t('notifications.' + (disable ? 'geometricBgHidden' : 'geometricBgShown')),
-        });
-    },
     handleSetBackgroundOpacity: (opacity) => {
         if (typeof window !== 'undefined') {
             localStorage.setItem('background_opacity', String(opacity));
@@ -221,22 +190,16 @@ export const useVisualizerSettingsStore = create<VisualizerSettingsState>((set, 
 export const selectVisualizerSettingsSnapshot = (state: VisualizerSettingsState) => ({
     ...Object.fromEntries(declaredFieldNames.map(name => [name, (state as unknown as Fields)[name]])) as unknown as VisualizerTuningSettings,
     backgroundOpacity: state.backgroundOpacity,
-    disableVisualizerGeometricBackground: state.disableVisualizerGeometricBackground,
-    disableVisualizerVignette: state.disableVisualizerVignette,
     handleResetVisualizerBackgroundMode: state.handleResetVisualizerBackgroundMode,
     handleSetBackgroundOpacity: state.handleSetBackgroundOpacity,
     handleSetVisualizerBackgroundMode: state.handleSetVisualizerBackgroundMode,
     handleSetVisualizerFrameRate: state.handleSetVisualizerFrameRate,
     handleSetVisualizerMode: state.handleSetVisualizerMode,
     handleSetVisualizerOpacity: state.handleSetVisualizerOpacity,
-    handleSetSmartBeat: state.handleSetSmartBeat,
-    handleToggleDisableVisualizerGeometricBackground: state.handleToggleDisableVisualizerGeometricBackground,
-    handleToggleDisableVisualizerVignette: state.handleToggleDisableVisualizerVignette,
     handleToggleRandomVisualizerModePerSong: state.handleToggleRandomVisualizerModePerSong,
     randomVisualizerModePerSong: state.randomVisualizerModePerSong,
     randomVisualizerModes: state.randomVisualizerModes,
     handleSetRandomVisualizerModes: state.handleSetRandomVisualizerModes,
-    smartBeat: state.smartBeat,
     visualizerBackgroundMode: state.visualizerBackgroundMode,
     visualizerFrameRate: state.visualizerFrameRate,
     visualizerMode: state.visualizerMode,

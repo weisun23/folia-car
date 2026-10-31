@@ -1,5 +1,5 @@
 import type { Table } from 'dexie';
-import { isBeatGridKey, isDrumHitsKey } from '../analysis/beatGridKeys';
+import { isBeatGridKey, isDrumHitsKey } from './cacheUsage';
 import {
   appDatabase,
   LOCAL_LIBRARY_ARTIST_SPLIT_MARKER_KEY,

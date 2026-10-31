@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { PlayerState, type SongResult } from '../../../src/types';
 import { COMMAND_PALETTE_COMMANDS, getAvailableCommandPaletteCommands, getCommandPaletteMatches, getQueueSongMatches } from '../../../src/components/command-palette/commandRegistry';
 import { sleepTimerSurface } from '../../../src/components/command-palette/surfaces/sleepTimerSurface';
-import { latticePosterTintSurface } from '../../../src/components/command-palette/surfaces/latticePosterTintSurface';
 import type { CommandPaletteContext } from '../../../src/components/command-palette/types';
 
 type CommandPaletteContextOverrides = {
@@ -72,8 +71,6 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
         navigation: {
         navigateToHome: vi.fn(),
         navigateToPlayer: vi.fn(),
-        navigateToLattice: vi.fn(),
-            locatePlayingSongOnWall: vi.fn(),
             locatePlayingSong: vi.fn(),
             selectHomeViewTab: vi.fn(),
             toggleBrowserFullscreen: vi.fn(async () => true),
@@ -97,25 +94,7 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             toggleSubtitleOverlayBackground: vi.fn(),
             playbackEntryView: 'player' as const,
             setPlaybackEntryView: vi.fn(),
-            librarySuiteOptions: vi.fn(() => [{ id: 'grid', labelKey: 'libraryTui.rendererGrid' }, { id: 'tui', labelKey: 'libraryTui.rendererTui' }]),
-            activeLibrarySuite: vi.fn(() => 'grid'),
-            canChooseLibrarySuite: vi.fn(() => true),
-            chooseLibrarySuite: vi.fn(),
-            isLibraryWallLookAvailable: vi.fn(() => false),
             isGridLibraryActive: vi.fn(() => true),
-            libraryWallLook: vi.fn(() => 'partial' as const),
-            setLibraryWallLook: vi.fn(),
-            libraryWallWindowsPerBlock: vi.fn(() => 3),
-            setLibraryWallWindowsPerBlock: vi.fn(),
-            toggleLibraryWallStackEdges: vi.fn(),
-            libraryWallSeamClear: vi.fn(() => false),
-            toggleLibraryWallSeamClear: vi.fn(),
-            libraryWallSeamStyle: vi.fn(() => 'paper' as const),
-            setLibraryWallSeamStyle: vi.fn(),
-            toggleLibraryWallBackdropLyrics: vi.fn(),
-            toggleLibraryWallBackdropBlur: vi.fn(),
-            libraryWallSeamDirection: () => 'auto' as const,
-            setLibraryWallSeamDirection: vi.fn(),
             ponderHintVisibility: 'always' as const,
             setPonderHintVisibility: vi.fn(),
             togglePonderTouchButton: vi.fn(),
@@ -125,18 +104,7 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             toggleGridViewFullBleedCover: vi.fn(),
             toggleGridViewSquareCards: vi.fn(),
             canUseGridViewSquareCards: vi.fn(() => true),
-            toggleLatticeVignette: vi.fn(),
-            toggleLatticeAutoFocusOnSongChange: vi.fn(),
-            toggleReduceLatticeMotion: vi.fn(),
             toggleFollowSystemReducedMotion: vi.fn(),
-            latticePosterTintEnabled: true,
-            latticePosterTintUseCustomColor: false,
-            latticePosterTintColor: '#161419',
-            latticePosterTintIntensity: 0.5,
-            setLatticePosterTintEnabled: vi.fn(),
-            setLatticePosterTintUseCustomColor: vi.fn(),
-            setLatticePosterTintColor: vi.fn(),
-            setLatticePosterTintIntensity: vi.fn(),
             toggleAlwaysShowTrackSwitchButtons: vi.fn(),
             toggleAutoPlayOnLaunch: vi.fn(),
             toggleTranscodeFallback: vi.fn(),
@@ -167,13 +135,13 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             canOpenThemeQuickEditor: true,
             themeGenerationSource: 'ai',
             setThemeGenerationSource: vi.fn(),
-            automixEnabled: false,
-            transitionMode: 'crossfade',
-            transitionPerformance: false,
-            toggleAutomix: vi.fn(),
-            setTransitionMode: vi.fn(),
-            toggleTransitionPerformance: vi.fn(),
-            canUseTransitionPerformance: vi.fn(() => true),
+
+
+
+
+
+
+
             isHifiSupported: () => true,
             isHifiEnabled: () => false,
             isHifiVolumeConfirmed: () => false,
@@ -188,17 +156,17 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
         },
         visualizer: {
             visualizerMode: 'classic',
-            visualizerBackgroundMode: 'latent',
+            visualizerBackgroundMode: 'common',
             setVisualizerMode: vi.fn(),
             toggleRandomVisualizerModePerSong: vi.fn(),
             toggleGlowBlurQuantize: vi.fn(),
             setVisualizerBackgroundMode: vi.fn(),
-            setMonetBackgroundTuning: vi.fn(),
-            setLatentBackgroundTuning: vi.fn(),
-            toggleVideoLayer: vi.fn(),
-            setSmartBeatMode: vi.fn(),
-            toggleSmartBeat: vi.fn(),
-            pickVideoLayerFile: vi.fn(async () => null),
+
+
+
+
+
+
             usesWordSegmentation: true,
             lyricSegmentation: {
                 record: null,
@@ -218,6 +186,18 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
 };
 
 describe('command palette registry', () => {
+    it('保留普通背景命令并移除重效果和混音命令', () => {
+        const context = createContext();
+        const [match] = getCommandPaletteMatches('通用背景', context);
+        expect(match.command.id).toBe('background-common');
+        match.command.execute('', context);
+        expect(context.visualizer.setVisualizerBackgroundMode).toHaveBeenCalledWith('common');
+        const ids = COMMAND_PALETTE_COMMANDS.map(command => command.id);
+        for (const retired of ['visualizer-monet', 'visualizer-diorama', 'background-latent', 'automix-toggle', 'transition-performance-toggle']) {
+            expect(ids).not.toContain(retired);
+        }
+    });
+
     it('cycles the subtitle content mode via the unified command', async () => {
         const context = createContext();
         const command = COMMAND_PALETTE_COMMANDS.find(entry => entry.id === 'settings-cycle-subtitle-content-mode');
@@ -495,8 +475,8 @@ describe('command palette registry', () => {
         expect(getCommandPaletteMatches('bendi bad apple')[0].command.id).toBe('search-local');
         expect(getCommandPaletteMatches('设置')[0].command.id).toBe('settings-options');
         expect(getCommandPaletteMatches('shezhi')[0].command.id).toBe('settings-options');
-        expect(getCommandPaletteMatches('心象')[0].command.id).toBe('visualizer-cadenza');
-        expect(getCommandPaletteMatches('xinxiang')[0].command.id).toBe('visualizer-cadenza');
+        expect(getCommandPaletteMatches('流光')[0].command.id).toBe('visualizer-classic');
+        expect(getCommandPaletteMatches('liuguang')[0].command.id).toBe('visualizer-classic');
     });
 
     it('executes daylight theme toggle commands', () => {
@@ -589,10 +569,10 @@ describe('command palette registry', () => {
 
     it('matches and executes color/theme-park command', () => {
         const context = createContext();
-        
+
         const matchesColor = getCommandPaletteMatches('color');
         expect(matchesColor[0].command.id).toBe('settings-theme-park');
-        
+
         const matchesPeise = getCommandPaletteMatches('配色');
         expect(matchesPeise[0].command.id).toBe('settings-theme-park');
 
@@ -605,7 +585,7 @@ describe('command palette registry', () => {
 
     it('executes navigation commands', async () => {
         const context = createContext();
-        
+
         const [matchHome] = getCommandPaletteMatches('home');
         expect(matchHome.command.id).toBe('navigate-home');
         matchHome.command.execute('', context);
@@ -624,7 +604,7 @@ describe('command palette registry', () => {
 
     it('executes home tab navigation commands', () => {
         const context = createContext();
-        
+
         const [matchLocalTab] = getCommandPaletteMatches('local music');
         expect(matchLocalTab.command.id).toBe('home-local');
         matchLocalTab.command.execute('', context);
@@ -634,7 +614,7 @@ describe('command palette registry', () => {
 
     it('executes playback controls', () => {
         const context = createContext({ shared: { playerState: PlayerState.PAUSED } });
-        
+
         const [matchPlay] = getCommandPaletteMatches('play');
         expect(matchPlay.command.id).toBe('playback-play');
         matchPlay.command.execute('', context);
@@ -645,7 +625,7 @@ describe('command palette registry', () => {
         expect(matchPause.command.id).toBe('playback-pause');
         matchPause.command.execute('', contextPlaying);
         expect(contextPlaying.playback.togglePlay).toHaveBeenCalled();
-        
+
         const [matchNext] = getCommandPaletteMatches('next');
         expect(matchNext.command.id).toBe('playback-next');
         matchNext.command.execute('', context);
@@ -750,55 +730,9 @@ describe('command palette registry', () => {
         expect(matches.findIndex(match => match.command.id === 'panel-queue')).toBeGreaterThan(0);
     });
 
-    it('matches and executes background and visualizer monet switching commands', () => {
-        const context = createContext();
 
-        const [matchMonet] = getCommandPaletteMatches('切换到可视化：莫奈');
-        expect(matchMonet.command.id).toBe('visualizer-monet');
-        matchMonet.command.execute('', context);
-        expect(context.visualizer.setVisualizerMode).toHaveBeenCalledWith('monet');
 
-        const [matchFullOverlay] = getCommandPaletteMatches('全屏叠色');
-        expect(matchFullOverlay.command.id).toBe('background-monet-full-overlay');
-        matchFullOverlay.command.execute('', context);
-        expect(context.visualizer.setVisualizerBackgroundMode).toHaveBeenCalledWith('monet');
-        expect(context.visualizer.setMonetBackgroundTuning).toHaveBeenCalledWith({ backgroundLayout: 'full-overlay' });
 
-        const [matchHalfGradient] = getCommandPaletteMatches('半屏渐变');
-        expect(matchHalfGradient.command.id).toBe('background-monet-half-gradient');
-        matchHalfGradient.command.execute('', context);
-        expect(context.visualizer.setVisualizerBackgroundMode).toHaveBeenCalledWith('monet');
-        expect(context.visualizer.setMonetBackgroundTuning).toHaveBeenCalledWith({ backgroundLayout: 'half-pane-gradient' });
-
-        const [matchCommon] = getCommandPaletteMatches('通用背景');
-        expect(matchCommon.command.id).toBe('background-common');
-        matchCommon.command.execute('', context);
-        expect(context.visualizer.setVisualizerBackgroundMode).toHaveBeenCalledWith('common');
-
-        const [matchNomand] = getCommandPaletteMatches('像素画');
-        expect(matchNomand.command.id).toBe('background-nomand');
-        matchNomand.command.execute('', context);
-        expect(context.visualizer.setVisualizerBackgroundMode).toHaveBeenCalledWith('nomand');
-
-        const [matchLatent] = getCommandPaletteMatches('隐现背景');
-        expect(matchLatent.command.id).toBe('background-latent');
-        matchLatent.command.execute('', context);
-        expect(context.visualizer.setVisualizerBackgroundMode).toHaveBeenCalledWith('latent');
-
-        const [matchLatentFluid] = getCommandPaletteMatches('隐现流体');
-        expect(matchLatentFluid.command.id).toBe('background-latent-mesh');
-        matchLatentFluid.command.execute('', context);
-        expect(context.visualizer.setLatentBackgroundTuning).toHaveBeenCalledWith({ displayMode: 'mesh' });
-    });
-
-    it('matches and executes the Diorama visualizer command', () => {
-        const context = createContext();
-        const [match] = getCommandPaletteMatches('镜台');
-
-        expect(match.command.id).toBe('visualizer-diorama');
-        match.command.execute('', context);
-        expect(context.visualizer.setVisualizerMode).toHaveBeenCalledWith('diorama');
-    });
 
 
 
@@ -956,11 +890,10 @@ describe('personal FM withdraws the queue commands', () => {
         QUEUE_COMMAND_IDS.forEach(id => expect(ids).not.toContain(id));
     });
 
-    it('keeps the FM controls and the guarded Lattice entry reachable', () => {
+    it('keeps the FM controls reachable', () => {
         const ids = availableIds(true);
         expect(ids).toContain('playback-fm-mode');
         expect(ids).toContain('playback-next');
-        expect(ids).toContain('navigate-lattice');
     });
 });
 
@@ -995,26 +928,7 @@ describe('theme generation source commands', () => {
 // The settings panel disables the performance switch when there is no stem model to run it. The
 // command has to ask the same question: otherwise it can persist `transitionPerformance = true` in
 // a state the panel refuses to produce, and the mode is silently on once a model does arrive.
-describe('transition performance command', () => {
-    const availableIds = (canUseTransitionPerformance: boolean) => (
-        getAvailableCommandPaletteCommands(createContext({ settings: { canUseTransitionPerformance: () => canUseTransitionPerformance } }))
-            .map(command => command.id)
-    );
 
-    it('is offered once a stem model can run', () => {
-        expect(availableIds(true)).toContain('transition-performance-toggle');
-    });
-
-    it('is withdrawn while no stem model is installed', () => {
-        expect(availableIds(false)).not.toContain('transition-performance-toggle');
-    });
-
-    it('stays out of the matches for a direct search', () => {
-        const context = createContext({ settings: { canUseTransitionPerformance: () => false } });
-        const ids = getCommandPaletteMatches('performance mode', context).map(match => match.command.id);
-        expect(ids).not.toContain('transition-performance-toggle');
-    });
-});
 
 // Both commands read one state and act on it, so what matters here is that each acts only on the
 // state that calls for it. Which state they are handed is App's side of the contract: a blend must
@@ -1036,37 +950,5 @@ describe('play and pause commands', () => {
     it('starts paused playback and leaves Pause alone', () => {
         expect(execute('playback-play', PlayerState.PAUSED)).toHaveBeenCalled();
         expect(execute('playback-pause', PlayerState.PAUSED)).not.toHaveBeenCalled();
-    });
-});
-
-
-describe('lattice focus command', () => {
-    // The command is the wall's locate button from the keyboard, and is there when that button is: while a song plays.
-    const playing = { currentSong: { id: 1, name: 'Song' } as unknown as SongResult };
-    it.each(['home', 'player', 'lattice'] as const)('gates focus to lattice from %s', view => {
-        const context = createContext({ scope: { view, filter: null }, shared: playing });
-        const ids = getAvailableCommandPaletteCommands(context).map(command => command.id);
-        expect(ids.includes('lattice-focus-current')).toBe(view === 'lattice');
-    });
-
-    it('presses the locate of the wall and is unavailable while no song plays', async () => {
-        const locatePlayingSongOnWall = vi.fn();
-        const context = createContext({ scope: { view: 'lattice', filter: null }, shared: playing, navigation: { locatePlayingSongOnWall } });
-        const command = getAvailableCommandPaletteCommands(context).find(command => command.id === 'lattice-focus-current')!;
-        expect(await command.execute('', context)).toBe(true);
-        expect(locatePlayingSongOnWall).toHaveBeenCalledOnce();
-        expect(getAvailableCommandPaletteCommands(createContext({
-            scope: { view: 'lattice', filter: null },
-        })).some(command => command.id === 'lattice-focus-current')).toBe(false);
-    });
-});
-
-describe('lattice poster tint command', () => {
-    it('opens the dedicated control surface and is searchable in Chinese', () => {
-        const [match] = getCommandPaletteMatches('海报叠色', createContext());
-
-        expect(match.command.id).toBe('lattice-poster-tint');
-        expect(match.command.requiresInput).toBe(true);
-        expect(match.command.surface).toBe(latticePosterTintSurface);
     });
 });

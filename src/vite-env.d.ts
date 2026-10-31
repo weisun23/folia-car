@@ -327,59 +327,6 @@ declare global {
         /** Resolves the OS path of a dropped File (File.path was removed in modern Electron). */
         getPathForFile: (file: File) => string;
       };
-      /** Beat This! on the CPU in the analysis worker - automix's fallback only. Null when the weights are absent. */
-      runBeatThis?: (
-        chunks: Array<{ data: Float32Array; frames: number }>,
-      ) => Promise<{ beat: Float32Array[]; downbeat: Float32Array[] } | null>;
-      /**
-       * The WebGPU export of Beat This! (fp16 tensors + manifest, one file), read by the main process.
-       * final0, shipped with the app, which automix and 智能动感模式 both run. Null when absent.
-       */
-      getBeatThisGpuWeights?: (model?: 'beat_this') => Promise<{
-        weights: Uint8Array<ArrayBuffer>;
-        manifest: import('./services/analysis/beatThisWgsl/runtime').BeatThisWgslManifest;
-      } | null>;
-      /** htdemucs' WebGPU export, shipped with the app, for the drum stem of 智能动感模式; null when absent. */
-      getHtdemucsGpuWeights?: () => Promise<{
-        weights: Uint8Array<ArrayBuffer>;
-        manifest: import('./services/analysis/htdemucsWgsl/runtime').HtdemucsWgslManifest;
-      } | null>;
-      /**
-       * Automix switched on or off. While on, the analysis worker keeps htdemucs loaded across tracks;
-       * off releases it in that process. One-way.
-       * (From the PR #750 re-review, 2026-10-19: nothing is kept while on any more - the worker releases
-       * htdemucs a minute after each run - and off still releases it at once.)
-       */
-      setAutomixEnabled?: (enabled: boolean) => void;
-      /**
-       * htdemucs separation in the analysis worker, for one window of one track at 44.1kHz.
-       * `other` is not returned - it is derived by subtraction so the stems sum to the mix exactly.
-       * `{ declined }` carries the worker's reason when it ran nothing.
-       */
-      separateStems?: (
-        /**
-         * `threads`: the CPU threads to run with (analysis/scheduler.ts cpuThreads); four when absent.
-         * `resident: false`: a fallback for a GPU machine, released after a minute idle (phase 4).
-         * (From the PR #750 re-review, 2026-10-19: `resident` is gone - every run's model is released
-         * after a minute idle, on every machine, and the worker ignores the field.)
-         */
-        request: { left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer>; threads?: number },
-      ) => Promise<(Record<
-        'drums' | 'bass' | 'vocals',
-        // Never shared memory: this crosses the IPC boundary by structured clone, which always
-        // reconstitutes a plain ArrayBuffer on this side.
-        { left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer> }
-      > & {
-        /** How long the worker spent building the model for this request (ms), 0 when it was built: automix's CPU estimate learns from the rest of the wait. */
-        buildMs?: number;
-      }) | { declined: string } | null>;
-      /**
-       * Which model files are on disk, answered without loading them.
-       *
-       * Absent in the browser build, which is why every reader treats a missing function as "no
-       * weights" rather than as "unknown".
-       */
-      getAutomixModelsPresent?: () => Promise<{ beat_this: boolean; htdemucs: boolean; htdemucs_gpu?: boolean }>;
       /** Developer debug module. Absent in the browser build, where every caller no-ops. */
       debugGetState?: () => Promise<DebugModuleState>;
       debugSetState?: (patch: Partial<Pick<DebugModuleState, 'runtimeLogEnabled' | 'runtimeLogMode' | 'consoleCaptureEnabled' | 'memoryMonitorEnabled' | 'memoryLogEnabled' | 'memoryLogMode' | 'memoryIntervalMs'>>) => Promise<DebugModuleState>;
@@ -391,17 +338,6 @@ declare global {
       debugRendererMemory?: () => Promise<{ pid: number; privateKB: number; sharedKB: number; blinkAllocatedKB: number } | null>;
       debugReportRendererMemory?: (report: { pid: number; privateKB?: number; sharedKB?: number; blinkAllocatedKB?: number; heapUsedKB?: number }) => void;
       onDebugMemorySample?: (callback: (sample: DebugMemorySample) => void) => () => void;
-      /** One-way stage marks from the automix session into the runtime log. */
-      diagMark?: (text: string) => void;
-      /**
-       * Old automix models in the folder an earlier version (up to 0.7.20) let the listener choose:
-       * where, how many and how big, or null when there is nothing to ask about.
-       */
-      checkLegacyModels?: () => Promise<{ dir: string; count: number; bytes: number } | null>;
-      /** Deletes them ('delete') or leaves them ('dismiss'); either way the prompt is not shown again. */
-      resolveLegacyModels?: (action: 'delete' | 'dismiss') => Promise<{ ok: boolean }>;
-      /** Opens that folder in the file manager. */
-      openLegacyModelsFolder?: () => Promise<boolean>;
       platform: string;
       isLinuxX11: boolean;
       getSettings: () => Promise<any>;
