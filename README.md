@@ -6,9 +6,9 @@
 
 ## 当前版本
 
-car.9 增加固定播放／收藏／搜索／本地／设置入口，播放控制常驻、歌单默认列表，设置合并为五类；实际删除教程、社区入口、歌词导出、HiFi／mpv 和模组系统。保留 car.8 搜索与起播修复、AI 配色主题及核心音乐能力。实现与验收见 [car.9 记录](docs/car/car9-operation-2026-10-31.md)。
+car.10按实车反馈修正逐层返回与重新打开保留页面、切歌抢页、设置控件和旧内核预览，提供纵向缓存图库、展开／列表切换与空闲沉浸播放。Android AI支持加密配置和原生请求；15种官方歌词与6种官方背景按需恢复，另提供当前封面背景，默认仍轻量。完整范围与验证见 [car.10记录](docs/car/car10-feedback-2026-10-31.md)。
 
-本轮测试安装包：[car.9](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.9)，包校验与验证边界见 [car.9 记录](docs/car/car9-operation-2026-10-31.md)。car.8 保留为对照版本；car.2～car.7 已核验归档并删除发行页，Git 标签保留，见 [归档记录](docs/car/release-archive-2026-10-31.md)。
+本轮测试安装包：[car.10](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.10)，原测试签名，可覆盖安装。保留car.9对照；旧版本归档见 [记录](docs/car/release-archive-2026-10-31.md)。
 
 ## 保留的车机功能
 

@@ -18,6 +18,8 @@ src/index.tsx
 
 car.9 的 Android 固定入口在 `android/CarNavigation.tsx`，布局在 `android/car.css`；设置导航聚合为五类并兼容旧锚点。HiFi／mpv、模组、Ponder／教程、社区入口和歌词导出已删除。普通音频、歌词解析、缓存、AI 配色主题、Navidrome 与同步保留。
 
+car.10的返回在 `android/backNavigation.ts`／MainActivity，空闲显隐在 `android/useCarIdleControls.ts`；封面网格为 `library/suites/grid/shared/AndroidCoverGrid.tsx`，缓存hook为 `hooks/useAndroidCachedCover.ts`。集中播放栏为 `components/floating-player/CarPlayerControls.tsx`，AI配置／协议为 `android/aiSettings.ts`／`aiClient.ts`与原生EncryptedAiSettings。15歌词／7背景沿原registry按需加载；Native选项只绘制glyph。
+
 普通应用的主要装配关系：
 
 ```text
