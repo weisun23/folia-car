@@ -1,11 +1,12 @@
 import React, { memo } from 'react';
+import { isAndroidCar } from '../../../android/nativeBridge';
 import type { VisualizerMode } from '../../../types';
 import type { VisualizerBackgroundConfig } from '../backgrounds/definition';
 import { DEFAULT_VISUALIZER_BACKGROUND_MODE } from '../backgrounds/registry';
 import { VisualizerModeGlyph } from '../modeGlyphs';
 import { getVisualizerRegistryEntry, getVisualizerScopedSeed } from '../registry';
 import { applyVisualizerTuning } from '../tuningRegistry';
-import LivePicture from './LivePicture';
+import LivePicture, { PictureFrame } from './LivePicture';
 import { useLyricPreview } from './LyricPreviewContext';
 import { stylePictureKey } from './pictureImages';
 import { useClockTap } from './usePreviewClock';
@@ -56,6 +57,9 @@ type LyricStylePictureProps = {
 
 export const LyricStylePicture: React.FC<LyricStylePictureProps> = memo(({ mode, ...state }) => {
     const { clock, theme, isDaylight, look, stage } = useLyricPreview();
+    // 车机选项只展示原字形，避免展开列表就为未选中的Pixi/Three样式创建独立renderer。
+    // 当前选中的大预览由VisualizerRenderer独立绘制，不经过此缩略组件。
+    if (isAndroidCar()) return <PictureFrame glyph={<VisualizerModeGlyph mode={mode} size={22} />} />;
     const imageKey = stylePictureKey(
         {
             mode,

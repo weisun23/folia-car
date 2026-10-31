@@ -1,6 +1,7 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { POPOVER_GUTTER, placePopover, type PopoverAlign, type PopoverPlace, type PopoverSide } from './popoverPlace';
+import { isAndroidCar } from '../../../../android/nativeBridge';
 
 // src/components/modal/settings/kit/Popover.tsx
 // A layer that opens from a control: a menu, a grid of pictures, a colour picker. It is drawn in
@@ -62,6 +63,24 @@ export const Popover: React.FC<PopoverProps> = ({
     useLayoutEffect(() => {
         setHost(anchorRef.current?.closest<HTMLElement>('.st-window') ?? null);
     }, [anchorRef, open]);
+
+    useEffect(() => {
+        if (!open || !host || !isAndroidCar()) return;
+        const previous = window.__foliaCarClosePopup;
+        let available = true;
+        const closePopup = () => {
+            if (!available) return false;
+            available = false;
+            onCloseRef.current();
+            return true;
+        };
+        window.__foliaCarClosePopup = closePopup;
+        return () => {
+            available = false;
+            // 子下拉退出后应回到本颜色层；本层退出时也不能覆盖仍在的子层入口。
+            if (window.__foliaCarClosePopup === closePopup) window.__foliaCarClosePopup = previous;
+        };
+    }, [open, host]);
 
     // Opening: the layer is in the window by now and has its own size. Before the paint it is
     // placed, takes focus, and starts to listen for what closes it.

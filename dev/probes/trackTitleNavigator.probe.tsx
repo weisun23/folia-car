@@ -46,7 +46,7 @@ const TrackTitleNavigatorProbe: React.FC = () => {
                 onNavigateToPlayer={() => {}}
                 isDaylight={false}
                 slotPrimary="loop"
-                slotSecondary="lyrics-timeline"
+                slotSecondary="queue"
                 slotContext={{
                     onShuffle: () => {},
                     canShuffle: false,

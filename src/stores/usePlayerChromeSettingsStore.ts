@@ -43,6 +43,8 @@ const readStoredPlayerControlSlot = (
     }
 
     const saved = localStorage.getItem(key);
+    // 已删除时间线界面；无论旧动作保存在第几个槽位，都保留一个可用的队列入口。
+    if (saved === 'lyrics-timeline') return 'queue';
     return isPlayerControlSlotActionId(saved) ? saved : fallback;
 };
 

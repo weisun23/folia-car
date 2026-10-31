@@ -11,7 +11,7 @@ import {
 // Locks the discoverable visualizer registry contract.
 describe('visualizer registry', () => {
     it('auto-loads the built-in visualizer entries in stable order', () => {
-        expect(VISUALIZER_REGISTRY.map(entry => entry.mode)).toEqual(['classic', 'still']);
+        expect(VISUALIZER_REGISTRY.map(entry => entry.mode)).toEqual(['sonnet', 'tempera', 'lumiere', 'hanabi', 'classic', 'cadenza', 'partita', 'fume', 'tilt', 'claddagh', 'monet', 'pendolo', 'cappella', 'diorama', 'still']);
     });
 
     it('keeps visualizer modes unique', () => {
@@ -23,7 +23,7 @@ describe('visualizer registry', () => {
     it('recognizes registered modes and rejects unknown modes', () => {
         expect(hasVisualizerMode('classic')).toBe(true);
         expect(hasVisualizerMode('still')).toBe(true);
-        expect(hasVisualizerMode('fume')).toBe(false);
+        expect(hasVisualizerMode('fume')).toBe(true);
         expect(hasVisualizerMode('missing-mode')).toBe(false);
         expect(DEFAULT_VISUALIZER_MODE).toBe('classic');
     });

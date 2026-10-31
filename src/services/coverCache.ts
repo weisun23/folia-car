@@ -9,8 +9,12 @@ import {
     type BinaryAssetWriteResult,
 } from './binaryAssetStore';
 import { lyricProxyWebUrl } from './lyricProxy';
+import { isAndroidCar } from '../android/nativeBridge';
 
 interface StoredCoverDescriptor extends BinaryAssetWriteResult { }
+
+// 只合并正在下载的字节，各调用方仍得到独占 object URL，卸载互不影响。
+const pendingCoverDownloads = new Map<string, Promise<Blob>>();
 
 const isStoredCoverDescriptor = (value: unknown): value is StoredCoverDescriptor => {
     if (!value || typeof value !== 'object') return false;
@@ -22,7 +26,8 @@ const isStoredCoverDescriptor = (value: unknown): value is StoredCoverDescriptor
 };
 
 const buildCoverRequestUrl = (coverUrl: string): string => {
-    if (typeof window !== 'undefined' && window.electron) return coverUrl;
+    // 车机已启用 CapacitorHttp，包内 localhost 没有图片代理接口。
+    if (isAndroidCar() || (typeof window !== 'undefined' && window.electron)) return coverUrl;
     try {
         const hostname = new URL(coverUrl).hostname;
         if (hostname === 'y.gtimg.cn'
@@ -81,7 +86,7 @@ export async function hasCachedCover(cacheKey: string): Promise<boolean> {
     return isBlob(stored) || isStoredCoverDescriptor(stored);
 }
 
-export async function loadCachedOrFetchCover(cacheKey: string, coverUrl?: string | null): Promise<string | null> {
+export async function loadCachedOrFetchCover(cacheKey: string, coverUrl?: string | null, allowRemoteFallback = true): Promise<string | null> {
     if (!coverUrl) return null;
 
     try {
@@ -90,13 +95,20 @@ export async function loadCachedOrFetchCover(cacheKey: string, coverUrl?: string
             return cachedCoverUrl;
         }
 
-        const coverBlob = await fetchCoverBlob(coverUrl);
-        const descriptor = await writeCoverAsset(cacheKey, coverBlob).catch(() => null);
-        if (descriptor) await saveToCache(cacheKey, descriptor);
-        return createSafeObjectUrl(coverBlob) || coverUrl;
+        let download = pendingCoverDownloads.get(cacheKey);
+        if (!download) {
+            download = (async () => {
+                const blob = await fetchCoverBlob(coverUrl);
+                // 旧 WebView 没有 OPFS，沿用 IndexedDB Blob 后备，避免每次打开歌单重新下载。
+                await saveCoverBlob(cacheKey, blob);
+                return blob;
+            })().finally(() => pendingCoverDownloads.delete(cacheKey));
+            pendingCoverDownloads.set(cacheKey, download);
+        }
+        return createSafeObjectUrl(await download) || (allowRemoteFallback ? coverUrl : null);
     } catch (error) {
-        console.warn('Failed to cache cover:', error);
-        return coverUrl;
+        console.warn('[CoverCache] Failed to cache cover:', error);
+        return allowRemoteFallback ? coverUrl : null;
     }
 }
 

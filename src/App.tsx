@@ -80,6 +80,10 @@ import { useProviderNotices } from './components/app/useProviderNotices';
 import { useLocalLibraryAutoScan } from './hooks/useLocalLibraryAutoScan';
 import { useMediaSessionBridge } from './hooks/useMediaSessionBridge';
 import { usePlayerChromeAutoHide } from './hooks/usePlayerChromeAutoHide';
+import { useCarIdleControls } from './android/useCarIdleControls';
+import { installAndroidBackNavigation } from './android/backNavigation';
+import { useCollectionNavigationStore } from './stores/useCollectionNavigationStore';
+import { openLoginWindow, useLoginWindowStore } from './components/login/loginWindowStore';
 import { useIdleCursorHide } from './hooks/useIdleCursorHide';
 import { usePlaybackAudioBridge } from './components/app/playback/bridges/usePlaybackAudioBridge';
 import { useTranscodeFallback } from './hooks/useTranscodeFallback';
@@ -830,7 +834,7 @@ export default function App() {
         clearQueue,
     } = usePlaybackQueueController({
 
-        shouldNavigateToPlayerOnTrackChange: true,
+        shouldNavigateToPlayerOnTrackChange: !isAndroidCar(),
         localSongs,
         localLibraryCatalog,
         userId: user?.id,
@@ -1287,6 +1291,20 @@ export default function App() {
     // flag, so depending on it would rebuild the player panel model on unrelated renders. The
     // picker only ever runs from a click, so the latest one is the right one.
     const openCommandByIdRef = useRef(commandPalette.openCommandById);
+    const isLoginOpen = useLoginWindowStore(state => state.isOpen);
+    useCarIdleControls(currentView === 'player' && playerState === PlayerState.PLAYING && !isSettingsModalOpen && !isPanelOpen && !commandPalette.isOpen && !isLyricMatchOpen && !isLoginOpen, setIsPlayerChromeHidden);
+    useEffect(() => {
+        if (!isAndroidCar()) return;
+        return installAndroidBackNavigation({
+            closeCommandPalette: () => { if (!commandPalette.isOpen) return false; commandPalette.close(); return true; },
+            closeAppOverlay: () => { if (!isLyricMatchOpen) return false; closeLyricMatch(); return true; },
+            closeSearch: () => {
+                if (!isSearchOpen || currentView !== 'home' || useCollectionNavigationStore.getState().snapshot?.stack.length) return false;
+                closeSearchView();
+                return true;
+            },
+        });
+    }, [commandPalette.isOpen, commandPalette.close, isLyricMatchOpen, closeLyricMatch, isSearchOpen, currentView, closeSearchView]);
     openCommandByIdRef.current = commandPalette.openCommandById;
     const handleOpenFmModePicker = useMemo(() => (
         isPersonalFmModeSupported ? () => openCommandByIdRef.current(PERSONAL_FM_MODE_COMMAND_ID) : undefined
@@ -1584,6 +1602,13 @@ export default function App() {
         stageTrackPillOnScreen,
         openSongCardPanel,
     });
+    const hasCarPlayerControls = Boolean(appOverlaysModel.floatingControls);
+    useEffect(() => {
+        if (!isAndroidCar()) return;
+        document.documentElement.dataset.carHasPlayer = String(hasCarPlayerControls);
+        document.documentElement.dataset.carPanelOpen = String(isPanelOpen && currentView === 'player');
+        return () => { delete document.documentElement.dataset.carHasPlayer; delete document.documentElement.dataset.carPanelOpen; };
+    }, [hasCarPlayerControls, isPanelOpen, currentView]);
     const settingsDialog = useSettingsDialogModel({
         themeController,
         themeParkInitialTheme: themeParkSeedTheme,
@@ -1829,11 +1854,11 @@ export default function App() {
     );
     return (
         <>
-        {isAndroidCar() && <CarNavigation theme={theme} active={isSettingsModalOpen ? 'settings' : isSearchOpen ? 'search' : currentView === 'player' ? 'player' : homeViewTab === 'local' ? 'local' : homeViewTab === 'playlist' ? 'favorites' : undefined}
-            onOpenPlayer={() => { if (isSearchOpen) closeSearchView(); navigateToPlayer(); }}
-            onOpenFavorites={() => { navigateDirectHome(); setHomeViewTab('playlist'); }}
-            onOpenSearch={() => navigateToSearch({ query: '', sourceTab: homeViewTab === 'local' ? 'local' : homeViewTab === 'navidrome' ? 'navidrome' : activeProviderId })}
-            onOpenLocal={() => { navigateDirectHome(); setHomeViewTab('local'); }}
+        {isAndroidCar() && <CarNavigation theme={theme} provider={activeProvider ?? undefined} onOpenAccount={anchor => openLoginWindow(activeProviderId, anchor)} active={isSettingsModalOpen ? 'settings' : currentView === 'player' ? 'player' : isSearchOpen ? 'search' : homeViewTab === 'local' ? 'local' : homeViewTab === 'playlist' ? 'favorites' : undefined}
+            onOpenPlayer={() => { setIsPanelOpen(false); if (isSearchOpen) closeSearchView(); navigateToPlayer(); }}
+            onOpenFavorites={() => { setIsPanelOpen(false); navigateDirectHome(); setHomeViewTab('playlist'); }}
+            onOpenSearch={() => { setIsPanelOpen(false); navigateToSearch({ query: '', sourceTab: homeViewTab === 'local' ? 'local' : homeViewTab === 'navidrome' ? 'navidrome' : activeProviderId }); }}
+            onOpenLocal={() => { setIsPanelOpen(false); navigateDirectHome(); setHomeViewTab('local'); }}
             onOpenSettings={() => openSettings('options', 'car')} />}
         <AppShell
             appStyle={appStyle}

@@ -79,7 +79,8 @@ try {
     assert(report.search.mounted && report.search.visible && report.search.value === 'Folia', '本地搜索应显示可见且可输入的搜索界面');
     // 显式执行车机操作验收时，检查实际层级、触控、设置、搜索及列表往返，不能只检查节点存在。
     if (process.argv.includes('--car-operation')) {
-        report.carOperation = await evaluate(fs.readFileSync(new URL('./androidCarOperation.browser.js', import.meta.url), 'utf8'));
+        const operationScript = process.argv.includes('--car10') ? './androidCar10Operation.browser.js' : './androidCarOperation.browser.js';
+        report.carOperation = await evaluate(fs.readFileSync(new URL(operationScript, import.meta.url), 'utf8'));
         assert.equal(report.carOperation.passed, true, '车机操作验收必须全部通过');
     }
     report.playerBar = await evaluate(`(function(){var bar=Array.from(document.querySelectorAll('div')).find(function(e){return e.classList.contains('z-60')&&e.classList.contains('left-1/2')});if(!bar)return null;var r=bar.getBoundingClientRect();return {x:r.x,width:r.width,viewport:innerWidth};})()`);

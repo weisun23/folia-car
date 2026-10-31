@@ -9,6 +9,7 @@ import { Button, Group, Reveal, Row, Segmented, Toggle, Value, option, type Sett
 import { settingsAnchorSubview } from '../navigation/settingsAnchorModel';
 import AiProviderSettings, { AI_SETTINGS_OPTIONS } from './ai/AiProviderSettings';
 import { useSettingsPage } from './settingsPageContext';
+import { isAndroidCar } from '../../../../android/nativeBridge';
 
 // src/components/modal/settings/pages/AppearancePage.tsx
 // The 外观 page: which lyric animation the player uses, light or dark, the colour theme, how a
@@ -130,7 +131,7 @@ const AppearancePage: React.FC = () => {
                 </Row>
             </Group>
 
-            {isElectron && <AiProviderSettings />}
+            {(isElectron || isAndroidCar()) && <AiProviderSettings />}
         </>
     );
 };

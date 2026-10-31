@@ -11,6 +11,7 @@ import DesktopGrid3DSurface from './DesktopGrid3DSurface';
 import OnlineProviderAccountlessPanel from '../account/OnlineProviderAccountlessPanel';
 import HomeLoginPanel from '../../../../components/login/HomeLoginPanel';
 import SwitcherPill from '../../../../components/login/SwitcherPill';
+import { isAndroidCar } from '../../../../android/nativeBridge';
 import ExploreSurface from '../../../../components/app/home/explore/ExploreSurface';
 import { createOnlineGridViewCollection } from '../../../../components/app/home/gridViewCollectionAdapters';
 import type { ProviderCollection, ProviderUser } from '../../../../types/onlineMusic';
@@ -149,6 +150,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     const activeUser = online.user;
     const activeAccountView = online.accountView;
     const activeProviderNeedsRelogin = online.needsRelogin;
+    const publicFeedTab = (homeViewTab === 'radio' && online.canUseRadio) || (homeViewTab === 'explore' && online.canUseExplore);
     const onlineList = useLibraryHomeOnline(homeResources, homeSources);
     const homeActions = homeResources.actions;
     const { snapshot: homeActionState, scanPercent: scanProgressPercent } = useLibraryHomeActions(homeActions);
@@ -159,12 +161,12 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         providerId: activeProviderId,
         localRow: localMusicState.activeRow,
     });
-    // 在线列表只在账户已就绪时显示（无账户 / 解析中 / 未登录各有面板）。探索页签没有卡片列表：它是平台自己的推荐页。
+    // 公共推荐按平台能力允许游客查看；账户解析期间仍等待。探索页签由平台自己的推荐页呈现。
     const showOnlineList = isOnlineTab
         && homeViewTab !== 'explore'
-        && activeAccountView !== 'accountless'
+        && (publicFeedTab || activeAccountView !== 'accountless')
         && activeAccountView !== 'resolving'
-        && activeAccountView !== 'guest';
+        && (publicFeedTab || activeAccountView !== 'guest');
     const [focusedIndex, setFocusedIndex] = useState(0);
     const gridRootRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
@@ -258,25 +260,26 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     return (
         <div
             ref={gridRootRef}
+            data-car-home-root
             className={`relative w-full h-full flex flex-col font-sans overflow-hidden ${mainBg} pointer-events-auto backdrop-blur-sm ${bottomPadding}`}
         >
 
             {/* Main Header Container (Fades out when sliding/interacting) */}
-            <div className="transition-opacity duration-300 ease-in-out z-20 opacity-100 select-none">
+            <div data-car-home-header className="transition-opacity duration-300 ease-in-out z-20 opacity-100 select-none">
                 <div className="grid grid-cols-2 md:grid-cols-3 items-center w-full max-w-7xl mx-auto p-4 md:p-8 gap-y-4 md:gap-y-0">
                     {/* Left title and settings */}
-                    <div className="flex items-center justify-start order-1 md:order-none">
+                    <div data-car-home-brand className="flex items-center justify-start order-1 md:order-none">
                         <h1 className="text-2xl font-bold tracking-tight opacity-90 flex items-center gap-3">
                             Folia
                         </h1>
-                        <button
+                        {!isAndroidCar() && <button
                             onClick={() => onOpenSettings?.('help')}
                             className="relative flex items-center gap-1.5 p-2 rounded-full hover:bg-white/10 transition-all ml-4 opacity-40 hover:opacity-100"
                             title={t('ui.options')}
                         >
                             <Settings size={20} style={{ color: 'var(--text-primary)' }} />
 
-                        </button>
+                        </button>}
                         {scanProgress?.active && (
                             <div
                                 className="relative ml-3"
@@ -414,7 +417,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
 
             {/* Desktop Canvas Surface */}
             <div className="flex-1 min-h-0 flex flex-col items-center justify-center relative">
-                {isOnlineTab && activeAccountView === 'accountless' ? (
+                {isOnlineTab && activeAccountView === 'accountless' && !publicFeedTab ? (
                     <OnlineProviderAccountlessPanel
                         providerLabel={activeProviderLabel}
                         isDaylight={isDaylight}
@@ -424,7 +427,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                     <div className="flex flex-1 w-full items-center justify-center" aria-busy="true">
                         <Loader2 className="animate-spin opacity-30" size={28} />
                     </div>
-                ) : isOnlineTab && activeAccountView === 'guest' ? (
+                ) : isOnlineTab && activeAccountView === 'guest' && !publicFeedTab ? (
                     // One button: it opens the sign-in window, where the platform is chosen.
                     <HomeLoginPanel account={account} />
                 ) : homeViewTab === 'explore' ? (
@@ -499,7 +502,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                             overview={homeResources.navidromeOverview}
                             directoryKey={directoryKey}
                             declaredHomeActions={declaredActions}
-                            onOpenSettings={() => onOpenSettings?.('help')}
+                            onOpenSettings={isAndroidCar() ? undefined : () => onOpenSettings?.('help')}
                             onOpenGridView={onOpenGridView}
                         />
                     </div>
@@ -507,7 +510,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
             </div>
 
             {/* The active account and the way back to the player; the sign-in window opens from it. */}
-            <SwitcherPill account={account} onBackToPlayer={onBackToPlayer} />
+            {!isAndroidCar() && <SwitcherPill account={account} onBackToPlayer={onBackToPlayer} />}
 
         </div>
     );

@@ -1,6 +1,7 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { Tabs } from './Tabs';
+import { isAndroidCar } from '../../../../android/nativeBridge';
 
 // src/components/modal/settings/kit/PageHeader.tsx
 // The head of a settings page: a row with its title and the close button, and under it the kit's
@@ -24,7 +25,8 @@ type PageHeaderProps = {
 const UNDER_ROW_PADDING = 'px-4 pt-1 md:px-8 md:pt-2';
 
 export const PageHeader: React.FC<PageHeaderProps> = ({ title, contents, activeId, onSelect, summary, closeLabel, onClose }) => {
-    const hasTabs = summary === undefined && contents.length > 1;
+    // 车机只显示侧边类别；锚点注册与搜索跳转仍由原有导航负责。
+    const hasTabs = !isAndroidCar() && summary === undefined && contents.length > 1;
 
     return (
         <header className="shrink-0">

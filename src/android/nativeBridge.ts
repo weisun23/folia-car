@@ -73,6 +73,9 @@ export type PlatformMusicProvider = 'qishui' | 'bodian';
 
 /** 只暴露车机实际需要的原生能力，不模拟 Electron 的桌面接口。 */
 export interface FoliaCarPlugin {
+    getAiSettings(): Promise<import('./aiSettings').AndroidAiSettings>;
+    saveAiSettings(options: { settings: Record<string, unknown>; clearKey?: string }): Promise<import('./aiSettings').AndroidAiSettings>;
+    requestAi(options: { url: string; method: 'GET' | 'POST'; protocol: 'openai' | 'gemini' | 'anthropic'; keyName: string; apiKey?: string; data?: object }): Promise<{ status: number; data: unknown }>;
     requestPlatformMusic(options: { provider: PlatformMusicProvider; operation: string; params?: Record<string, unknown> }): Promise<PlatformMusicResult>;
     rawMusicRequest(options: { url: string; method?: string; headers?: Record<string, string>; data?: unknown; dataType?: string; file?: unknown; disableRedirects?: boolean; connectTimeout?: number; readTimeout?: number }): Promise<{ status: number; headers: Record<string, string | string[]>; data: string; url: string }>;
     load(request: NativeLoadRequest): Promise<NativePlaybackState>;

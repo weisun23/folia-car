@@ -41,7 +41,7 @@ const PlayerBottomBarProbe: React.FC = () => {
     const [playerNavigations, setPlayerNavigations] = useState(0);
     const [slotHits, setSlotHits] = useState<string[]>([]);
     const [slotPrimary, setSlotPrimary] = useState<PlayerControlSlotActionId>('loop');
-    const [slotSecondary, setSlotSecondary] = useState<PlayerControlSlotActionId>('lyrics-timeline');
+    const [slotSecondary, setSlotSecondary] = useState<PlayerControlSlotActionId>('queue');
     const [offsetMirror, setOffsetMirror] = useState(PLAYER_BOTTOM_BAR_BASE_OFFSET_PX);
     // 控制条自动隐藏：字幕要平滑让位，用例靠采样这段过渡判断有没有动画
     const [chromeHidden, setChromeHidden] = useState(false);

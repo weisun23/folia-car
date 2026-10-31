@@ -15,6 +15,8 @@ vi.mock('@/services/binaryAssetStore', () => ({
     removeCoverAsset: vi.fn(),
     writeCoverAsset: vi.fn(),
 }));
+const platform = vi.hoisted(() => ({ android: false }));
+vi.mock('@/android/nativeBridge', () => ({ isAndroidCar: () => platform.android }));
 
 describe('coverCache', () => {
     const getFromCacheMock = vi.mocked(getFromCache);
@@ -27,6 +29,7 @@ describe('coverCache', () => {
     const createObjectUrlSpy = vi.spyOn(URL, 'createObjectURL');
 
     beforeEach(() => {
+        platform.android = false;
         getFromCacheMock.mockReset();
         saveToCacheMock.mockReset();
         removeFromCacheMock.mockReset();
@@ -114,6 +117,19 @@ describe('coverCache', () => {
             { mode: 'cors' },
         );
         expect(saveToCacheMock).toHaveBeenCalledWith('cover_local_qq-song', descriptor);
+    });
+
+    it('fetches Android QQ covers directly because the native HTTP patch handles CORS', async () => {
+        platform.android = true;
+        const blob = new Blob(['qq-cover'], { type: 'image/jpeg' });
+        getFromCacheMock.mockResolvedValue(null);
+        globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, blob: vi.fn().mockResolvedValue(blob) }) as typeof fetch;
+        const coverUrl = 'https://y.gtimg.cn/music/photo_new/T002R300x300M000album.jpg';
+
+        await loadCachedOrFetchCover('android_qq', coverUrl);
+
+        expect(globalThis.fetch).toHaveBeenCalledWith(coverUrl, { mode: 'cors' });
+        expect(saveToCacheMock).toHaveBeenCalledWith('android_qq', blob);
     });
 
     it('fetches KuGou cover blobs through the same-origin proxy in web builds', async () => {

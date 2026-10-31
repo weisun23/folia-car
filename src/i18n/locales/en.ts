@@ -2,6 +2,20 @@
 
 export default {
   "car": {
+    "coverGrid": "Covers",
+    "trackList": "List",
+    "galleryFullscreen": "Expand gallery",
+    "exitGalleryFullscreen": "Exit expanded gallery",
+    "removeTrack": "Remove track",
+    "playerControls": "Playback controls",
+    "subtitle": "Subtitles",
+    "background": "Background",
+    "backgroundOff": "Off",
+    "backgroundCover": "Song cover",
+    "backgroundEffect": "Effects",
+    "aiTheme": "AI colors",
+    "lyricStyle": "Lyrics style",
+    "moreControls": "More controls",
     "navigation": "Music navigation",
     "navPlayer": "Player",
     "navFavorites": "Favorites",
@@ -793,6 +807,18 @@ export default {
     }
   },
   "ui": {
+    "visualizerCappella": "Cappella",
+    "visualizerCladdagh": "Claddagh",
+    "visualizerDiorama": "Diorama",
+    "visualizerFume": "Fume",
+    "visualizerHanabi": "Hanabi",
+    "visualizerLumiere": "Lumiere",
+    "visualizerMonet": "Monet",
+    "visualizerPartita": "Partita",
+    "visualizerPendolo": "Pendolo",
+    "visualizerSonnet": "Sonnet",
+    "visualizerTempera": "Tempera",
+    "visualizerTilt": "Tilt",
     "visualizerRandom": "Random",
     "noTrack": "No Track",
     "selectPlaceholder": "Select...",
@@ -1754,6 +1780,7 @@ export default {
     "lyricMatchPriorityDesc": "When multiple lyric sources have high-confidence matches, prefer this source first."
   },
   "options": {
+    "visualizerBackgroundModeCover": "Song cover",
     "settingsPageAccount": "Accounts & services",
     "settingsPageDisplay": "Display & themes",
     "settingsPageCache": "Cache & storage",
@@ -1855,6 +1882,7 @@ export default {
     "settingsKeyCaptureClear": "Clear",
     "settingsOrderItem": "{{name}}, {{position}} of {{count}}. Left and right arrow keys move it",
     "settingsSaved": "Saved",
+    "settingsSaveFailed": "Could not save. Please try again.",
     "settingsSaving": "Saving...",
     "daylightModeLight": "Light",
     "daylightModeDark": "Dark",

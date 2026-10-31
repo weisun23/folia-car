@@ -5,12 +5,14 @@ import { usePlayerChromeSettingsStore } from '../../../../../stores/usePlayerChr
 import { useStageSettingsStore } from '../../../../../stores/useStageSettingsStore';
 import { useThemeSettingsStore } from '../../../../../stores/useThemeSettingsStore';
 import { useTypographySettingsStore } from '../../../../../stores/useTypographySettingsStore';
+import { useVisualizerAssetStore } from '../../../../../stores/useVisualizerAssetStore';
 import { useVisualizerSettingsStore } from '../../../../../stores/useVisualizerSettingsStore';
-import type { DualTheme, ThemeMode } from '../../../../../types';
+import type { DualTheme, ThemeMode, UrlBackgroundItem } from '../../../../../types';
 import { decompressConfig, readSavedCustomTheme } from '../../../../../utils/appearanceCodec';
 import { ACTIVATE_CUSTOM_THEME_KEY, buildImportPlan, THEME_DARK_KEY, THEME_LIGHT_KEY, type ImportPlan } from '../../../../../utils/appearanceImportPlan';
 import { isFontFamilyAvailable } from '../../../../../utils/fontAvailability';
 import { extractCfgFromInput } from '../../../../../utils/obsUrl';
+import { mergeUrlBackgroundList } from '../../../../../utils/urlBackground';
 
 // src/components/modal/settings/pages/storage/visualConfigTransfer.ts
 // The visual settings as one config: building it for a config code, working out what a pasted one
@@ -77,6 +79,12 @@ export const planConfigImport = (text: string, theme: ConfigThemeControls): { co
             ? isFontFamilyAvailable(String(config.lyricsCustomFontFamily))
             : undefined,
         isCustomThemeActive: theme.bgMode === 'custom',
+        // A config names an uploaded image or emoji pack by source, but never carries it.
+        assets: {
+            hasCappellaEmojiPack: useVisualizerAssetStore.getState().storedCappellaEmojiPack.length > 0,
+            hasMonetBackgroundImage: Boolean(useVisualizerAssetStore.getState().storedMonetBackgroundImage),
+            hasMonetPortraitImage: Boolean(useVisualizerAssetStore.getState().storedMonetPortraitImage),
+        },
     });
     return { config, plan };
 };
@@ -166,6 +174,12 @@ export const applyImportedConfig = (config: any, keys: string[], theme: ConfigTh
     if (has('useCoverColorBg')) {
         storeThemeSettings.handleToggleCoverColorBg(Boolean(config.useCoverColorBg));
     }
+    if (has('disableVisualizerGeometricBackground')) {
+        storeVisualizer.handleToggleDisableVisualizerGeometricBackground(Boolean(config.disableVisualizerGeometricBackground));
+    }
+    if (has('disableVisualizerVignette')) {
+        storeVisualizer.handleToggleDisableVisualizerVignette(Boolean(config.disableVisualizerVignette));
+    }
     if (has('staticMode')) {
         storeThemeSettings.handleToggleStaticMode(Boolean(config.staticMode));
     }
@@ -217,6 +231,49 @@ export const applyImportedConfig = (config: any, keys: string[], theme: ConfigTh
         // Frozen: the 13 lyric-style tunings below predate the visualizerTunings bundle, which carries any
         // new style. Do not add a lyric style here.
         if (has('classicTuning') && config.classicTuning) storeVisualizer.handleSetClassicTuning(config.classicTuning);
+        if (has('cadenzaTuning') && config.cadenzaTuning) storeVisualizer.handleSetCadenzaTuning(config.cadenzaTuning);
+        if (has('partitaTuning') && config.partitaTuning) storeVisualizer.handleSetPartitaTuning(config.partitaTuning);
+        if (has('fumeTuning') && config.fumeTuning) storeVisualizer.handleSetFumeTuning(config.fumeTuning);
+        if (has('claddaghTuning') && config.claddaghTuning) storeVisualizer.handleSetCladdaghTuning(config.claddaghTuning);
+        if (has('cappellaTuning') && config.cappellaTuning) storeVisualizer.handleSetCappellaTuning(config.cappellaTuning);
+        if (has('tiltTuning') && config.tiltTuning) storeVisualizer.handleSetTiltTuning(config.tiltTuning);
+        if (has('dioramaTuning') && config.dioramaTuning) storeVisualizer.handleSetDioramaTuning(config.dioramaTuning);
+        if (has('monetTuning') && config.monetTuning) storeVisualizer.handleSetMonetTuning(config.monetTuning);
+        if (has('pendoloTuning') && config.pendoloTuning) storeVisualizer.handleSetPendoloTuning(config.pendoloTuning);
+        if (has('sonnetTuning') && config.sonnetTuning) storeVisualizer.handleSetSonnetTuning(config.sonnetTuning);
+        if (has('temperaTuning') && config.temperaTuning) storeVisualizer.handleSetTemperaTuning(config.temperaTuning);
+        if (has('lumiereTuning') && config.lumiereTuning) storeVisualizer.handleSetLumiereTuning(config.lumiereTuning);
+    }
+
+    if (has('monetBackgroundTuning') && config.monetBackgroundTuning) {
+        storeVisualizer.handleSetMonetBackgroundTuning(config.monetBackgroundTuning);
+    }
+    if (has('nomandBackgroundTuning') && config.nomandBackgroundTuning) {
+        storeVisualizer.handleSetNomandBackgroundTuning(config.nomandBackgroundTuning);
+    }
+    if (has('latentBackgroundTuning') && config.latentBackgroundTuning) {
+        storeVisualizer.handleSetLatentBackgroundTuning(config.latentBackgroundTuning);
+    }
+    if (has('soraBackgroundTuning') && config.soraBackgroundTuning) {
+        storeVisualizer.handleSetSoraBackgroundTuning(config.soraBackgroundTuning);
+    }
+
+    let mergedUrlList: UrlBackgroundItem[] | undefined;
+
+    if (has('urlBackgroundList') && Array.isArray(config.urlBackgroundList)) {
+        // Batch merge: compute the final list once, then apply with a single store update to
+        // avoid sequential localStorage writes per item. The plan diffs against this same
+        // helper, so the row's count is the count that gets stored.
+        mergedUrlList = mergeUrlBackgroundList(storeVisualizer.urlBackgroundList, config.urlBackgroundList);
+        storeVisualizer.handleSetUrlBackgroundList(mergedUrlList);
+    }
+    // Validate that the imported selectedId still exists in the final list
+    // to avoid a dangling reference that renders UrlBackgroundLayer blank.
+    if (has('urlBackgroundSelectedId') && config.urlBackgroundSelectedId) {
+        const list = mergedUrlList ?? storeVisualizer.urlBackgroundList;
+        if (list.some(i => i.id === config.urlBackgroundSelectedId)) {
+            storeVisualizer.handleSetUrlBackgroundSelectedId(config.urlBackgroundSelectedId);
+        }
     }
 
     if (has('songThemeAutoSwitchEnabled')) {

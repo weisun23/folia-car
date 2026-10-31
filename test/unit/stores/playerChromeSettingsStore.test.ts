@@ -62,4 +62,12 @@ describe('player chrome settings store', () => {
 
         expect(usePlayerChromeSettingsStore.getState().hideCursorWhenIdle).toBe(true);
     });
+
+    it('将两个槽位已保存的时间线入口都迁移为队列', async () => {
+        values.set('player_control_slot_primary', 'lyrics-timeline');
+        values.set('player_control_slot_secondary', 'lyrics-timeline');
+        const { usePlayerChromeSettingsStore } = await import('@/stores/usePlayerChromeSettingsStore');
+        expect(usePlayerChromeSettingsStore.getState().playerControlSlotPrimary).toBe('queue');
+        expect(usePlayerChromeSettingsStore.getState().playerControlSlotSecondary).toBe('queue');
+    });
 });

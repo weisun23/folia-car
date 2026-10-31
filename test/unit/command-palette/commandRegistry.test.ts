@@ -3,6 +3,8 @@ import { PlayerState, type SongResult } from '../../../src/types';
 import { COMMAND_PALETTE_COMMANDS, getAvailableCommandPaletteCommands, getCommandPaletteMatches, getQueueSongMatches } from '../../../src/components/command-palette/commandRegistry';
 import { sleepTimerSurface } from '../../../src/components/command-palette/surfaces/sleepTimerSurface';
 import type { CommandPaletteContext } from '../../../src/components/command-palette/types';
+import { BUILTIN_VISUALIZER_MODES } from '../../../src/types/visualizerModes';
+import { VISUALIZER_BACKGROUND_REGISTRY } from '../../../src/components/visualizer/backgrounds/registry';
 
 type CommandPaletteContextOverrides = {
     [Namespace in keyof CommandPaletteContext]?: Partial<CommandPaletteContext[Namespace]>;
@@ -167,16 +169,31 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
 };
 
 describe('command palette registry', () => {
-    it('保留普通背景命令并移除重效果和混音命令', () => {
+    it('恢复全部内建歌词样式与背景命令，同时继续移除混音和模组命令', () => {
         const context = createContext();
         const [match] = getCommandPaletteMatches('通用背景', context);
         expect(match.command.id).toBe('background-common');
         match.command.execute('', context);
         expect(context.visualizer.setVisualizerBackgroundMode).toHaveBeenCalledWith('common');
         const ids = COMMAND_PALETTE_COMMANDS.map(command => command.id);
-        for (const retired of ['visualizer-monet', 'visualizer-diorama', 'background-latent', 'automix-toggle', 'transition-performance-toggle']) {
+        for (const mode of BUILTIN_VISUALIZER_MODES) {
+            const command = COMMAND_PALETTE_COMMANDS.find(entry => entry.id === `visualizer-${mode}`);
+            expect(command, `样式${mode}应可直接切换`).toBeDefined();
+            command!.execute('', context);
+            expect(context.visualizer.setVisualizerMode).toHaveBeenLastCalledWith(mode);
+        }
+        // 封面与monet背景由已有选择器提供；仅entry声明了command的背景注册直接命令。
+        for (const { mode, command } of VISUALIZER_BACKGROUND_REGISTRY) {
+            if (!command) continue;
+            const registered = COMMAND_PALETTE_COMMANDS.find(entry => entry.id === `background-${mode}`);
+            expect(registered, `背景${mode}的已声明命令应存在`).toBeDefined();
+            registered!.execute('', context);
+            expect(context.visualizer.setVisualizerBackgroundMode).toHaveBeenLastCalledWith(mode);
+        }
+        for (const retired of ['automix-toggle', 'transition-performance-toggle', 'settings-automix', 'settings-mods', 'settings-desktop', 'lyrics-timeline']) {
             expect(ids).not.toContain(retired);
         }
+        expect(ids.filter(id => /^(?:automix-|transition-|folium-|mod:)/.test(id))).toEqual([]);
     });
 
     it('cycles the subtitle content mode via the unified command', async () => {

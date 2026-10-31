@@ -3,6 +3,7 @@ import { Minus, Plus } from 'lucide-react';
 import { parseNumberText } from './numberText';
 import { useRowAria } from './Row';
 import { FIELD_CLASS } from './TextField';
+import { isAndroidCar } from '../../../../android/nativeBridge';
 
 // src/components/modal/settings/kit/NumberField.tsx
 // A field for a number, with a minus and a plus button drawn by the kit in place of the system's
@@ -27,6 +28,7 @@ type NumberFieldProps = {
 };
 
 export const NumberField: React.FC<NumberFieldProps> = ({ value, onChange, min, max, step, placeholder, disabled }) => {
+    const native = isAndroidCar();
     /** The text while it is being typed; null when the field shows `value`. */
     const [draft, setDraft] = useState<string | null>(null);
     const clamp = (next: number) => Math.min(max, Math.max(min, next));
@@ -59,13 +61,15 @@ export const NumberField: React.FC<NumberFieldProps> = ({ value, onChange, min, 
             onMouseDown={event => event.preventDefault()}
             onClick={() => stepBy(direction)}
             className={STEP_BUTTON_CLASS}
+            style={native ? { width: 48, minWidth: 48, height: 48 } : undefined}
         >
             {direction === 1 ? <Plus size={14} /> : <Minus size={14} />}
         </button>
     );
 
     return (
-        <span className={`${FIELD_CLASS} inline-flex w-[112px] items-stretch overflow-hidden${disabled ? ' opacity-40' : ''}`}>
+        <span className={`st-number-field ${FIELD_CLASS} inline-flex w-[112px] items-stretch overflow-hidden${disabled ? ' opacity-40' : ''}`}
+            style={native ? { width: 176, height: 48 } : undefined}>
             {stepButton(-1)}
             <input
                 type="text"

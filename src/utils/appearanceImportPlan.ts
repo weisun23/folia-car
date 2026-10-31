@@ -3,7 +3,9 @@ import {
     resolveSongThemeAutoSwitchChange,
     type ThemePreferenceSwitchState,
 } from '../services/themePreferences';
+import { mergeUrlBackgroundList } from './urlBackground';
 import { normalizeFontWeight } from './fontStacks';
+import type { UrlBackgroundItem } from '../types';
 
 // src/utils/appearanceImportPlan.ts
 // What an imported config would actually change, computed before anything is applied. Pure: the
@@ -83,7 +85,20 @@ const FIELD_GROUPS: Record<string, ImportGroup> = {
     // Frozen: the 13 lyric-style tunings below predate the visualizerTunings bundle, which carries any
     // new style. Do not add a lyric style here.
     classicTuning: 'visualizer',
+    cadenzaTuning: 'visualizer',
+    partitaTuning: 'visualizer',
+    fumeTuning: 'visualizer',
+    claddaghTuning: 'visualizer',
+    cappellaTuning: 'visualizer',
+    tiltTuning: 'visualizer',
+    dioramaTuning: 'visualizer',
+    monetTuning: 'visualizer',
+    pendoloTuning: 'visualizer',
+    sonnetTuning: 'visualizer',
     // 智能动感模式: one setting for every visualizer, so not inside any one mode's tuning bundle.
+    smartBeat: 'visualizer',
+    temperaTuning: 'visualizer',
+    lumiereTuning: 'visualizer',
 
     lyricsFontStyle: 'fonts',
     lyricsFontScale: 'fonts',
@@ -102,9 +117,17 @@ const FIELD_GROUPS: Record<string, ImportGroup> = {
     visualizerBackgroundMode: 'background',
     backgroundOpacity: 'background',
     useCoverColorBg: 'background',
+    disableVisualizerGeometricBackground: 'background',
+    disableVisualizerVignette: 'background',
     // Static mode is presented under background rather than visualizer: what it actually does is
     // drop the geometric background to save resources, which is how the settings panel describes it.
     staticMode: 'background',
+    monetBackgroundTuning: 'background',
+    nomandBackgroundTuning: 'background',
+    latentBackgroundTuning: 'background',
+    soraBackgroundTuning: 'background',
+    urlBackgroundList: 'background',
+    urlBackgroundSelectedId: 'background',
 
     songThemeAutoSwitchEnabled: 'songTheme',
     songThemeAutoGenerateEnabled: 'songTheme',
@@ -146,6 +169,23 @@ const TRUTHY_GUARDED_FIELDS = new Set([
     // Frozen: the 13 lyric-style tunings below predate the visualizerTunings bundle, which carries any
     // new style. Do not add a lyric style here.
     'classicTuning',
+    'cadenzaTuning',
+    'partitaTuning',
+    'fumeTuning',
+    'claddaghTuning',
+    'cappellaTuning',
+    'tiltTuning',
+    'dioramaTuning',
+    'monetTuning',
+    'pendoloTuning',
+    'sonnetTuning',
+    'temperaTuning',
+    'lumiereTuning',
+    'monetBackgroundTuning',
+    'nomandBackgroundTuning',
+    'latentBackgroundTuning',
+    'soraBackgroundTuning',
+    'urlBackgroundSelectedId',
     // applyImportedConfig only applies the card's mode for the three known values, all truthy
     // strings, so an absent one is skipped there the same as here.
     'stageTrackPillMode',
@@ -159,6 +199,18 @@ const BUNDLED_TUNING_FIELDS = new Set([
     // Frozen: the 13 lyric-style tunings below predate the visualizerTunings bundle, which carries any
     // new style. Do not add a lyric style here.
     'classicTuning',
+    'cadenzaTuning',
+    'partitaTuning',
+    'fumeTuning',
+    'claddaghTuning',
+    'cappellaTuning',
+    'tiltTuning',
+    'dioramaTuning',
+    'monetTuning',
+    'pendoloTuning',
+    'sonnetTuning',
+    'temperaTuning',
+    'lumiereTuning',
 ]);
 
 // Structural compare over the plain JSON the codec emits — enough for tunings and font arrays, and
@@ -211,6 +263,55 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 
 // A tuning leaf belongs to `renderer` either because the whole object is that renderer's, or because
 // the visualizerTunings bundle put the renderer's name at the head of the path.
+const leafBelongsTo = (ownerField: string, leafPath: string, renderer: string) =>
+    ownerField === `${renderer}Tuning` || leafPath.startsWith(`${renderer}.`);
+
+// Local assets a config cannot carry: an uploaded image or emoji pack lives in this browser only, so
+// a source that names one is meaningless on a machine that does not have it.
+export interface LocalAssetAvailability {
+    // Whether this machine has a custom Cappella emoji pack.
+    hasCappellaEmojiPack?: boolean;
+    // Whether this machine has an uploaded Monet global background image.
+    hasMonetBackgroundImage?: boolean;
+    // Whether this machine has an uploaded Monet portrait image.
+    hasMonetPortraitImage?: boolean;
+}
+
+// Leaves that will not hold whatever the config says, either because the setter overwrites them or
+// because an app-level effect puts them straight back. Listing one promises a change that cannot
+// land, and because the value never converges the same config reports it again on every re-import —
+// the same trap animationIntensity sets on a theme side.
+const isPinnedLeaf = (
+    ownerField: string,
+    leafPath: string,
+    to: unknown,
+    assets: LocalAssetAvailability,
+): boolean => {
+    const leaf = leafPath.split('.').pop();
+
+    // handleSetCadenzaTuning writes beamIntensity: 0 after the patch; the beam is disabled and its
+    // slider was removed, so no value other than 0 can survive.
+    if (leaf === 'beamIntensity' && leafBelongsTo(ownerField, leafPath, 'cadenza')) return true;
+
+    // handleSetCappellaTuning falls back to 'builtin' unless this machine has an emoji pack.
+    if (leaf === 'emojiPackSource' && to === 'custom' && !assets.hasCappellaEmojiPack
+        && leafBelongsTo(ownerField, leafPath, 'cappella')) return true;
+
+    // These two are not clamped by their setters — resolveMonetBackgroundSource and
+    // resolveMonetPortraitSource pass them through — but useAppPreferences reverts each on the next
+    // tick when the image it names is not stored here. The write lands and is then undone.
+    //
+    // monetBackgroundTuning is neither `monetTuning` nor part of the bundle, so it only ever arrives
+    // as a top-level field with a bare leaf; leafBelongsTo would not match it.
+    if (leaf === 'backgroundSource' && to === 'uploaded-global' && !assets.hasMonetBackgroundImage
+        && ownerField === 'monetBackgroundTuning') return true;
+
+    if (leaf === 'portraitSource' && to === 'custom' && !assets.hasMonetPortraitImage
+        && leafBelongsTo(ownerField, leafPath, 'monet')) return true;
+
+    return false;
+};
+
 // Every leaf that differs between two settings objects, keyed by its dotted path. Recursing keeps
 // nested groups (a renderer's geometryVisibility, say) readable instead of collapsing to "changed".
 const diffLeaves = (from: unknown, to: unknown, group: ImportGroup, prefix = ''): ImportChange[] => {
@@ -251,6 +352,9 @@ export interface ImportPlanInput {
     incomingFontAvailable?: boolean;
     // Whether the custom theme is the mode on screen right now. Drives the activate row.
     isCustomThemeActive?: boolean;
+    // Which browser-local assets exist here. A source that names one this machine does not have is
+    // reverted, so offering it would promise a change that cannot land.
+    assets?: LocalAssetAvailability;
 }
 
 export function buildImportPlan({
@@ -261,6 +365,7 @@ export function buildImportPlan({
     customFontLabel,
     incomingFontAvailable,
     isCustomThemeActive,
+    assets = {},
 }: ImportPlanInput): ImportPlan {
     const changes: ImportChange[] = [];
     const unchanged: ImportChange[] = [];
@@ -296,11 +401,40 @@ export function buildImportPlan({
     // alongside a bundle would promise changes that never happen.
     const bundled = incoming.visualizerTunings !== undefined;
 
+    // The list is merged rather than replaced, so the incoming array is not what ends up stored.
+    // Diff against the merge instead, or the row would count items that never appear.
+    const mergedUrlList = incoming.urlBackgroundList !== undefined
+        ? mergeUrlBackgroundList((current.urlBackgroundList as UrlBackgroundItem[] | undefined) ?? [], incoming.urlBackgroundList)
+        : null;
 
     for (const [key, group] of Object.entries(FIELD_GROUPS)) {
         if (incoming[key] === undefined) continue;
         if (bundled && BUNDLED_TUNING_FIELDS.has(key)) continue;
         if (TRUTHY_GUARDED_FIELDS.has(key) && !incoming[key]) continue;
+
+        if (key === 'urlBackgroundList' && mergedUrlList) {
+            const change: ImportChange = { group, key, from: current[key], to: mergedUrlList };
+            const same = isSameValue(mergedUrlList, current[key]);
+            if (!same) change.note = 'listMerged';
+            record(change, same);
+            continue;
+        }
+
+        // Applying a selection that is not in the merged list is skipped, so offering it would
+        // promise a change that cannot happen.
+        if (key === 'urlBackgroundSelectedId') {
+            const currentList = (current.urlBackgroundList as UrlBackgroundItem[] | undefined) ?? [];
+            const inCurrent = currentList.some(item => item.id === incoming[key]);
+            if (!(mergedUrlList ?? currentList).some(item => item.id === incoming[key])) continue;
+
+            const change: ImportChange = { group, key, from: current[key], to: incoming[key] };
+            // The apply path only merges the list when its row was taken, and validates the id
+            // against whatever list results. An id that only the merge introduces therefore needs
+            // the list row to come with it, or the write is silently skipped.
+            if (!inCurrent) change.forces = ['urlBackgroundList'];
+            record(change, isSameValue(incoming[key], current[key]));
+            continue;
+        }
 
         // The font row names what the picker shows, which for an uploaded font is not in `current`
         // at all — reporting "none -> X" there would contradict the screen.
@@ -338,7 +472,8 @@ export function buildImportPlan({
         // "no leaf differs" is exactly "nothing will change"; reporting a change anyway produces a
         // row that claims one while showing the same value on both sides and opening to nothing.
         if (isPlainObject(incoming[key])) {
-            const children = diffLeaves(current[key], incoming[key], group);
+            const children = diffLeaves(current[key], incoming[key], group)
+                .filter(child => !isPinnedLeaf(key, child.key, child.to, assets));
             same = children.length === 0;
             if (!same) change.children = children;
         }

@@ -40,7 +40,8 @@ export const attachOnlineHomeFeeds = (
     { tab, providerId, userId, canUseAlbums, canUseRadio }: OnlineHomeFeedsAttachment,
 ): void => {
     resources.favoriteAlbums.setOwner(ownerOf(providerId, userId, canUseAlbums));
-    resources.radioFeed.setOwner(ownerOf(providerId, userId, canUseRadio));
+    // 电台归属只隔离缓存；匿名支持与权限由各provider处理，不把游客挡在已公开的推荐接口之外。
+    resources.radioFeed.setOwner(canUseRadio ? { providerId, userId: userId ?? '__guest__' } : null);
     if (tab === 'albums') void resources.favoriteAlbums.ensure();
     if (tab === 'radio') void resources.radioFeed.ensure();
 };
@@ -56,7 +57,7 @@ export const useLibraryHomeOnlineFeeds = ({
     resources: Pick<LibraryHomeResources, 'favoriteAlbums' | 'radioFeed'>;
     tab: HomeViewTab;
     providerId: string;
-    /** 当前 provider 的已登录账户（没有账户时为 null：两份数据都没有归属）。 */
+    /** 当前 provider 的已登录账户；没有账户时，公共电台只取得匿名缓存归属。 */
     userId: MediaId | null | undefined;
     canUseAlbums: boolean;
     canUseRadio: boolean;

@@ -37,6 +37,8 @@ export function buildVisualSettingsConfig(): Record<string, unknown> {
     // them out here made the two OBS paths disagree — and a copied config silently lost the cover-color,
     // geometric-background and vignette toggles on re-import.
     useCoverColorBg: storeThemeSettings.useCoverColorBg,
+    disableVisualizerGeometricBackground: storeVisualizer.disableVisualizerGeometricBackground,
+    disableVisualizerVignette: storeVisualizer.disableVisualizerVignette,
     // Static mode is not merely an audio-reactivity switch: it selects the low-motion branch inside
     // several renderers, so a web overlay without it animates where the main window does not.
     staticMode: storeThemeSettings.staticMode,
@@ -70,6 +72,24 @@ export function buildVisualSettingsConfig(): Record<string, unknown> {
     // Frozen: the 13 lyric-style tunings below predate the visualizerTunings bundle, which carries any
     // new style. Do not add a lyric style here.
     classicTuning: storeVisualizer.classicTuning,
+    cadenzaTuning: storeVisualizer.cadenzaTuning,
+    partitaTuning: storeVisualizer.partitaTuning,
+    fumeTuning: storeVisualizer.fumeTuning,
+    claddaghTuning: storeVisualizer.claddaghTuning,
+    cappellaTuning: storeVisualizer.cappellaTuning,
+    tiltTuning: storeVisualizer.tiltTuning,
+    dioramaTuning: storeVisualizer.dioramaTuning,
+    monetBackgroundTuning: storeVisualizer.monetBackgroundTuning,
+    nomandBackgroundTuning: storeVisualizer.nomandBackgroundTuning,
+    latentBackgroundTuning: storeVisualizer.latentBackgroundTuning,
+    soraBackgroundTuning: storeVisualizer.soraBackgroundTuning,
+    monetTuning: storeVisualizer.monetTuning,
+    pendoloTuning: storeVisualizer.pendoloTuning,
+    sonnetTuning: storeVisualizer.sonnetTuning,
+    temperaTuning: storeVisualizer.temperaTuning,
+    lumiereTuning: storeVisualizer.lumiereTuning,
+    urlBackgroundList: storeVisualizer.urlBackgroundList,
+    urlBackgroundSelectedId: storeVisualizer.urlBackgroundSelectedId,
     // With the one switch an older build reads (toStoredSmartBeat).
     // The now playing card. Not a visualizer setting, but it is chrome the listener sees over the
     // same picture, and all three legs are needed together: the mode alone restores a card that

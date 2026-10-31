@@ -1,6 +1,7 @@
 import React from 'react';
 import { Crosshair, Home as HomeIcon, Settings, Star } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { isAndroidCar } from '../../../android/nativeBridge';
 import { usePlayingFromCollection } from '../../app/playing-song-locator/usePlayingFromCollection';
 import { openAddToPlaylist, useAddToPlaylistStore } from '../../../stores/useAddToPlaylistStore';
 import { Tooltip } from '../../modal/settings/kit/Tooltip';
@@ -60,7 +61,7 @@ const SongActions: React.FC<SongActionsProps> = ({ like, onLocatePlayingSong, on
             <PanelIconButton label={t('ui.backToHome')} onClick={onNavigateHome}>
                 <HomeIcon size={17} />
             </PanelIconButton>
-            {onOpenSettings && (
+            {!isAndroidCar() && onOpenSettings && (
                 <PanelIconButton label={t('ui.options')} onClick={onOpenSettings}>
                     <Settings size={17} />
                 </PanelIconButton>

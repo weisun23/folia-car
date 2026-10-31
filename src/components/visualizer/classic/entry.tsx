@@ -3,7 +3,7 @@ import { RotateCw } from 'lucide-react';
 import type { ClassicTuning } from '../../../types';
 import { QuickControlToggle } from '../../shared/QuickControlChip';
 import { defineVisualizer, type VisualizerQuickControlsProps } from '../definition';
-import { ClassicSettingsPanel } from '../settingsPanels';
+const ClassicSettingsPanel = React.lazy(() => import('../settingsPanels').then(module => ({ default: module.ClassicSettingsPanel })));
 
 const Visualizer = React.lazy(() => import('./Visualizer'));
 

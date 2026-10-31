@@ -1,0 +1,95 @@
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { Captions, MoreHorizontal, Palette, Pause, Play, Sparkles } from 'lucide-react';
+import type { MotionValue } from 'framer-motion';
+import { PlayerState } from '../../types';
+import { useAppViewStore } from '../../stores/useAppViewStore';
+import { useTypographySettingsStore } from '../../stores/useTypographySettingsStore';
+import { useVisualizerSettingsStore } from '../../stores/useVisualizerSettingsStore';
+import ProgressBar from '../ProgressBar';
+import { CustomSelect } from '../shared/CustomSelect';
+import PlayerControlSlotButton from './PlayerControlSlotButton';
+import type { PlayerControlSlotContext } from './playerControlSlotActions';
+
+interface CarPlayerControlsProps {
+    title: string;
+    playerState: PlayerState;
+    currentTime: MotionValue<number>;
+    duration: number;
+    canTogglePlay: boolean;
+    controlsDisabled: boolean;
+    primaryColor: string;
+    secondaryColor: string;
+    isDaylight: boolean;
+    slotContext: PlayerControlSlotContext;
+    onTogglePlay: () => void;
+    onSeek: (time: number) => void;
+    onNavigateToPlayer: () => void;
+}
+
+/** 车机播放栏：传输控制集中，当前页开关与既有命令共享真实能力判断。 */
+const CarPlayerControls: React.FC<CarPlayerControlsProps> = ({
+    title, playerState, currentTime, duration, canTogglePlay, controlsDisabled, primaryColor, secondaryColor,
+    isDaylight, slotContext, onTogglePlay, onSeek, onNavigateToPlayer,
+}) => {
+    const { t } = useTranslation();
+    const subtitleHidden = useTypographySettingsStore(state => state.hidePlayerTranslationSubtitle);
+    const toggleSubtitle = useTypographySettingsStore(state => state.handleToggleHidePlayerTranslationSubtitle);
+    const backgroundOpacity = useVisualizerSettingsStore(state => state.backgroundOpacity);
+    const backgroundMode = useVisualizerSettingsStore(state => state.visualizerBackgroundMode);
+    const setBackgroundOpacity = useVisualizerSettingsStore(state => state.handleSetBackgroundOpacity);
+    const setBackgroundMode = useVisualizerSettingsStore(state => state.handleSetVisualizerBackgroundMode);
+    const backgroundValue = backgroundOpacity === 0 ? 'off' : backgroundMode === 'cover' ? 'cover' : 'effect';
+    const actionClass = 'flex h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium disabled:opacity-35';
+    const slotProps = { context: slotContext, primaryColor, isDaylight, controlsDisabled };
+
+    return (
+        <div data-car-player-shell="true" className={`w-full rounded-3xl border p-3 shadow-2xl backdrop-blur-xl ${isDaylight ? 'border-black/10 bg-white/85' : 'border-white/10 bg-black/65'}`} style={{ color: primaryColor }}>
+            <div data-car-player-heading="true" className="flex min-w-0 items-center gap-3">
+                <button type="button" onClick={onNavigateToPlayer} className="min-w-0 flex-1 truncate px-2 text-left text-base font-semibold" title={title}>{title}</button>
+                <div data-car-player-transport="true" className="flex shrink-0 items-center gap-2">
+                    <PlayerControlSlotButton {...slotProps} actionId="prev" className="flex h-12 w-12 items-center justify-center opacity-100" />
+                    <button type="button" data-player-control="play-pause" aria-label={t(playerState === PlayerState.PLAYING ? 'player.pause' : 'player.play')}
+                        disabled={!canTogglePlay || controlsDisabled} onClick={onTogglePlay}
+                        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full disabled:opacity-35" style={{ backgroundColor: primaryColor, color: 'var(--bg-color)' }}>
+                        {playerState === PlayerState.PLAYING ? <Pause size={28} fill="currentColor" /> : <Play size={28} fill="currentColor" />}
+                    </button>
+                    <PlayerControlSlotButton {...slotProps} actionId="next" className="flex h-12 w-12 items-center justify-center opacity-100" />
+                </div>
+            </div>
+            <div data-car-player-progress="true" className="w-full px-2">
+                <ProgressBar currentTime={currentTime} duration={duration} onSeek={onSeek} primaryColor={primaryColor} secondaryColor={secondaryColor} disabled={controlsDisabled} />
+            </div>
+            <div data-car-player-actions="true" role="group" aria-label={t('car.playerControls')} className="flex items-center gap-2 overflow-x-auto overscroll-x-contain">
+                {(['like', 'loop', 'shuffle', 'queue', 'volume'] as const).map(actionId => (
+                    <PlayerControlSlotButton key={actionId} {...slotProps} actionId={actionId} className="flex h-12 min-w-12 shrink-0 items-center justify-center opacity-100" />
+                ))}
+                <button type="button" data-car-action="subtitle" className={actionClass} aria-pressed={!subtitleHidden} onClick={() => toggleSubtitle(!subtitleHidden)}>
+                    <Captions size={22} /><span>{t('car.subtitle')}</span>
+                </button>
+                <div className="min-w-36 shrink-0" data-car-action="background">
+                    <CustomSelect value={backgroundValue} ariaLabel={t('car.background')} preferAbove isDaylight={isDaylight}
+                        triggerClassName="h-12 rounded-xl px-3 text-sm border-white/10 bg-transparent" options={[
+                            { value: 'off', label: t('car.backgroundOff') }, { value: 'cover', label: t('car.backgroundCover') }, { value: 'effect', label: t('car.backgroundEffect') },
+                        ]} onChange={value => {
+                            // 沿用现有持久化设置；关闭保持上次模式，重新启用时明确应用所选模式。
+                            if (value === 'off') { setBackgroundOpacity(0); return; }
+                            setBackgroundMode(value === 'cover' ? 'cover' : 'common');
+                            setBackgroundOpacity(1);
+                        }} />
+                </div>
+                <button type="button" data-car-action="ai-theme" className={actionClass} disabled={!slotContext.canInvokeCommandById('theme-generate-current')}
+                    onClick={() => slotContext.invokeCommandById('theme-generate-current')}><Sparkles size={22} /><span>{t('car.aiTheme')}</span></button>
+                <button type="button" data-car-action="lyric-style" className={actionClass} disabled={!slotContext.canInvokeCommandById('visualizer-picker')}
+                    onClick={() => slotContext.invokeCommandById('visualizer-picker')}><Palette size={22} /><span>{t('car.lyricStyle')}</span></button>
+                <button type="button" data-car-action="more" className={actionClass} onClick={() => {
+                    const view = useAppViewStore.getState();
+                    view.setPanelTab('controls');
+                    view.setIsPanelOpen(true);
+                }}><MoreHorizontal size={22} /><span>{t('car.moreControls')}</span></button>
+            </div>
+        </div>
+    );
+};
+
+export default CarPlayerControls;

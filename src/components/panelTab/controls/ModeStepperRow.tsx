@@ -32,7 +32,8 @@ interface ModeStepperRowProps<Value extends string> {
     /** 该模式其余的参数控件，放在按钮下面一行；没有（null、undefined、false）时这一行收起。 */
     params?: React.ReactNode;
     moreLabel: string;
-    onOpenMore: () => void;
+    /** 有完整设置入口的宿主才提供；车机只保留当前页模式选择。 */
+    onOpenMore?: () => void;
     /** Whether the row's picker is open; the section keeps it, so one clock serves both rows' pictures. */
     open: boolean;
     onOpenChange: (open: boolean) => void;

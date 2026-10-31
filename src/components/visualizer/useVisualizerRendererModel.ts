@@ -20,6 +20,7 @@ import {
 import { getSongAlbumLabel, getSongArtistLabel } from '../../services/onlineMusic/songMetadata';
 import { useVisualizerBackgroundConfig } from './useVisualizerBackgroundConfig';
 import { getVisualizerRegistryEntry } from './registry';
+import { useVisualizerStyleAssets } from './useVisualizerStyleAssets';
 import { useVisualizerTunings } from './useVisualizerTunings';
 import { NO_LYRIC_LINES } from '../../utils/lyrics/noLyricLines';
 
@@ -87,6 +88,8 @@ export const useVisualizerRendererModel = ({
     const displayDuration = usePlaybackStore(selectDisplayDuration);
     const backgroundConfig = useVisualizerBackgroundConfig();
     const visualizerTunings = useVisualizerTunings();
+    const assets = useVisualizerStyleAssets();
+    const onMonetTuningChange = useVisualizerSettingsStore(state => state.handleSetMonetTuning);
 
     const songArtist = useMemo(
         () => (displaySong ? getSongArtistLabel(displaySong) || null : null),
@@ -100,6 +103,8 @@ export const useVisualizerRendererModel = ({
     const mode: VisualizerMode = visualizerMode;
 
     return {
+        ...assets,
+        onMonetTuningChange,
         mode,
         currentTime: lyricCurrentTime,
         duration: Number.isFinite(displayDuration) ? displayDuration : 0,

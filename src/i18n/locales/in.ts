@@ -2,6 +2,20 @@
 
 export default {
   "car": {
+    "coverGrid": "Sampul",
+    "trackList": "Daftar",
+    "galleryFullscreen": "Perluas galeri",
+    "exitGalleryFullscreen": "Tutup galeri penuh",
+    "removeTrack": "Hapus lagu",
+    "playerControls": "Kontrol pemutaran",
+    "subtitle": "Subtitel",
+    "background": "Latar",
+    "backgroundOff": "Nonaktif",
+    "backgroundCover": "Sampul lagu",
+    "backgroundEffect": "Efek",
+    "aiTheme": "Warna AI",
+    "lyricStyle": "Gaya lirik",
+    "moreControls": "Kontrol lainnya",
     "navigation": "Navigasi musik",
     "navPlayer": "Pemutar",
     "navFavorites": "Favorit",
@@ -793,6 +807,18 @@ export default {
     }
   },
   "ui": {
+    "visualizerCappella": "Cappella",
+    "visualizerCladdagh": "Claddagh",
+    "visualizerDiorama": "Diorama",
+    "visualizerFume": "Fume",
+    "visualizerHanabi": "Hanabi",
+    "visualizerLumiere": "Lumiere",
+    "visualizerMonet": "Monet",
+    "visualizerPartita": "Partita",
+    "visualizerPendolo": "Pendolo",
+    "visualizerSonnet": "Sonnet",
+    "visualizerTempera": "Tempera",
+    "visualizerTilt": "Tilt",
     "visualizerRandom": "Acak",
     "noTrack": "Tidak Ada Trek",
     "selectPlaceholder": "Pilih...",
@@ -1754,6 +1780,8 @@ export default {
     "lyricMatchPriorityDesc": "Saat beberapa sumber lirik memiliki kecocokan berkualitas tinggi, utamakan sumber ini terlebih dahulu."
   },
   "options": {
+    "settingsSaveFailed": "Gagal menyimpan. Coba lagi.",
+    "visualizerBackgroundModeCover": "Sampul lagu",
     "settingsPageAccount": "Akun & layanan",
     "settingsPageDisplay": "Tampilan & tema",
     "settingsPageCache": "Cache & penyimpanan",

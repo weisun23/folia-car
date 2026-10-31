@@ -5,6 +5,7 @@ import { useWindowSize } from '../preview/LyricPreviewContext';
 import { frameStage, stageAboveBox, stageBelowBox } from '../preview/previewScale';
 import { HARMONY_TOP_PX, HarmonyTopContext } from '../VisualizerHarmonyOverlay';
 import { PreviewBottomBarOffsetContext } from '../../floating-player/PlayerBottomBarLayoutContext';
+import { isAndroidCar } from '../../../android/nativeBridge';
 import {
     PLAYER_BOTTOM_BAR_BASE_OFFSET_PX,
     PLAYER_SUBTITLE_BOTTOM_PX,
@@ -35,10 +36,17 @@ type SampleBoxProps = {
  * room is a size container, so its size comes from its parent, never from the box in it.
  */
 export const SampleBox: React.FC<SampleBoxProps> = ({ room, className, style, ref, children }) => {
+    const native = isAndroidCar();
     const { width, height } = useWindowSize();
+    const roomRef = useRef<HTMLDivElement>(null);
+    const roomSize = useBoxSize(roomRef);
+    // Chrome 74没有container units/aspect-ratio，用已存在的测量入口给出确定像素尺寸。
+    const boxWidth = roomSize ? Math.min(roomSize.width, roomSize.height * width / Math.max(1, height)) : 0;
     return (
-        <div className={`grid place-items-center [container-type:size] ${room}`}>
-            <div ref={ref} className={className} style={{ ...style, aspectRatio: `${width} / ${height}`, width: `min(100cqw, 100cqh * ${width / height})` }}>
+        <div ref={native ? roomRef : undefined} className={`grid place-items-center ${native ? '[contain:size]' : '[container-type:size]'} ${room}`}>
+            <div ref={ref} className={className} style={{ ...style, ...(native
+                ? { width: boxWidth, height: boxWidth * height / Math.max(1, width) }
+                : { aspectRatio: `${width} / ${height}`, width: `min(100cqw, 100cqh * ${width / height})` }) }}>
                 {children}
             </div>
         </div>

@@ -10,7 +10,6 @@ export type PlayerControlSlotActionId =
     | 'next'
     | 'shuffle'
     | 'like'
-    | 'lyrics-timeline'
     | 'volume'
     | 'queue'
     | 'sleep-timer'
@@ -22,16 +21,15 @@ export const PLAYER_CONTROL_SLOT_ACTION_IDS: readonly PlayerControlSlotActionId[
     'next',
     'shuffle',
     'like',
-    'lyrics-timeline',
     'volume',
     'queue',
     'sleep-timer',
     'locate',
 ];
 
-/** 默认保持改动前的样子：循环模式 + 歌词时间轴。 */
+/** 默认显示循环模式与队列；旧时间线设置由持久化读取迁移为队列。 */
 export const DEFAULT_PLAYER_CONTROL_SLOT_PRIMARY: PlayerControlSlotActionId = 'loop';
-export const DEFAULT_PLAYER_CONTROL_SLOT_SECONDARY: PlayerControlSlotActionId = 'lyrics-timeline';
+export const DEFAULT_PLAYER_CONTROL_SLOT_SECONDARY: PlayerControlSlotActionId = 'queue';
 
 export const isPlayerControlSlotActionId = (value: unknown): value is PlayerControlSlotActionId => (
     typeof value === 'string' && (PLAYER_CONTROL_SLOT_ACTION_IDS as readonly string[]).includes(value)

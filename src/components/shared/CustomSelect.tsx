@@ -297,6 +297,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                             onActivate={activateFromPointer}
                             onPointerLeave={releasePointer}
                             onSelect={select}
+                            onClose={close}
                         />
                     )}
                 </AnimatePresence>,

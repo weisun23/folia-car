@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { motion, useIsPresent } from 'framer-motion';
 import { Check } from 'lucide-react';
 import { List, useListRef, type RowComponentProps } from 'react-window';
 import { useReducedMotionFor } from '../../hooks/useReducedMotionFor';
+import { isAndroidCar } from '../../android/nativeBridge';
 
 // CustomSelectMenu.tsx
 // Renders the viewport-anchored option menu used by CustomSelect.
@@ -69,6 +70,8 @@ interface CustomSelectMenuProps {
     onActivate: (value: string) => void;
     onPointerLeave: () => void;
     onSelect: (value: string) => void;
+    /** 收起菜单，不触发选项变更。 */
+    onClose: () => void;
 }
 
 const VIRTUALIZE_THRESHOLD = 24;
@@ -78,18 +81,23 @@ const OPTION_ROW_GAP = 2;
 const REGULAR_METRICS = { rowHeight: 40, menuPadding: 12 };
 /** A 30px row of 13px text; p-1. */
 const COMPACT_METRICS = { rowHeight: 30, menuPadding: 8 };
+// 行高参与菜单定位、翻页与虚拟化，必须与原生触摸按钮同步，不能只用CSS放大按钮。
+const metricsOf = (compact: boolean) => {
+    const metrics = compact ? COMPACT_METRICS : REGULAR_METRICS;
+    return isAndroidCar() ? { ...metrics, rowHeight: 48 } : metrics;
+};
 /** 菜单刚挂上时 react-window 的容器元素可能还没登记到 listRef，最多再等这么多帧。 */
 const LIST_READY_MAX_FRAMES = 5;
 
 /** How many options a menu of this height shows at once: what PageUp and PageDown move by. */
 export const optionsPerPage = (maxHeight: number, compact: boolean): number => {
-    const { rowHeight, menuPadding } = compact ? COMPACT_METRICS : REGULAR_METRICS;
+    const { rowHeight, menuPadding } = metricsOf(compact);
     return Math.max(1, Math.floor((maxHeight - menuPadding + OPTION_ROW_GAP) / (rowHeight + OPTION_ROW_GAP)));
 };
 
 /** How tall a menu is with all of its options showing, its padding and its border counted. */
 export const menuHeightOf = (optionCount: number, compact: boolean): number => {
-    const { rowHeight, menuPadding } = compact ? COMPACT_METRICS : REGULAR_METRICS;
+    const { rowHeight, menuPadding } = metricsOf(compact);
     return Math.max(1, optionCount) * (rowHeight + OPTION_ROW_GAP) - OPTION_ROW_GAP + menuPadding + 2;
 };
 
@@ -141,7 +149,7 @@ const OptionButton: React.FC<Pick<OptionRowProps, 'compact' | 'reducedMotion' | 
         style={{
             color: textColor,
             backgroundColor: optionBackground(isSelected, isActive, isDaylight, accentColor),
-            ...(fixedHeight ? { height: fixedHeight, paddingTop: 0, paddingBottom: 0 } : {}),
+            ...(fixedHeight || isAndroidCar() ? { height: fixedHeight ?? 48, paddingTop: 0, paddingBottom: 0 } : {}),
         }}
         // mousemove 而不是 mouseenter：键盘把列表滚动后，停着不动的指针下面换了一行，不该把高亮抢走。
         onMouseMove={isActive ? undefined : () => onActivate(option.value)}
@@ -181,7 +189,7 @@ const CustomSelectMenuRow = ({
                 setSize={options.length}
                 isSelected={option.value === value}
                 isActive={index === activeIndex}
-                fixedHeight={(optionProps.compact ? COMPACT_METRICS : REGULAR_METRICS).rowHeight}
+                fixedHeight={metricsOf(optionProps.compact).rowHeight}
             />
         </div>
     );
@@ -205,13 +213,35 @@ export const CustomSelectMenu: React.FC<CustomSelectMenuProps> = ({
     onActivate,
     onPointerLeave,
     onSelect,
+    onClose,
 }) => {
     const isVirtualized = options.length >= VIRTUALIZE_THRESHOLD;
-    const { rowHeight, menuPadding } = compact ? COMPACT_METRICS : REGULAR_METRICS;
+    const { rowHeight, menuPadding } = metricsOf(compact);
     const listRef = useListRef(null);
     // react-window has nothing to scroll until after its first commit; it reports its size then.
     const [listReady, setListReady] = useState(false);
     const reducedMotion = useReducedMotionFor('uiMicroMotion');
+    const isPresent = useIsPresent();
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+
+    useEffect(() => {
+        if (!isPresent || !isAndroidCar()) return;
+        const previous = window.__foliaCarClosePopup;
+        let available = true;
+        const closePopup = () => {
+            if (!available) return false;
+            available = false;
+            onCloseRef.current();
+            return true;
+        };
+        window.__foliaCarClosePopup = closePopup;
+        return () => {
+            available = false;
+            // 只移除自己；子层仍在时保留子层入口，正常退出则恢复前一层。
+            if (window.__foliaCarClosePopup === closePopup) window.__foliaCarClosePopup = previous;
+        };
+    }, [isPresent]);
 
     const rowProps = useMemo(() => ({
         listboxId,

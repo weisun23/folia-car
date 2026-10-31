@@ -119,7 +119,12 @@ describe('store contract', () => {
         const keys = tunings.map(tuning => tuning.storage.key);
         expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([]);
         expect(keys.filter((key, index) => keys.indexOf(key) !== index)).toEqual([]);
-        expect(tunings.map(tuning => tuning.settingsKey)).toEqual(['classicTuning']);
+        expect(tunings.map(tuning => tuning.settingsKey)).toEqual([
+            'cadenzaTuning', 'cappellaTuning', 'claddaghTuning', 'classicTuning', 'dioramaTuning', 'fumeTuning',
+            'hanabiTuning', 'lumiereTuning', 'monetTuning', 'partitaTuning', 'pendoloTuning', 'sonnetTuning',
+            'temperaTuning', 'tiltTuning', 'latentBackgroundTuning', 'monetBackgroundTuning',
+            'nomandBackgroundTuning', 'soraBackgroundTuning',
+        ]);
     });
 
     it('keeps the store dependency graph acyclic', () => {
@@ -168,6 +173,8 @@ describe('store contract', () => {
             useHomeLayoutSettingsStore: ['useHomeCardPositionStore'],
             // 车机原生续播与官方自动播放必须共用一个设置；此单向边负责初始化和订阅，音频仓库不反向依赖原生。
             useCarSettingsStore: ['useAudioSettingsStore'],
+            // 恢复Cappella自定义图片后，调参入口必须校验图片包存在并执行上传/清除；资产仓库不反向依赖设置仓库。
+            useVisualizerSettingsStore: ['useVisualizerAssetStore'],
         };
         const INFRASTRUCTURE = new Set([
             'storagePrimitives', 'useStatusMessageStore', 'visualizerSettingsPersistence', 'motionSignals',
@@ -185,8 +192,8 @@ describe('store contract', () => {
         }
 
         expect(edges).toEqual([]);
-        // 资源型歌词模式已删除，轻量模式不能恢复对旧资产 store 的依赖。
-        expect(storesBehindTunings()).not.toContain('useVisualizerAssetStore');
+        // 调参链路只允许恢复状态提示和图片资产这两处既有依赖；新增其他领域仓库仍必须失败。
+        expect(storesBehindTunings()).toEqual(['useStatusMessageStore', 'useVisualizerAssetStore']);
     });
 
     it('leaves no reference to a store module that no longer exists', () => {

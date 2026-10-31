@@ -27,6 +27,8 @@ import { normalizeRandomVisualizerModes, type RandomVisualizerMode } from '../ut
 export type SetVisualizerModeOptions = { notify?: boolean; preserveRandom?: boolean };
 
 type OwnSettingsState = {
+    disableVisualizerVignette: boolean;
+    disableVisualizerGeometricBackground: boolean;
     backgroundOpacity: number;
     visualizerOpacity: number;
     visualizerBackgroundMode: VisualizerBackgroundMode | null;
@@ -36,6 +38,9 @@ type OwnSettingsState = {
     randomVisualizerModes: RandomVisualizerMode[];
     /** Snap animated glow blur radii to a bounded set. See components/visualizer/wordGlow.ts. */
     glowBlurQuantize: boolean;
+    /** 智能动感模式, shared by every visualizer and background that draws beat FX: no one style's tuning. */
+    handleToggleDisableVisualizerVignette: (disable: boolean) => void;
+    handleToggleDisableVisualizerGeometricBackground: (disable: boolean) => void;
     handleSetBackgroundOpacity: (opacity: number) => void;
     handleSetVisualizerOpacity: (opacity: number) => void;
     handleSetVisualizerBackgroundMode: (mode: VisualizerBackgroundMode) => void;
@@ -98,6 +103,8 @@ const declaredFields = (set: (fields: object) => void, get: () => Fields) => {
 
 export const useVisualizerSettingsStore = create<VisualizerSettingsState>((set, get) => ({
     ...declaredFields(set as (fields: object) => void, get as unknown as () => Fields),
+    disableVisualizerVignette: getStoredBoolean('disable_visualizer_vignette', false),
+    disableVisualizerGeometricBackground: getStoredBoolean('disable_visualizer_geometric_background', false),
     backgroundOpacity: readStoredBackgroundOpacity(),
     visualizerOpacity: readStoredVisualizerOpacity(),
     visualizerBackgroundMode: readStoredVisualizerBackgroundMode(),
@@ -106,6 +113,22 @@ export const useVisualizerSettingsStore = create<VisualizerSettingsState>((set, 
     randomVisualizerModePerSong: getStoredBoolean('random_visualizer_mode_per_song', false),
     randomVisualizerModes: readStoredRandomVisualizerModes(),
     glowBlurQuantize: readStoredGlowBlurQuantize(),
+    handleToggleDisableVisualizerVignette: (disable) => {
+        setStoredBoolean('disable_visualizer_vignette', disable);
+        set({ disableVisualizerVignette: disable });
+        setStatusMessage({
+            type: 'info',
+            text: i18n.t('notifications.' + (disable ? 'vignetteOff' : 'vignetteOn')),
+        });
+    },
+    handleToggleDisableVisualizerGeometricBackground: (disable) => {
+        setStoredBoolean('disable_visualizer_geometric_background', disable);
+        set({ disableVisualizerGeometricBackground: disable });
+        setStatusMessage({
+            type: 'info',
+            text: i18n.t('notifications.' + (disable ? 'geometricBgHidden' : 'geometricBgShown')),
+        });
+    },
     handleSetBackgroundOpacity: (opacity) => {
         if (typeof window !== 'undefined') {
             localStorage.setItem('background_opacity', String(opacity));
@@ -190,12 +213,16 @@ export const useVisualizerSettingsStore = create<VisualizerSettingsState>((set, 
 export const selectVisualizerSettingsSnapshot = (state: VisualizerSettingsState) => ({
     ...Object.fromEntries(declaredFieldNames.map(name => [name, (state as unknown as Fields)[name]])) as unknown as VisualizerTuningSettings,
     backgroundOpacity: state.backgroundOpacity,
+    disableVisualizerGeometricBackground: state.disableVisualizerGeometricBackground,
+    disableVisualizerVignette: state.disableVisualizerVignette,
     handleResetVisualizerBackgroundMode: state.handleResetVisualizerBackgroundMode,
     handleSetBackgroundOpacity: state.handleSetBackgroundOpacity,
     handleSetVisualizerBackgroundMode: state.handleSetVisualizerBackgroundMode,
     handleSetVisualizerFrameRate: state.handleSetVisualizerFrameRate,
     handleSetVisualizerMode: state.handleSetVisualizerMode,
     handleSetVisualizerOpacity: state.handleSetVisualizerOpacity,
+    handleToggleDisableVisualizerGeometricBackground: state.handleToggleDisableVisualizerGeometricBackground,
+    handleToggleDisableVisualizerVignette: state.handleToggleDisableVisualizerVignette,
     handleToggleRandomVisualizerModePerSong: state.handleToggleRandomVisualizerModePerSong,
     randomVisualizerModePerSong: state.randomVisualizerModePerSong,
     randomVisualizerModes: state.randomVisualizerModes,

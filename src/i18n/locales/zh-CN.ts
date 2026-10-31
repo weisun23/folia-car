@@ -2,6 +2,20 @@
 
 export default {
   "car": {
+    "coverGrid": "封面",
+    "trackList": "列表",
+    "galleryFullscreen": "展开铺满",
+    "exitGalleryFullscreen": "退出铺满",
+    "removeTrack": "移除歌曲",
+    "playerControls": "播放操作",
+    "subtitle": "底部字幕",
+    "background": "背景",
+    "backgroundOff": "无背景",
+    "backgroundCover": "歌曲封面",
+    "backgroundEffect": "样式背景",
+    "aiTheme": "AI配色",
+    "lyricStyle": "歌词样式",
+    "moreControls": "更多控制",
     "navigation": "车机导航",
     "navPlayer": "播放",
     "navFavorites": "收藏",
@@ -793,6 +807,18 @@ export default {
     }
   },
   "ui": {
+    "visualizerCappella": "群唱",
+    "visualizerCladdagh": "回环",
+    "visualizerDiorama": "镜台",
+    "visualizerFume": "浮名",
+    "visualizerHanabi": "花火",
+    "visualizerLumiere": "绘光",
+    "visualizerMonet": "莫奈",
+    "visualizerPartita": "云阶",
+    "visualizerPendolo": "时计",
+    "visualizerSonnet": "商籁",
+    "visualizerTempera": "凝彩",
+    "visualizerTilt": "倾诉",
     "visualizerRandom": "随机",
     "noTrack": "无音轨",
     "selectPlaceholder": "请选择...",
@@ -1754,6 +1780,7 @@ export default {
     "lyricMatchPriorityDesc": "在多个歌词源都存在高置信度匹配时，优先选择该歌词源的结果。"
   },
   "options": {
+    "visualizerBackgroundModeCover": "歌曲封面",
     "settingsPageAccount": "账号与服务",
     "settingsPageDisplay": "显示与主题",
     "settingsPageCache": "缓存与存储",
@@ -1855,6 +1882,7 @@ export default {
     "settingsKeyCaptureClear": "清除",
     "settingsOrderItem": "{{name}}，第 {{position}} 位，共 {{count}} 位。按左右方向键调整顺序",
     "settingsSaved": "已保存",
+    "settingsSaveFailed": "保存失败，请重试。",
     "settingsSaving": "正在保存...",
     "daylightModeLight": "浅色",
     "daylightModeDark": "深色",

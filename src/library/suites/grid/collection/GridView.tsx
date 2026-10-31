@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, useMotionValue, animate, AnimatePresence, useDragControls, useIsPresent } from 'framer-motion';
-import { ChevronLeft, Crosshair, Disc, Download, ImagePlus, Play, Plus, Loader2, Heart, ListPlus, Pencil, RefreshCw, Trash2, Star, Tags } from 'lucide-react';
+import { ChevronLeft, Crosshair, Disc, Download, ImagePlus, Play, Plus, Loader2, Heart, LayoutGrid, List, ListPlus, Maximize2, Minimize2, Pencil, RefreshCw, Trash2, Star, Tags } from 'lucide-react';
 import GridPanelToggleIndicator from '../shared/GridPanelToggleIndicator';
 import { useTranslation } from 'react-i18next';
 import { isAndroidCar } from '../../../../android/nativeBridge';
@@ -47,6 +47,7 @@ import {
 } from '../transitions/morphGeometry';
 import ActiveGridMarker from '../shared/ActiveGridMarker';
 import { createLazyGridItems } from './lazyGridItems';
+import { AndroidCoverGrid } from '../shared/AndroidCoverGrid';
 import {
     applyHexCardFrameStyles,
     computeHexCardFrame,
@@ -465,7 +466,14 @@ export const GridView: React.FC<GridViewProps> = ({
     const [isCreatePlaylistOpen, setIsCreatePlaylistOpen] = useState(false);
     const [isDeleteFolderOpen, setIsDeleteFolderOpen] = useState(false);
     const [showCutInPanel, setShowCutInPanel] = useState(false);
-    const [showSidePanel, setShowSidePanel] = useState(() => isAndroidCar() && mode === 'tracks');
+    const isCar = isAndroidCar();
+    const [showSidePanel, setShowSidePanel] = useState(false);
+    const [isFullscreen, setIsFullscreen] = useState(false);
+    useEffect(() => {
+        if (!isCar || !isFullscreen || !isInteractive) return;
+        document.documentElement.dataset.carGalleryFullscreen = 'true';
+        return () => { delete document.documentElement.dataset.carGalleryFullscreen; };
+    }, [isCar, isFullscreen, isInteractive]);
     // 退场动画期间旧网格仍挂着：只有在场的那一个接键盘、筛选框和命令面板，
     // 否则在上一个网格还没退完时按下的 Enter 会落到它身上。
     const isPresent = useIsPresent();
@@ -815,7 +823,7 @@ export const GridView: React.FC<GridViewProps> = ({
         (index: number) => gridItems[index]?.coverUrl,
         [gridItems],
     );
-    useLocalCoverPreloader(gridItems.length, getItemCoverUrl, renderedIndexes);
+    useLocalCoverPreloader(isCar ? 0 : gridItems.length, getItemCoverUrl, renderedIndexes);
 
     const dragBounds = useMemo(() => {
         if (baseCoords.length === 0) return { left: 0, right: 0, top: 0, bottom: 0 };
@@ -881,6 +889,7 @@ export const GridView: React.FC<GridViewProps> = ({
     // Recenter the viewport on target item coordinate offset
     const centerOnIndex = (index: number, snap = true) => {
         if (index < 0 || index >= baseCoords.length) return;
+        if (isCar) { commitFocusedIndex(index); return; }
         const targetX = -baseCoords[index].baseX;
         const targetY = -baseCoords[index].baseY;
 
@@ -1073,6 +1082,7 @@ export const GridView: React.FC<GridViewProps> = ({
     }, [baseCoords, containerSize, layoutConfig.spacingX, layoutConfig.spacingY, morphHeroIndex, entranceKind]);
 
     const memoizedCards = useMemo(() => {
+        if (isCar) return [];
         return renderedIndexes.map((idx) => {
             const item = gridItems[idx];
             const coord = baseCoords[idx];
@@ -1246,6 +1256,7 @@ export const GridView: React.FC<GridViewProps> = ({
             );
         });
     }, [
+        isCar,
         renderedIndexes,
         gridItems,
         baseCoords,
@@ -1295,6 +1306,7 @@ export const GridView: React.FC<GridViewProps> = ({
      * updates the mounted viewport-near card set resolved from the hex grid.
      */
     useEffect(() => {
+        if (isCar) return;
         let rafId: number | null = null;
 
         const update = () => {
@@ -1343,7 +1355,7 @@ export const GridView: React.FC<GridViewProps> = ({
             unsubY();
             if (rafId !== null) cancelAnimationFrame(rafId);
         };
-    }, [dragX, dragY, baseCoords, cardFrameOptions, updateRenderedIndexesForViewport]);
+    }, [isCar, dragX, dragY, baseCoords, cardFrameOptions, updateRenderedIndexesForViewport]);
 
 
     const progressiveLoading = deriveProgressiveLoadingState(
@@ -1515,7 +1527,7 @@ export const GridView: React.FC<GridViewProps> = ({
                 color: 'var(--text-primary)',
             }}
         >
-            {coverUrl && (
+            {!isCar && coverUrl && (
                 <div
                     className="absolute inset-0 pointer-events-none overflow-hidden select-none z-0"
                     style={{ opacity: isDaylight ? 0.18 : 0.12 }}
@@ -1530,6 +1542,19 @@ export const GridView: React.FC<GridViewProps> = ({
             {/* 「我是当前这层网格」的标记，放在根节点里：移形换影的测量只在这个子树里找卡片和
                 落点，否则正在退出的上一层网格会被当成落点。订阅关在子组件里，见 ActiveGridMarker。 */}
             <ActiveGridMarker />
+
+            {isCar && (
+                <div data-car-gallery-toolbar className="absolute right-5 top-5 z-[75] flex items-center gap-2">
+                    <button type="button" data-car-gallery-view-toggle aria-pressed={showSidePanel} onClick={() => setShowSidePanel(current => !current)} className="flex min-h-11 items-center gap-2 rounded-full bg-zinc-500/15 px-4 text-sm font-semibold">
+                        {showSidePanel ? <LayoutGrid size={20} /> : <List size={20} />}
+                        {showSidePanel ? t('car.coverGrid', '封面') : t('car.trackList', '列表')}
+                    </button>
+                    <button type="button" data-car-gallery-fullscreen-toggle data-car-exit-fullscreen={isFullscreen ? '' : undefined} aria-pressed={isFullscreen} onClick={() => setIsFullscreen(current => !current)} className="flex min-h-11 items-center gap-2 rounded-full bg-zinc-500/15 px-4 text-sm font-semibold">
+                        {isFullscreen ? <Minimize2 size={20} /> : <Maximize2 size={20} />}
+                        {isFullscreen ? t('car.exitGalleryFullscreen', '退出铺满') : t('car.galleryFullscreen', '展开铺满')}
+                    </button>
+                </div>
+            )}
 
             {/* Back Button */}
             <button
@@ -1568,6 +1593,7 @@ export const GridView: React.FC<GridViewProps> = ({
 
             {/* Center Clickable Area */}
             <div
+                data-car-collection-heading
                 onClick={() => {
                     if (!hasCutInPanel) return;
                     setShowCutInPanel(!showCutInPanel);
@@ -1593,6 +1619,7 @@ export const GridView: React.FC<GridViewProps> = ({
             <div
                 ref={containerRef}
                 onPointerDown={(event) => {
+                    if (isCar) return;
                     if (event.button !== 0) return; // 仅限鼠标左键或主要指针拖动
 
                     const target = event.target as HTMLElement;
@@ -1618,8 +1645,8 @@ export const GridView: React.FC<GridViewProps> = ({
 
                     dragControls.start(event);
                 }}
-                className="w-full flex-1 relative flex items-center justify-center cursor-grab active:cursor-grabbing overflow-hidden"
-                style={{ touchAction: 'none' }}
+                className={`w-full flex-1 relative flex items-center justify-center overflow-hidden ${isCar ? '' : 'cursor-grab active:cursor-grabbing'}`}
+                style={{ touchAction: isCar ? 'pan-y' : 'none' }}
             >
                 {showLoading ? (
                     // (The stand-in says it where it shows: both stand at the middle.)
@@ -1648,6 +1675,32 @@ export const GridView: React.FC<GridViewProps> = ({
                                 // Given no tracks because their read failed: not a collection that holds none.
                                 : loadError && !hasSearchQuery ? t('playlist.loadFailedPlain') : (t('home.loadingLibrary'))}
                     </div>
+                ) : isCar ? (
+                    !showSidePanel && (
+                        <div data-car-gallery-content className="absolute inset-x-0 bottom-0 top-28 min-h-0">
+                            <AndroidCoverGrid
+                                items={gridItems}
+                                focusedIndex={focusedIndex}
+                                revealTimes={locatedTimes}
+                                onFocusedIndexChange={commitFocusedIndex}
+                                onRemove={isEditMode && mode === 'tracks' ? index => {
+                                    const item = gridItems[index];
+                                    if (item.rawTrack) void handleRemoveTrack(item.rawTrack, String(item.id));
+                                } : undefined}
+                                isUnavailable={index => Boolean(gridItems[index].rawTrack && isSongUnavailable(gridItems[index].rawTrack!))}
+                                onSelect={index => {
+                                    const item = gridItems[index];
+                                    persistNavigationState(index);
+                                    if (mode === 'tracks' && item.rawTrack) onSelectTrack?.(item.rawTrack, contextActionTracks);
+                                    else onSelectCollection?.(item.rawCollection || item);
+                                }}
+                                onAddToQueue={mode === 'tracks' && onAddTrackToQueue ? index => {
+                                    const track = gridItems[index].rawTrack;
+                                    if (track) onAddTrackToQueue(track);
+                                } : undefined}
+                            />
+                        </div>
+                    )
                 ) : (
                     <motion.div
                         data-grid-canvas
@@ -1685,7 +1738,7 @@ export const GridView: React.FC<GridViewProps> = ({
                     not move it from under a cover in flight. It goes when its handover to the
                     hero card says so, by then turned edge-on or faded out: nothing here takes it
                     off the screen. `perspective` as the cards' own boxes have it, for its turn. */}
-                {standIn && !standIn.gone && (
+                {!isCar && standIn && !standIn.gone && (
                     <motion.div
                         aria-hidden="true"
                         className="absolute left-1/2 top-1/2 z-[60] pointer-events-none"

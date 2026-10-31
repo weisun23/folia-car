@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi as vitest } from 'vitest';
 import { COMMAND_PALETTE_COMMANDS, getAvailableCommandPaletteCommands, getCommandPaletteMatches } from '../../../src/components/command-palette/commandRegistry';
 import { getCommandPrimaryTerm } from '../../../src/components/command-palette/search/commandSearchIndex';
 import { PINYIN_BY_PHRASE } from 'virtual:folia-command-pinyin';
@@ -10,6 +10,8 @@ import vi from '../../../src/i18n/locales/vi';
 import { buildSuiteChromeCommands } from '../../../src/components/command-palette/commands/suiteChromeCommands';
 import { listLibrarySuites } from '../../../src/library/registry';
 import { findKeywordOffenders, findUntranslatedCommands, listStaticCommands } from './commandContractChecks';
+import { VISUALIZER_REGISTRY } from '../../../src/components/visualizer/registry';
+import { VISUALIZER_BACKGROUND_REGISTRY } from '../../../src/components/visualizer/backgrounds/registry';
 
 // test/unit/command-palette/commandRegistryContract.test.ts
 // Guards the registry invariants a refactor must not silently break: id set, landing-list
@@ -51,6 +53,31 @@ describe('command palette registry contract', () => {
         });
 
         expect([...seen.entries()].filter(([, count]) => count > 1)).toEqual([]);
+    });
+
+    it('完整注册15种歌词样式和7种背景，按各entry声明提供直接命令', () => {
+        expect(VISUALIZER_REGISTRY).toHaveLength(15);
+        expect(VISUALIZER_BACKGROUND_REGISTRY).toHaveLength(7);
+        const ids = COMMAND_PALETTE_COMMANDS.map(command => command.id);
+        for (const [prefix, entries] of [['visualizer', VISUALIZER_REGISTRY], ['background', VISUALIZER_BACKGROUND_REGISTRY]] as const) {
+            const declaredIds = entries.filter(entry => entry.command).map(entry => `${prefix}-${entry.mode}`).sort();
+            const registeredIds = ids.filter(id => id.startsWith(`${prefix}-`) && !id.includes('toggle-') && !id.endsWith('-picker')).sort();
+            expect(registeredIds).toEqual(declaredIds);
+        }
+    });
+
+    it('没有Electron桥的车机运行环境不开放桌面专属命令', () => {
+        vitest.stubGlobal('window', {});
+        try {
+            const availableIds = getAvailableCommandPaletteCommands().map(command => command.id);
+            for (const command of COMMAND_PALETTE_COMMANDS.filter(entry => entry.platform?.length && !entry.platform.includes('web'))) {
+                expect(availableIds).not.toContain(command.id);
+            }
+            expect(availableIds).toContain('visualizer-picker');
+            expect(availableIds).toContain('background-picker');
+        } finally {
+            vitest.unstubAllGlobals();
+        }
     });
 
     it('keeps the registered command order stable', () => {

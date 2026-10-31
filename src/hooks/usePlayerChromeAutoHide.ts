@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import type { PlayerChromeVisibilityMode } from '../types/remoteControl';
+import { isAndroidCar } from '../android/nativeBridge';
 
 // src/hooks/usePlayerChromeAutoHide.ts
 // Coordinates persisted player-chrome modes with the legacy auto-hide setting.
@@ -71,10 +72,12 @@ export const usePlayerChromeAutoHide = ({
     }, [setPlayerChromeVisibilityModeTo]);
 
     useEffect(() => {
+        if (isAndroidCar()) return;
         localStorage.setItem(PLAYER_CHROME_VISIBILITY_MODE_STORAGE_KEY, playerChromeVisibilityMode);
     }, [playerChromeVisibilityMode]);
 
     useEffect(() => {
+        if (isAndroidCar()) return;
         if (!hasInitializedPreferenceSyncRef.current) {
             hasInitializedPreferenceSyncRef.current = true;
             const shouldAutoHide = playerChromeVisibilityModeRef.current === 'auto-hide';
@@ -96,6 +99,8 @@ export const usePlayerChromeAutoHide = ({
     }, [autoHidePlayerChrome, setAutoHidePlayerChromePreference]);
 
     useEffect(() => {
+        // Android 只在当前播放页空闲时隐藏，由 useCarIdleControls 管理，不受桌面偏好影响。
+        if (isAndroidCar()) return;
         let isThrottled = false;
         let isPointerHeld = false;
 

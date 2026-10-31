@@ -7,7 +7,7 @@ import { Play, Pause } from 'lucide-react';
 import { MotionValue } from 'framer-motion';
 import ProgressBar from './ProgressBar';
 import { PlayerState, LyricData, Theme } from '../types';
-import LyricsTimelineModal from './modal/LyricsTimelineModal';
+import CarPlayerControls from './floating-player/CarPlayerControls';
 import TrackTitleNavigator from './floating-player/TrackTitleNavigator';
 import PlayerControlSlotButton from './floating-player/PlayerControlSlotButton';
 import PlayerBottomBarPositioner from './floating-player/PlayerBottomBarPositioner';
@@ -18,7 +18,6 @@ import { usePlayerChromeSettingsStore } from '../stores/usePlayerChromeSettingsS
 import { PLAYER_BOTTOM_BAR_BASE_OFFSET_PX, clampPlayerBottomBarOffset, resolvePlayerBottomBarMaxOffset } from '../utils/playerBottomBarLayout';
 import type { PlayerControlSlotActionId, PlayerControlSlotContext } from './floating-player/playerControlSlotActions';
 
-import { resolveLyricSeekMediaTime } from '../utils/lyrics/lyricSeekTime';
 
 
 
@@ -48,12 +47,12 @@ const HOVER_HITBOX_BOTTOM_BUFFER_PX = 32;
 const COLLAPSED_WIDTH_CLASS = 'w-4/5 md:w-3/5';
 
 /**
- * 槽位上下文里由 App 提供的部分。循环模式、歌词时间轴和上一首/下一首的可用性
+ * 槽位上下文里由 App 提供的部分。循环模式和上一首/下一首的可用性
  * 胶囊自己已经有了，不让调用方重复传一遍。
  */
 export type SlotContextFromApp = Omit<
     PlayerControlSlotContext,
-    'loopMode' | 'onToggleLoop' | 'onToggleTimeline' | 'hasLyrics' | 'canPrev' | 'canNext' | 'onPrev' | 'onNext'
+    'loopMode' | 'onToggleLoop' | 'canPrev' | 'canNext' | 'onPrev' | 'onNext'
 >;
 
 interface FloatingPlayerControlsProps {
@@ -122,7 +121,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
     const { t } = useTranslation();
     const isCar = isAndroidCar();
     const isSearchOpen = useSearchNavigationStore(state => state.isSearchOpen);
-    const controlsHidden = isCar ? isSearchOpen : isHidden;
+    const controlsHidden = isCar ? (currentView === 'home' && isSearchOpen) || isHidden : isHidden;
 
     // const isDaylight = theme?.name === 'Daylight Default'; // Deprecated, passed as prop
     const glassBgExpanded = isDaylight ? 'bg-white/60 border border-white/20 shadow-xl' : 'bg-black/40 border border-white/5';
@@ -136,7 +135,6 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
     const iconBtnClass = isDaylight ? 'hover:bg-black/5 text-black/60' : 'hover:bg-white/10 opacity-40 hover:opacity-100';
 
     const [isHovered, setIsHovered] = useState(false);
-    const [isTimelineOpen, setIsTimelineOpen] = useState(false);
     const expandTimeoutRef = useRef<number | null>(null);
     const collapseTimeoutRef = useRef<number | null>(null);
 
@@ -252,18 +250,16 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
         Math.round(HOVER_HITBOX_BOTTOM_BUFFER_PX - (savedBottomBarOffset - PLAYER_BOTTOM_BAR_BASE_OFFSET_PX)),
     );
 
-    // 槽位上下文：调用方给的那份，加上胶囊自己掌握的循环模式、歌词时间轴和相邻曲目可用性。
+    // 槽位上下文：调用方给的那份，加上胶囊自己掌握的循环模式和相邻曲目可用性。
     const resolvedSlotContext = useMemo<PlayerControlSlotContext>(() => ({
         ...slotContext,
         loopMode,
         onToggleLoop,
-        onToggleTimeline: () => setIsTimelineOpen(true),
-        hasLyrics: !!lyrics,
         canPrev: !!trackNavigation?.canPrev,
         canNext: !!trackNavigation?.canNext,
         onPrev: trackNavigation?.onPrev ?? (() => { }),
         onNext: trackNavigation?.onNext ?? (() => { }),
-    }), [lyrics, loopMode, onToggleLoop, slotContext, trackNavigation]);
+    }), [loopMode, onToggleLoop, slotContext, trackNavigation]);
 
     useEffect(() => {
         return () => {
@@ -319,6 +315,21 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
         return null;
     }
 
+    if (isCar) {
+        return (
+            <div data-car-player-controls="true" data-car-controls-hidden={controlsHidden ? 'true' : 'false'}
+                className="absolute bottom-4 left-1/2 z-60 w-full -translate-x-1/2 px-4"
+                aria-hidden={controlsHidden} inert={controlsHidden}
+                style={{ opacity: controlsHidden ? 0 : 1, pointerEvents: controlsHidden ? 'none' : 'auto' }}
+                onClick={event => event.stopPropagation()}>
+                <CarPlayerControls title={currentSong?.name || noTrackText} playerState={playerState} currentTime={currentTime}
+                    duration={duration} canTogglePlay={canTogglePlay} controlsDisabled={controlsDisabled} primaryColor={primaryColor}
+                    secondaryColor={secondaryColor} isDaylight={isDaylight} slotContext={resolvedSlotContext}
+                    onTogglePlay={onTogglePlay} onSeek={onSeek} onNavigateToPlayer={onNavigateToPlayer} />
+            </div>
+        );
+    }
+
     return (
         <>
             {/*
@@ -344,7 +355,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                 animate={{
                     opacity: controlsHidden ? 0 : 1,
                     y: controlsHidden ? 24 : 0,
-                    scale: isHidden ? 0.97 : 1,
+                    scale: controlsHidden ? 0.97 : 1,
                 }}
                 transition={{ duration: 0.26, ease: 'easeOut' }}
                 style={{ pointerEvents: controlsHidden ? 'none' : 'auto' }}
@@ -438,27 +449,6 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                 )}
             </AnimatePresence>
 
-            <LyricsTimelineModal
-                isOpen={isTimelineOpen}
-                onClose={() => setIsTimelineOpen(false)}
-                lyrics={lyrics}
-                duration={duration}
-                currentTime={lyricCurrentTime ?? currentTime}
-                onSeek={(time) => {
-                    const target = resolveLyricSeekMediaTime(time, {
-                        mediaTimeSec: currentTime.get(),
-                        lyricTimeSec: lyricCurrentTime?.get() ?? currentTime.get(),
-                        durationSec: duration,
-                    });
-                    if (target !== null) onSeek(target);
-                }}
-                primaryColor={primaryColor}
-                secondaryColor={secondaryColor}
-                accentColor="var(--text-accent)"
-                theme={theme}
-                isDaylight={isDaylight}
-                disabled={controlsDisabled}
-            />
         </>
     );
 };
@@ -570,7 +560,7 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
                 )}
             </button>
 
-            {/* 两个可自定义槽位。默认仍是循环模式 + 歌词时间轴，和改动前一致。 */}
+            {/* 两个可自定义槽位，默认显示循环模式与队列。 */}
             <div
 
                 className="contents sm:col-start-3 sm:row-start-1 sm:row-span-2 sm:flex sm:items-center sm:gap-1"

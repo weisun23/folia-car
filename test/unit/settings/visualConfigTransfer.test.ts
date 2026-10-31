@@ -40,18 +40,20 @@ describe('applyImportedConfig', () => {
         expect(useVisualizerSettingsStore.getState().backgroundOpacity).toBe(before);
     });
 
-    it('导入旧主题仅回退效果，保留配色与Classic参数', () => {
+    it('导入旧主题恢复官方效果和参数，同时保留配色与Classic参数', () => {
         const theme = controls();
-        const imported = { theme: dual('旧主题'), visualizerMode: 'tempera', visualizerBackgroundMode: 'latent', classicTuning: { wordSpacing: 1.1 }, temperaTuning: { old: true }, unknownField: true };
+        const imported = { theme: dual('旧主题'), visualizerMode: 'tempera', visualizerBackgroundMode: 'latent', classicTuning: { wordSpacing: 1.1 }, temperaTuning: { glyphMotion: 1.4 }, unknownField: true };
         const { config, plan } = planConfigImport(JSON.stringify(imported), theme);
-        expect(config.visualizerMode).toBe('classic');
-        expect(config.visualizerBackgroundMode).toBe('common');
+        expect(config.visualizerMode).toBe('tempera');
+        expect(config.visualizerBackgroundMode).toBe('latent');
         expect(config.theme).toEqual(imported.theme);
-        expect(config).not.toHaveProperty('temperaTuning');
+        expect(config.temperaTuning).toEqual(imported.temperaTuning);
+        expect(plan.changes.map(change => change.key)).not.toContain('unknownField');
         applyImportedConfig(config, [...plan.changes.map(change => change.key)], theme);
-        expect(useVisualizerSettingsStore.getState().visualizerMode).toBe('classic');
-        expect(useVisualizerSettingsStore.getState().visualizerBackgroundMode).toBe('common');
+        expect(useVisualizerSettingsStore.getState().visualizerMode).toBe('tempera');
+        expect(useVisualizerSettingsStore.getState().visualizerBackgroundMode).toBe('latent');
         expect(useVisualizerSettingsStore.getState().classicTuning.wordSpacing).toBe(1.1);
+        expect(useVisualizerSettingsStore.getState().temperaTuning.glyphMotion).toBe(1.4);
         expect(theme.onSaveCustomTheme).toHaveBeenCalledWith(imported.theme);
     });
 

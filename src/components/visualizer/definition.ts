@@ -1,6 +1,28 @@
 import React from 'react';
 import { type MotionValue } from 'framer-motion';
-import { type AudioBands, type ClassicTuning, type Line, type SubtitleContentMode, type Theme, type VisualizerMode } from '../../types';
+import {
+    type AudioBands,
+    type CappellaAvatarImage,
+    type CappellaEmojiImage,
+    type CappellaTuning,
+    type CadenzaTuning,
+    type ClassicTuning,
+    type CladdaghTuning,
+    type DioramaTuning,
+    type FumeTuning,
+    type Line,
+    type LumiereTuning,
+    type MonetPortraitImage,
+    type MonetTuning,
+    type PartitaTuning,
+    type PendoloTuning,
+    type SonnetTuning,
+    type SubtitleContentMode,
+    type TemperaTuning,
+    type Theme,
+    type TiltTuning,
+    type VisualizerMode,
+} from '../../types';
 import type { VisualizerTuningSettings } from './tuningDefinition';
 import type { VisualizerTuningBundle } from './tuningRegistry';
 import type { VisualizerBackgroundConfig } from './backgrounds/definition';
@@ -13,6 +35,29 @@ export interface VisualizerModeCommand {
     title: string;
     description: string;
     keywords: string[];
+}
+
+/**
+ * An automix/crossfade blend handing the picture from the song on screen to the next one. The main
+ * window only, and only for a style that says it draws one (`followsSongHandoff`): everywhere else
+ * the song changes when the blend has settled, as it did.
+ */
+export interface VisualizerSongHandoff {
+    /** How far the hand-off has come, 0..1: 0 until the blend is announced. */
+    progress: MotionValue<number>;
+    /** The incoming song as the props will name it once the blend settles. */
+    seed: string | number;
+    songTitle?: string | null;
+    songArtist?: string | null;
+    songAlbum?: string | null;
+    coverUrl?: string | null;
+    /** The incoming song's theme, once it has come: the props keep the song on screen's until the blend settles. */
+    theme: Theme;
+    subtitleTheme?: Theme;
+    /** The incoming song's lyrics (none until they load), its own lyric clock and line. */
+    lines: Line[];
+    currentTime: MotionValue<number>;
+    currentLineIndex: number;
 }
 
 export interface VisualizerSharedProps {
@@ -31,7 +76,15 @@ export interface VisualizerSharedProps {
     songArtist?: string | null;
     songAlbum?: string | null;
     coverUrl?: string | null;
+    /**
+     * Tempera canvas images shipped inline by the OBS overlay. That page is a separate browsing
+     * context with no access to the app's IndexedDB, so when this is present the visualizer uses
+     * it instead of reading the pool from storage.
+     */
+    temperaLayerImageAssets?: { id: string; name: string; url: string }[];
     seed?: string | number;
+    /** A blend handing over to the next song, while it runs (see VisualizerSongHandoff). */
+    songHandoff?: VisualizerSongHandoff | null;
     staticMode?: boolean;
     backgroundStaticMode?: boolean;
     visualizerOpacity?: number;
@@ -58,6 +111,22 @@ export interface VisualizerSharedProps {
     /** A change the style on screen makes to its own tuning (a part dragged on the stage): the host saves it. A tuning.ts puts it on the prop its renderer calls. */
     onVisualizerTuningChange?: (patch: object) => void;
     classicTuning?: ClassicTuning;
+    cadenzaTuning?: CadenzaTuning;
+    partitaTuning?: PartitaTuning;
+    fumeTuning?: FumeTuning;
+    claddaghTuning?: CladdaghTuning;
+    cappellaTuning?: CappellaTuning;
+    cappellaCustomEmojiImages?: CappellaEmojiImage[];
+    cappellaCustomAvatarImages?: CappellaAvatarImage[];
+    tiltTuning?: TiltTuning;
+    dioramaTuning?: DioramaTuning;
+    monetTuning?: MonetTuning;
+    monetPortraitImage?: MonetPortraitImage | null;
+    onMonetTuningChange?: (patch: Partial<MonetTuning>) => void;
+    pendoloTuning?: PendoloTuning;
+    sonnetTuning?: SonnetTuning;
+    temperaTuning?: TemperaTuning;
+    lumiereTuning?: LumiereTuning;
 }
 
 /**
@@ -115,6 +184,8 @@ export interface VisualizerRegistryEntry {
     command?: VisualizerModeCommand;
     /** True when the renderer reads a click on a lyric line and the song should jump there. */
     seeksOnLineClick?: boolean;
+    /** True when the renderer draws a blend's song hand-off (`songHandoff`); the rest are not fed one. */
+    followsSongHandoff?: boolean;
     /*
      * The background this style is drawn over. VisualizerRenderer draws one background for every
      * style and keeps it through a style switch, so a style that changes it says so here, not only
@@ -146,8 +217,23 @@ export interface VisualizerRegistryEntry {
      * Grapheme-level modes leave it unset — a word split would not affect them.
      */
     usesWordSegmentation?: boolean;
+    /*
+     * Folium tunables: the multiplier keys this mode reads through
+     * useFoliumTunings(mode), with the range a mod may set and the identity
+     * value (the unmodified look). Declaring a key makes its name public API —
+     * mods address it by name, so renaming it is a breaking Folium change.
+     * Modes without this field cannot be targeted by `registries.tunings`.
+     */
+    /*
+     * The beat effects this mode draws under 智能动感模式 (services/beatFx/beatEffects.ts), each named,
+     * switched and scaled on its own in the mode's settings. An effect reading 'beats' turns the
+     * shared `beatImpact` / `downbeatImpact` signals (services/beatFx) into its picture - Sonnet:
+     * sonnet/sonnetBeatFx.ts, Diorama: diorama/dioramaBeatRipples.ts; one reading 'drums' plays the
+     * track's drum hits off htdemucs' drum stem (services/analysis/drumHits.ts; 时计:
+     * pendolo/usePendoloBeatFx.ts). Each model runs for the playing track only while a live effect on
+     * screen reads it (beatClockTargets.ts).
+     */
 }
-
 
 export interface VisualizerEntryModule {
     default: VisualizerRegistryEntry;

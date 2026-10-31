@@ -89,9 +89,10 @@ describe('sync schema parsing', () => {
 
 
 
-    it.each(['nomand', 'latent'])('忽略旧 %s 背景而保留其他同步设置', mode => {
+    it.each(['nomand', 'latent'])('保留已恢复的 %s 背景及其他同步设置', mode => {
         const record = parseSyncedSettingsRecord({ schemaVersion: 1, updatedAt: '2026-07-08T00:00:00.000Z', data: { visualizerBackgroundMode: mode, [`${mode}BackgroundTuning`]: { overlayEnabled: true }, followSystemTheme: true, backgroundOpacity: 0.4 } });
-        expect(record?.data.visualizerBackgroundMode).toBeUndefined();
+        expect(record?.data.visualizerBackgroundMode).toBe(mode);
+        // 同步接口仍只接受已发布字段，恢复模式不会引入未声明的顶层背景参数。
         expect(record?.data).not.toHaveProperty(`${mode}BackgroundTuning`);
         expect(record?.data.followSystemTheme).toBe(true);
         expect(record?.data.backgroundOpacity).toBe(0.4);

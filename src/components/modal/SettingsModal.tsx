@@ -42,13 +42,16 @@ import type { SongResult } from '../../types';
 import type { ThemeCacheSongKey } from '../../services/themeCache';
 import type { ThemeGenerationSource } from '../../services/themePreferences';
 import { selectVisualizerSettingsSnapshot, useVisualizerSettingsStore } from '../../stores/useVisualizerSettingsStore';
-import { backgroundTuningConfig } from '../visualizer/tuningRegistry';
+import { backgroundTuningActions, backgroundTuningConfig } from '../visualizer/tuningRegistry';
+import { useVisualizerAssetStore } from '../../stores/useVisualizerAssetStore';
 import { selectLyricSettingsSnapshot, useLyricSettingsStore } from '../../stores/useLyricSettingsStore';
 import { selectTypographySettingsSnapshot, useTypographySettingsStore } from '../../stores/useTypographySettingsStore';
 import { selectThemeSettingsSnapshot, useThemeSettingsStore } from '../../stores/useThemeSettingsStore';
 import { selectDesktopSettingsSnapshot, useDesktopSettingsStore } from '../../stores/useDesktopSettingsStore';
 import { useSettingsModalStore } from '../../stores/useSettingsModalStore';
 import { setNavidromeEnabledState, useLibraryStore } from '../../stores/useLibraryStore';
+import { isAndroidCar } from '../../android/nativeBridge';
+import { hasAndroidAiCredentials, readAndroidAiSettings, saveAndroidAiSettings } from '../../android/aiSettings';
 
 const DEFAULT_OPENAI_TEMPERATURE = '0.7';
 
@@ -209,6 +212,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     } = useVisualizerSettingsStore(useShallow(selectVisualizerSettingsSnapshot));
     // The store's fields as one object: the backgrounds' tunings are taken from it by their declarations.
     const visualizerSettings = useVisualizerSettingsStore(useShallow(selectVisualizerSettingsSnapshot));
+    const backgroundAssets = useVisualizerAssetStore(useShallow(state => ({ image: state.monetBackgroundImage, isLoading: state.isLoadingMonetBackgroundImage })));
     const visualizerTunings = useVisualizerTunings();
 
     const setIsSubSettingsViewOpen = useSettingsModalStore(state => state.setIsSubSettingsViewOpen);
@@ -354,11 +358,11 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     const savedAiApiKey = savedElectronAiCredentials.AI_PROVIDER === 'openai'
         ? savedElectronAiCredentials.OPENAI_API_KEY
         : savedElectronAiCredentials.GEMINI_API_KEY;
-    const aiApiKeyStatus: 'loading' | 'configured' | 'missing' = !isElectronRuntime
+    const aiApiKeyStatus: 'loading' | 'configured' | 'missing' = !isElectronRuntime && !isAndroidCar()
         ? 'configured'
         : !electronSettingsLoaded
             ? 'loading'
-            : savedAiApiKey
+            : (isAndroidCar() ? hasAndroidAiCredentials() : savedAiApiKey)
                 ? 'configured'
                 : 'missing';
 
@@ -370,6 +374,16 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
 
     // 配置和缓存目录一起读取，避免弹窗打开时逐项触发重绘。
     useEffect(() => {
+        if (isAndroidCar()) {
+            void readAndroidAiSettings().then(settings => {
+                const { AI_API_KEYS_CONFIGURED: configuredKeys, OPENAI_API_KEY_ENDPOINT: keyEndpoint, ...rest } = settings;
+                setElectronSettings(prev => ({ ...prev, ...rest }));
+                setSavedElectronAiCredentials({ AI_PROVIDER: settings.AI_PROVIDER === 'openai' ? 'openai' : 'gemini',
+                    GEMINI_API_KEY: configuredKeys?.GEMINI_API_KEY === true, OPENAI_API_KEY: configuredKeys?.OPENAI_API_KEY === true,
+                    OPENAI_API_KEY_ENDPOINT: keyEndpoint ?? null });
+            }).catch(() => console.warn('[AndroidAI] AI配置读取失败')).finally(() => setElectronSettingsLoaded(true));
+            return;
+        }
         const electron = (window as any).electron;
         if (!electron) {
             return;
@@ -423,6 +437,26 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     };
 
     const saveElectronSettings = async () => {
+        if (isAndroidCar()) {
+            setElectronSaveStatus('saving');
+            try {
+                const settings = await saveAndroidAiSettings(electronSettings);
+                setSavedElectronAiCredentials({ AI_PROVIDER: settings.AI_PROVIDER === 'openai' ? 'openai' : 'gemini',
+                    GEMINI_API_KEY: settings.AI_API_KEYS_CONFIGURED?.GEMINI_API_KEY === true,
+                    OPENAI_API_KEY: settings.AI_API_KEYS_CONFIGURED?.OPENAI_API_KEY === true,
+                    OPENAI_API_KEY_ENDPOINT: settings.OPENAI_API_KEY_ENDPOINT ?? null });
+                setElectronSettings(prev => ({ ...prev,
+                    GEMINI_API_KEY: prev.GEMINI_API_KEY === electronSettings.GEMINI_API_KEY ? '' : prev.GEMINI_API_KEY,
+                    OPENAI_API_KEY: prev.OPENAI_API_KEY === electronSettings.OPENAI_API_KEY ? '' : prev.OPENAI_API_KEY }));
+                setElectronSaveStatus('saved');
+                setTimeout(() => setElectronSaveStatus('idle'), 2000);
+            } catch {
+                console.warn('[AndroidAI] AI配置保存失败');
+                setElectronSaveStatus('idle');
+                throw new Error('AI settings could not be saved');
+            }
+            return;
+        }
         if ((window as any).electron) {
             // What is saved is the number that was typed, so "0,7" is kept as 0.7 and the main process
             // reads it as that; anything that is not a number from 0 to 2 falls back to the default.
@@ -473,6 +507,13 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     };
 
     const handleClearAiApiKey = async (key: 'GEMINI_API_KEY' | 'OPENAI_API_KEY') => {
+        if (isAndroidCar()) {
+            const settings = await saveAndroidAiSettings({}, key);
+            setSavedElectronAiCredentials(prev => ({ ...prev, [key]: settings.AI_API_KEYS_CONFIGURED?.[key] === true,
+                OPENAI_API_KEY_ENDPOINT: settings.OPENAI_API_KEY_ENDPOINT ?? null }));
+            setElectronSettings(prev => ({ ...prev, [key]: '' }));
+            return;
+        }
         if (!window.electron?.saveSettings) {
             return;
         }
@@ -702,6 +743,25 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         || showGlobalLyricOffset
         || showAiHelpPrompt
         || showReleaseNotes;
+
+    useEffect(() => {
+        if (!isAndroidCar()) return;
+        // 按当前对话框层次只关闭一层，原生返回不广播Escape，也不越过子窗口直接关闭设置。
+        const closeSubview = () => {
+            if (showReleaseNotes) setShowReleaseNotes(false);
+            else if (showAiHelpPrompt) setShowAiHelpPrompt(false);
+            else if (showGlobalLyricOffset) setShowGlobalLyricOffset(false);
+            else if (showLyricFilterSettings) setShowLyricFilterSettings(false);
+            else if (showThemePark) setShowThemePark(false);
+            else if (showVisPlayground) setShowVisPlayground(false);
+            else return false;
+            return true;
+        };
+        window.__foliaCarCloseSettingsSubview = closeSubview;
+        return () => {
+            if (window.__foliaCarCloseSettingsSubview === closeSubview) delete window.__foliaCarCloseSettingsSubview;
+        };
+    }, [showReleaseNotes, showAiHelpPrompt, showGlobalLyricOffset, showLyricFilterSettings, showThemePark, showVisPlayground]);
 
     // Escape reaches this window only with none of its four dialogs open: they are sheets, and an
     // open sheet takes the key on the document and stops it (shared/Sheet.tsx). A menu or a pick
@@ -1002,7 +1062,11 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                             common: {
                                 useCoverColorBg,
                                 opacity: backgroundOpacity,
+                                disableVignette: visualizerSettings.disableVisualizerVignette,
+                                disableGeometricBackground: visualizerSettings.disableVisualizerGeometricBackground,
                             },
+                            customImage: backgroundAssets.image,
+                            url: { items: visualizerSettings.urlBackgroundList, selectedId: visualizerSettings.urlBackgroundSelectedId },
                             ...backgroundTuningConfig(visualizerSettings),
                         }}
                         backgroundActions={{
@@ -1010,7 +1074,12 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                             common: {
                                 onCoverColorChange: onToggleCoverColorBg,
                                 onOpacityChange: setBackgroundOpacity,
+                                onDisableVignetteChange: visualizerSettings.handleToggleDisableVisualizerVignette,
+                                onDisableGeometricChange: visualizerSettings.handleToggleDisableVisualizerGeometricBackground,
                             },
+                            customImage: { onUpload: visualizerSettings.handleUploadMonetBackgroundImage, onClear: visualizerSettings.handleClearMonetBackgroundImage, isLoading: backgroundAssets.isLoading },
+                            url: { onAdd: visualizerSettings.handleAddUrlBackgroundItem, onUpdate: visualizerSettings.handleUpdateUrlBackgroundItem, onDelete: visualizerSettings.handleDeleteUrlBackgroundItem, onSelect: visualizerSettings.handleSetUrlBackgroundSelectedId },
+                            ...backgroundTuningActions(visualizerSettings),
                         }}
                         hideTranslationSubtitle={hidePlayerTranslationSubtitle}
                         showSubtitleTranslation={showSubtitleTranslation}
@@ -1072,7 +1141,11 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                             common: {
                                 useCoverColorBg,
                                 opacity: backgroundOpacity,
+                                disableVignette: visualizerSettings.disableVisualizerVignette,
+                                disableGeometricBackground: visualizerSettings.disableVisualizerGeometricBackground,
                             },
+                            customImage: backgroundAssets.image,
+                            url: { items: visualizerSettings.urlBackgroundList, selectedId: visualizerSettings.urlBackgroundSelectedId },
                             ...backgroundTuningConfig(visualizerSettings),
                         }}
                         showSubtitleTranslation={showSubtitleTranslation}

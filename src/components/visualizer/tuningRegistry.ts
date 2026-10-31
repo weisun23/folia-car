@@ -1,4 +1,19 @@
-import type { ClassicTuning, VisualizerMode } from '../../types';
+import type {
+    CappellaTuning,
+    CadenzaTuning,
+    ClassicTuning,
+    CladdaghTuning,
+    DioramaTuning,
+    FumeTuning,
+    LumiereTuning,
+    MonetTuning,
+    PartitaTuning,
+    PendoloTuning,
+    SonnetTuning,
+    TemperaTuning,
+    TiltTuning,
+    VisualizerMode,
+} from '../../types';
 import type { VisualizerSharedProps } from './definition';
 import type { BackgroundSettingsSlice, BackgroundTuningDefinition, StoredTuning, StoredTuningAdapter, VisualizerTuningAdapter } from './tuningDefinition';
 
@@ -9,6 +24,18 @@ import type { BackgroundSettingsSlice, BackgroundTuningDefinition, StoredTuning,
 // line here: its tuning.ts carries the type, and its entry takes the tuning with read().
 export interface VisualizerTuningMap {
     classic: ClassicTuning;
+    cadenza: CadenzaTuning;
+    partita: PartitaTuning;
+    fume: FumeTuning;
+    claddagh: CladdaghTuning;
+    cappella: CappellaTuning;
+    tilt: TiltTuning;
+    diorama: DioramaTuning;
+    monet: MonetTuning;
+    pendolo: PendoloTuning;
+    sonnet: SonnetTuning;
+    tempera: TemperaTuning;
+    lumiere: LumiereTuning;
 }
 
 export type VisualizerTuningBundle = Partial<VisualizerTuningMap>;

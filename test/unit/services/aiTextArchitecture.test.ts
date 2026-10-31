@@ -26,6 +26,9 @@ type Kind = keyof typeof NAMES;
 
 // Files other than the door that may name some of these, and why.
 const ALLOWED: Record<string, Kind[]> = {
+    // Android配置只经原生加密存储，专用客户端仍由aiText统一对业务公开。
+    'src/android/aiSettings.ts': ['setting'],
+    'src/android/aiClient.ts': ['setting'],
     // Declares the bridge's methods for TypeScript.
     'src/vite-env.d.ts': ['bridge'],
     // Reads which service the web deployment chose (the build's VITE_AI_PROVIDER).

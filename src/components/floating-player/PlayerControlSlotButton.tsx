@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { resolvePlayerControlSlot, type PlayerControlSlotActionId, type PlayerControlSlotContext } from './playerControlSlotActions';
 
 // src/components/floating-player/PlayerControlSlotButton.tsx
-// 进度条胶囊右侧的一个可自定义槽位。样式沿用原来写死的循环 / 歌词时间轴按钮。
+// 进度条胶囊与车机常驻栏复用的动作按钮。
 
 interface PlayerControlSlotButtonProps {
     actionId: PlayerControlSlotActionId;
@@ -39,6 +39,7 @@ const PlayerControlSlotButton: React.FC<PlayerControlSlotButtonProps> = ({
     return (
         <button
             type="button"
+            data-player-slot={actionId}
             onClick={(e) => {
                 e.stopPropagation();
                 if (disabled) {

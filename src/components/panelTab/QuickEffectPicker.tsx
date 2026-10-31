@@ -21,7 +21,7 @@ type QuickEffectPickerProps<Value extends string> = {
     /** What the picker chooses. */
     label: string;
     moreLabel: string;
-    onOpenMore: () => void;
+    onOpenMore?: () => void;
 };
 
 /** The way on to the full settings at the bottom of a panel picker; it closes the picker first. */
@@ -44,7 +44,7 @@ const QuickEffectPicker = <Value extends string>({
 }: QuickEffectPickerProps<Value>) => (
     <Popover anchorRef={anchorRef} open={open} onClose={onClose} fill aria-label={label} className="flex flex-col rounded-[14px] pb-1 pt-2">
         <PictureGrid value={value} options={options} picture={picture} columns={3} onChange={onChange} label={label} maxHeight={300} />
-        <PickerMoreButton label={moreLabel} onClose={onClose} onOpenMore={onOpenMore} />
+        {onOpenMore && <PickerMoreButton label={moreLabel} onClose={onClose} onOpenMore={onOpenMore} />}
     </Popover>
 );
 

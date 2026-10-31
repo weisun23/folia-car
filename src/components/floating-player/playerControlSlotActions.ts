@@ -1,4 +1,4 @@
-import { ChartBar, Crosshair, Heart, ListMusic, PanelsTopLeft, Repeat, Shuffle, SkipBack, SkipForward, Timer, Volume2 } from 'lucide-react';
+import { Crosshair, Heart, ListMusic, Repeat, Shuffle, SkipBack, SkipForward, Timer, Volume2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { PlayerControlSlotActionId } from '../../types/playerControlSlots';
 import { loopModeIcon, loopModeLabelName } from '../shared/loopModeDisplay';
@@ -26,8 +26,6 @@ export type PlayerControlSlotContext = {
     onLike: () => void;
     isLiked: boolean;
     likeDisabled: boolean;
-    onToggleTimeline: () => void;
-    hasLyrics: boolean;
     /**
      * 命令面板的 invokeCommandById：带 surface 的打开面板，不带的直接执行。
      * 打开界面的槽位全部走它，而不是自己去开侧边面板 tab。
@@ -59,7 +57,6 @@ export const PLAYER_CONTROL_SLOT_OPTIONS: readonly { id: PlayerControlSlotAction
     { id: 'next', icon: SkipForward, labelKey: 'options.playerControlSlotAction_next' },
     { id: 'shuffle', icon: Shuffle, labelKey: 'options.playerControlSlotAction_shuffle' },
     { id: 'like', icon: Heart, labelKey: 'options.playerControlSlotAction_like' },
-    { id: 'lyrics-timeline', icon: ChartBar, labelKey: 'options.playerControlSlotAction_lyricsTimeline' },
     { id: 'volume', icon: Volume2, labelKey: 'options.playerControlSlotAction_volume' },
     { id: 'queue', icon: ListMusic, labelKey: 'options.playerControlSlotAction_queue' },
     { id: 'sleep-timer', icon: Timer, labelKey: 'options.playerControlSlotAction_sleepTimer' },
@@ -133,6 +130,7 @@ export const resolvePlayerControlSlot = (
                 labelKey: 'options.playerControlSlotAction_volume',
             };
         case 'queue':
+        default:
             return {
                 icon: ListMusic,
                 filled: false,
@@ -158,16 +156,6 @@ export const resolvePlayerControlSlot = (
                 disabled: !context.canInvokeCommandById('locate-playing-song'),
                 onActivate: () => context.invokeCommandById('locate-playing-song'),
                 labelKey: 'options.playerControlSlotAction_locate',
-            };
-        case 'lyrics-timeline':
-        default:
-            return {
-                icon: ChartBar,
-                filled: false,
-                active: false,
-                disabled: !context.hasLyrics,
-                onActivate: context.onToggleTimeline,
-                labelKey: 'options.playerControlSlotAction_lyricsTimeline',
             };
     }
 };

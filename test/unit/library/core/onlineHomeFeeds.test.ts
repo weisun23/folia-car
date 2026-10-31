@@ -9,6 +9,7 @@ import {
     HOME_FEED_RECOMMENDATION_LIMIT,
     loadAllFavoriteAlbums,
 } from '@/library/core/home/online/onlineHomeFeeds.service';
+import { attachOnlineHomeFeeds } from '@/library/core/home/online/useLibraryHomeOnlineFeeds';
 
 // test/unit/library/core/onlineHomeFeeds.test.ts
 // 在线首页资源（原 Grid3D 的收藏专辑 / 电台加载）：分页读完、换归属清空并作废进行中的读取、晚到的应答
@@ -39,6 +40,88 @@ const pagedAlbums = (providerId: string, total: number) => vi.fn(async (_userId:
 });
 
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+
+describe('public online home feed attachment', () => {
+    const attachment = { tab: 'radio' as const, providerId: 'p', userId: null, canUseAlbums: true, canUseRadio: true };
+    const result = (name: string) => ({ personalFm: [], dailySongs: [], recommendedCollections: [{ ...album('p', 0), name }] });
+    const resourcesFor = (getHomeFeed = vi.fn(async () => result('public'))) => {
+        const getUserAlbums = pagedAlbums('p', 1);
+        return {
+            getHomeFeed,
+            getUserAlbums,
+            resources: { favoriteAlbums: createFavoriteAlbumsFeed({ getUserAlbums }), radioFeed: createRadioFeed({ getHomeFeed, songCoverUrl: () => undefined }) },
+        };
+    };
+
+    it.each([null, undefined])('reads public radio without a user (%s), while favorite albums still require a real account', async userId => {
+        const { resources, getHomeFeed, getUserAlbums } = resourcesFor();
+        attachOnlineHomeFeeds(resources, { ...attachment, userId });
+        await flush();
+        expect(resources.radioFeed.getSnapshot()).toMatchObject({ owner: { providerId: 'p', userId: '__guest__' }, status: 'ready', loaded: true });
+        // 匿名归属只作缓存隔离；上游调用仍只有真实业务参数，不携带虚拟 userId。
+        expect(getHomeFeed).toHaveBeenCalledExactlyOnceWith(HOME_FEED_RECOMMENDATION_LIMIT);
+        attachOnlineHomeFeeds(resources, { ...attachment, tab: 'albums', userId });
+        await flush();
+        expect(resources.favoriteAlbums.getSnapshot()).toMatchObject({ owner: null, status: 'idle', data: [] });
+        expect(getUserAlbums).not.toHaveBeenCalled();
+    });
+
+    it('does not read public radio when the provider lacks the recommendation capability', async () => {
+        const { resources, getHomeFeed } = resourcesFor();
+        attachOnlineHomeFeeds(resources, { ...attachment, canUseRadio: false });
+        await flush();
+        expect(resources.radioFeed.getSnapshot()).toMatchObject({ owner: null, status: 'idle', data: null });
+        expect(getHomeFeed).not.toHaveBeenCalled();
+    });
+
+    it('clears public data immediately when a user signs in, then reads that account once', async () => {
+        const { resources, getHomeFeed } = resourcesFor();
+        attachOnlineHomeFeeds(resources, attachment);
+        await flush();
+        expect(resources.radioFeed.getSnapshot().data?.recommended[0].name).toBe('public');
+        const signedIn = deferred<ReturnType<typeof result>>();
+        getHomeFeed.mockImplementationOnce(() => signedIn.promise);
+        attachOnlineHomeFeeds(resources, { ...attachment, userId: 'user-1' });
+        expect(resources.radioFeed.getSnapshot()).toMatchObject({ owner: { userId: 'user-1' }, status: 'loading', loaded: false, data: null });
+        signedIn.resolve(result('private'));
+        await flush();
+        attachOnlineHomeFeeds(resources, { ...attachment, userId: 'user-1' });
+        await flush();
+        expect(resources.radioFeed.getSnapshot().data?.recommended[0].name).toBe('private');
+        expect(getHomeFeed).toHaveBeenCalledTimes(2);
+    });
+
+    it('drops a late public response after the signed-in account has finished loading', async () => {
+        const guest = deferred<ReturnType<typeof result>>();
+        const signedIn = deferred<ReturnType<typeof result>>();
+        const getHomeFeed = vi.fn().mockReturnValueOnce(guest.promise).mockReturnValueOnce(signedIn.promise);
+        const { resources } = resourcesFor(getHomeFeed);
+        attachOnlineHomeFeeds(resources, attachment);
+        attachOnlineHomeFeeds(resources, { ...attachment, userId: 'user-1' });
+        signedIn.resolve(result('private'));
+        await flush();
+        guest.resolve(result('stale-public'));
+        await flush();
+        expect(resources.radioFeed.getSnapshot()).toMatchObject({ owner: { userId: 'user-1' }, status: 'ready', loaded: true });
+        expect(resources.radioFeed.getSnapshot().data?.recommended[0].name).toBe('private');
+    });
+
+    it('keeps authenticated album and radio data when the same account is attached again', async () => {
+        const { resources, getHomeFeed, getUserAlbums } = resourcesFor();
+        const signedIn = { ...attachment, userId: 'user-1' };
+        attachOnlineHomeFeeds(resources, { ...signedIn, tab: 'albums' });
+        await flush();
+        attachOnlineHomeFeeds(resources, signedIn);
+        await flush();
+        attachOnlineHomeFeeds(resources, { ...signedIn, tab: 'albums' });
+        attachOnlineHomeFeeds(resources, signedIn);
+        await flush();
+        expect(getUserAlbums).toHaveBeenCalledExactlyOnceWith('user-1', { limit: FAVORITE_ALBUMS_PAGE_SIZE, offset: 0 });
+        expect(getHomeFeed).toHaveBeenCalledTimes(1);
+        expect(resources.favoriteAlbums.getSnapshot()).toMatchObject({ owner: { userId: 'user-1' }, loaded: true });
+        expect(resources.radioFeed.getSnapshot()).toMatchObject({ owner: { userId: 'user-1' }, loaded: true });
+    });
+});
 
 describe('loadAllFavoriteAlbums', () => {
     it('reads every page in upstream order', async () => {

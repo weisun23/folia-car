@@ -123,12 +123,12 @@ export const NavidromeGrid3DView: React.FC<NavidromeGrid3DViewProps> = ({
             <div className="w-full h-full flex flex-col items-center justify-center gap-5 opacity-70">
                 <Settings2 size={56} />
                 <p className="text-sm">{t('navidrome.notConfigured') || 'Navidrome is not configured.'}</p>
-                <button
+                {onOpenSettings && <button
                     onClick={onOpenSettings}
                     className="px-6 py-3 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-sm font-semibold"
                 >
                     {t('navidrome.settings') || 'Navidrome Settings'}
-                </button>
+                </button>}
             </div>
         );
     }

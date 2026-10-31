@@ -13,6 +13,8 @@ import { DEFAULT_DIRECTORY_SESSION_ID, hasDirectorySessionState } from '../../..
 import { homeCardToDirectoryItem } from '../../../core/directory/directoryItems';
 import { getLibraryDirectorySession, useLibraryDirectorySessionStore } from '../../../core/directory/useLibraryDirectorySessionStore';
 import { useHomeCardPosition } from '../../../../hooks/useHomeCardPosition';
+import { isAndroidCar } from '../../../../android/nativeBridge';
+import { AndroidCoverGrid } from '../shared/AndroidCoverGrid';
 
 // src/library/suites/grid/home/DesktopGrid3DSurface.tsx
 // Shared desktop home surface that keeps Grid3D slider and GridMap controls visually consistent.
@@ -73,6 +75,7 @@ export const DesktopGrid3DSurface: React.FC<DesktopGrid3DSurfaceProps> = ({
     declaredHomeActions,
     batchConfig,
 }) => {
+    const isCar = isAndroidCar();
     // GridMap 就是网格里「打开着的目录」（core 的目录会话 store 记着打开的是哪个，见 useLibraryDirectorySessionStore）：
     // 打开地图 = openDirectory，关掉地图 = closeDirectory（退场动画结束之后：地图还在淡出，筛选结果不能先跳回全部；
     // 关掉时的 key 记下来，退场期间换了 section 也关对的那个）。挂载不算打开、卸载不算关闭——换 suite 卸载网格时
@@ -137,7 +140,7 @@ export const DesktopGrid3DSurface: React.FC<DesktopGrid3DSurfaceProps> = ({
     };
 
     return (
-        <div className="w-full h-full min-h-0 flex flex-col justify-center relative">
+        <div data-car-home-gallery={isCar ? '' : undefined} className="w-full h-full min-h-0 flex flex-col justify-center relative">
             {/* One row under the home header, on the header's own max-w-7xl grid so it shares its
                 centre line: the second-level capsule (the map of all cards, then the collection
                 types) sits right under the header's view capsule, the library actions on the right
@@ -151,7 +154,7 @@ export const DesktopGrid3DSurface: React.FC<DesktopGrid3DSurfaceProps> = ({
                             <GridViewTabs
                                 tabs={tabs}
                                 isDaylight={isDaylight}
-                                onOpenMap={isLoading ? undefined : openGridMap}
+                                onOpenMap={isLoading || isCar ? undefined : openGridMap}
                                 mapLabel={mapButtonLabel}
                                 mapIcon={<MapIcon size={13} />}
                             />
@@ -181,7 +184,21 @@ export const DesktopGrid3DSurface: React.FC<DesktopGrid3DSurfaceProps> = ({
                 </div>
             </div>
 
-            <Grid3DSlider
+            {isCar ? (
+                <div data-car-home-gallery-content className="absolute inset-x-0 bottom-0 top-14 min-h-0">
+                    {isLoading || visibleItems.length === 0 ? (
+                        <div className="flex h-full items-center justify-center opacity-60">{emptyMessage || title}</div>
+                    ) : (
+                        <AndroidCoverGrid
+                            key={focusMemoryScope || directoryKey}
+                            items={visibleItems}
+                            focusedIndex={visibleFocusedIndex}
+                            onFocusedIndexChange={handleVisibleFocusedIndexChange}
+                            onSelect={index => { if (isInteractive) handleVisibleSelect(visibleItems[index], index); }}
+                        />
+                    )}
+                </div>
+            ) : <Grid3DSlider
                 key={focusMemoryScope}
                 items={visibleItems}
                 focusedIndex={visibleFocusedIndex}
@@ -192,10 +209,10 @@ export const DesktopGrid3DSurface: React.FC<DesktopGrid3DSurfaceProps> = ({
                 emptyMessage={emptyMessage}
                 isDaylight={isDaylight}
                 hasFloatingPlayer={hasFloatingPlayer}
-            />
+            />}
 
             <AnimatePresence onExitComplete={handleGridMapExitComplete}>
-                {showGridMap && (
+                {showGridMap && !isCar && (
                     <GridMap
                         directoryKey={directoryKey}
                         declaredHomeActions={declaredHomeActions}

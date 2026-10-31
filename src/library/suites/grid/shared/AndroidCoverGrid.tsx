@@ -1,0 +1,97 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Disc, Plus, X } from 'lucide-react';
+import { List, type ListImperativeAPI, type RowComponentProps } from 'react-window';
+import { useTranslation } from 'react-i18next';
+import type { GridItem } from './polaroidCardParts';
+import { useAndroidCachedCover } from '../../../../hooks/useAndroidCachedCover';
+
+// 车机专用矩形封面网格，复用 react-window 按行虚拟化，全部条目始终可滚动访问。
+type CoverItem = Pick<GridItem, 'id' | 'name' | 'coverUrl' | 'description' | 'subtitle' | 'rawTrack'>;
+
+interface AndroidCoverGridProps {
+    items: readonly CoverItem[];
+    focusedIndex?: number;
+    revealTimes?: number;
+    onSelect: (index: number) => void;
+    onFocusedIndexChange?: (index: number) => void;
+    onAddToQueue?: (index: number) => void;
+    onRemove?: (index: number) => void;
+    isUnavailable?: (index: number) => boolean;
+}
+
+interface CoverRowProps extends AndroidCoverGridProps { columns: number; cardWidth: number }
+
+const CoverTile = React.memo(({ item, index, cardWidth, focusedIndex, onSelect, onFocusedIndexChange, onAddToQueue, onRemove, isUnavailable }: {
+    item: CoverItem; index: number; cardWidth: number;
+} & Omit<AndroidCoverGridProps, 'items' | 'revealTimes'>) => {
+    const { t } = useTranslation();
+    const cover = useAndroidCachedCover(item.coverUrl, true, item.rawTrack);
+    const unavailable = isUnavailable?.(index) ?? false;
+    return (
+        <div data-car-cover-card data-car-cover-index={index} className="min-w-0 shrink-0" style={{ width: cardWidth }}>
+            <button
+                type="button"
+                disabled={unavailable}
+                onClick={() => { onFocusedIndexChange?.(index); onSelect(index); }}
+                onFocus={() => onFocusedIndexChange?.(index)}
+                aria-current={focusedIndex === index ? 'true' : undefined}
+                className="block w-full overflow-hidden rounded-xl text-left disabled:opacity-40"
+            >
+                <span className="relative flex w-full items-center justify-center overflow-hidden rounded-xl bg-zinc-500/15" style={{ height: cardWidth }}>
+                    {cover ? <img src={cover} alt="" decoding="async" draggable={false} className="h-full w-full object-cover" /> : <Disc size={40} className="opacity-30" />}
+                </span>
+                <span data-car-cover-title className="mt-2 block truncate text-base font-semibold leading-6">{item.name}</span>
+            </button>
+            <div className="flex h-8 min-w-0 items-center gap-1">
+                <span className="min-w-0 flex-1 truncate text-sm opacity-65">{item.description || item.subtitle}</span>
+                {onRemove ? (
+                    <button type="button" onClick={() => onRemove(index)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-red-500" aria-label={t('car.removeTrack', '移除歌曲')}>
+                        <X size={20} />
+                    </button>
+                ) : onAddToQueue && !unavailable && (
+                    <button type="button" onClick={() => onAddToQueue(index)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" aria-label={t('navidrome.addToQueue')}>
+                        <Plus size={20} />
+                    </button>
+                )}
+            </div>
+        </div>
+    );
+});
+
+const CoverRow = ({ index: row, style, ariaAttributes, columns, cardWidth, items, ...callbacks }: RowComponentProps<CoverRowProps>) => (
+    <div {...ariaAttributes} style={{ ...style, display: 'flex', gap: 12, padding: '0 12px 12px', boxSizing: 'border-box' }}>
+        {Array.from({ length: Math.min(columns, items.length - row * columns) }, (_, column) => {
+            const index = row * columns + column;
+            return <CoverTile key={items[index].id} item={items[index]} index={index} cardWidth={cardWidth} {...callbacks} />;
+        })}
+    </div>
+);
+
+/** 仅挂载视口行及一行缓冲，不依赖蜂窝 transform、层叠或 hover 操作。 */
+export const AndroidCoverGrid = (props: AndroidCoverGridProps) => {
+    const [width, setWidth] = useState(0);
+    const listRef = useRef<ListImperativeAPI | null>(null);
+    const columns = Math.max(2, Math.ceil((width - 12) / 232));
+    const cardWidth = Math.max(1, (width - 24 - (columns - 1) * 12) / columns);
+    const rowProps = useMemo(() => ({ ...props, columns, cardWidth }), [props, columns, cardWidth]);
+    const { focusedIndex = 0, revealTimes = 0, items } = props;
+    useEffect(() => {
+        if (!width || items.length === 0) return;
+        const index = Math.min(items.length - 1, Math.max(0, focusedIndex));
+        listRef.current?.scrollToRow({ index: Math.floor(index / columns), align: 'smart', behavior: 'auto' });
+    }, [focusedIndex, revealTimes, columns, width, items.length]);
+    return (
+        <div data-car-cover-grid data-wheel-scroll-region data-car-cover-columns={columns} className="relative h-full min-h-0 w-full" style={{ touchAction: 'pan-y' }}>
+            <List
+                listRef={listRef}
+                rowComponent={CoverRow}
+                rowProps={rowProps}
+                rowCount={width ? Math.ceil(items.length / columns) : 0}
+                rowHeight={cardWidth + 78}
+                overscanCount={1}
+                onResize={size => setWidth(previous => previous === size.width ? previous : size.width)}
+                style={{ height: '100%', width: '100%', overflowX: 'hidden', touchAction: 'pan-y' }}
+            />
+        </div>
+    );
+};

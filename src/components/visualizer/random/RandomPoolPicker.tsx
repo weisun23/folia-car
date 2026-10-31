@@ -18,7 +18,7 @@ type RandomPoolPickerProps = {
     open: boolean;
     onClose: () => void;
     moreLabel: string;
-    onOpenMore: () => void;
+    onOpenMore?: () => void;
 };
 
 const RandomPoolPicker: React.FC<RandomPoolPickerProps> = ({ anchorRef, open, onClose, moreLabel, onOpenMore }) => {
@@ -50,7 +50,7 @@ const RandomPoolPicker: React.FC<RandomPoolPickerProps> = ({ anchorRef, open, on
                     maxHeight={300}
                 />
             </div>
-            <PickerMoreButton label={moreLabel} onClose={onClose} onOpenMore={onOpenMore} />
+            {onOpenMore && <PickerMoreButton label={moreLabel} onClose={onClose} onOpenMore={onOpenMore} />}
         </Popover>
     );
 };

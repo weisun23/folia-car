@@ -74,7 +74,7 @@ describe('coverCache', () => {
         expect(mocks.saveToCache).not.toHaveBeenCalled();
     });
 
-    it('keeps a downloaded Blob usable for the current session when disk persistence fails', async () => {
+    it('persists a downloaded Blob in IndexedDB when the file store is unavailable', async () => {
         const cover = new Blob(['cover'], { type: 'image/jpeg' });
         vi.mocked(fetch).mockResolvedValue(new Response(cover, {
             status: 200,
@@ -84,7 +84,20 @@ describe('coverCache', () => {
 
         await expect(loadCachedOrFetchCover('cover_local_session', 'https://example.com/cover.jpg'))
             .resolves.toBe('blob:safe-cover');
-        expect(mocks.saveToCache).not.toHaveBeenCalled();
+        expect(mocks.saveToCache).toHaveBeenCalledWith('cover_local_session', cover);
         expect(URL.createObjectURL).toHaveBeenCalled();
+    });
+
+    it('shares in-flight bytes but returns independently owned URLs to duplicate cover cards', async () => {
+        const cover = new Blob(['same-cover'], { type: 'image/jpeg' });
+        let finish!: (value: Response) => void;
+        vi.mocked(fetch).mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+        vi.mocked(URL.createObjectURL).mockReturnValueOnce('blob:one').mockReturnValueOnce('blob:two');
+        const first = loadCachedOrFetchCover('shared_cover', 'https://img.test/same.jpg');
+        const second = loadCachedOrFetchCover('shared_cover', 'https://img.test/same.jpg');
+        await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+        finish(new Response(cover, { status: 200, headers: { 'Content-Type': 'image/jpeg' } }));
+        await expect(Promise.all([first, second])).resolves.toEqual(['blob:one', 'blob:two']);
+        expect(mocks.saveToCache).toHaveBeenCalledTimes(1);
     });
 });

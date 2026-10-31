@@ -21,6 +21,7 @@ import BackgroundPicture from '../preview/BackgroundPicture';
 import RandomPoolGroup from '../random/RandomPoolGroup';
 import { useRandomPool } from '../random/useRandomPool';
 import { useVisualizerSettingsStore } from '../../../stores/useVisualizerSettingsStore';
+import VisualizerErrorBoundary from '../VisualizerErrorBoundary';
 
 // src/components/visualizer/window/VisPlaygroundSettingsPanel.tsx
 // The right column of the lyric style window: five tabs with one "default" action for the open
@@ -268,7 +269,9 @@ const VisPlaygroundSettingsPanel: React.FC<VisPlaygroundSettingsPanelProps> = (p
                         <>
                             {/* The style's own options: kit groups, stacked as they come. */}
                             <div key={visualizerMode} className="st-page-in">
-                                {stylePanel}
+                                <VisualizerErrorBoundary key={visualizerMode} mode={`settings:${visualizerMode}`} fallback={null}>
+                                    <React.Suspense fallback={null}>{stylePanel}</React.Suspense>
+                                </VisualizerErrorBoundary>
                                 {!stylePanel && (
                                     <p className="py-14 text-center text-[13px] text-[color:var(--st-t3)]">{t('options.lyricStyleNoOptions')}</p>
                                 )}
@@ -293,7 +296,8 @@ const VisPlaygroundSettingsPanel: React.FC<VisPlaygroundSettingsPanelProps> = (p
                             </Group>
                             {/* The chosen background's own options. */}
                             <div key={resolvedBackgroundMode} className="st-page-in mt-7">
-                                {backgroundEntry.renderSettingsPanel?.({
+                                <VisualizerErrorBoundary key={resolvedBackgroundMode} mode={`settings:background:${resolvedBackgroundMode}`} fallback={null}>
+                                <React.Suspense fallback={null}>{backgroundEntry.renderSettingsPanel?.({
                                     config: backgroundConfig,
                                     actions: backgroundActions,
                                     t,
@@ -303,7 +307,8 @@ const VisPlaygroundSettingsPanel: React.FC<VisPlaygroundSettingsPanelProps> = (p
                                     rangeInputClass,
                                     onSliderPointerDown,
                                     onSliderCommit,
-                                })}
+                                })}</React.Suspense>
+                                </VisualizerErrorBoundary>
                             </div>
                         </>
                     )}

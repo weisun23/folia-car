@@ -80,6 +80,10 @@ const FIELD_LABEL_KEYS: Record<string, string> = {
     urlBackgroundList: 'options.importFieldUrlBackgroundList',
     urlBackgroundSelectedId: 'options.importFieldUrlBackgroundSelected',
     visualizerTunings: 'options.importFieldVisualizerTunings',
+    monetBackgroundTuning: 'options.importFieldMonetBackgroundTuning',
+    nomandBackgroundTuning: 'options.importFieldNomandBackgroundTuning',
+    latentBackgroundTuning: 'options.importFieldLatentBackgroundTuning',
+    soraBackgroundTuning: 'options.importFieldSoraBackgroundTuning',
     // The card's three rows reuse the settings panel's own wording. The mode row borrows the
     // section heading, which is what that group of three buttons is actually labelled by.
     stageTrackPillMode: 'options.stageTrackPill',
@@ -94,6 +98,18 @@ const TUNING_MODES: Record<string, string> = {
     // Frozen: the 13 lyric-style tunings below predate the visualizerTunings bundle, which carries any
     // new style. Do not add a lyric style here.
     classicTuning: 'classic',
+    cadenzaTuning: 'cadenza',
+    partitaTuning: 'partita',
+    fumeTuning: 'fume',
+    claddaghTuning: 'claddagh',
+    cappellaTuning: 'cappella',
+    tiltTuning: 'tilt',
+    dioramaTuning: 'diorama',
+    monetTuning: 'monet',
+    pendoloTuning: 'pendolo',
+    sonnetTuning: 'sonnet',
+    temperaTuning: 'tempera',
+    lumiereTuning: 'lumiere',
 };
 
 interface BoxTone {

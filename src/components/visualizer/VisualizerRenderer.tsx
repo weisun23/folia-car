@@ -10,6 +10,7 @@ import VisualizerStyleTransition, { useStyleSwitch } from './styleTransition/Vis
 import softFocus from './styleTransition/softFocus';
 import { holdTurns } from './preview/pictureTurns';
 import { useReducedMotionFor } from '../../hooks/useReducedMotionFor';
+import VisualizerErrorBoundary from './VisualizerErrorBoundary';
 
 interface VisualizerRendererProps extends VisualizerSharedProps {
     mode: VisualizerMode;
@@ -52,6 +53,13 @@ const VisualizerRenderer: React.FC<VisualizerRendererProps> = ({ mode, animateSt
     const renderStyle = (styleMode: VisualizerMode) => getVisualizerRegistryEntry(styleMode).render(
         styleMode === shownMode ? resolvedProps : applyVisualizerTuning(styleMode, sharedProps, props.visualizerTunings),
     );
+    const fallbackText = <div className="absolute inset-0 flex items-center justify-center p-8 text-center text-3xl" style={{ color: resolvedProps.theme.primaryColor, backgroundColor: resolvedProps.theme.backgroundColor }} data-visualizer-style-fallback>{resolvedProps.lines[resolvedProps.currentLineIndex]?.fullText ?? resolvedProps.songTitle ?? ''}</div>;
+    // 默认样式本身加载失败时仍保留纯文字，避免错误回退再次加载同一个失败资源。
+    const fallbackStyle = shownMode === 'classic' ? fallbackText : (
+        <VisualizerErrorBoundary mode="lyrics:classic-fallback" fallback={fallbackText}>
+            <React.Suspense fallback={fallbackText}>{getVisualizerRegistryEntry('classic').render(applyVisualizerTuning('classic', sharedProps, props.visualizerTunings))}</React.Suspense>
+        </VisualizerErrorBoundary>
+    );
 
     return (
         <>
@@ -63,11 +71,13 @@ const VisualizerRenderer: React.FC<VisualizerRendererProps> = ({ mode, animateSt
               * （styleTransition/）；新样式画在另一种背景上时（比如 Still 不画背景），背景在同一次渲染里
               * 放同一个过渡，换背景种类也是。
               */}
-            <React.Suspense fallback={null}>
-                <VisualizerBackdrop entry={entry} props={resolvedProps} transition={transition} waits={styleSwitch.waits}>
-                    <VisualizerStyleTransition styleSwitch={styleSwitch} transition={transition} renderStyle={renderStyle} />
-                </VisualizerBackdrop>
-            </React.Suspense>
+            <VisualizerErrorBoundary key={shownMode} mode={`lyrics:${shownMode}`} fallback={fallbackStyle}>
+                <React.Suspense fallback={null}>
+                    <VisualizerBackdrop entry={entry} props={resolvedProps} transition={transition} waits={styleSwitch.waits}>
+                        <VisualizerStyleTransition styleSwitch={styleSwitch} transition={transition} renderStyle={renderStyle} />
+                    </VisualizerBackdrop>
+                </React.Suspense>
+            </VisualizerErrorBoundary>
             <VisualizerHarmonyOverlay
                 currentTime={resolvedProps.currentTime}
                 lines={resolvedProps.lines}
@@ -78,7 +88,7 @@ const VisualizerRenderer: React.FC<VisualizerRendererProps> = ({ mode, animateSt
                 hideTranslationSubtitle={resolvedProps.hideTranslationSubtitle}
                 showSubtitleTranslation={resolvedProps.showSubtitleTranslation}
                 subtitleContentMode={resolvedProps.subtitleContentMode}
-                showHarmonySubtitle={resolvedProps.showHarmonySubtitle}
+                showHarmonySubtitle={!resolvedProps.hideTranslationSubtitle && (resolvedProps.showHarmonySubtitle ?? true)}
                 harmonySubtitleBackground={resolvedProps.harmonySubtitleBackground}
                 subtitleFontScale={resolvedProps.subtitleFontScale}
             />

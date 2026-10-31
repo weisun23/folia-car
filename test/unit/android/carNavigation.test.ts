@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import CarNavigation from '@/android/CarNavigation';
 
 // 主入口应始终可达，按钮只触发对应动作，不依赖悬停或播放器状态。
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', async importOriginal => ({ ...await importOriginal<typeof import('react-i18next')>(), useTranslation: () => ({ t: (key: string) => key }) }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 describe('车机固定导航', () => {

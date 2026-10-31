@@ -2,6 +2,20 @@
 
 export default {
   "car": {
+    "coverGrid": "Ảnh bìa",
+    "trackList": "Danh sách",
+    "galleryFullscreen": "Mở rộng thư viện",
+    "exitGalleryFullscreen": "Thu gọn thư viện",
+    "removeTrack": "Xóa bài hát",
+    "playerControls": "Điều khiển phát",
+    "subtitle": "Phụ đề",
+    "background": "Nền",
+    "backgroundOff": "Tắt",
+    "backgroundCover": "Bìa bài hát",
+    "backgroundEffect": "Hiệu ứng",
+    "aiTheme": "Màu AI",
+    "lyricStyle": "Kiểu lời",
+    "moreControls": "Điều khiển khác",
     "navigation": "Điều hướng nhạc",
     "navPlayer": "Phát nhạc",
     "navFavorites": "Yêu thích",
@@ -793,6 +807,18 @@ export default {
     }
   },
   "ui": {
+    "visualizerCappella": "Cappella",
+    "visualizerCladdagh": "Claddagh",
+    "visualizerDiorama": "Diorama",
+    "visualizerFume": "Fume",
+    "visualizerHanabi": "Hanabi",
+    "visualizerLumiere": "Lumiere",
+    "visualizerMonet": "Monet",
+    "visualizerPartita": "Partita",
+    "visualizerPendolo": "Pendolo",
+    "visualizerSonnet": "Sonnet",
+    "visualizerTempera": "Tempera",
+    "visualizerTilt": "Tilt",
     "visualizerRandom": "Ngẫu nhiên",
     "noTrack": "Không có bài hát",
     "selectPlaceholder": "Vui lòng chọn...",
@@ -1754,6 +1780,8 @@ export default {
     "lyricMatchPriorityDesc": "Khi nhiều nguồn lời đều có kết quả khớp độ tin cậy cao, ưu tiên nguồn này trước."
   },
   "options": {
+    "settingsSaveFailed": "Không lưu được. Vui lòng thử lại.",
+    "visualizerBackgroundModeCover": "Bìa bài hát",
     "settingsPageAccount": "Tài khoản và dịch vụ",
     "settingsPageDisplay": "Hiển thị và chủ đề",
     "settingsPageCache": "Bộ nhớ đệm và lưu trữ",

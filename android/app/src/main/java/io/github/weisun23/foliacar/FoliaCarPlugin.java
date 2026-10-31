@@ -47,11 +47,14 @@ public class FoliaCarPlugin extends Plugin {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService directoryExecutor = Executors.newSingleThreadExecutor();
     private final ExecutorService musicHttpExecutor = Executors.newFixedThreadPool(3);
+    /** AI生成可能持续数十秒，独立线程避免占满音乐请求。 */
+    private final ExecutorService aiHttpExecutor = Executors.newSingleThreadExecutor();
     private final List<Runnable> waiting = new ArrayList<>();
     private FoliaPlaybackService playbackService;
     private boolean bound;
     private boolean destroyed;
     private PlatformMusicHost platformMusicHost;
+    private EncryptedAiSettings encryptedAiSettings;
     /** 两个后端共用一个出口序号，防止切换后接受旧引擎的迟到事件。 */
     private static long bridgeStateSequence;
     private OfficialYoutubePlayback officialYoutubePlayback;
@@ -100,6 +103,7 @@ public class FoliaCarPlugin extends Plugin {
     };
 
     @Override public void load() {
+        encryptedAiSettings = new EncryptedAiSettings(getContext());
         handler.post(() -> {
             Intent intent = new Intent(getContext(), FoliaPlaybackService.class).setAction(FoliaPlaybackService.BIND_ACTION);
             bound = getContext().bindService(intent, connection, Context.BIND_AUTO_CREATE);
@@ -250,6 +254,63 @@ public class FoliaCarPlugin extends Plugin {
     }
 
     /** 返回全部车机偏好，默认不自动抢占播放或界面。 */
+    /** 配置只返回脱敏状态；解密失败时不返回明文或伪装为已配置。 */
+    @PluginMethod public void getAiSettings(PluginCall call) {
+        try { call.resolve(encryptedAiSettings.publicSettings()); }
+        catch (Exception exception) { call.reject("AI settings could not be read"); }
+    }
+
+    /** AI配置独立加密存储，不进入WebStorage或音乐会话。 */
+    @PluginMethod public void saveAiSettings(PluginCall call) {
+        try {
+            JSObject result = encryptedAiSettings.save(call.getObject("settings", new JSObject()), call.getString("clearKey"));
+            call.getData().remove("settings");
+            Log.i("AndroidAI", "[AndroidAI] AI配置已加密保存");
+            call.resolve(result);
+        } catch (Exception exception) { call.reject("AI settings could not be saved"); }
+    }
+
+    /** 使用Capacitor现有HTTP实现；已存凭据仅在原生注入，禁止重定向携带密钥。 */
+    @PluginMethod public void requestAi(PluginCall call) {
+        aiHttpExecutor.execute(() -> {
+            try {
+                String protocol = call.getString("protocol", "");
+                String keyName = call.getString("keyName", "");
+                String method = call.getString("method", "POST");
+                if (!("GET".equals(method) || "POST".equals(method)) || !("gemini".equals(protocol) || "openai".equals(protocol) || "anthropic".equals(protocol))
+                        || ("gemini".equals(protocol) != "GEMINI_API_KEY".equals(keyName))) throw new IllegalArgumentException("AI请求无效");
+                String key = encryptedAiSettings.requestKey(keyName, call.getString("url", ""), call.getString("apiKey"));
+                JSObject headers = new JSObject().put("Content-Type", "application/json");
+                if ("gemini".equals(protocol)) headers.put("x-goog-api-key", key);
+                else if ("anthropic".equals(protocol)) headers.put("x-api-key", key).put("anthropic-version", "2023-06-01");
+                else headers.put("Authorization", "Bearer " + key);
+                call.getData().put("headers", headers);
+                call.getData().put("disableRedirects", true);
+                call.getData().put("connectTimeout", 15000);
+                call.getData().put("readTimeout", 120000);
+                call.getData().put("responseType", "json");
+                JSObject response = com.getcapacitor.plugin.util.HttpRequestHandler.request(call, method, getBridge());
+                // 不向JS返回请求头、URL或被上游反射的密钥。
+                JSObject safe = new JSObject().put("status", response.optInt("status"));
+                Object data = response.opt("data");
+                String escapedKey = JSONObject.quote(key);
+                safe.put("data", data == null ? JSONObject.NULL : data.toString().replace(key, "[redacted]")
+                        .replace(escapedKey.substring(1, escapedKey.length() - 1), "[redacted]"));
+                Log.i("AndroidAI", "[AndroidAI] AI请求完成 HTTP " + response.optInt("status"));
+                call.resolve(safe);
+            } catch (Exception exception) { call.reject("AI request failed; check endpoint, model and API key"); }
+            finally {
+                Object activeConnection = call.getData().opt("activeCapacitorHttpUrlConnection");
+                if (activeConnection instanceof com.getcapacitor.plugin.util.CapacitorHttpUrlConnection) {
+                    ((com.getcapacitor.plugin.util.CapacitorHttpUrlConnection) activeConnection).disconnect();
+                }
+                call.getData().remove("apiKey");
+                call.getData().remove("headers");
+                call.getData().remove("activeCapacitorHttpUrlConnection");
+            }
+        });
+    }
+
     @PluginMethod public void getPreferences(PluginCall call) { call.resolve(preferences()); }
 
     /** 只修改显式传入的开关，返回完整偏好。 */
@@ -548,6 +609,7 @@ public class FoliaCarPlugin extends Plugin {
         });
         directoryExecutor.shutdownNow();
         musicHttpExecutor.shutdownNow();
+        aiHttpExecutor.shutdownNow();
         super.handleOnDestroy();
     }
 }

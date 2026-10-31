@@ -7,9 +7,10 @@ import { Button, FoldedGroup, NumberField, Reveal, Row, Select, TextField, Toggl
 import { AiConnectionTestReply, AiConnectionTestStatus, useAiConnectionTest } from '../AiConnectionTest';
 import { useSettingsPage, type AiApiKeyName, type ElectronSettingsState } from '../settingsPageContext';
 import { AiModelPicker } from './AiModelPicker';
+import { isAndroidCar } from '../../../../../android/nativeBridge';
 
 // AI connection settings, separated from appearance layout; requests stay behind services/aiText.
-const AI: SettingsGroupDef = { id: 'electronSettings', titleKey: 'options.electronSettings', electronOnly: true };
+const AI: SettingsGroupDef = { id: 'electronSettings', titleKey: 'options.electronSettings', electronOnly: !isAndroidCar() };
 const O = {
     provider: option(AI, 'aiProvider', 'options.aiProvider'),
     endpoint: option(AI, 'aiEndpoint', 'options.aiEndpoint'),
@@ -19,8 +20,8 @@ const O = {
     model: option(AI, 'openaiApiModel', 'options.aiModel'),
     geminiModel: option(AI, 'geminiApiModel', 'options.aiModel'),
     temperature: option(AI, 'openaiApiTemperature', 'options.openaiApiTemperature'),
-    stream: option(AI, 'openaiApiStream', 'options.openaiApiStream'),
-    proxy: option(AI, 'useSystemProxyAI', 'options.useSystemProxyAI'),
+    stream: option(AI, 'openaiApiStream', 'options.openaiApiStream', { electronOnly: true }),
+    proxy: option(AI, 'useSystemProxyAI', 'options.useSystemProxyAI', { electronOnly: true }),
 };
 export const AI_SETTINGS_OPTIONS: SettingsOptionDef[] = Object.values(O);
 
@@ -62,6 +63,7 @@ const AiKeyField: React.FC<{ value: string; saved: boolean; onChange: (key: stri
 
 const AiProviderSettings: React.FC = () => {
     const { t } = useTranslation();
+    const [saveFailed, setSaveFailed] = React.useState(false);
     const { electronSettings: settings, setElectronSettings, onSaveElectronSettings, electronSaveStatus, savedAiApiKeys, savedOpenAIKeyEndpoint, onClearAiApiKey } = useSettingsPage().viewProps.desktop.model;
     const preset = resolveAiProviderPreset(settings);
     const gemini = preset.protocol === 'gemini';
@@ -159,7 +161,10 @@ const AiProviderSettings: React.FC = () => {
                 </Row>
             )}
             <Row option={gemini ? O.geminiKey : O.key} hint={keyHint}>
-                <AiKeyField value={key} saved={usableSavedKey} onChange={value => setAi({ [keyName]: value })} onClear={() => void onClearAiApiKey(keyName)} />
+                <AiKeyField value={key} saved={usableSavedKey} onChange={value => setAi({ [keyName]: value })} onClear={() => {
+                    setSaveFailed(false);
+                    void Promise.resolve(onClearAiApiKey(keyName)).catch(() => setSaveFailed(true));
+                }} />
             </Row>
             <AiModelPicker option={gemini ? O.geminiModel : O.model} payload={payload} keySaved={usableSavedKey} presetId={preset.id}
                 suggestedModels={preset.suggestedModels} listsModels={preset.listsModels}
@@ -175,14 +180,15 @@ const AiProviderSettings: React.FC = () => {
                         min={temperature?.min ?? 0} max={temperature?.max ?? 2} step={0.1} placeholder="0.7" />
                 </Row>
             </Reveal>
-            <Reveal when={!gemini && adapter.stream}>
+            <Reveal when={!isAndroidCar() && !gemini && adapter.stream}>
                 <Row option={O.stream} note={t('options.openaiApiStreamDesc')}>
                     <Toggle checked={settings.OPENAI_API_STREAM} onChange={enabled => setAi({ OPENAI_API_STREAM: enabled })} />
                 </Row>
             </Reveal>
-            <Row option={O.proxy} hint={t('options.useSystemProxyAIDesc')}>
+            {!isAndroidCar() && <Row option={O.proxy} hint={t('options.useSystemProxyAIDesc')}>
                 <Toggle checked={settings.USE_SYSTEM_PROXY_FOR_AI} onChange={enabled => setAi({ USE_SYSTEM_PROXY_FOR_AI: enabled })} />
-            </Row>
+            </Row>}
+            {saveFailed && <Row notice={t('options.settingsSaveFailed')} />}
             <Row
                 label={connection.result && <AiConnectionTestStatus result={connection.result} />}
                 below={connection.result && <AiConnectionTestReply result={connection.result} />}
@@ -191,7 +197,10 @@ const AiProviderSettings: React.FC = () => {
                 <Button icon={Zap} tip={t('options.aiTestConnectionDesc')} onClick={() => void connection.run()} disabled={connection.running || !connectionReady}>
                     {t(connection.running ? 'options.aiTestRunning' : 'options.aiTestConnection')}
                 </Button>
-                <Button variant="primary" onClick={() => void onSaveElectronSettings()} disabled={electronSaveStatus === 'saving' || !connectionReady}>
+                <Button variant="primary" onClick={() => {
+                    setSaveFailed(false);
+                    void Promise.resolve(onSaveElectronSettings()).catch(() => setSaveFailed(true));
+                }} disabled={electronSaveStatus === 'saving' || !connectionReady}>
                     {t(electronSaveStatus === 'saving' ? 'options.settingsSaving' : 'options.save')}
                 </Button>
             </Row>

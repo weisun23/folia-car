@@ -23,6 +23,7 @@ import android.content.pm.PackageInfo;
 import android.text.TextUtils;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
+import androidx.activity.OnBackPressedCallback;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -36,6 +37,8 @@ public class MainActivity extends BridgeActivity {
     private static final int MIN_BOOTSTRAP_WEBVIEW_MAJOR = 74;
     private String startupWebViewInfo = "unknown";
     private boolean startupDiagnosticsShown;
+    /** 等待网页确认时忽略重复返回，避免同时关闭浮层和把任务移到后台。 */
+    private boolean backNavigationPending;
 
     /** 在业务脚本运行前核对实际 Chromium，旧内核仍能显示原生版本信息。 */
     @Override protected void load() {
@@ -63,6 +66,9 @@ public class MainActivity extends BridgeActivity {
     @Override public void onCreate(Bundle savedInstanceState) {
         registerPlugin(FoliaCarPlugin.class);
         super.onCreate(savedInstanceState);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() { handleSystemBack(); }
+        });
         if (getBridge() == null) {
             if (!startupDiagnosticsShown) showStartupDiagnostics(getString(R.string.startup_webview_unavailable), false);
             return;
@@ -101,6 +107,30 @@ public class MainActivity extends BridgeActivity {
                 return true;
             }
         });
+    }
+
+    /** 先由网页关闭当前浮层或返回本次应用历史；根页面仅退后台，保留正在使用的 WebView。 */
+    private void handleSystemBack() {
+        if (backNavigationPending || isFinishing() || isDestroyed()) return;
+        WebView webView = getBridge() == null ? null : getBridge().getWebView();
+        if (webView == null) {
+            moveTaskToBack(true);
+            return;
+        }
+        backNavigationPending = true;
+        try {
+            webView.evaluateJavascript("(function(){try{return typeof window.__foliaCarHandleBack==='function'"
+                    + "&&window.__foliaCarHandleBack()===true;}catch(error){console.warn('[AndroidNavigation] 返回处理失败',error);return false;}})()", handled -> {
+                backNavigationPending = false;
+                if (isFinishing() || isDestroyed()) return;
+                if ("true".equals(handled)) Log.i("FoliaNavigation", "网页已消费系统返回");
+                else Log.i("FoliaNavigation", String.format(Locale.ROOT, "根页面返回，保留网页并移到后台，moved=%s", moveTaskToBack(true)));
+            });
+        } catch (RuntimeException exception) {
+            backNavigationPending = false;
+            Log.w("FoliaNavigation", "网页返回入口不可用，保留任务并移到后台", exception);
+            moveTaskToBack(true);
+        }
     }
 
     /** 诊断完全使用原生控件；只在用户点击时复制，不清数据、不自动更新系统组件。 */

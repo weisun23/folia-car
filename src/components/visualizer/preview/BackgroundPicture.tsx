@@ -1,4 +1,5 @@
 import React, { memo, useMemo } from 'react';
+import { isAndroidCar } from '../../../android/nativeBridge';
 import type { VisualizerBackgroundMode } from '../../../types';
 import type { VisualizerBackgroundConfig } from '../backgrounds/definition';
 import VisualizerBackgroundRenderer from '../backgrounds/VisualizerBackgroundRenderer';
@@ -49,7 +50,8 @@ export const BackgroundPicture: React.FC<BackgroundPictureProps> = memo(({ mode,
     const { clock, theme, isDaylight, background, stage } = useLyricPreview();
     const glyph = <BackgroundModeGlyph mode={mode} size={22} />;
 
-    if (NEVER_DRAWN.has(mode)) {
+    // Native列表保持轻量字形，真实背景仅由播放页或当前选中的大预览创建。
+    if (isAndroidCar() || NEVER_DRAWN.has(mode)) {
         return <PictureFrame glyph={glyph} />;
     }
     const imageKey = pictureKey(

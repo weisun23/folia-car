@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { getSizedCoverUrl } from '../../utils/coverUrl';
 import { getSongArtistLabel, getSongCoverUrl } from '../../services/onlineMusic/songMetadata';
 import { useSidePanelBottomPx } from '../../hooks/usePlayerBottomBarBottomPx';
+import { useAndroidCachedCover } from '../../hooks/useAndroidCachedCover';
+import { isAndroidCar } from '../../android/nativeBridge';
 
 export interface SidePanelListProps<T> {
     isOpen: boolean;
@@ -171,6 +173,9 @@ export const TrackListItem = React.memo<{
 }>(({ track, index, style, onPlay, onAddToQueue, isUnavailable, isActive, albumTrackLabel }) => {
     const { t } = useTranslation();
     const coverUrl = getSongCoverUrl(track) || '';
+    const isCar = isAndroidCar();
+    const cachedCover = useAndroidCachedCover(coverUrl, isCar, track);
+    const displayCover = isCar ? cachedCover : getSizedCoverUrl(coverUrl, 50);
     const artistName = getSongArtistLabel(track).split(',')[0]?.trim() || 'Unknown Artist';
 
     return (
@@ -190,9 +195,9 @@ export const TrackListItem = React.memo<{
                 }`}
             >
                 <div className="relative w-10 h-10 shrink-0 rounded overflow-hidden bg-zinc-200 dark:bg-zinc-800">
-                    {coverUrl && (
+                    {displayCover && (
                         <img
-                            src={getSizedCoverUrl(coverUrl, 50)}
+                            src={displayCover}
                             alt={track.name}
                             className="w-full h-full object-cover"
                             loading="lazy"

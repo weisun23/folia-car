@@ -3,6 +3,8 @@ import { applyStoredAnimationIntensityToDualTheme } from "./themePreferences";
 import { sanitizeDualTheme } from "./themeSanitizer";
 import { getWebAiProvider, type WebAiProvider } from "./runtimeConfig";
 import { isAndroidCar } from '../android/nativeBridge';
+import { hasAndroidAiCredentials } from '../android/aiSettings';
+import { requestAndroidTheme, requestAndroidSegmentation, testAndroidAiConnection, listAndroidAiModels } from '../android/aiClient';
 export {
   AI_PROVIDER_PRESETS,
   inferAiProviderFromUrl,
@@ -32,6 +34,7 @@ export {
  *
  * It lives in src/services/ because the theme controller, the OBS overlay, the lyric segmentation
  * and the settings form all use it, and none of them owns it.
+ * Android由专用aiClient复用相同适配器和提示词，并通过原生HTTP注入Keystore加密保存的密钥。
  *
  * The settings form also reads the provider registry through here (presets, sites, default and
  * retired models: shared/ai/providerRegistry.mjs), so no component imports shared/ai/ itself.
@@ -71,8 +74,7 @@ export const generateThemeFromLyrics = async (
   options?: { isPureMusic?: boolean; songTitle?: string }
 ): Promise<DualTheme> => {
   try {
-    // APK 没有 Web 部署的 serverless 密钥；服务确定前只使用预置或已保存主题。
-    if (isAndroidCar()) throw new Error('API key not configured for Android');
+    if (isAndroidCar()) return applyStoredAnimationIntensityToDualTheme(sanitizeDualTheme(await requestAndroidTheme(lyricsText, options)));
     // Check if running in Electron environment
     if ((window as any).electron && typeof (window as any).electron.generateTheme === 'function') {
       const dualTheme = await (window as any).electron.generateTheme(lyricsText, options);
@@ -144,7 +146,7 @@ const getSegmentationBridge = (): SegmentationBridge | null => {
 
 /** Whether an AI segmentation request can be made at all from this build. */
 export const isLyricSegmentationAiAvailable = (): boolean => (
-  !isAndroidCar() && typeof window !== 'undefined' && (Boolean(getSegmentationBridge()) || typeof fetch === 'function')
+  isAndroidCar() ? hasAndroidAiCredentials() : typeof window !== 'undefined' && (Boolean(getSegmentationBridge()) || typeof fetch === 'function')
 );
 
 /**
@@ -155,7 +157,7 @@ export const isLyricSegmentationAiAvailable = (): boolean => (
  * cancelled.
  */
 export const requestLyricSegmentation = async (lines: string[], signal?: AbortSignal): Promise<unknown> => {
-  if (isAndroidCar()) throw new Error('API key not configured for Android');
+  if (isAndroidCar()) return requestAndroidSegmentation(lines);
   const bridge = getSegmentationBridge();
   if (bridge?.segmentLyrics) {
     return bridge.segmentLyrics(lines);
@@ -177,22 +179,22 @@ export const requestLyricSegmentation = async (lines: string[], signal?: AbortSi
 };
 
 /** Whether model discovery can run here; saved credentials stay in the desktop main process. */
-export const canListAiModels = (): boolean => Boolean(window.electron?.listAiModels);
+export const canListAiModels = (): boolean => isAndroidCar() || Boolean(window.electron?.listAiModels);
 
 /** Loads the current connection's models without exposing its saved key to the renderer. */
 export const fetchAiModels = (payload: AiConnectionTestPayload): Promise<AiModelListResult> => (
-  window.electron?.listAiModels
+  isAndroidCar() ? listAndroidAiModels(payload) : window.electron?.listAiModels
     ? window.electron.listAiModels(payload)
     : Promise.resolve({ ok: false, errorKind: 'config' })
 );
 
 /** Whether the connection test can run here. It is desktop only: there is no web route for it. */
-export const canRunAiConnectionTest = (): boolean => Boolean(window.electron?.testAiConnection);
+export const canRunAiConnectionTest = (): boolean => isAndroidCar() || Boolean(window.electron?.testAiConnection);
 
 /**
  * Hands the unsaved values of the settings form to the main process, which sends one "hello" with
  * them and answers with what came back. Only where canRunAiConnectionTest() says yes.
  */
 export const runAiConnectionTest = (payload: AiConnectionTestPayload): Promise<AiConnectionTestResult> => (
-  window.electron!.testAiConnection(payload)
+  isAndroidCar() ? testAndroidAiConnection(payload) : window.electron!.testAiConnection(payload)
 );

@@ -120,13 +120,9 @@ describe('player control slot loop action resolution', () => {
             onLike: () => {},
             isLiked: false,
             likeDisabled: false,
-            onToggleTimeline: () => {},
-            hasLyrics: true,
             invokeCommandById: () => {},
             canInvokeCommandById: () => true,
         });
         expect(slot.labelKey).toBe(expectedKey);
     });
 });
-
-

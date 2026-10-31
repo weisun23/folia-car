@@ -11,13 +11,19 @@ export async function installAndroid(): Promise<void> {
         visualizer_frame_rate: '30', visualizer_mode: 'classic', disable_home_dynamic_background: 'true',
         library_suite: 'grid',
         always_show_track_switch_buttons: 'true',
+        hide_player_translation_subtitle: 'true', disable_visualizer_geometric_background: 'true',
         folia_enable_media_cache: 'true', folia_media_cache_limit_gb: '1',
         folia_auto_play_on_launch: 'false', follow_system_theme: 'true',
     };
     for (const [key, value] of Object.entries(defaults)) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+    const { installAndroidBackNavigation } = await import('./backNavigation');
+    installAndroidBackNavigation();
     installGlobalVisualizerFrameRateLimiter();
     const { useCarSettingsStore } = await import('../stores/useCarSettingsStore');
     await useCarSettingsStore.getState().initialize();
+    // 启动即恢复加密AI设置的可用状态；不等待用户先打开设置，也不输出密钥。
+    const { readAndroidAiSettings } = await import('./aiSettings');
+    await readAndroidAiSettings().catch(() => console.warn('[AndroidAI] 启动读取配置失败，可在设置中重试'));
     const [{ installAndroidMediaSession, installAndroidNextTrack }, { getFromCache }, { persistPlaybackCache }, { getPlaybackSongKey }] = await Promise.all([
         import('./playbackBridge'), import('../services/db'),
         import('../components/app/playback/persistPlaybackCache'), import('../utils/appPlaybackGuards'),

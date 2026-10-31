@@ -63,7 +63,7 @@ export const usePlayerSubtitleBottomPx = (isPlayerChromeHidden: boolean): Motion
     const previewOffset = usePreviewBottomBarOffset();
     const isControlBarHidden = usePlayerChromeSettingsStore(state => state.hidePlayerProgressBar);
     // 底栏被整条关掉只对播放页成立；预览里那个全局开关和它无关。
-    const isControlBarAbsent = !isAndroidCar() && (isPlayerChromeHidden || (isBottomBarHost && isControlBarHidden));
+    const isControlBarAbsent = isPlayerChromeHidden || (!isAndroidCar() && isBottomBarHost && isControlBarHidden);
     const controlBarPresence = useSpring(isControlBarAbsent ? 0 : 1, SUBTITLE_PRESENCE_SPRING);
 
     useEffect(() => {

@@ -130,7 +130,7 @@ describe('buildImportPlan', () => {
             monetTuning: { fontScale: 1.5 },
             monetBackgroundTuning: { backgroundBlurPx: 9 },
         };
-        expect(keys(plan(incoming, {}, unpinned))).toEqual(['visualizerTunings']);
+        expect(keys(plan(incoming, {}, unpinned))).toEqual(['visualizerTunings', 'monetBackgroundTuning']);
     });
 
     it('keeps the per-renderer tunings when there is no bundle', () => {
@@ -138,9 +138,9 @@ describe('buildImportPlan', () => {
         expect(keys(p)).toEqual(['classicTuning']);
     });
 
-    it('忽略旧效果与未知字段，同时保留主题配色和Classic设置', () => {
+    it('恢复官方效果导入字段并忽略未知字段', () => {
         const p = plan({ theme: { dark: { backgroundColor: '#112233' } }, classicTuning: { wordSpacing: 1.1 }, monetTuning: { fontScale: 2 }, latentBackgroundTuning: { old: true }, unknown: true }, {}, unpinned);
-        expect(keys(p)).toEqual(['themeDark', 'classicTuning']);
+        expect(keys(p)).toEqual(['themeDark', 'classicTuning', 'monetTuning', 'latentBackgroundTuning']);
     });
 
     // buildVisualSettingsConfig reports null for an uploaded font, so without the label the row

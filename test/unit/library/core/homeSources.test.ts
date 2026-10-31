@@ -94,6 +94,20 @@ describe('resolveHomeOnlineSource', () => {
         expect(source({ provider: summary({ requiresAccount: false } as Partial<ProviderAccountSummary>) }).accountView).toBe('accountless');
         expect(source({ provider: summary({ error: 'auth-required' } as Partial<ProviderAccountSummary>) }).needsRelogin).toBe(true);
     });
+
+    it.each([
+        { status: 'anonymous', accountView: 'guest' },
+        { status: 'unknown', requiresAccount: false, accountView: 'accountless' },
+        { status: 'unknown', hydration: 'loading', accountView: 'resolving' },
+        { status: 'authenticated', user: { id: 'u1', nickname: 'User' }, accountView: 'authenticated' },
+    ] as const)('keeps public feed capabilities independent of the $accountView account view', ({ accountView, ...provider }) => {
+        const online = source({ provider: summary(provider), capabilities: { ...ALL, explore: true } });
+        expect(online).toMatchObject({ accountView, canUseRadio: true, canUseExplore: true });
+        expect(resolveOnlineTabUnavailableReason(online, 'radio')).toBeUndefined();
+        expect(resolveOnlineTabUnavailableReason(online, 'explore')).toBeUndefined();
+        const unsupported = source({ provider: summary(provider), capabilities: { ...ALL, recommendations: false, explore: false } });
+        expect(unsupported).toMatchObject({ canUseRadio: false, canUseExplore: false });
+    });
 });
 
 describe('home tabs', () => {

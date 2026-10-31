@@ -67,7 +67,15 @@ export const tabStops = (panel: HTMLElement): HTMLElement[] => (
 export const SheetLayerContext = createContext<HTMLElement | null | undefined>(undefined);
 
 /** The open sheets, the topmost last. The keyboard belongs to the topmost one. */
-const openSheets: symbol[] = [];
+const openSheets: { token: symbol; requestClose: () => void; isCloseDisabled: () => boolean }[] = [];
+
+/** Android 返回交给当前 Sheet 的现有关闭守卫；禁止关闭时仍消费，避免误退底层窗口。 */
+export const closeTopSheetFromAndroidBack = (): boolean => {
+    const sheet = openSheets[openSheets.length - 1];
+    if (!sheet) return false;
+    if (!sheet.isCloseDisabled()) sheet.requestClose();
+    return true;
+};
 
 /**
  * The variables of the sheet's panel: the settings kit's, and what the kit does not hold: the colour
@@ -208,7 +216,7 @@ const SheetFrame: React.FC<SheetFrameProps> = ({
         }
 
         const token = Symbol('sheet');
-        openSheets.push(token);
+        openSheets.push({ token, requestClose: () => requestCloseRef.current(), isCloseDisabled: () => closeDisabledRef.current });
         if (!panel.contains(document.activeElement)) {
             (panel.querySelector<HTMLElement>('[data-autofocus]') ?? panel).focus({ preventScroll: true });
         }
@@ -216,7 +224,7 @@ const SheetFrame: React.FC<SheetFrameProps> = ({
         // On the document, so the parts inside the sheet see a key first (an open pick list closes
         // on Escape and stops the key) and the windows listening on `window` never see it.
         const handleKeyDown = (event: KeyboardEvent) => {
-            if (openSheets[openSheets.length - 1] !== token) {
+            if (openSheets[openSheets.length - 1]?.token !== token) {
                 return;
             }
             if (event.key === 'Escape') {
@@ -252,7 +260,8 @@ const SheetFrame: React.FC<SheetFrameProps> = ({
         document.addEventListener('keydown', handleKeyDown);
         return () => {
             document.removeEventListener('keydown', handleKeyDown);
-            openSheets.splice(openSheets.indexOf(token), 1);
+            const index = openSheets.findIndex(sheet => sheet.token === token);
+            if (index >= 0) openSheets.splice(index, 1);
             // Back to what opened the sheet, unless focus has since been put somewhere else.
             const active = document.activeElement;
             if (opener?.isConnected && (!active || active === document.body || panel.contains(active))) {

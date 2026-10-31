@@ -12,7 +12,7 @@ import {
 
 describe('visualizer background registry', () => {
     it('auto-loads built-in backgrounds in stable order', () => {
-        expect(VISUALIZER_BACKGROUND_REGISTRY.map(entry => entry.mode)).toEqual(['common']);
+        expect(VISUALIZER_BACKGROUND_REGISTRY.map(entry => entry.mode)).toEqual(['common', 'cover', 'monet', 'nomand', 'latent', 'url', 'sora']);
     });
 
     it('keeps background modes unique and renderable', () => {

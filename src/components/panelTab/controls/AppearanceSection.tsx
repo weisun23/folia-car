@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isAndroidCar } from '../../../android/nativeBridge';
 import { PlayerState, type Theme, type VisualizerBackgroundMode, type VisualizerMode } from '../../../types';
 import { getVisualizerModeLabel, getVisualizerRegistryEntry, VISUALIZER_REGISTRY } from '../../visualizer/registry';
 import {
@@ -75,6 +76,7 @@ const AppearanceSection: React.FC<AppearanceSectionProps> = ({
     onClosePanel,
 }) => {
     const { t } = useTranslation();
+    const isCar = isAndroidCar();
     const openSettings = useSettingsModalStore(state => state.openSettings);
     // Only the modes whose typography is built from word segmentation get the chip; the registry
     // says which, so adding such a mode does not mean editing a list here.
@@ -111,7 +113,7 @@ const AppearanceSection: React.FC<AppearanceSectionProps> = ({
     // pictures' clock runs only while one of the two rows' pictures is open: a picture moves only
     // while the pointer rests on it in an open picker. The pool's layer draws glyphs, no pictures.
     const [openPicker, setOpenPicker] = useState<'style' | 'pool' | 'background' | null>(null);
-    const picturesOpen = openPicker === 'style' || openPicker === 'background';
+    const picturesOpen = !isCar && (openPicker === 'style' || openPicker === 'background');
     const poolChipRef = useRef<HTMLButtonElement>(null);
     const isPlaying = usePlaybackStore(state => selectDisplayPlayerState(state) === PlayerState.PLAYING);
     const pageTheme = useMemo<PictureTheme>(() => ({ theme, isDaylight }), [theme, isDaylight]);
@@ -203,7 +205,7 @@ const AppearanceSection: React.FC<AppearanceSectionProps> = ({
                     isDaylight={pictureTheme.isDaylight}
                     look={pictureLook}
                     background={pictureBackground}
-                    making={panelMakesImages({ playing: isPlaying, pickerOpen: picturesOpen })}
+                    making={!isCar && panelMakesImages({ playing: isPlaying, pickerOpen: picturesOpen })}
                 >
                     <ModeStepperRow<VisualizerMode>
                         value={randomEnabled ? RANDOM_VISUALIZER_CHOICE : visualizerMode}
@@ -214,7 +216,7 @@ const AppearanceSection: React.FC<AppearanceSectionProps> = ({
                         renderPicture={drawLyricStyleChoice}
                         caption={t('ui.animationMode')}
                         moreLabel={t('ui.moreSettings')}
-                        onOpenMore={openVisualizerSettings}
+                        onOpenMore={isCar ? undefined : openVisualizerSettings}
                         open={openPicker === 'style'}
                         onOpenChange={open => changeOpenPicker(open ? 'style' : null)}
                         aside={(
@@ -265,7 +267,7 @@ const AppearanceSection: React.FC<AppearanceSectionProps> = ({
                         open={randomEnabled && openPicker === 'pool'}
                         onClose={() => changeOpenPicker(null)}
                         moreLabel={t('ui.moreSettings')}
-                        onOpenMore={openVisualizerSettings}
+                        onOpenMore={isCar ? undefined : openVisualizerSettings}
                     />
 
                     <ModeStepperRow<VisualizerBackgroundMode>
@@ -277,7 +279,7 @@ const AppearanceSection: React.FC<AppearanceSectionProps> = ({
                         renderPicture={drawBackground}
                         caption={t('options.visualizerBackgroundMode')}
                         moreLabel={t('ui.moreSettings')}
-                        onOpenMore={openBackgroundSettings}
+                        onOpenMore={isCar ? undefined : openBackgroundSettings}
                         open={openPicker === 'background'}
                         onOpenChange={open => changeOpenPicker(open ? 'background' : null)}
                         params={backgroundQuickControls}

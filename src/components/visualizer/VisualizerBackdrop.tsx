@@ -53,10 +53,12 @@ export const VisualizerBackdropLayers: React.FC<VisualizerBackdropLayersProps> =
 }) => {
     const staticMode = sharedProps?.staticMode ?? false;
     const paused = sharedProps?.paused ?? false;
+    // 关闭背景立即卸载转场和离场副本，避免透明的 Shader/动画继续占用车机资源。
+    const backgroundEnabled = renderBackground && !sharedProps?.background?.transparent && (sharedProps?.background?.common?.opacity ?? 1) > 0;
 
     return (
         <>
-            <VisualizerBackgroundTransition
+            {backgroundEnabled && <VisualizerBackgroundTransition
                 inputs={{
                     config: sharedProps?.background,
                     theme,
@@ -73,7 +75,7 @@ export const VisualizerBackdropLayers: React.FC<VisualizerBackdropLayersProps> =
                 transition={transition}
                 waits={waits}
                 render={inputs => <VisualizerBackgroundRenderer {...inputs} />}
-            />
+            />}
 
         </>
     );

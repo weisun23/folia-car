@@ -90,16 +90,18 @@ export const readStoredVisualizerMode = (): VisualizerMode => {
     }
 
     const saved = localStorage.getItem('visualizer_mode');
+    if (saved === 'cadenze') return 'cadenza';
 
     return isBuiltinVisualizerMode(saved) ? saved : DEFAULT_VISUALIZER_MODE;
 };
 
 export const readStoredVisualizerFrameRate = (): VisualizerFrameRate => {
     if (typeof window === 'undefined') {
-        return 'off';
+        return 30;
     }
 
-    return parseVisualizerFrameRate(localStorage.getItem(VISUALIZER_FRAME_RATE_STORAGE_KEY));
+    const saved = localStorage.getItem(VISUALIZER_FRAME_RATE_STORAGE_KEY);
+    return saved === null ? 30 : parseVisualizerFrameRate(saved);
 };
 
 export const readStoredVisualizerBackgroundMode = (): VisualizerBackgroundMode | null => {
