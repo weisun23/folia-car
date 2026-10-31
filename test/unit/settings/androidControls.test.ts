@@ -6,9 +6,11 @@ import { Toggle } from '../../../src/components/modal/settings/kit/Toggle';
 import { NumberField } from '../../../src/components/modal/settings/kit/NumberField';
 import { PageHeader } from '../../../src/components/modal/settings/kit/PageHeader';
 import { menuHeightOf, optionsPerPage } from '../../../src/components/shared/CustomSelectMenu';
+import { CustomSelect } from '../../../src/components/shared/CustomSelect';
 
 const platform = vi.hoisted(() => ({ android: true }));
 vi.mock('../../../src/android/nativeBridge', () => ({ isAndroidCar: () => platform.android }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | undefined;
 const render = (element: React.ReactElement) => {
@@ -21,6 +23,22 @@ const render = (element: React.ReactElement) => {
 afterEach(() => { act(() => root?.unmount()); root = undefined; document.body.replaceChildren(); platform.android = true; });
 
 describe('Android设置控件', () => {
+    it('原生compact选择器触发按钮具有独立48px触控高度', () => {
+        const host = render(React.createElement(CustomSelect, { compact: true, value: 'a', onChange: vi.fn(), options: [{ value: 'a', label: '选项A' }] }));
+        const trigger = host.querySelector<HTMLButtonElement>('[role="combobox"]')!;
+        expect(trigger.style.height).toBe('48px');
+        expect(trigger.style.minHeight).toBe('48px');
+    });
+
+    it('非原生compact选择器保留官方32px高度类和原有inline样式', () => {
+        platform.android = false;
+        const host = render(React.createElement(CustomSelect, { compact: true, value: 'a', onChange: vi.fn(), options: [{ value: 'a', label: '选项A' }] }));
+        const trigger = host.querySelector<HTMLButtonElement>('[role="combobox"]')!;
+        expect(trigger.className).toContain('h-8');
+        expect(trigger.style.height).toBe('');
+        expect(trigger.style.minHeight).toBe('');
+    });
+
     it('开关点击区域独立于轨道，原生旋钮以transform移动', () => {
         const onChange = vi.fn();
         const host = render(React.createElement(Toggle, { checked: true, onChange }));

@@ -14,6 +14,7 @@ import {
     type CustomSelectOption,
 } from './CustomSelectMenu';
 import { useCustomSelectNavigation } from './useCustomSelectNavigation';
+import { isAndroidCar } from '../../android/nativeBridge';
 
 // CustomSelect.tsx
 // A custom dropdown select component designed to replace the browser's default select element.
@@ -264,7 +265,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                 aria-controls={isMenuShown ? listboxId : undefined}
                 aria-activedescendant={isMenuShown && activeIndex >= 0 ? customSelectOptionId(listboxId, activeIndex) : undefined}
                 className={triggerClass}
-                style={triggerInlineStyle}
+                // 原生触发外框自己提供触控高度，菜单定位继续读取实际外框尺寸。
+                style={isAndroidCar() ? { ...triggerInlineStyle, height: 48, minHeight: 48 } : triggerInlineStyle}
             >
                 <span id={triggerLabelledBy ? valueId : undefined} className="truncate">
                     {selectedOption ? selectedOption.label : (placeholder ?? t('ui.selectPlaceholder'))}

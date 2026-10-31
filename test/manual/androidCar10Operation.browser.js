@@ -3,6 +3,14 @@
     var wait = ms => new Promise(resolve => setTimeout(resolve, ms));
     var assert = (ok, message) => { if (!ok) throw Error(message); };
     var rect = e => { var r = e.getBoundingClientRect(); return { x:r.x, y:r.y, width:r.width, height:r.height, right:r.right, bottom:r.bottom }; };
+    var prepare = async e => {
+        e.scrollIntoView({ block:'center', behavior:'auto' });
+        var lastY = null, stable = 0;
+        for (var scrollFrame = 0; scrollFrame < 25 && stable < 3; scrollFrame++) {
+            var y = rect(e).y; stable = lastY !== null && Math.abs(y - lastY) < 0.1 ? stable + 1 : 0; lastY = y; await wait(50);
+        }
+        e.focus({ preventScroll:true });
+    };
     var nav = id => document.querySelector('[data-car-navigation] [data-car-action="' + id + '"]');
     var report = { viewport:{ width:innerWidth, height:innerHeight } };
     window.__car10LastReport = report;
@@ -60,7 +68,7 @@
     if (aiFold && aiFold.getAttribute('aria-expanded') === 'false') { aiFold.click(); await wait(300); }
     // 固定供应商隐藏地址编辑；选择自定义兼容服务后再验证可填写的文本字段。
     if (!/Custom|自定义/.test(aiGroup.querySelector('[role="combobox"]').textContent)) {
-        aiGroup.querySelector('[role="combobox"]').click(); await wait(250);
+        var providerCombo = aiGroup.querySelector('[role="combobox"]'); await prepare(providerCombo); providerCombo.click(); await wait(250);
         var custom = Array.from(document.querySelectorAll('[role="option"]')).find(e => /Custom|自定义/.test(e.textContent));
         assert(custom, '缺少自定义兼容预设'); custom.click(); await wait(350);
     }
@@ -69,9 +77,9 @@
     var toggle = settings.querySelector('[role="switch"]'); assert(toggle, '设置开关不存在');
     var knob = toggle.querySelector('[data-toggle-knob]'); var track = knob.parentElement;
     report.toggle = { outer:rect(toggle), track:rect(track), knob:rect(knob) };
-    assert(report.toggle.outer.height >= 48 && report.toggle.knob.width === 18 && report.toggle.knob.height === 18, '开关轨道／旋钮仍被全局样式撑坏');
+    assert(parseFloat(getComputedStyle(toggle).height) >= 48 && parseFloat(getComputedStyle(knob).width) === 18 && Math.abs(report.toggle.knob.width - 18) < 0.5 && Math.abs(report.toggle.knob.height - 18) < 0.5, '开关轨道／旋钮仍被全局样式撑坏');
     assert(report.toggle.knob.x >= report.toggle.track.x && report.toggle.knob.right <= report.toggle.track.right + 1, '旋钮越出轨道');
-    var combo = settings.querySelector('[role="combobox"]'); assert(combo, '设置下拉不存在'); combo.click(); await wait(300);
+    var combo = settings.querySelector('[role="combobox"]'); assert(combo, '设置下拉不存在'); await prepare(combo); combo.click(); await wait(300);
     var options = Array.from(document.querySelectorAll('[role="option"]')); assert(options.length > 0, '下拉没有选项');
     for (var menuSettling = 0; menuSettling < 20 && options.some(e => rect(e).height < 48); menuSettling++) await wait(100);
     report.optionHeights = options.map(e => rect(e).height);
@@ -79,5 +87,17 @@
     assert(window.__foliaCarHandleBack() === true, '返回未关闭下拉'); await wait(350);
     for (var closingMenu = 0; closingMenu < 15 && document.querySelector('[role="listbox"]'); closingMenu++) await wait(100);
     assert(document.querySelector('.st-window[role="dialog"]') && !document.querySelector('[role="listbox"]'), '下拉返回越层关闭设置');
+    var numeric = aiGroup.querySelector('.st-number-field');
+    if (numeric) {
+        report.numeric = { outer:rect(numeric), input:rect(numeric.querySelector('input')), buttons:Array.from(numeric.querySelectorAll('button')).map(rect) };
+        assert(report.numeric.outer.width >= 172 && report.numeric.outer.height >= 48 && report.numeric.buttons.every(r => r.width >= 48), '数值输入框被步进按钮挤坏');
+        assert(report.numeric.input.right <= report.numeric.outer.right + 1, '数值输入越出外框');
+    }
+    var adjust = Array.from(settings.querySelectorAll('.st-row')).find(e => /Lyrics Animation Adjust|歌词动画调整/.test(e.textContent));
+    assert(adjust, '歌词预览入口不存在'); (adjust.matches('button') ? adjust : adjust.querySelector('button') || adjust).click(); await wait(900);
+    var preview = document.querySelector('[data-visualizer-preview-box]'); assert(preview, '预览未挂载');
+    report.preview = rect(preview); assert(report.preview.width > 80 && report.preview.height > 40, '旧内核预览尺寸归零');
+    assert(window.__foliaCarHandleBack() === true, '返回未关闭预览'); await wait(500);
+    assert(document.querySelector('.st-window[role="dialog"]'), '关闭预览时越层关闭设置');
     report.passed = true; return report;
 })()
