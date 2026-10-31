@@ -34,6 +34,6 @@
 - 最终包在 Android 10／WebView 74 的相同启动／导航／动画／原生桥检查通过，无捕获到的运行时错误；该 AVD 使用 `_ --disable-gpu-rasterization`，参数只存在于隔离模拟器，未写入 APK。原始 GPU 路径与实车仍未验证，不能把这次通过当成无条件支持所有旧内核设备。
 - 同轮 car.6 初次包通过汽水匿名音频解析与 Media3 实际解码／进度验证：整曲时长 237.336 秒、非预览、进度超过 1 秒且无错误；最终包仅补触控名称／提示，不宣称最终包又重复验证了所有平台。
 
-测试包见 [car.6 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.6)，附 APK 与 SHA256 文件。最终包约比 car.5 减少 0.38 MB；源码减少不能证明实车帧率或所有平台真实账号可播。car.5 的网络和触控修复保留，实车、会员、Spotify Client ID 和 YouTube 实播的既有边界不变。
+测试包见 [car.6 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.6)，附 APK 与 SHA256 文件；2026-10-31 已核对两份 GitHub 附件的大小、服务器 SHA256 与本地一致后发布。最终包约比 car.5 减少 0.38 MB；源码减少不能证明实车帧率或所有平台真实账号可播。car.5 的网络和触控修复保留，实车、会员、Spotify Client ID 和 YouTube 实播的既有边界不变。
 
 后续合并官方更新必须保留这些删除，再运行验证；同步可能产生冲突。
