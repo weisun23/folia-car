@@ -43,8 +43,8 @@ export const SampleBox: React.FC<SampleBoxProps> = ({ room, className, style, re
     // Chrome 74没有container units/aspect-ratio，用已存在的测量入口给出确定像素尺寸。
     const boxWidth = roomSize ? Math.min(roomSize.width, roomSize.height * width / Math.max(1, height)) : 0;
     return (
-        <div ref={native ? roomRef : undefined} className={`grid place-items-center ${native ? '[contain:size]' : '[container-type:size]'} ${room}`}>
-            <div ref={ref} className={className} style={{ ...style, ...(native
+        <div data-visualizer-preview-room ref={native ? roomRef : undefined} className={`grid place-items-center ${native ? '[contain:size]' : '[container-type:size]'} ${room}`}>
+            <div data-visualizer-preview-box ref={ref} className={className} style={{ ...style, ...(native
                 ? { width: boxWidth, height: boxWidth * height / Math.max(1, width) }
                 : { aspectRatio: `${width} / ${height}`, width: `min(100cqw, 100cqh * ${width / height})` }) }}>
                 {children}

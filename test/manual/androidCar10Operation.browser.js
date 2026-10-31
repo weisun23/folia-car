@@ -5,6 +5,7 @@
     var rect = e => { var r = e.getBoundingClientRect(); return { x:r.x, y:r.y, width:r.width, height:r.height, right:r.right, bottom:r.bottom }; };
     var nav = id => document.querySelector('[data-car-navigation] [data-car-action="' + id + '"]');
     var report = { viewport:{ width:innerWidth, height:innerHeight } };
+    window.__car10LastReport = report;
     var settings = document.querySelector('.st-window[role="dialog"]');
     if (settings) { settings.querySelector('button[aria-label="Close"]').click(); await wait(400); }
     nav('local').click(); await wait(800);
@@ -33,6 +34,7 @@
     var list = document.querySelector('[data-testid="side-panel-list"]'); assert(list, '仍需保留列表模式');
     report.list = rect(list); assert(report.list.bottom <= rect(bar).y + 1, '列表侵入播放栏');
     document.querySelector('[data-car-gallery-view-toggle]').click(); await wait(500);
+    for (var leaving = 0; leaving < 15 && document.querySelector('[data-testid="side-panel-list"]'); leaving++) await wait(100);
     assert(!document.querySelector('[data-testid="side-panel-list"]'), '不能切回平铺');
     nav('search').click(); await wait(400);
     var search = document.querySelector('[data-car-search-workspace] input'); assert(search, '搜索入口不存在');
@@ -53,7 +55,16 @@
     var sections = Array.from(settings.querySelectorAll('aside nav button')); assert(sections.length === 6, '设置应有五类和帮助');
     sections[2].click(); await wait(400);
     report.settingsNavCount = settings.querySelectorAll('nav').length; assert(report.settingsNavCount === 1, '设置仍有重复顶部分组导航');
-    report.aiFields = { key:settings.querySelectorAll('input[type="password"]').length, endpoint:settings.querySelectorAll('input[type="url"]').length };
+    var aiGroup = settings.querySelector('[data-settings-anchor="electronSettings"]'); assert(aiGroup, 'AI配置分组不存在');
+    var aiFold = aiGroup.querySelector('[data-settings-fold] > button');
+    if (aiFold && aiFold.getAttribute('aria-expanded') === 'false') { aiFold.click(); await wait(300); }
+    // 固定供应商隐藏地址编辑；选择自定义兼容服务后再验证可填写的文本字段。
+    if (!/Custom|自定义/.test(aiGroup.querySelector('[role="combobox"]').textContent)) {
+        aiGroup.querySelector('[role="combobox"]').click(); await wait(250);
+        var custom = Array.from(document.querySelectorAll('[role="option"]')).find(e => /Custom|自定义/.test(e.textContent));
+        assert(custom, '缺少自定义兼容预设'); custom.click(); await wait(350);
+    }
+    report.aiFields = { key:aiGroup.querySelectorAll('input[type="password"]').length, endpoint:aiGroup.querySelectorAll('input[type="text"]').length };
     assert(report.aiFields.key > 0 && report.aiFields.endpoint > 0, 'AI密钥或地址配置缺失');
     var toggle = settings.querySelector('[role="switch"]'); assert(toggle, '设置开关不存在');
     var knob = toggle.querySelector('[data-toggle-knob]'); var track = knob.parentElement;
@@ -62,8 +73,11 @@
     assert(report.toggle.knob.x >= report.toggle.track.x && report.toggle.knob.right <= report.toggle.track.right + 1, '旋钮越出轨道');
     var combo = settings.querySelector('[role="combobox"]'); assert(combo, '设置下拉不存在'); combo.click(); await wait(300);
     var options = Array.from(document.querySelectorAll('[role="option"]')); assert(options.length > 0, '下拉没有选项');
-    report.optionHeights = options.map(e => rect(e).height); assert(report.optionHeights.every(h => h >= 48), '下拉虚拟行高与触控框不一致');
+    for (var menuSettling = 0; menuSettling < 20 && options.some(e => rect(e).height < 48); menuSettling++) await wait(100);
+    report.optionHeights = options.map(e => rect(e).height);
+    assert(options.every(e => parseFloat(getComputedStyle(e).height) >= 48 && rect(e).height >= 47.5), '下拉虚拟行高与触控框不一致');
     assert(window.__foliaCarHandleBack() === true, '返回未关闭下拉'); await wait(350);
+    for (var closingMenu = 0; closingMenu < 15 && document.querySelector('[role="listbox"]'); closingMenu++) await wait(100);
     assert(document.querySelector('.st-window[role="dialog"]') && !document.querySelector('[role="listbox"]'), '下拉返回越层关闭设置');
     report.passed = true; return report;
 })()

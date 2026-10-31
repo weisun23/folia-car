@@ -42,6 +42,7 @@ const CarPlayerControls: React.FC<CarPlayerControlsProps> = ({
     const backgroundValue = backgroundOpacity === 0 ? 'off' : backgroundMode === 'cover' ? 'cover' : 'effect';
     const actionClass = 'flex h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium disabled:opacity-35';
     const slotProps = { context: slotContext, primaryColor, isDaylight, controlsDisabled };
+    const openMoreControls = () => { const view = useAppViewStore.getState(); view.setPanelTab('controls'); view.setIsPanelOpen(true); };
 
     return (
         <div data-car-player-shell="true" className={`w-full rounded-3xl border p-3 shadow-2xl backdrop-blur-xl ${isDaylight ? 'border-black/10 bg-white/85' : 'border-white/10 bg-black/65'}`} style={{ color: primaryColor }}>
@@ -56,6 +57,7 @@ const CarPlayerControls: React.FC<CarPlayerControlsProps> = ({
                     </button>
                     <PlayerControlSlotButton {...slotProps} actionId="next" className="flex h-12 w-12 items-center justify-center opacity-100" />
                 </div>
+                <button type="button" data-car-compact-more aria-label={t('car.moreControls')} onClick={openMoreControls} className="hidden h-12 w-12 shrink-0 items-center justify-center"><MoreHorizontal size={22} /></button>
             </div>
             <div data-car-player-progress="true" className="w-full px-2">
                 <ProgressBar currentTime={currentTime} duration={duration} onSeek={onSeek} primaryColor={primaryColor} secondaryColor={secondaryColor} disabled={controlsDisabled} />
@@ -82,11 +84,7 @@ const CarPlayerControls: React.FC<CarPlayerControlsProps> = ({
                     onClick={() => slotContext.invokeCommandById('theme-generate-current')}><Sparkles size={22} /><span>{t('car.aiTheme')}</span></button>
                 <button type="button" data-car-action="lyric-style" className={actionClass} disabled={!slotContext.canInvokeCommandById('visualizer-picker')}
                     onClick={() => slotContext.invokeCommandById('visualizer-picker')}><Palette size={22} /><span>{t('car.lyricStyle')}</span></button>
-                <button type="button" data-car-action="more" className={actionClass} onClick={() => {
-                    const view = useAppViewStore.getState();
-                    view.setPanelTab('controls');
-                    view.setIsPanelOpen(true);
-                }}><MoreHorizontal size={22} /><span>{t('car.moreControls')}</span></button>
+                <button type="button" data-car-action="more" className={actionClass} onClick={openMoreControls}><MoreHorizontal size={22} /><span>{t('car.moreControls')}</span></button>
             </div>
         </div>
     );

@@ -131,8 +131,9 @@ html[data-folia-car='true'][data-car-chrome-hidden='true'] [data-car-now-playing
     .car-navigation [data-car-account] { margin-bottom: 0 !important; }
     .car-navigation svg { width: 20px; height: 20px; }
     html[data-folia-car='true'] [data-car-home-header] > div { padding: 4px 8px !important; }
-    html[data-folia-car='true'][data-car-panel-open='true'] { --car-player-room: 128px; }
-    html[data-folia-car='true'][data-car-panel-open='true'] [data-car-player-actions] { display: none !important; }
+    html[data-folia-car='true'] { --car-player-room: 128px; }
+    html[data-folia-car='true'] [data-car-player-actions] { display: none !important; }
+    html[data-folia-car='true'] [data-car-compact-more] { display: flex !important; }
     html[data-folia-car='true'] [data-car-panel-song-header] { display: none !important; }
     html[data-folia-car='true'] [data-car-player-panel-surface] > .st-t-unfold { min-height: 48px !important; }
 
