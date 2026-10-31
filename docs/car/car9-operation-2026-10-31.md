@@ -58,8 +58,10 @@ Android 10／WebView 74.0.3729.185 的最终APK严格启动、动画、目录、
 
 car.2～car.7 的6个发行页、12个附件已验证大小／SHA256并本地归档后删除；6个 Git 标签保持原提交。car.8 留作对照，详见 [归档记录](release-archive-2026-10-31.md)。历史记录中的旧发行链接已经失效，不表示源码历史被删除。
 
-最终候选 APK：`Folia-Car-0.7.23-car.9-debug.apk`，16,759,224字节；应用源码 `2322b96e42e73dc46dd9af3f5b8f8b1fe0e94413`，后续验收脚本和文档不改变应用源码身份。SHA256：`d741936452861299e8c0724d3cf321b96b8ee4f19720d5fc91574edb41f43466`。包名仍为 `io.github.weisun23.foliacar`，versionCode 9，minSdk 24、targetSdk 36；发行确认将在完成后追加。
+已发布测试 APK：`Folia-Car-0.7.23-car.9-debug.apk`，16,759,224字节；应用源码 `2322b96e42e73dc46dd9af3f5b8f8b1fe0e94413`，后续验收脚本和文档不改变应用源码身份。SHA256：`d741936452861299e8c0724d3cf321b96b8ee4f19720d5fc91574edb41f43466`。包名仍为 `io.github.weisun23.foliacar`，versionCode 9，minSdk 24、targetSdk 36。
 
 最终包v2签名验证通过，证书SHA256为 `c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`，与旧测试包一致。包内宿主仍为本地 `https://localhost`，没有远程网页服务器地址，日志模式none，安全区配置native；保留旧包不保证可安全降级数据库。
+
+2026-10-31已在私有仓库发布 [car.9 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.9)，发行ID429786195，状态为已发布预发行。APK与99字节SHA256文件两份附件的服务器大小／digest均与本地一致；APK digest即上述SHA256。远程保留car.8和car.9，旧六个源码标签继续保留。README及验收记录同步main，两个隔离模拟器已停止。
 
 模拟器不能代替实车：2022款驱逐舰05 的方向盘、导航音频焦点、开机／休眠策略、USB、长时间卡顿与内存仍待验证。真实账号与会员、Spotify Client ID、YouTube 实播和实时 AI 服务的既有边界不变；不把源码减少当作实车帧率改善的证据。

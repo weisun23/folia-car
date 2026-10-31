@@ -4,6 +4,8 @@
 
 本地目录：`release/archive/pre-car9/`。每个版本包含原发行元数据 `release.json`、APK 与 SHA256 文件，根目录 `manifest.json` 记录标签、附件校验和远程删除确认；大文件和原始元数据不提交到 Git。原 release 目录中的已有安装包亦未删除。
 
+car.9 发布后，远程发行页保留 car.8 对照包和 car.9 新测试包；旧六个 Git 标签继续保留，新包及校验见 [car.9 记录](car9-operation-2026-10-31.md)。
+
 | 标签 | APK 字节 | APK SHA256 | 保留的 Git 标签 SHA |
 | --- | ---: | --- | --- |
 | v0.7.23-car.2 | 19,696,942 | `19058883d6238d621f6d129847d9eec88dcf3e176ed982b0363b6e17cf1fee6d` | `f80e3cb30efdc86a6e24a9f73e3df60e2db04ace` |
