@@ -25,3 +25,4 @@
 - 包名 `io.github.weisun23.foliacar`，versionCode 8，versionName `0.7.23-car.8`，minSdk 24，targetSdk 36。
 - v2 签名验证通过，证书 SHA256 延续 `c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`，可覆盖此前测试包。
 - 下载：[car.8 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.8)。实际车机、真实账号／会员及各平台的既有验收边界仍保留。
+- 2026-10-31 已核对 GitHub 两份附件的大小与服务器 SHA256 均与本地一致后发布；car.7 发行页已增加 car.8 修复版提示。
