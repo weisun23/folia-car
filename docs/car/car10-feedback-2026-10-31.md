@@ -66,5 +66,6 @@ AI位置：设置 → 显示 → AI主题设置。固定供应商使用预设站
 - 应用源码提交：`5b83475ccdd99e00ffc4a73648abd9f6c2df1c3d`；后续README与验收回执提交不改变此包身份。
 - 文件：`Folia-Car-0.7.23-car.10-debug.apk`，21,771,192字节；SHA256：`fa39a1473066e8979ee5823735ac44269eaaf80d94f3fd3f07f7f6751949f7d3`。
 - APKv2验签通过，证书SHA256：`c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`，与既有包相同，覆盖安装可保留数据。仍是开发测试签名。
+- 已发布到私有[car.10 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.10)，为prerelease；APK及校验文件两附件在草稿阶段核对GitHub服务器大小／SHA256后发布，发布后再次核对非草稿、附件数和标签指向上述应用源码。main已推送，car.8／car.9对照包保留，本轮未再删发行版。
 
 本轮真实车机长期运行、GPU重效果逐项、真实AI账号与会员／扫码仍待用户设备条件验收。隔离模拟器不代替驱逐舰05的方向盘、休眠、导航混音和一小时性能测量。
