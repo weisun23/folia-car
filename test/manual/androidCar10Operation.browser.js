@@ -11,6 +11,8 @@
         }
         e.focus({ preventScroll:true });
     };
+    // 车机触摸走pointer激活；HTMLElement.click的detail=0会走键盘滚动高亮分支。
+    var pointerClick = e => e.dispatchEvent(new MouseEvent('click', { bubbles:true, cancelable:true, detail:1 }));
     var nav = id => document.querySelector('[data-car-navigation] [data-car-action="' + id + '"]');
     var report = { viewport:{ width:innerWidth, height:innerHeight } };
     window.__car10LastReport = report;
@@ -59,7 +61,10 @@
     var subtitle = document.querySelector('[data-car-action="subtitle"]'); var before = subtitle.getAttribute('aria-pressed'); subtitle.click(); await wait(80);
     assert(subtitle.getAttribute('aria-pressed') !== before, '字幕开关未生效'); subtitle.click();
     assert(!document.querySelector('button[aria-label="Lyrics timeline"]'), '时间线入口未删除');
-    nav('settings').click(); await wait(550); settings = document.querySelector('.st-window[role="dialog"]'); assert(settings, '设置未打开');
+    nav('settings').click();
+    // 设置窗口用deferred render构建，等到真实窗口出现，不把选中状态先更新误当窗口失效。
+    settings = null; for (var openingSettings = 0; openingSettings < 35 && !settings; openingSettings++) { await wait(100); settings = document.querySelector('.st-window[role="dialog"]'); }
+    assert(settings, '设置未打开'); await wait(250);
     var sections = Array.from(settings.querySelectorAll('aside nav button')); assert(sections.length === 6, '设置应有五类和帮助');
     sections[2].click(); await wait(400);
     report.settingsNavCount = settings.querySelectorAll('nav').length; assert(report.settingsNavCount === 1, '设置仍有重复顶部分组导航');
@@ -68,7 +73,7 @@
     if (aiFold && aiFold.getAttribute('aria-expanded') === 'false') { aiFold.click(); await wait(300); }
     // 固定供应商隐藏地址编辑；选择自定义兼容服务后再验证可填写的文本字段。
     if (!/Custom|自定义/.test(aiGroup.querySelector('[role="combobox"]').textContent)) {
-        var providerCombo = aiGroup.querySelector('[role="combobox"]'); await prepare(providerCombo); providerCombo.click(); await wait(250);
+        var providerCombo = aiGroup.querySelector('[role="combobox"]'); await prepare(providerCombo); pointerClick(providerCombo); await wait(250);
         var custom = Array.from(document.querySelectorAll('[role="option"]')).find(e => /Custom|自定义/.test(e.textContent));
         assert(custom, '缺少自定义兼容预设'); custom.click(); await wait(350);
     }
@@ -79,7 +84,12 @@
     report.toggle = { outer:rect(toggle), track:rect(track), knob:rect(knob) };
     assert(parseFloat(getComputedStyle(toggle).height) >= 48 && parseFloat(getComputedStyle(knob).width) === 18 && Math.abs(report.toggle.knob.width - 18) < 0.5 && Math.abs(report.toggle.knob.height - 18) < 0.5, '开关轨道／旋钮仍被全局样式撑坏');
     assert(report.toggle.knob.x >= report.toggle.track.x && report.toggle.knob.right <= report.toggle.track.right + 1, '旋钮越出轨道');
-    var combo = settings.querySelector('[role="combobox"]'); assert(combo, '设置下拉不存在'); await prepare(combo); combo.click(); await wait(300);
+    var combo = settings.querySelector('[role="combobox"]'); assert(combo, '设置下拉不存在'); await prepare(combo);
+    report.settingColors = { track:getComputedStyle(track).backgroundColor, select:getComputedStyle(combo).backgroundColor };
+    assert(report.settingColors.track !== 'rgba(0, 0, 0, 0)' && report.settingColors.select !== 'rgba(0, 0, 0, 0)', '旧内核设置控件背景透明，检查内联颜色兼容');
+    // 由宿主发送真实ADB触摸后继续，避免无障碍激活分支与车机触摸语义混用。
+    window.__car10FinishOperation = async function () {
+    await wait(350);
     var options = Array.from(document.querySelectorAll('[role="option"]')); assert(options.length > 0, '下拉没有选项');
     for (var menuSettling = 0; menuSettling < 20 && options.some(e => rect(e).height < 48); menuSettling++) await wait(100);
     report.optionHeights = options.map(e => rect(e).height);
@@ -100,4 +110,7 @@
     assert(window.__foliaCarHandleBack() === true, '返回未关闭预览'); await wait(500);
     assert(document.querySelector('.st-window[role="dialog"]'), '关闭预览时越层关闭设置');
     report.passed = true; return report;
+    };
+    var point = rect(combo);
+    return { pendingTap:{ x:point.x + point.width / 2, y:point.y + point.height / 2, viewportWidth:innerWidth, viewportHeight:innerHeight } };
 })()

@@ -76,6 +76,12 @@ export const startedLayers = <T>(layers: readonly ShownLayer<T>[], key: number):
 /** How long after its leave should have ended a leaving layer is removed when no finish event came. */
 export const LEAVE_FALLBACK_MARGIN_MS = 1000;
 
+/** 显式补齐图层动画的另一端；旧 WebView 不支持由浏览器推导缺失的首尾关键帧。 */
+const readLayerKeyframe = (element: HTMLElement, look: Keyframe): Keyframe => {
+    const style = window.getComputedStyle(element);
+    return Object.fromEntries(Object.keys(look).filter(property => !['offset', 'easing', 'composite'].includes(property)).map(property => [property, style.getPropertyValue(property.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`))]));
+};
+
 /**
  * The layers to draw for `value`, oldest first (the new one is drawn over the leaving one), what a
  * layer calls once it has left, and what starts the change to a layer that waits. The first value is
@@ -122,7 +128,8 @@ export const useLayerAnimation = (
         const element = ref.current;
         if (!enter || !element || typeof element.animate !== 'function') return undefined;
         const { from, delay, duration, easing } = enter;
-        const animation = element.animate([{ ...from, offset: 0 }], { delay, duration, easing, fill: 'backwards' });
+        const to = readLayerKeyframe(element, from);
+        const animation = element.animate([{ ...from, offset: 0 }, { ...to, offset: 1 }], { delay, duration, easing, fill: 'backwards' });
         comingRef.current = animation;
         const release = hold?.();
         if (release) animation.finished.then(release, release);
@@ -150,6 +157,9 @@ export const useLayerAnimation = (
             return undefined;
         }
         if (waits) return undefined;
+        const { to, ...timing } = transition.leave;
+        // 取消入场会移除其动画外观，必须先取样；旧内核没有 commitStyles 也能从当前帧平滑离场。
+        const from = readLayerKeyframe(element, to);
         const coming = comingRef.current;
         if (coming?.playState === 'running' || coming?.playState === 'paused') {
             // Called away while still coming in (on the clock or along a hand-off): it leaves from
@@ -161,8 +171,7 @@ export const useLayerAnimation = (
             }
             coming.cancel();
         }
-        const { to, ...timing } = transition.leave;
-        const animation = element.animate([{ ...to, offset: 1 }], { ...timing, fill: 'forwards' });
+        const animation = element.animate([{ ...from, offset: 0 }, { ...to, offset: 1 }], { ...timing, fill: 'forwards' });
         animation.onfinish = () => onLeft(key);
         const length = (timing.delay ?? 0) + timing.duration;
         // The finish event waits while the window is hidden, and never comes for an animation cancelled

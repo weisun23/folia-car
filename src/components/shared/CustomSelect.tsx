@@ -15,6 +15,7 @@ import {
 } from './CustomSelectMenu';
 import { useCustomSelectNavigation } from './useCustomSelectNavigation';
 import { isAndroidCar } from '../../android/nativeBridge';
+import { colorWithAlpha } from '../visualizer/colorMix';
 
 // CustomSelect.tsx
 // A custom dropdown select component designed to replace the browser's default select element.
@@ -237,7 +238,9 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         ? `flex h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-lg pl-3 pr-2 text-[13px] ${reducedMotion ? '' : 'transition-colors '}focus:outline-none disabled:cursor-not-allowed disabled:opacity-40 ${isOpen ? 'bg-[color-mix(in_srgb,var(--text-primary)_12%,transparent)]' : 'bg-[color-mix(in_srgb,var(--text-primary)_7%,transparent)] enabled:hover:bg-[color-mix(in_srgb,var(--text-primary)_12%,transparent)]'}`
         : `${TRIGGER_BASE_CLASS} ${reducedMotion ? '' : 'transition-all '}${TRIGGER_SIZE_CLASS[size]}${triggerClassName ? ` ${triggerClassName}` : ''}`;
     const triggerInlineStyle: React.CSSProperties = compact
-        ? { color: 'var(--text-primary)' }
+        ? { color: 'var(--text-primary)', ...(isAndroidCar() && !callerOwnsSurface
+            ? { backgroundColor: isOpen ? `var(--st-fill2, ${colorWithAlpha(textColor, 0.12)})` : `var(--st-fill, ${colorWithAlpha(textColor, 0.07)})` }
+            : {}) }
         : callerOwnsSurface
             ? { color: 'var(--text-primary)', ...triggerStyle, boxShadow: openRing ?? triggerStyle?.boxShadow }
             : {

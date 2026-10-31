@@ -28,6 +28,7 @@ describe('Android设置控件', () => {
         const trigger = host.querySelector<HTMLButtonElement>('[role="combobox"]')!;
         expect(trigger.style.height).toBe('48px');
         expect(trigger.style.minHeight).toBe('48px');
+        expect(trigger.style.backgroundColor).toContain('--st-fill');
     });
 
     it('非原生compact选择器保留官方32px高度类和原有inline样式', () => {
@@ -37,6 +38,7 @@ describe('Android设置控件', () => {
         expect(trigger.className).toContain('h-8');
         expect(trigger.style.height).toBe('');
         expect(trigger.style.minHeight).toBe('');
+        expect(trigger.style.backgroundColor).toBe('');
     });
 
     it('开关点击区域独立于轨道，原生旋钮以transform移动', () => {

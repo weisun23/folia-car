@@ -81,6 +81,21 @@ try {
     if (process.argv.includes('--car-operation')) {
         const operationScript = process.argv.includes('--car10') ? './androidCar10Operation.browser.js' : './androidCarOperation.browser.js';
         report.carOperation = await evaluate(fs.readFileSync(new URL(operationScript, import.meta.url), 'utf8'));
+        if (report.carOperation?.pendingTap) {
+            const point = report.carOperation.pendingTap;
+            // 旧Android的CDP触摸合成和真实点击行为不同；使用可见WebView边界映射真实ADB触点。
+            run(['shell', 'uiautomator', 'dump', '/sdcard/folia-car10-compat-ui.xml']);
+            const xml = run(['shell', 'cat', '/sdcard/folia-car10-compat-ui.xml']);
+            const node = [...xml.matchAll(/<node\b[^>]*\bclass="android\.webkit\.WebView"[^>]*>/g)]
+                .map(match => /\bbounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(match[0]))
+                .find(bounds => bounds && +bounds[3] > +bounds[1] && +bounds[4] > +bounds[2]);
+            assert(node, '真实触摸前必须有可见前台WebView，不能被系统弹窗挡住');
+            const x = Math.round(+node[1] + point.x * (+node[3] - +node[1]) / point.viewportWidth);
+            const y = Math.round(+node[2] + point.y * (+node[4] - +node[2]) / point.viewportHeight);
+            assert(x >= +node[1] && x <= +node[3] && y >= +node[2] && y <= +node[4], '真实下拉触点不得越界');
+            run(['shell', 'input', 'tap', String(x), String(y)]);
+            report.carOperation = await evaluate('window.__car10FinishOperation()');
+        }
         assert.equal(report.carOperation.passed, true, '车机操作验收必须全部通过');
     }
     report.playerBar = await evaluate(`(function(){var bar=Array.from(document.querySelectorAll('div')).find(function(e){return e.classList.contains('z-60')&&e.classList.contains('left-1/2')});if(!bar)return null;var r=bar.getBoundingClientRect();return {x:r.x,width:r.width,viewport:innerWidth};})()`);

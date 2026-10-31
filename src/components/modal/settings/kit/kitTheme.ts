@@ -1,6 +1,7 @@
 import { createContext, useContext, type CSSProperties } from 'react';
 import type { Theme } from '../../../../types';
 import { getContrastRatio } from '../../../../utils/themeColorMath';
+import { colorWithAlpha } from '../../../visualizer/colorMix';
 import './kit.css';
 
 // src/components/modal/settings/kit/kitTheme.ts
@@ -23,6 +24,13 @@ export const SAMPLE_COVERS = ['#6d5a8c', '#3f6f7a', '#a8664b', '#56745a', '#8a4f
 /** The variables, for the `style` of the settings window. */
 export const settingsTokens = (isDaylight: boolean, theme?: Theme): CSSProperties => {
     const accent = theme?.accentColor || (isDaylight ? '#18181b' : '#f4f4f5');
+    const primary = theme?.primaryColor || (isDaylight ? '#18181b' : '#f4f4f5');
+    // 内联token不会经过PostCSS；旧WebView必须直接得到可解析RGBA，透明度与原color-mix一致。
+    const supportsColorMix = typeof CSS !== 'undefined' && typeof CSS.supports === 'function'
+        && CSS.supports('color', 'color-mix(in srgb, #000 50%, transparent)');
+    const mixedText = (weight: number) => supportsColorMix
+        ? `color-mix(in srgb, var(--text-primary) ${weight}%, transparent)`
+        : colorWithAlpha(primary, weight / 100);
     return {
         '--st-win': isDaylight ? '#f3f3f4' : '#1a1a1d',
         '--st-side': isDaylight ? '#e9e9eb' : '#141416',
@@ -35,13 +43,13 @@ export const settingsTokens = (isDaylight: boolean, theme?: Theme): CSSPropertie
         '--st-warn': isDaylight ? '#b97a10' : '#e3a949',
         '--st-err': isDaylight ? '#d04444' : '#ef6f6f',
         '--st-t1': 'var(--text-primary)',
-        '--st-t2': 'color-mix(in srgb, var(--text-primary) 62%, transparent)',
-        '--st-t3': 'color-mix(in srgb, var(--text-primary) 42%, transparent)',
-        '--st-line': 'color-mix(in srgb, var(--text-primary) 8%, transparent)',
-        '--st-line2': 'color-mix(in srgb, var(--text-primary) 16%, transparent)',
-        '--st-fill': 'color-mix(in srgb, var(--text-primary) 7%, transparent)',
-        '--st-fill2': 'color-mix(in srgb, var(--text-primary) 12%, transparent)',
-        '--st-track': 'color-mix(in srgb, var(--text-primary) 17%, transparent)',
+        '--st-t2': mixedText(62),
+        '--st-t3': mixedText(42),
+        '--st-line': mixedText(8),
+        '--st-line2': mixedText(16),
+        '--st-fill': mixedText(7),
+        '--st-fill2': mixedText(12),
+        '--st-track': mixedText(17),
         '--st-accent': accent,
         '--st-on-accent': onAccentColor(accent),
     } as CSSProperties;
