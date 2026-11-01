@@ -36,4 +36,11 @@
 
 ## 安装包身份
 
-最终应用源码`3bd262990be5a84cad8667a290efae3311b825c0`；旧核／平板核心验证源cd41490c，两者仅差手机目录工具栏适配。APK为`Folia-Car-0.7.23-car.12-debug.apk`，21,773,010字节，versionCode12，minSdk24／targetSdk36。SHA256为`bf6eada6ef50c3ce0b4e960fbcfb40324a498d31363977d882994e1792c46a80`。证书SHA256仍为`c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`。发布及服务器附件校验完成后记录。
+最终应用源码`3bd262990be5a84cad8667a290efae3311b825c0`；旧核／平板核心验证源cd41490c，两者仅差手机目录工具栏适配。APK为`Folia-Car-0.7.23-car.12-debug.apk`，21,773,010字节，versionCode12，minSdk24／targetSdk36。SHA256为`bf6eada6ef50c3ce0b4e960fbcfb40324a498d31363977d882994e1792c46a80`。证书SHA256仍为`c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`。已发布到私有[car.12测试版](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.12)，Release ID为430522763。草稿阶段和发布后均核对两附件大小与服务器SHA256，仓库仍私有、非草稿、prerelease，标签指向上述应用源码。
+
+| 附件 | 字节 | GitHub SHA256 |
+| --- | ---: | --- |
+| Folia-Car-0.7.23-car.12-debug.apk | 21,773,010 | bf6eada6ef50c3ce0b4e960fbcfb40324a498d31363977d882994e1792c46a80 |
+| Folia-Car-0.7.23-car.12-debug.apk.sha256 | 101 | 4c5087a73fe721f9d4605abf2b4c11290c7337fa4419fb1290301d75a0e3ffc9 |
+
+main及README已推送，旧car.11及此前对照版本均保留，本轮没有删除历史发行包。
