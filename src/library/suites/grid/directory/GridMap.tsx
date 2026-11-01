@@ -252,6 +252,7 @@ const MapCard = React.memo<{
             prev.onTogglePlaylistHidden === next.onTogglePlaylistHidden &&
             prev.cardWidth === next.cardWidth &&
             prev.cardHeight === next.cardHeight &&
+            prev.paused === next.paused &&
             prev.onSelect === next.onSelect
         );
     }

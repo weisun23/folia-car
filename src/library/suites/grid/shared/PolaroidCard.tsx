@@ -360,6 +360,7 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
             prev.cardHeight === next.cardHeight &&
             prev.isEditMode === next.isEditMode &&
             prev.fullBleedCover === next.fullBleedCover &&
+            prev.paused === next.paused &&
             prev.openWhenFocusedOnCardClick === next.openWhenFocusedOnCardClick &&
             Boolean(prev.onEditLocalMetadata) === Boolean(next.onEditLocalMetadata) &&
             prev.playbackMark === next.playbackMark &&
