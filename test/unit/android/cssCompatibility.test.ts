@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import postcss from 'postcss';
 import { buildAppStyle } from '../../../src/components/app/presentation/buildAppStyle';
 import { DEFAULT_THEME } from '../../../src/services/baseThemes';
@@ -15,6 +16,35 @@ afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
 const playerTailwind = '@import "tailwindcss" source(none); @source inline("-translate-x-1/2 scale-90 w-full max-w-[min(32rem,100vw)] md:max-w-[min(32rem,calc(100vw-120px))]");';
 
 describe('Android 最终 CSS 兼容输出', () => {
+    it('车机平板分栏在Android降层后仍优先于flex和宽度工具类，手机不受此断点影响', async () => {
+        const carCss = readFileSync('src/android/car.css', 'utf8');
+        const result = await compile(`@import "tailwindcss" source(none); @source inline("flex w-full"); ${carCss}`);
+        const flex: postcss.Declaration[] = [];
+        const tablet: postcss.Declaration[] = [];
+        const limits: postcss.Declaration[] = [];
+        result.root.walkDecls(declaration => {
+            const rule = declaration.parent;
+            if (rule?.type !== 'rule') return;
+            if (rule.selector.startsWith('.flex') && declaration.prop === 'display') flex.push(declaration);
+            if (!rule.selector.includes('[data-car-settings-window]')) return;
+            if (rule.parent?.type !== 'atrule') { limits.push(declaration); return; }
+            if (rule.parent.name === 'media' && /min-width:\s*600px/.test(rule.parent.params)) tablet.push(declaration);
+        });
+        // 降层工具类加入四个ID权重；车机专属规则必须用important跨过它们，而不是只依赖加载顺序。
+        expect(flex.some(declaration => declaration.parent?.toString().includes(':not(#'))).toBe(true);
+        for (const property of ['display', 'width', 'grid-template-columns', 'grid-template-rows']) {
+            const declaration = tablet.find(declaration => declaration.prop === property);
+            expect(declaration, `缺少平板布局声明：${property}`).toBeDefined();
+            expect(Boolean(declaration?.important), `平板布局被降层工具类覆盖：${property}`).toBe(true);
+        }
+        // 固定宽度生效后仍受导航预留后的容器限制，不能被后置通用dialog视口约束放宽。
+        for (const property of ['max-width', 'max-height']) {
+            const declaration = limits.find(declaration => declaration.prop === property);
+            expect(declaration?.value).toBe('100%');
+            expect(Boolean(declaration?.important)).toBe(true);
+        }
+    });
+
     it('真实 Tailwind 工具类在旧核逐元素获得 @property 初值，不继承父元素的变换轴值', async () => {
         const result = await compile(`${playerTailwind} @property --inherited-probe{syntax:"<number>";inherits:true;initial-value:7}`);
         const translateY: string[] = [];

@@ -48,14 +48,18 @@ const readBounds = async () => {
 };
 const tap = async (expression, label) => {
     const id = 'car11-' + (++sequence);
-    const point = await evaluate(`(async function(){var e=${expression};if(!e)throw Error('控件缺失：${label}');if(e.disabled||e.getAttribute('aria-disabled')==='true')throw Error('控件禁用：${label}');e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});var stable=0,last='';for(var n=0;n<25&&stable<3;n++){await new Promise(r=>setTimeout(r,80));var b=e.getBoundingClientRect(),key=b.x+','+b.y;stable=last===key?stable+1:0;last=key;}var r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;e.dataset.car11Target=${JSON.stringify(id)};return {x,y,viewport:{width:innerWidth,height:innerHeight},hit:r.width>0&&r.height>0&&e.contains(document.elementFromPoint(x,y)),bounds:r.toJSON()};})()`);
+    const point = await evaluate(`(async function(){var e=${expression};if(!e)throw Error('控件缺失：${label}');if(e.disabled||e.getAttribute('aria-disabled')==='true')throw Error('控件禁用：${label}');e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'});var stable=0,last='',started=performance.now();for(var n=0;n<90&&stable<3;n++){await new Promise(r=>requestAnimationFrame(r));var b=e.getBoundingClientRect(),dialog=e.closest('[role="dialog"]'),opaque=!dialog||Number(getComputedStyle(dialog).opacity)>.995,key=b.x+','+b.y;stable=last===key&&opaque&&performance.now()-started>500?stable+1:0;last=key;}var r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;e.dataset.car11Target=${JSON.stringify(id)};return {x,y,viewport:{width:innerWidth,height:innerHeight},hit:stable>=3&&r.width>0&&r.height>0&&e.contains(document.elementFromPoint(x,y)),bounds:r.toJSON()};})()`);
     assert(point.hit, label + '被遮挡或在窗口外');
+    // 搜索等页面会按正常行为唤出软键盘，必须以变化后的真实WebView边界换算触摸。
+    if (point.viewport.width !== windowBounds.width || point.viewport.height !== windowBounds.height) windowBounds = await readBounds();
     assert.equal(point.viewport.width, windowBounds.width, '网页和原生窗口宽度必须对应');
-    assert.equal(point.viewport.height, windowBounds.height, '键盘／窗口变化后需重新测量边界');
+    assert.equal(point.viewport.height, windowBounds.height, '网页和原生窗口高度必须对应');
     run(['shell', 'input', 'tap', String(Math.round(windowBounds.x + point.x)), String(Math.round(windowBounds.y + point.y))]);
-    await wait(250);
-    const touched = await evaluate(id => (window.__car11Touches ?? []).filter(item => item.target === id).at(-1), id);
-    activePage?.actions.push({ label, bounds: point.bounds, trusted: touched?.trusted === true, actual: touched ?? null });
+    const sentAt = Date.now();
+    let touched;
+    do { await wait(100); touched = await evaluate(id => (window.__car11Touches ?? []).filter(item => item.target === id).at(-1), id); } while (!touched && Date.now() - sentAt < 2000);
+    const recent = await evaluate(() => (window.__car11Touches ?? []).slice(-3));
+    activePage?.actions.push({ label, bounds: point.bounds, trusted: touched?.trusted === true, deliveryMs: Date.now() - sentAt, actual: touched ?? null, recent });
     assert(touched?.trusted === true, label + '没有收到目标上的可信触摸');
 };
 const poll = async (expression, message, duration = 6000) => {
@@ -131,10 +135,14 @@ try {
         window.__car11Touches = [];
         document.addEventListener('click', event => {
             const target = event.target.closest('[data-car11-target]');
-            if (target) window.__car11Touches.push({ target: target.dataset.car11Target, trusted: event.isTrusted });
+            const button = event.target.closest('button,[role="option"]');
+            window.__car11Touches.push({ target: target?.dataset.car11Target ?? null, trusted: event.isTrusted, tag: event.target.tagName, label: button?.getAttribute('aria-label') || button?.textContent?.slice(0, 60) || '', x: event.clientX, y: event.clientY });
             if (window.__car11Touches.length > 100) window.__car11Touches.shift();
         }, true);
     });
+    const startedAt = Date.now();
+    await poll(`!!document.querySelector('[data-car-navigation] [data-car-action="local"]')`, '主界面未在启动看门狗期限内出现', 30000);
+    report.interfaceReadyMs = Date.now() - startedAt;
     windowBounds = await readBounds();
     report.windowBounds = windowBounds;
     report.device = await evaluate(`window.Capacitor.nativePromise('FoliaCar','getDeviceInfo',{})`);
@@ -152,6 +160,7 @@ try {
     });
     await page('search-local', async () => {
         await tap(nav('search'), '搜索入口');
+        await evaluate(() => { const input = document.querySelector('[data-car-search-workspace] input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ''); input.dispatchEvent(new Event('input', { bubbles: true })); });
         await tap(`document.querySelector('[data-car-search-workspace] input')`, '搜索输入');
         run(['shell', 'input', 'text', 'Folia']);
         await back();
@@ -185,10 +194,27 @@ try {
         await wait(250);
         if (index === 4) assert(!await evaluate(() => /Always Show Window Control Buttons|Memory monitor|Desktop app only/.test(document.body.innerText)), '车机仍残留桌面设置');
     });
+    for (const item of [
+        { name: 'global-lyric-offset', pattern: 'Global Timing Offset|全局.*偏移' },
+        { name: 'lyric-filter', pattern: 'Lyric Filtering|歌词过滤' },
+    ]) await page(item.name, async () => {
+        await settingsSection(1);
+        const before = await evaluate(`document.querySelectorAll('[role="dialog"]').length`);
+        await tap(`Array.from(document.querySelectorAll('.st-row')).find(e=>new RegExp(${JSON.stringify(item.pattern)}).test(e.textContent))`, item.name);
+        await poll(`document.querySelectorAll('[role="dialog"]').length>${before}`, '歌词二级窗口未打开');
+        await wait(650); await checkpoint(item.name + '-open'); await back();
+        await poll(`!!document.querySelector('.st-window aside nav')`, '二级窗口返回后设置页消失');
+    });
     await page('lyrics-editor', async () => {
         await settingsSection(2);
         await tap(`Array.from(document.querySelectorAll('.st-row')).find(e=>/Lyrics Animation Adjust|歌词动画调整/.test(e.textContent))`, '歌词调整');
         await poll(`!!document.querySelector('[data-visualizer-preview-box]')`, '歌词预览未打开');
+        await tap(`Array.from(document.querySelectorAll('[data-car-studio-window] [role="tab"]')).find(e=>/^(Font|字体)$/.test(e.textContent.trim()))`, '字体设置');
+        await tap(`Array.from(document.querySelectorAll('[data-car-studio-window] [role="radiogroup"]')).find(e=>e.querySelector('[data-value="custom"]')).querySelector('[data-value="custom"]')`, '自定义字体');
+        await poll(`!!document.querySelector('[data-car-studio-window] [role="dialog"]')`, '字体窗口未打开');
+        await checkpoint('font-picker');
+        await back();
+        await poll(`!!document.querySelector('[data-car-studio-window]')&&!document.querySelector('[data-car-studio-window] [role="dialog"]')`, '字体窗口返回越层退出');
         const backButton = `Array.from(document.querySelectorAll('[data-car-studio-window] header button')).find(e=>/Back|返回/.test(e.getAttribute('aria-label')||''))`;
         await tap(backButton, '歌词窗口返回');
         await poll(`!document.querySelector('[data-visualizer-preview-box]')`, '歌词窗口返回没有关闭');
@@ -196,7 +222,28 @@ try {
     await page('theme-park', async () => {
         await settingsSection(2);
         await tap(`Array.from(document.querySelectorAll('.st-row')).find(e=>/Open Theme Park|主题工坊/.test(e.textContent))`, '主题工坊');
+        await poll(`!!document.querySelector('[data-car-studio-window]')`, '主题工坊未打开');
         await wait(1000); await checkpoint('theme-park-open'); await back();
+    });
+    await page('settings-cache-confirmation', async () => {
+        await settingsSection(3);
+        const clear = `Array.from(document.querySelectorAll('.st-window button')).find(e=>/^(Clear All|Clear All Data|Clear all data|清除所有数据|清空所有数据|全部清除)$/.test(e.textContent.trim()))`;
+        if (!await evaluate(`!!(${clear})`)) { report.limitations.push('未发现清空所有数据入口，未执行清理操作'); return; }
+        await tap(clear, '清空数据确认入口'); await wait(500); await checkpoint('clear-data-confirmation');
+        await tap(`Array.from(Array.from(document.querySelectorAll('[role="dialog"]')).at(-1).querySelectorAll('button')).find(e=>/^(Cancel|取消)$/.test(e.textContent.trim()))`, '取消清空数据');
+    });
+    await page('help-release-notes', async () => {
+        await settingsSection(5);
+        await tap(`document.querySelector('[data-testid="help-release-notes"]')`, '更新记录');
+        await poll(`!!document.querySelector('[data-testid="release-notes-dialog"]')`, '更新记录未打开');
+        await wait(1500); await checkpoint('release-notes-open'); await back();
+    });
+    await page('help-diagnostics-prompt', async () => {
+        await settingsSection(5);
+        const before = await evaluate(`document.querySelectorAll('[role="dialog"]').length`);
+        await tap(`Array.from(document.querySelectorAll('.st-row')).find(e=>/Having trouble|Need help|遇到问题/.test(e.textContent))`, '问题诊断说明');
+        await poll(`document.querySelectorAll('[role="dialog"]').length>${before}`, '诊断说明未打开');
+        await wait(500); await checkpoint('diagnostics-prompt-open'); await back();
     });
     await page('platform-accounts', async () => {
         for (let count = 0; count < 3 && await evaluate(`!!document.querySelector('.st-window[role="dialog"] aside nav')`); count++) await back();

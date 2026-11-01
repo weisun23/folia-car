@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { Tooltip, parseNumberText } from '../../modal/settings/kit';
+import { isAndroidCar } from '../../../android/nativeBridge';
 
 // src/components/panelTab/shell/Stepper.tsx
 // A number set in steps: a minus button, the number with its unit, a plus button. The number can be
@@ -23,6 +24,7 @@ type StepperProps = {
 };
 
 export const Stepper: React.FC<StepperProps> = ({ value, onChange, step, label, unit = '', signed }) => {
+    const native = isAndroidCar();
     /** The text while it is being typed; null when the field shows `value`. */
     const [draft, setDraft] = useState<string | null>(null);
 
@@ -34,7 +36,7 @@ export const Stepper: React.FC<StepperProps> = ({ value, onChange, step, label, 
         const name = `${direction === 1 ? '+' : '-'}${step}${unit}`;
         return (
             <Tooltip text={name} className="flex h-full">
-                <button type="button" aria-label={name} onClick={() => stepBy(direction)} className={STEP_BUTTON_CLASS}>
+                <button type="button" data-car-touch-target aria-label={name} onClick={() => stepBy(direction)} className={STEP_BUTTON_CLASS} style={native ? { width: 48, minWidth: 48, flexShrink: 0 } : undefined}>
                     {direction === 1 ? <Plus size={14} /> : <Minus size={14} />}
                 </button>
             </Tooltip>
@@ -42,7 +44,7 @@ export const Stepper: React.FC<StepperProps> = ({ value, onChange, step, label, 
     };
 
     return (
-        <span className="st-t-fast inline-flex h-8 shrink-0 items-center rounded-lg border border-transparent bg-[var(--st-fill)] transition-colors has-[input:focus]:border-[var(--st-accent)]">
+        <span className="st-t-fast inline-flex h-8 shrink-0 items-center rounded-lg border border-transparent bg-[var(--st-fill)] transition-colors has-[input:focus]:border-[var(--st-accent)]" style={native ? { width: 176, height: 48 } : undefined}>
             {stepButton(-1)}
             <input
                 type="text"
@@ -67,6 +69,8 @@ export const Stepper: React.FC<StepperProps> = ({ value, onChange, step, label, 
                     }
                 }}
                 className="h-full w-12 min-w-0 bg-transparent text-right font-mono text-[13px] text-[color:var(--st-t1)] outline-none"
+                // 两侧各48px后，剩余空间由数值和单位共用，不让按钮挤掉取值。
+                style={native ? { flex: '1 1 0%', width: 0 } : undefined}
             />
             {unit && <span className="pl-[3px] pr-1 font-mono text-xs text-[color:var(--st-t3)]">{unit}</span>}
             {stepButton(1)}

@@ -59,6 +59,8 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
     const bottomBarBottomPx = usePlayerBottomBarBottomPx();
     // What is under the surface: the handle, or a small gap. A variable, so the two heights below follow it at once.
     const underPx = hasHandle && !isAndroidCar() ? HANDLE_ROOM_PX : BARE_GAP_PX;
+    // 车机页签48px触控外框外再容纳4px内边距，测量与实际dock使用同一高度。
+    const dockHeightPx = isAndroidCar() ? 52 : DOCK_HEIGHT_PX;
     // Never taller than the window allows, wherever the bottom bar's baseline has been lifted to.
     const maxHeight = useTransform(
         bottomBarBottomPx,
@@ -66,7 +68,7 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
     );
     const headerRoom = useTransform(
         bottomBarBottomPx,
-        bottom => `calc(100dvh - var(--pn-under) - ${bottom + TOP_MARGIN_PX + 2 * PADDING_PX + DOCK_GAP_PX + DOCK_HEIGHT_PX}px)`,
+        bottom => `calc(100dvh - var(--pn-under) - ${bottom + TOP_MARGIN_PX + 2 * PADDING_PX + DOCK_GAP_PX + dockHeightPx}px)`,
     );
     const scrollRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
@@ -136,7 +138,7 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
                 </div>
             </div>
 
-            <div data-car-player-panel-dock={isAndroidCar() ? 'true' : undefined} className="shrink-0" style={{ height: isAndroidCar() ? 48 : DOCK_HEIGHT_PX, marginTop: DOCK_GAP_PX }}>
+            <div data-car-player-panel-dock={isAndroidCar() ? 'true' : undefined} className="shrink-0" style={{ height: dockHeightPx, marginTop: DOCK_GAP_PX }}>
                 {dock}
             </div>
         </motion.div>

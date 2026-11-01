@@ -41,6 +41,7 @@ export const Button: React.FC<ButtonProps> = ({ onClick, variant, icon: Icon, ti
         <Tooltip text={tip} className="inline-flex shrink-0">
             <button
                 type="button"
+                data-car-touch-target
                 onClick={onClick}
                 disabled={disabled}
                 aria-label={children ? undefined : tip}

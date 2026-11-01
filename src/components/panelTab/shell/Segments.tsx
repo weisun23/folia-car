@@ -49,7 +49,7 @@ export const Segments = <T extends string>({ value, options, onChange, size = 'm
     const hasIconOnly = options.some(option => option.iconOnly);
 
     return (
-        <div role="group" className={`${fill ? 'flex w-full' : 'inline-flex'} bg-[var(--st-fill)] p-0.5 ${look.box}`}>
+        <div data-car-panel-segments role="group" className={`${fill ? 'flex w-full' : 'inline-flex'} bg-[var(--st-fill)] p-0.5 ${look.box}`}>
             {options.map((option) => {
                 const selected = option.value === value;
                 const share = !fill
@@ -62,6 +62,7 @@ export const Segments = <T extends string>({ value, options, onChange, size = 'm
                         <button
                             type="button"
                             {...option.data}
+                            data-car-touch-target
                             aria-pressed={selected}
                             aria-label={option.iconOnly ? option.label : undefined}
                             aria-disabled={option.disabled || undefined}

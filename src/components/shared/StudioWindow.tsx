@@ -7,6 +7,7 @@ import { SettingsKitThemeContext, settingsTokens } from '../modal/settings/kit/k
 import { kitMotionTokens, kitTransition, useKitReducedMotion } from '../modal/settings/kit/motion';
 import { tabStops } from './Sheet';
 import { tabTarget } from './sheetKeys';
+import { isAndroidCar } from '../../android/nativeBridge';
 
 // src/components/shared/StudioWindow.tsx
 // The frame of a work window that shows what it edits: a header (back, title, a slot, actions), a
@@ -111,6 +112,23 @@ export const StudioWindow: React.FC<StudioWindowProps> = ({
     // document, before the owner hears it.
     const overCloseRef = useRef(onOverClose);
     overCloseRef.current = onOverClose;
+    useEffect(() => {
+        if (!hasOver || !isAndroidCar()) return;
+        const previous = window.__foliaCarClosePopup;
+        let available = true;
+        // 字体等工作窗内覆盖层先消费原生返回，不能越层退出整个歌词／主题窗口。
+        const closePopup = () => {
+            if (!available || !overCloseRef.current) return false;
+            available = false;
+            overCloseRef.current();
+            return true;
+        };
+        window.__foliaCarClosePopup = closePopup;
+        return () => {
+            available = false;
+            if (window.__foliaCarClosePopup === closePopup) window.__foliaCarClosePopup = previous;
+        };
+    }, [hasOver]);
     useEffect(() => {
         if (!hasOver) {
             return undefined;

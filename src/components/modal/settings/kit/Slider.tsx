@@ -1,5 +1,7 @@
 import React, { useRef } from 'react';
 import { useRowAria } from './Row';
+import { isAndroidCar } from '../../../../android/nativeBridge';
+import { Button } from './Button';
 
 // src/components/modal/settings/kit/Slider.tsx
 // A slider with its value beside it. The filled part of the track is a gradient cut at --st-p, which
@@ -65,6 +67,7 @@ type SliderProps = {
 };
 
 export const Slider: React.FC<SliderProps> = ({ value, min, max, step = 1, onChange, format, marks, stacked, disabled }) => {
+    const native = isAndroidCar();
     // A pointer is moving the thumb: only then does the value land on marks.
     const dragging = useRef(false);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -87,8 +90,8 @@ export const Slider: React.FC<SliderProps> = ({ value, min, max, step = 1, onCha
                         const left = `${((mark.value - min) / (max - min)) * 100}%`;
                         return (
                             <React.Fragment key={mark.value}>
-                                <span className="absolute top-3.5 h-1 w-px -translate-x-1/2 bg-[var(--st-t3)]" style={{ left }} />
-                                {mark.label !== undefined && (
+                                <span className="absolute top-3.5 h-1 w-px -translate-x-1/2 bg-[var(--st-t3)]" style={{ left, top: native ? 28 : undefined }} />
+                                {mark.label !== undefined && !native && (
                                     <button
                                         type="button"
                                         tabIndex={-1}
@@ -114,6 +117,7 @@ export const Slider: React.FC<SliderProps> = ({ value, min, max, step = 1, onCha
             <input
                 ref={inputRef}
                 type="range"
+                data-car-touch-target
                 {...aria}
                 aria-valuetext={text}
                 min={min}
@@ -150,6 +154,19 @@ export const Slider: React.FC<SliderProps> = ({ value, min, max, step = 1, onCha
                 className={`${RANGE_CLASS} ${stacked ? 'w-full' : 'w-[200px]'}${stops ? ' relative' : ''}`}
                 style={{ '--st-p': `${filled}%` } as React.CSSProperties}
             />
+            {native && named && (
+                // 原刻度可相距不足48px，预设按钮独立换行，避免触摸范围相互覆盖或盖住range。
+                <span className="mt-2 flex flex-wrap gap-2">
+                    {stops?.filter(mark => mark.label !== undefined).map(mark => (
+                        <Button key={mark.value} variant="quiet" disabled={disabled} onClick={() => {
+                            inputRef.current?.focus();
+                            if (shown !== mark.value) onChange(mark.value);
+                        }}>
+                            <span className={`text-[11px] ${shown === mark.value ? 'text-[color:var(--st-t1)]' : 'text-[color:var(--st-t3)]'}`}>{mark.label}</span>
+                        </Button>
+                    ))}
+                </span>
+            )}
         </>
     );
 
@@ -157,14 +174,14 @@ export const Slider: React.FC<SliderProps> = ({ value, min, max, step = 1, onCha
         return (
             <span className="st-slider-stacked">
                 <output className={`ml-auto shrink-0 text-[13px] text-[color:var(--st-t2)] tabular-nums${dim}`}>{text}</output>
-                <span className={`relative mb-1 mt-1.5 min-w-0 basis-full${named ? ' pb-4' : ''}${dim}`}>{track}</span>
+                <span className={`relative mb-1 mt-1.5 min-w-0 basis-full${named && !native ? ' pb-4' : ''}${dim}`}>{track}</span>
             </span>
         );
     }
 
     return (
         <span className={`flex min-w-0 gap-3 ${named ? 'items-start' : 'items-center'}${dim}`}>
-            <span className={`relative min-w-0${named ? ' pb-4' : ''}`}>{track}</span>
+            <span className={`relative min-w-0${named && !native ? ' pb-4' : ''}`}>{track}</span>
             <output className={`w-[52px] shrink-0 text-right text-[13px] text-[color:var(--st-t1)] tabular-nums${named ? ' leading-5' : ''}`}>
                 {text}
             </output>

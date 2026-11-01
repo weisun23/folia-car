@@ -94,7 +94,7 @@ html[data-folia-car='true'] .st-number-field input { min-height: 0 !important; }
 html[data-folia-car='true'] .st-window aside button { min-height: 48px !important; }
 /* 工作窗口与主内容共用导航及系统栏可见区，避免左列和返回按钮落入根裁切区。 */
 html[data-folia-car='true'] [data-car-window-overlay] { max-width: 100%; max-height: 100%; }
-html[data-folia-car='true'] [data-car-settings-window] { max-width: 100%; max-height: 100%; }
+html[data-folia-car='true'] [data-car-settings-window] { max-width: 100% !important; max-height: 100% !important; }
 /* 只扩展明确控件的触摸外框，图标、Toggle轨道及内层span维持原比例。 */
 html[data-folia-car='true'] .st-window [data-car-touch-target],
 html[data-folia-car='true'] [data-car-studio-window] [role='tab'],
@@ -104,12 +104,16 @@ html[data-folia-car='true'] [data-car-preview-source] button {
     touch-action: manipulation;
 }
 html[data-folia-car='true'] [data-car-preview-source] { margin-right: 16px; }
+/* 播放详情分段控件保留4px内边距，Tooltip外框也需容纳48px按钮，避免图标选项重叠。 */
+html[data-folia-car='true'] [data-car-panel-segments] { height: 52px !important; min-height: 52px !important; }
+html[data-folia-car='true'] [data-car-panel-segments] > span { min-width: 48px !important; }
 @media (min-width: 600px) {
+    /* Android降层工具类带ID权重，布局声明需要显式优先，不能依赖源码顺序。 */
     html[data-folia-car='true'] [data-car-settings-window] {
-        display: grid;
-        width: 960px;
-        grid-template-columns: 212px minmax(0, 1fr);
-        grid-template-rows: minmax(0, 1fr);
+        display: grid !important;
+        width: 960px !important;
+        grid-template-columns: 212px minmax(0, 1fr) !important;
+        grid-template-rows: minmax(0, 1fr) !important;
     }
 }
 html[data-folia-car='true'] .st-window .st-row { min-width: 0; gap: 12px; }
@@ -119,7 +123,7 @@ html[data-folia-car='true'] [data-car-player-panel-surface] {
     max-height: calc(100vh - var(--car-nav-height) - var(--car-player-room) - 24px) !important;
     max-width: calc(100vw - var(--car-nav-width) - 32px) !important;
 }
-html[data-folia-car='true'] [data-car-player-panel-dock] { position: sticky; bottom: 0; z-index: 3; background: var(--bg-color); min-height: 48px; }
+html[data-folia-car='true'] [data-car-player-panel-dock] { position: sticky; bottom: 0; z-index: 3; background: var(--bg-color); min-height: 52px; }
 html[data-folia-car='true'] [data-car-player-panel-dock] button { min-height: 48px !important; }
 html[data-folia-car='true'] [data-car-now-playing] {
     top: auto !important; left: calc(var(--car-nav-width) + 16px) !important;

@@ -3,6 +3,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import StudioWindow from '../../../src/components/shared/StudioWindow';
+vi.mock('../../../src/android/nativeBridge', () => ({ isAndroidCar: () => true }));
 
 // test/unit/shared/studioWindowLayer.test.ts
 // The layer a work window draws over itself, and the keyboard: Escape closes the layer and not the
@@ -74,6 +75,18 @@ describe('the layer over a work window', () => {
         await press(document.body, 'Escape');
         expect(onOverClose).toHaveBeenCalledTimes(1);
         expect(ownerHeard).not.toHaveBeenCalled();
+    });
+    it('原生返回先关闭字体等覆盖层，并在退出后恢复前一层入口', async () => {
+        const previous = vi.fn(() => true);
+        window.__foliaCarClosePopup = previous;
+        const onOverClose = vi.fn();
+        await draw({ over: layer, onOverClose });
+        act(() => { expect(window.__foliaCarClosePopup?.()).toBe(true); });
+        expect(onOverClose).toHaveBeenCalledTimes(1);
+        expect(previous).not.toHaveBeenCalled();
+        await draw({});
+        expect(window.__foliaCarClosePopup).toBe(previous);
+        delete window.__foliaCarClosePopup;
     });
 
     it('leaves Escape to the owner when no layer is open, and to a dialog opened over the window', async () => {

@@ -42,6 +42,7 @@ export const PanelIconButton: React.FC<PanelIconButtonProps> = ({
         <button
             type="button"
             {...button}
+            data-car-touch-target
             aria-label={label}
             aria-pressed={pressed}
             aria-disabled={disabled || undefined}
