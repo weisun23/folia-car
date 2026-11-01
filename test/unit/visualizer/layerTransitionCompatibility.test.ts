@@ -44,23 +44,34 @@ afterEach(() => {
     document.body.replaceChildren();
 });
 
-const Layer = ({ leaving = false, comesIn = true }: { leaving?: boolean; comesIn?: boolean }) => {
+const Layer = ({ leaving = false, comesIn = true, waits = false }: { leaving?: boolean; comesIn?: boolean; waits?: boolean }) => {
     const ref = useRef<HTMLDivElement>(null);
-    const layer: ShownLayer<string> = { key: 7, value: 'classic', comesIn, leaving, waits: false };
+    const layer: ShownLayer<string> = { key: 7, value: 'classic', comesIn, leaving, waits };
     useLayerAnimation(ref, layer, softFocus, onLeft);
     return React.createElement('div', { ref, style: { opacity: 1, filter: 'none', transform: 'none' } });
 };
 
-const show = (leaving = false, comesIn = true) => {
+const show = (leaving = false, comesIn = true, waits = false) => {
     if (!root) {
         const host = document.body.appendChild(document.createElement('div'));
         root = createRoot(host);
     }
-    act(() => root!.render(React.createElement(Layer, { leaving, comesIn })));
+    act(() => root!.render(React.createElement(Layer, { leaving, comesIn, waits })));
     element = document.body.querySelector('div > div') as HTMLDivElement;
 };
 
 describe('旧 WebView 完整转场关键帧', () => {
+    it('首帧在暂停尚未提交时就绪，仍恢复 pending 入场动画', () => {
+        show(false, true, true);
+        const animation = played[0].animation;
+        // WebView 74 实测：pause 后短时间仍报告 pending，首帧可在这期间就绪。
+        Object.defineProperty(animation, 'playState', { value: 'pending', configurable: true });
+        vi.mocked(animation.play).mockClear();
+        show(false, true, false);
+        expect(animation.pause).toHaveBeenCalledTimes(1);
+        expect(animation.play).toHaveBeenCalledTimes(1);
+    });
+
     it('入场从指定效果到元素原外观，保留时长与 backwards 填充', () => {
         expect(() => show()).not.toThrow();
         expect(played[0].frames).toEqual([

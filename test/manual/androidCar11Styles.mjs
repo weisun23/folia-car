@@ -42,6 +42,11 @@ try{
         const file=process.env.FOLIA_QA_BOUNDS_XML??('/sdcard/car10-style-audit-'+Date.now()+'.xml');
         if(!process.env.FOLIA_QA_BOUNDS_XML){const dumped=run(['shell','uiautomator','dump',file]);if(!/dumped to:/.test(dumped)){await wait(700);continue;}}
         const xml=run(['shell','cat',file]);
+        if(/Quickstep keeps stopping/.test(xml)){
+            const close=[...xml.matchAll(/<node\b[^>]*>/g)].map(m=>m[0]).find(node=>/text="Close app"/.test(node));
+            const rect=close&&/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(close);
+            if(rect){report.environmentEvents??=[];report.environmentEvents.push('已关闭经核实的Quickstep桌面崩溃提示，Folia未被关闭');run(['shell','input','tap',String(Math.round((+rect[1]+ +rect[3])/2)),String(Math.round((+rect[2]+ +rect[4])/2))]);await wait(600);continue;}
+        }
         const match=[...xml.matchAll(/<node\b[^>]*\bclass="android\.webkit\.WebView"[^>]*>/g)].map(m=>/\bbounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(m[0])).find(m=>m&&+m[3]>+m[1]&&+m[4]>+m[2]);
         if(match)webview={x:+match[1],y:+match[2],width:+match[3]-+match[1],height:+match[4]-+match[2]};
     }

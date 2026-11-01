@@ -42,10 +42,11 @@ export const GridViewTabs: React.FC<GridViewTabsProps> = ({ tabs, isDaylight, on
     const chrome = gridChromeClassesFor(isDaylight);
 
     return (
-        <div className={`pointer-events-auto flex h-7 items-center rounded-full p-0.5 backdrop-blur-md ${chrome.pill}`}>
+        <div data-car-directory-tabs className={`pointer-events-auto flex h-7 items-center rounded-full p-0.5 backdrop-blur-md ${chrome.pill}`}>
             {onOpenMap && (
                 <button
                     type="button"
+                    data-car-touch-target
                     onClick={(event) => {
                         event.currentTarget.blur();
                         onOpenMap();
@@ -68,6 +69,7 @@ export const GridViewTabs: React.FC<GridViewTabsProps> = ({ tabs, isDaylight, on
                                 layout
                                 transition={transition}
                                 type="button"
+                                data-car-touch-target
                                 role="tab"
                                 aria-selected={Boolean(tab.active)}
                                 aria-label={label}

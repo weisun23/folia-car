@@ -39,6 +39,17 @@ const readBounds = async () => {
         const dumped = run(['shell', 'uiautomator', 'dump', file]);
         if (!/dumped to:/.test(dumped)) { await wait(700); continue; }
         const xml = run(['shell', 'cat', file]);
+        if (/Quickstep keeps stopping/.test(xml)) {
+            const close = [...xml.matchAll(/<node\b[^>]*>/g)].map(match => match[0]).find(node => /text="Close app"/.test(node));
+            const rect = close && /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(close);
+            if (rect) {
+                report.environmentEvents ??= [];
+                report.environmentEvents.push('尺寸切换触发AVD Quickstep桌面崩溃，关闭已核实的系统提示；未关闭Folia');
+                screenshot('environment-quickstep');
+                run(['shell', 'input', 'tap', String(Math.round((+rect[1] + +rect[3]) / 2)), String(Math.round((+rect[2] + +rect[4]) / 2))]);
+                await wait(600); continue;
+            }
+        }
         const bounds = [...xml.matchAll(/<node\b[^>]*\bclass="android\.webkit\.WebView"[^>]*>/g)]
             .map(match => /\bbounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(match[0]))
             .find(match => match && +match[3] > +match[1] && +match[4] > +match[2]);
@@ -71,6 +82,7 @@ const screenshot = name => fs.writeFileSync(path.join(output, name + '.png'), ru
 const checkpoint = async name => {
     const state = await evaluate(() => ({
         viewport: { width: innerWidth, height: innerHeight }, root: document.getElementById('root')?.childElementCount,
+        visibleArea: { left: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--car-nav-width')) || 0, bottom: innerHeight - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--car-nav-height')) || 0) },
         nav: Array.from(document.querySelectorAll('[data-car-navigation] [aria-current="page"]')).map(e => e.dataset.carAction),
         dialogs: Array.from(document.querySelectorAll('[role="dialog"]')).map(e => ({ label: e.getAttribute('aria-label'), bounds: e.getBoundingClientRect().toJSON() })),
         horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 1,
@@ -87,6 +99,7 @@ const checkpoint = async name => {
         })(),
     }));
     assert(state.root > 0, '页面根内容消失');
+    assert(state.dialogs.every(dialog => dialog.bounds.x >= state.visibleArea.left - 1 && dialog.bounds.right <= state.viewport.width + 1 && dialog.bounds.y >= -1 && dialog.bounds.bottom <= state.visibleArea.bottom + 1), '对话框超出导航以外的可见区域');
     if (state.settingsLayout && state.viewport.width >= 600) assert(state.settingsLayout.aside.width < state.settingsLayout.dialog.width / 2, '平板设置没有保持左侧分类');
     if (state.studioHeader) assert(state.studioHeader.buttons.every(button => button.reachable), '工作窗口标题栏存在被裁切或不可点的操作');
     activePage.checkpoints.push({ name, ...state });
@@ -155,6 +168,8 @@ try {
     const startedAt = Date.now();
     await poll(`!!document.querySelector('[data-car-navigation] [data-car-action="local"]')`, '主界面未在启动看门狗期限内出现', 30000);
     report.interfaceReadyMs = Date.now() - startedAt;
+    // 连续尺寸／样式检查可能留在工作窗口中，先逐层退出，不能把背后的首页节点当成当前可用页面。
+    for (let close = 0; close < 6 && await evaluate(`!!document.querySelector('[role="dialog"]')`); close++) await back();
     windowBounds = await readBounds();
     report.windowBounds = windowBounds;
     report.device = await evaluate(`window.Capacitor.nativePromise('FoliaCar','getDeviceInfo',{})`);
@@ -310,7 +325,20 @@ try {
                 continue;
             }
             await tap(`document.querySelector('[role="option"][data-row="${provider}"]')`, '平台-' + provider);
-            await wait(1500); await checkpoint('platform-' + provider);
+            await wait(700);
+            if (provider === 'qq') {
+                const method = `Array.from(document.querySelectorAll('[role="dialog"] button')).find(e=>/^QQ scan$|^QQ扫码$/.test(e.textContent.trim()))`;
+                if (await evaluate(`!!(${method})`)) await tap(method, 'QQ扫码方式');
+            }
+            if (!['ytm', 'youtube-music', 'spotify'].includes(provider)) {
+                const until = Date.now() + 12000;
+                let code;
+                do { await wait(250); code = await evaluate(() => { const img = document.querySelector('[role="dialog"] img.login-code'); return Boolean(img?.complete && img.naturalWidth > 0); }); } while (!code && Date.now() < until);
+                report.loginUiOutcomes ??= [];
+                report.loginUiOutcomes.push({ provider, codeGenerated: code });
+                if (!code) report.limitations.push(provider + '登录入口打开，但在本次12秒观察内未得到可见二维码，未计为二维码生成已验收');
+            }
+            await checkpoint('platform-' + provider);
         }
         report.limitations.push('平台登录页实际打开；没有真实账号确认扫码、会员权限或Spotify Client ID，未把这些功能记为已联网验收。');
         await back();

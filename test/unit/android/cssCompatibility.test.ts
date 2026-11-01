@@ -16,6 +16,23 @@ afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
 const playerTailwind = '@import "tailwindcss" source(none); @source inline("-translate-x-1/2 scale-90 w-full max-w-[min(32rem,100vw)] md:max-w-[min(32rem,calc(100vw-120px))]");';
 
 describe('Android 最终 CSS 兼容输出', () => {
+    it('手机首页页签与搜索在独立全宽行，胶囊从首项横滚且不沿用等分列', async () => {
+        const result = await compile(`@import "tailwindcss" source(none); @source inline("flex flex-1 justify-center"); ${readFileSync('src/android/car.css', 'utf8')}`);
+        const phone: postcss.Declaration[] = [];
+        result.root.walkDecls(declaration => {
+            if (declaration.parent?.type !== 'rule') return;
+            const media = declaration.parent.parent;
+            if (media?.type === 'atrule' && media.name === 'media' && /max-width:\s*599px/.test(media.params)) phone.push(declaration);
+        });
+        for (const marker of ['[data-car-home-tabs]', '[data-car-home-search]']) {
+            const declarations = phone.filter(declaration => declaration.parent?.type === 'rule' && declaration.parent.selector.includes(marker));
+            expect(declarations.some(declaration => declaration.prop === 'width' && declaration.value === '100%' && declaration.important)).toBe(true);
+            expect(declarations.some(declaration => declaration.prop === 'flex' && declaration.value === 'none' && declaration.important)).toBe(true);
+            expect(declarations.some(declaration => declaration.prop === 'justify-content' && declaration.value === 'flex-start' && declaration.important)).toBe(true);
+        }
+        expect(phone.some(declaration => declaration.prop === 'overflow-x' && declaration.value === 'auto' && declaration.important)).toBe(true);
+    });
+
     it('车机平板分栏在Android降层后仍优先于flex和宽度工具类，手机不受此断点影响', async () => {
         const carCss = readFileSync('src/android/car.css', 'utf8');
         const result = await compile(`@import "tailwindcss" source(none); @source inline("flex w-full"); ${carCss}`);

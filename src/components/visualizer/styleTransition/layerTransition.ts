@@ -146,7 +146,8 @@ export const useLayerAnimation = (
         const coming = comingRef.current;
         if (!coming) return;
         if (enterWaits) coming.pause();
-        else if (coming.playState === 'paused') coming.play();
+        // 旧 WebView 的 pause 尚未提交时仍报告 pending；首帧就绪必须撤销这次待定暂停。
+        else coming.play();
     }, [enterWaits]);
 
     useLayoutEffect(() => {

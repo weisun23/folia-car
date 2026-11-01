@@ -146,10 +146,10 @@ export const DesktopGrid3DSurface: React.FC<DesktopGrid3DSurfaceProps> = ({
                 types) sits right under the header's view capsule, the library actions on the right
                 under the search box. The row itself lets clicks through to the grid; only the
                 controls take them. */}
-            <div className="pointer-events-none absolute inset-x-0 top-2 z-10">
+            <div data-car-home-directory-toolbar className="pointer-events-none absolute inset-x-0 top-2 z-10">
                 <div className="mx-auto grid w-full max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 md:px-8">
-                    <div />
-                    <div className="flex justify-center">
+                    <div data-car-home-directory-spacer />
+                    <div data-car-home-directory-tabs className="flex justify-center">
                         {(!isLoading || tabs.length > 0) && (
                             <GridViewTabs
                                 tabs={tabs}
@@ -167,6 +167,7 @@ export const DesktopGrid3DSurface: React.FC<DesktopGrid3DSurfaceProps> = ({
                                 {actions.map(action => (
                                     <button
                                         key={action.id}
+                                        data-car-touch-target
                                         onClick={action.onClick}
                                         disabled={action.disabled}
                                         title={action.title}
@@ -185,7 +186,7 @@ export const DesktopGrid3DSurface: React.FC<DesktopGrid3DSurfaceProps> = ({
             </div>
 
             {isCar ? (
-                <div data-car-home-gallery-content className="absolute inset-x-0 bottom-0 top-14 min-h-0">
+                <div data-car-home-gallery-content className="relative flex-1 min-h-0">
                     {isLoading || visibleItems.length === 0 ? (
                         <div className="flex h-full items-center justify-center opacity-60">{emptyMessage || title}</div>
                     ) : (

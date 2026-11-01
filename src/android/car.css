@@ -71,7 +71,13 @@ html[data-folia-car='true'] [data-car-home-header] input { min-height: 48px !imp
 html[data-folia-car='true'] [data-car-home-header] > div > div > div { transform: none !important; }
 html[data-folia-car='true'] [data-car-home-header] .inline-flex { max-width: 100%; overflow-x: auto; }
 html[data-folia-car='true'] [data-car-home-gallery] { bottom: auto !important; }
-html[data-folia-car='true'] [data-car-home-gallery-content] { bottom: var(--car-player-room) !important; }
+/* 目录工具栏随真实换行高度占位，封面只消费剩余空间，底部预算不能再作为定位偏移。 */
+html[data-folia-car='true'] [data-car-home-directory-toolbar] { position: relative !important; top: auto !important; flex-shrink: 0 !important; margin-bottom: 8px; }
+html[data-folia-car='true'] [data-car-home-directory-toolbar] > div { display: flex !important; flex-wrap: wrap !important; justify-content: space-between !important; gap: 8px !important; }
+html[data-folia-car='true'] [data-car-home-directory-spacer] { display: none !important; }
+html[data-folia-car='true'] [data-car-home-directory-tabs] { min-width: 0; max-width: 100%; justify-content: flex-start !important; overflow-x: auto !important; }
+html[data-folia-car='true'] [data-car-directory-tabs] { min-height: 52px !important; flex-shrink: 0 !important; }
+html[data-folia-car='true'] [data-car-home-gallery-content] { position: relative !important; top: auto !important; bottom: auto !important; flex: 1 1 0% !important; margin-bottom: var(--car-player-room) !important; }
 html[data-folia-car='true'] [data-car-gallery-toolbar] { top: 64px !important; right: 16px !important; z-index: 85 !important; }
 html[data-folia-car='true'] [data-car-gallery-toolbar] button { min-height: 48px !important; min-width: 48px !important; }
 html[data-folia-car='true'] [data-car-gallery-content] { top: 120px !important; bottom: var(--car-player-room) !important; }
@@ -102,6 +108,13 @@ html[data-folia-car='true'] [data-car-studio-slot] { flex: 1 1 200px !important;
 html[data-folia-car='true'] [data-car-studio-slot]:empty { display: none !important; }
 html[data-folia-car='true'] [data-car-studio-actions] { flex: 0 1 auto !important; flex-wrap: wrap !important; min-width: 0; max-width: 100%; }
 @media (max-width: 599px) {
+    /* 手机页签与搜索各占一行，长胶囊从首项开始横滚，避免居中后首尾落在负坐标。 */
+    html[data-folia-car='true'] [data-car-home-header] > div { flex-direction: column !important; align-items: stretch !important; }
+    html[data-folia-car='true'] [data-car-home-tabs],
+    html[data-folia-car='true'] [data-car-home-search] { flex: none !important; width: 100% !important; justify-content: flex-start !important; }
+    html[data-folia-car='true'] [data-car-home-tabs] { overflow-x: auto !important; }
+    html[data-folia-car='true'] [data-car-home-tab-capsule] { min-width: max-content !important; max-width: none !important; flex-shrink: 0 !important; }
+    html[data-folia-car='true'] [data-car-home-search] > form { width: 100% !important; }
     html[data-folia-car='true'] [data-car-studio-header] { display: grid !important; grid-template-columns: 48px minmax(0, 1fr) !important; }
     html[data-folia-car='true'] [data-car-studio-title] { min-width: 0; max-width: 100%; overflow: hidden !important; text-overflow: ellipsis !important; }
     html[data-folia-car='true'] [data-car-studio-slot],
@@ -112,6 +125,7 @@ html[data-folia-car='true'] [data-car-studio-stage] { overflow-y: auto !importan
 /* 只扩展明确控件的触摸外框，图标、Toggle轨道及内层span维持原比例。 */
 html[data-folia-car='true'] .st-window [data-car-touch-target],
 html[data-folia-car='true'] [data-car-search-workspace] [data-car-touch-target],
+html[data-folia-car='true'] [data-car-home-directory-toolbar] [data-car-touch-target],
 html[data-folia-car='true'] [data-car-studio-window] [role='tab'],
 html[data-folia-car='true'] [data-car-preview-source] button {
     min-width: 48px !important;
