@@ -21,9 +21,42 @@ afterEach(async () => {
     await act(async () => { finish.forEach(resolve => resolve('blob:cleanup')); });
     platform.android = true; vi.restoreAllMocks(); vi.unstubAllGlobals();
 });
-const Cover = ({ index }: { index: number }) => React.createElement('img', { 'data-cover': index, src: useAndroidCachedCover(`https://cover.test/${index}.jpg`) });
+const Cover = ({ index, paused = false }: { index: number; paused?: boolean }) => React.createElement('img', { 'data-cover': index, src: useAndroidCachedCover(`https://cover.test/${index}.jpg`, true, undefined, paused) });
 
 describe('Android设置封面暂停', () => {
+    it('pauses only the hidden page queue, keeps loaded image nodes and lets foreground covers continue', async () => {
+        const revoke = vi.fn(); vi.stubGlobal('URL', class extends URL { static revokeObjectURL = revoke; });
+        finish = [];
+        vi.mocked(loadCachedOrFetchCover).mockReset().mockImplementation(() => new Promise(resolve => finish.push(resolve)));
+        const host = document.createElement('div'); document.body.append(host); root = createRoot(host);
+        const render = (paused: boolean) => root!.render(React.createElement(React.Fragment, null,
+            ...Array.from({ length: 5 }, (_, index) => React.createElement(Cover, { key: index, index, paused })),
+            React.createElement(Cover, { key: 5, index: 5 })));
+        await act(async () => render(false));
+        await act(async () => { finish[0]('blob:loaded-cover'); });
+        expect(finish).toHaveLength(3);
+        const loadedImage = host.querySelector('[data-cover="0"]');
+
+        await act(async () => render(true));
+        expect(host.querySelector('[data-cover="0"]')).toBe(loadedImage);
+        expect(loadedImage?.getAttribute('src')).toBe('blob:loaded-cover');
+        expect(revoke).not.toHaveBeenCalledWith('blob:loaded-cover');
+        await act(async () => { finish[1]('blob:second'); finish[2]('blob:third'); });
+        expect(finish).toHaveLength(4);
+        expect(vi.mocked(loadCachedOrFetchCover).mock.calls.map(([, url]) => url)).toEqual([
+            'https://cover.test/0.jpg', 'https://cover.test/1.jpg', 'https://cover.test/2.jpg', 'https://cover.test/5.jpg',
+        ]);
+        await act(async () => { finish[3]('blob:foreground'); });
+        expect(host.querySelector('[data-cover="5"]')?.getAttribute('src')).toBe('blob:foreground');
+
+        await act(async () => render(false));
+        expect(loadedImage?.getAttribute('src')).toBe('blob:loaded-cover');
+        expect(vi.mocked(loadCachedOrFetchCover).mock.calls.filter(([, url]) => String(url).includes('/0.jpg'))).toHaveLength(1);
+        await act(async () => { finish[4]('blob:resume-one'); finish[5]('blob:resume-two'); });
+        await act(async () => { finish[6]('blob:resume-three'); finish[7]('blob:resume-four'); });
+        expect(host.querySelector('[data-cover="0"]')).toBe(loadedImage);
+    });
+
     it.each([true, false])('Android=%s设置打开暂停待加载队列且保留已经加载的URL，返回继续', async android => {
         platform.android = android;
         const revoke = vi.fn(); vi.stubGlobal('URL', class extends URL { static revokeObjectURL = revoke; });

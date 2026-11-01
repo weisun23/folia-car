@@ -77,7 +77,20 @@ describe('buildHomeSurfacePresentation', () => {
             shouldShowHomeSurface: true,
             shouldRevealHomeSurface: true,
         });
-        expect(buildHomeSurfacePresentation({ ...input, currentView: 'player' }).shouldKeepHomeMounted).toBe(false);
+        expect(buildHomeSurfacePresentation({ ...input, currentView: 'player' }).shouldKeepHomeMounted).toBe(true);
+    });
+
+    it('Android播放页保留当前资料库和目录会话，但隐藏绘制并停止交互', () => {
+        for (const isPanelOpen of [false, true]) {
+            for (const isSettingsModalOpen of [false, true]) {
+                expect(buildHomeSurfacePresentation({ currentView: 'player', isSettingsModalOpen, isPanelOpen, isAndroidCar: true })).toEqual({
+                    shouldKeepHomeMounted: true,
+                    shouldShowHomeSurface: false,
+                    shouldRevealHomeSurface: false,
+                });
+            }
+        }
+        expect(buildHomeSurfacePresentation({ currentView: 'removed-view', isSettingsModalOpen: false, isPanelOpen: false, isAndroidCar: true }).shouldKeepHomeMounted).toBe(false);
     });
 
     it('hides Home while the player panel covers it', () => {

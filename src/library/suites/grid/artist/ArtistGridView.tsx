@@ -1122,6 +1122,7 @@ const ArtistGridView: React.FC<ArtistGridViewProps> = ({
                     >
                     <PolaroidCard
                         item={item}
+                        paused={!isActive}
                         isDaylight={isDaylight}
                         theme={theme}
                         mode={cardMode}
@@ -1159,6 +1160,7 @@ const ArtistGridView: React.FC<ArtistGridViewProps> = ({
         });
     }, [
         drawnIndexes,
+        isActive,
         gridItems,
         baseCoords,
         isDaylight,

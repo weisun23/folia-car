@@ -45,10 +45,11 @@ export const PolaroidCardCover: React.FC<{
     item: GridItem;
     isUnavailable: boolean;
     spinnerSize?: number;
-}> = ({ item, isUnavailable, spinnerSize = 48 }) => {
+    paused?: boolean;
+}> = ({ item, isUnavailable, spinnerSize = 48, paused = false }) => {
     const isCar = isAndroidCar();
     // 只有已挂载的视口卡进入两路缓存队列，离屏卸载由既有 hook 取消等待。
-    const cachedCover = useAndroidCachedCover(item.coverUrl, isCar, item.rawTrack);
+    const cachedCover = useAndroidCachedCover(item.coverUrl, isCar, item.rawTrack, paused);
     const coverSource = isCar ? cachedCover : getSizedCoverUrl(item.coverUrl, 512);
     if (!coverSource) {
         return (

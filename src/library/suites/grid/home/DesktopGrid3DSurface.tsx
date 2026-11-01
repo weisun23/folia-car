@@ -234,6 +234,7 @@ export const DesktopGrid3DSurface: React.FC<DesktopGrid3DSurfaceProps> = ({
                     ) : useAndroidWall ? directoryMap : (
                         <AndroidCoverGrid
                             key={focusMemoryScope || directoryKey}
+                            paused={!isInteractive}
                             items={visibleItems}
                             focusedIndex={visibleFocusedIndex}
                             onFocusedIndexChange={handleVisibleFocusedIndexChange}

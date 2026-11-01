@@ -94,12 +94,13 @@ export const readCoverAsset = async (key: string, mimeType?: string): Promise<Bl
   try {
     const handle = await directory.getFileHandle(fileName);
     const file = await handle.getFile();
-    const resolvedMimeType = file.type || mimeType;
+    // OPFS 的 .bin 文件会被内核推断为 application/octet-stream，图片类型应从缓存描述符恢复。
+    const resolvedMimeType = file.type.startsWith('image/') ? file.type : mimeType;
     if (!isBlob(file) || file.size === 0 || !resolvedMimeType?.startsWith('image/')) {
       await directory.removeEntry(fileName).catch(() => undefined);
       return null;
     }
-    return file.type ? file : file.slice(0, file.size, resolvedMimeType);
+    return file.type === resolvedMimeType ? file : file.slice(0, file.size, resolvedMimeType);
   } catch {
     return null;
   }

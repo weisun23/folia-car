@@ -17,15 +17,17 @@ interface AndroidCoverGridProps {
     onAddToQueue?: (index: number) => void;
     onRemove?: (index: number) => void;
     isUnavailable?: (index: number) => boolean;
+    /** 页面隐藏时暂停封面排队，保留已加载的图片。 */
+    paused?: boolean;
 }
 
 interface CoverRowProps extends AndroidCoverGridProps { columns: number; cardWidth: number; compact: boolean }
 
-const CoverTile = React.memo(({ item, index, cardWidth, compact, focusedIndex, onSelect, onFocusedIndexChange, onAddToQueue, onRemove, isUnavailable }: {
+const CoverTile = React.memo(({ item, index, cardWidth, compact, focusedIndex, onSelect, onFocusedIndexChange, onAddToQueue, onRemove, isUnavailable, paused = false }: {
     item: CoverItem; index: number; cardWidth: number; compact: boolean;
 } & Omit<AndroidCoverGridProps, 'items' | 'revealTimes'>) => {
     const { t } = useTranslation();
-    const cover = useAndroidCachedCover(item.coverUrl, true, item.rawTrack);
+    const cover = useAndroidCachedCover(item.coverUrl, true, item.rawTrack, paused);
     const unavailable = isUnavailable?.(index) ?? false;
     return (
         <div data-car-cover-card data-car-cover-index={index} className={compact ? 'flex min-w-0 shrink-0 items-center' : 'min-w-0 shrink-0'} style={{ width: cardWidth }}>

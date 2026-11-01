@@ -52,6 +52,8 @@ export interface PolaroidCardProps {
     isFocused?: boolean;
     /** Artwork fills the whole card and the copy moves onto a scrim over it. */
     fullBleedCover?: boolean;
+    /** 页面隐藏时暂停封面排队，保留已加载的图片。 */
+    paused?: boolean;
     /** fb3: under "stay here", the playing song's card shows pause / resume instead of play. */
     playbackMark?: GridPlaybackMark | null;
 }
@@ -83,6 +85,7 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
         openWhenFocusedOnCardClick = false,
         isFocused = false,
         fullBleedCover = false,
+        paused = false,
         playbackMark = null,
     }) => {
         const isUnavailable = mode === 'tracks' && item.rawTrack ? isSongUnavailable(item.rawTrack) : false;
@@ -186,7 +189,7 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
                     onClick={handleCardClick}
                 >
                     <div className="absolute inset-0 bg-zinc-200/60 dark:bg-zinc-800/60">
-                        <PolaroidCardCover item={item} isUnavailable={isUnavailable} spinnerSize={56} />
+                        <PolaroidCardCover item={item} isUnavailable={isUnavailable} spinnerSize={56} paused={paused} />
                     </div>
 
                     <div className="absolute inset-0 pointer-events-none" style={{ backgroundImage: scrim }} />
@@ -268,7 +271,7 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
             >
                 {/* Square Polaroid Photo Area */}
                 <div className="w-full aspect-square rounded-lg overflow-hidden bg-zinc-200/60 dark:bg-zinc-800/60 relative shadow-inner flex items-center justify-center shrink-0" style={{ height: legacySquareSize }}>
-                    <PolaroidCardCover item={item} isUnavailable={isUnavailable} />
+                    <PolaroidCardCover item={item} isUnavailable={isUnavailable} paused={paused} />
 
                     {/* Unavailable Mask/Badge */}
                     {isUnavailable && (

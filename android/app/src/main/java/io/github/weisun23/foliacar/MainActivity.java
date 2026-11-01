@@ -39,6 +39,9 @@ public class MainActivity extends BridgeActivity {
     private boolean startupDiagnosticsShown;
     /** 等待网页确认时忽略重复返回，避免同时关闭浮层和把任务移到后台。 */
     private boolean backNavigationPending;
+    /** 暂停后只补一次原生绘制，窗口尚未获得焦点时保留请求。 */
+    private boolean resumeDrawPending;
+    private boolean activityResumed;
 
     /** 在业务脚本运行前核对实际 Chromium，旧内核仍能显示原生版本信息。 */
     @Override protected void load() {
@@ -107,6 +110,36 @@ public class MainActivity extends BridgeActivity {
                 return true;
             }
         });
+    }
+
+    /** 暂停时记录恢复绘制需求，原音频与计时器生命周期仍交给框架。 */
+    @Override public void onPause() {
+        activityResumed = false;
+        resumeDrawPending = true;
+        super.onPause();
+    }
+
+    /** 框架已恢复WebView与计时器，此处仅尝试补偿静止页面的显示列表。 */
+    @Override public void onResume() {
+        super.onResume();
+        activityResumed = true;
+        requestResumeDraw();
+    }
+
+    /** 解锁获得焦点可能晚于onResume，避免在锁屏仍覆盖窗口时消耗唯一绘制请求。 */
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) requestResumeDraw();
+    }
+
+    /** 不重建页面或伪造输入，只在回到前台且视图可绘制时请求一个硬件绘制帧。 */
+    private void requestResumeDraw() {
+        if (!resumeDrawPending || !activityResumed || isFinishing() || isDestroyed() || getBridge() == null) return;
+        WebView webView = getBridge().getWebView();
+        if (webView == null || !webView.isAttachedToWindow() || !webView.hasWindowFocus()) return;
+        resumeDrawPending = false;
+        webView.postInvalidateOnAnimation();
+        Log.i("FoliaResume", String.format(Locale.ROOT, "[WebViewResume] 已请求恢复绘制，hardware=%s", webView.isHardwareAccelerated()));
     }
 
     /** 先由网页关闭当前浮层或返回本次应用历史；根页面仅退后台，保留正在使用的 WebView。 */

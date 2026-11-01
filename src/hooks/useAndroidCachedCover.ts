@@ -45,7 +45,7 @@ export const requestAndroidCachedCover = (url: string, signal: AbortSignal, trac
 };
 
 /** 返回当前卡片的缩略封面；不维护整张歌单的 URL 或 data URL 集合。 */
-export const useAndroidCachedCover = (coverUrl?: string, enabled = true, track?: SongResult): string | undefined => {
+export const useAndroidCachedCover = (coverUrl?: string, enabled = true, track?: SongResult, paused = false): string | undefined => {
     const url = getSizedCoverUrl(coverUrl, 256);
     const [loaded, setLoaded] = useState<{ source: string; url: string } | null>(null);
     const ownedCoverRef = useRef<{ source: string; url: string } | null>(null);
@@ -60,7 +60,8 @@ export const useAndroidCachedCover = (coverUrl?: string, enabled = true, track?:
         };
     }, [url]);
     useEffect(() => {
-        if (!enabled || isSettingsPageOpen || !url || ownedCoverRef.current?.source === url) return;
+        // 隐藏页面只取消等待中的任务，已经持有的图片及 URL 保留到源改变或卡片卸载。
+        if (!enabled || paused || isSettingsPageOpen || !url || ownedCoverRef.current?.source === url) return;
         const controller = new AbortController();
         void requestAndroidCachedCover(url, controller.signal, track).then(result => {
             if (controller.signal.aborted) {
@@ -75,6 +76,6 @@ export const useAndroidCachedCover = (coverUrl?: string, enabled = true, track?:
         });
         // 取消待启动下载；已经完成的封面原地保留，返回不触发重新解码/网络请求。
         return () => controller.abort();
-    }, [enabled, isSettingsPageOpen, url, track]);
+    }, [enabled, paused, isSettingsPageOpen, url, track]);
     return enabled && loaded?.source === url ? loaded.url : undefined;
 };

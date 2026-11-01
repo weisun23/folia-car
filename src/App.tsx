@@ -1879,7 +1879,7 @@ export default function App() {
             {/* Home Mount Point */}
             <div
                 className="absolute inset-0 z-10"
-                data-car-home-paused={isAndroidCar() && isSettingsModalOpen ? 'true' : undefined}
+                data-car-home-paused={isAndroidCar() && !shouldShowHomeSurface ? 'true' : undefined}
                 style={{
                     pointerEvents: shouldShowHomeSurface ? 'auto' : 'none',
                     visibility: isHomeSurfaceRevealed ? 'visible' : 'hidden',

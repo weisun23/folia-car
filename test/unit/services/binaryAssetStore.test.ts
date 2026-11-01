@@ -27,4 +27,30 @@ describe('binaryAssetStore', () => {
         await expect(readCoverAsset('cover_local_bad')).resolves.toBeNull();
         expect(removeCoverCache).toHaveBeenCalledWith('cover_local_bad');
     });
+
+    it('restores the image MIME descriptor when OPFS infers octet-stream from its .bin filename', async () => {
+        const storedFile = new Blob(['cached-image'], { type: 'application/octet-stream' });
+        const removeEntry = vi.fn();
+        const coverDirectory = { getFileHandle: vi.fn().mockResolvedValue({ getFile: async () => storedFile }), removeEntry };
+        const cacheDirectory = { getDirectoryHandle: async () => coverDirectory };
+        vi.stubGlobal('navigator', { storage: { getDirectory: async () => ({ getDirectoryHandle: async () => cacheDirectory }) } });
+
+        const cached = await readCoverAsset('cover_android_grid_same', 'image/png');
+
+        expect(cached).toBeInstanceOf(Blob);
+        expect(cached?.type).toBe('image/png');
+        expect(await cached?.text()).toBe('cached-image');
+        expect(removeEntry).not.toHaveBeenCalled();
+    });
+
+    it('still deletes a non-image OPFS payload without a valid image descriptor', async () => {
+        const storedFile = new Blob(['invalid'], { type: 'application/octet-stream' });
+        const removeEntry = vi.fn().mockResolvedValue(undefined);
+        const coverDirectory = { getFileHandle: vi.fn().mockResolvedValue({ getFile: async () => storedFile }), removeEntry };
+        const cacheDirectory = { getDirectoryHandle: async () => coverDirectory };
+        vi.stubGlobal('navigator', { storage: { getDirectory: async () => ({ getDirectoryHandle: async () => cacheDirectory }) } });
+
+        await expect(readCoverAsset('cover_android_grid_invalid', 'application/json')).resolves.toBeNull();
+        expect(removeEntry).toHaveBeenCalledOnce();
+    });
 });

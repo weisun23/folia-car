@@ -1212,6 +1212,7 @@ export const GridView: React.FC<GridViewProps> = ({
                         <div style={{ backfaceVisibility: 'hidden' }}>
                             <PolaroidCard
                                 item={item}
+                                paused={!isActive}
                                 isDaylight={isDaylight}
                                 theme={theme}
                                 mode={mode}
@@ -1276,6 +1277,7 @@ export const GridView: React.FC<GridViewProps> = ({
     }, [
         isCar,
         useAndroidGrid,
+        isActive,
         renderedIndexes,
         gridItems,
         baseCoords,
@@ -1711,6 +1713,7 @@ export const GridView: React.FC<GridViewProps> = ({
                         <div data-car-gallery-content className="absolute inset-x-0 bottom-0 top-28 min-h-0">
                             <AndroidCoverGrid
                                 items={gridItems}
+                                paused={!isActive}
                                 focusedIndex={focusedIndex}
                                 revealTimes={locatedTimes}
                                 onFocusedIndexChange={commitFocusedIndex}

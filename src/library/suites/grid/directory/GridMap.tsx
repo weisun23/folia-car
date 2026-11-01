@@ -100,6 +100,7 @@ const MapCard = React.memo<{
     onTogglePlaylistHidden?: () => void;
     cardWidth: number;
     cardHeight: number;
+    paused: boolean;
 }>(
     ({
         item,
@@ -112,6 +113,7 @@ const MapCard = React.memo<{
         onTogglePlaylistHidden,
         cardWidth,
         cardHeight,
+        paused,
     }) => {
         const { t } = useTranslation();
         const isPlaylistSelectionDisabled = isPlaylistEditMode && isHideableDirectoryItem(item);
@@ -119,7 +121,7 @@ const MapCard = React.memo<{
         const folderLabel = resolveGridMapFolderLabel(item);
         const displayName = resolveGridMapCardTitle(item);
         const isCar = isAndroidCar();
-        const cachedCover = useAndroidCachedCover(item.coverUrl, isCar);
+        const cachedCover = useAndroidCachedCover(item.coverUrl, isCar, undefined, paused);
         const coverSource = isCar ? cachedCover : getSizedCoverUrl(item.coverUrl, 512);
         // 旧车机没有 aspect-ratio：内容宽度扣除 p-3 两侧 24px 和边框 2px，空封面也必须占满方形。
         const legacySquareSize = isCar && (typeof CSS === 'undefined' || !CSS.supports('aspect-ratio', '1 / 1')) ? cardWidth - 26 : undefined;
@@ -703,6 +705,7 @@ export const GridMap: React.FC<GridMapProps> = ({
                 >
                     <MapCard
                         item={item}
+                        paused={!isInteractive}
                         isDaylight={isDaylight}
                         isPlaylistEditMode={isPlaylistEditMode}
                         isHidden={hiddenIds.has(String(item.id))}
@@ -744,6 +747,7 @@ export const GridMap: React.FC<GridMapProps> = ({
         layoutConfig.maxDistance,
         clipRadius,
         selectDisplayedItem,
+        isInteractive,
     ]);
 
     useEffect(() => {
