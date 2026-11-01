@@ -192,6 +192,7 @@ const ThemePreview: React.FC<{
                 <Tooltip text={pauseLabel} className="absolute right-3 top-3 z-30 inline-flex">
                     <button
                         type="button"
+                        data-car-touch-target
                         onClick={(e) => {
                             e.stopPropagation();
                             onTogglePause();

@@ -2,6 +2,8 @@
 
 export default {
   "car": {
+    "visualizerUnsupported": "Thiết bị không hỗ trợ hiệu ứng WebGL2 của {{mode}}. Đang hiển thị lời bài hát nhẹ.",
+    "backgroundUnsupported": "WebGL2 không khả dụng. Đang hiển thị nền tĩnh.",
     "coverGrid": "Ảnh bìa",
     "trackList": "Danh sách",
     "galleryFullscreen": "Mở rộng thư viện",

@@ -2,6 +2,8 @@
 
 export default {
   "car": {
+    "visualizerUnsupported": "This device cannot run the WebGL2 effects for {{mode}}. Lightweight lyrics are shown.",
+    "backgroundUnsupported": "WebGL2 is unavailable. A static background is shown.",
     "coverGrid": "Covers",
     "trackList": "List",
     "galleryFullscreen": "Expand gallery",

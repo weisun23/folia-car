@@ -40,6 +40,9 @@ import {
 // envelope - no custom compressor or beat analysis. All reads land on shader uniforms; React state never
 // participates frame-by-frame, and the camera is never read into the audio path.
 interface DioramaParticleFieldProps {
+    /** 按需静止帧直接完成主题色更新，正常播放仍保持材质颜色渐变。 */
+    paused?: boolean;
+    staticMode?: boolean;
     mode: DioramaGeometryMode;
     clusters: DioramaParticleClusterAnchor[];
     corridorSpans: DioramaParticleCorridorSpan[];
@@ -167,6 +170,8 @@ const CLOUD_MAX_SWELL = MAX_WAVE * CLOUD_SWELL;
 const CORRIDOR_MAX_SWELL_REACH = MAX_WAVE * CORRIDOR_MAX_SWELL;
 
 export const DioramaParticleField: React.FC<DioramaParticleFieldProps> = ({
+    paused = false,
+    staticMode = false,
     mode,
     clusters,
     corridorSpans,
@@ -308,7 +313,7 @@ export const DioramaParticleField: React.FC<DioramaParticleFieldProps> = ({
             delta,
         );
         frameState.gl.getDrawingBufferSize(drawingBufferSizeRef.current);
-        const colorAmount = 1 - Math.exp(-1.2 * delta);
+        const colorAmount = paused || staticMode ? 1 : 1 - Math.exp(-1.2 * delta);
 
         // Disperse while the transition flight runs; only gather back once the camera has locked on to the
         // current lyric and held it briefly - so a new corridor forms out of the scattered points.

@@ -532,6 +532,7 @@ const VisPlayground: React.FC<VisPlaygroundProps> = ({
                 <Tooltip text={t(isPreviewPaused ? 'options.resumePreview' : 'options.pausePreview')} className="absolute right-3 top-3 z-40 inline-flex">
                     <button
                         type="button"
+                        data-car-touch-target
                         onClick={() => setIsPreviewPaused(previous => !previous)}
                         aria-label={t(isPreviewPaused ? 'options.resumePreview' : 'options.pausePreview')}
                         className="st-t-fast grid h-8 w-8 place-items-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65"

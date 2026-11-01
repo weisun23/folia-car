@@ -73,12 +73,11 @@ const GeneralPage: React.FC = () => {
 
             {isAndroidCar() && <CarSettingsGroup />}
 
-            <Group def={LAUNCH}>
-                {!isAndroidCar() && (
-                    <Row option={O.autoPlay} hint={t('options.autoPlayOnLaunchDesc')} note={t('options.autoPlayOnLaunchDescSub')}>
-                        <Toggle checked={autoPlay} onChange={setAutoPlay} />
-                    </Row>
-                )}
+            {/* 车机使用原生启动选项，不挂载桌面窗口设置及其空分组。 */}
+            {!isAndroidCar() && <Group def={LAUNCH}>
+                <Row option={O.autoPlay} hint={t('options.autoPlayOnLaunchDesc')} note={t('options.autoPlayOnLaunchDescSub')}>
+                    <Toggle checked={autoPlay} onChange={setAutoPlay} />
+                </Row>
                 {isElectron && (
                     <Row option={O.openPlayer} note={t('options.openPlayerOnLaunchDesc')}>
                         <Toggle checked={openPlayerOnLaunch} onChange={onToggleOpenPlayerOnLaunch} />
@@ -87,7 +86,7 @@ const GeneralPage: React.FC = () => {
                 <Row option={O.titlebarButtons} hint={t('options.alwaysShowMainWindowTitlebarDesc')}>
                     <Toggle checked={titlebarButtons} onChange={setTitlebarButtons} />
                 </Row>
-            </Group>
+            </Group>}
 
         </>
     );

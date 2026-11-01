@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_DIORAMA_TUNING, type Line } from '../../../types';
@@ -105,18 +105,38 @@ const READY_GRACE_MS = 8000;
  * that first draw, they held the main thread: on four slow cores 160 ms the first time, 20 to 50 ms
  * after, the questions waiting behind the draws queued before them. The programs are made in the first
  * frame's callback, after what the scene sets up when it mounts. With a priority above 0 this callback
- * draws each frame as the Canvas would, after the scene's own callbacks. `onDrawn` is called once the
+ * draws requested frames after the scene's own callbacks. `onDrawn` is called once the
  * scene has been drawn the first time: a frame's callbacks run before it is drawn, so the second drawn
  * frame's says the first one was.
  */
-const FirstFrame: React.FC<{ onDrawn: () => void }> = ({ onDrawn }) => {
+type FirstFrameProps = Pick<VisualizerSharedProps, 'currentTime' | 'paused' | 'staticMode'> & { onDrawn: () => void };
+const FirstFrame: React.FC<FirstFrameProps> = ({ currentTime, paused, staticMode, onDrawn }) => {
+    const invalidate = useThree(state => state.invalidate);
     const linking = useRef<'not yet' | 'started' | 'done'>('not yet');
     const frames = useRef(0);
     const mounted = useRef(true);
-    useEffect(() => () => {
-        mounted.current = false;
+    const linkingTimer = useRef(0);
+    useEffect(() => {
+        mounted.current = true;
+        return () => {
+            mounted.current = false;
+            window.clearTimeout(linkingTimer.current);
+        };
     }, []);
+    useEffect(() => {
+        // 暂停时仍响应 Seek；重新可见时补一帧，不改变播放器的歌词时钟。
+        const refresh = () => { if (!document.hidden) invalidate(); };
+        const unsubscribe = paused ? currentTime.on('change', refresh) : undefined;
+        document.addEventListener('visibilitychange', refresh);
+        return () => {
+            unsubscribe?.();
+            document.removeEventListener('visibilitychange', refresh);
+        };
+    }, [currentTime, invalidate, paused]);
+    // 主题、参数和播放状态是离散更新；暂停画面也必须显示它们的新值。
+    useEffect(() => { if (!document.hidden) invalidate(); });
     useFrame(({ gl, scene, camera }) => {
+        if (document.hidden) return;
         if (linking.current === 'not yet') {
             linking.current = 'started';
             // compileAsync would go on asking after the Canvas is gone: its lost context never answers.
@@ -135,8 +155,10 @@ const FirstFrame: React.FC<{ onDrawn: () => void }> = ({ onDrawn }) => {
                     materials.delete(material);
                     if (performance.now() - started > 4) break;
                 }
-                if (materials.size === 0) linking.current = 'done';
-                else window.setTimeout(look, 10);
+                if (materials.size === 0) {
+                    linking.current = 'done';
+                    if (!document.hidden) invalidate();
+                } else linkingTimer.current = window.setTimeout(look, 10);
             };
             look();
         }
@@ -144,6 +166,8 @@ const FirstFrame: React.FC<{ onDrawn: () => void }> = ({ onDrawn }) => {
         gl.render(scene, camera);
         frames.current += 1;
         if (frames.current === 2) onDrawn();
+        // demand 循环复用全局 RAF 帧率策略；首帧就绪后只在可见且播放时连续绘制。
+        if (frames.current < 2 || (!paused && !staticMode)) invalidate();
     }, 1);
     return null;
 };
@@ -454,6 +478,7 @@ const VisualizerDiorama: React.FC<VisualizerDioramaProps> = (props) => {
         >
             <div className="absolute inset-0 z-0">
                 <Canvas
+                    frameloop="demand"
                     camera={{ position: [0, 0.6, 9], fov: 55 }}
                     dpr={[1, 2]}
                     gl={{ alpha: true, antialias: true }}
@@ -462,19 +487,23 @@ const VisualizerDiorama: React.FC<VisualizerDioramaProps> = (props) => {
                     resize={{ offsetSize: true }}
                     style={{ background: 'transparent' }}
                 >
-                    <FirstFrame onDrawn={firstFrameDrawn} />
+                    <FirstFrame currentTime={currentTime} paused={props.paused} staticMode={props.staticMode} onDrawn={firstFrameDrawn} />
                     <CameraRig
                         currentTime={currentTime}
                         sequencer={seq}
                         globalIndex={globalIndex}
                         activeLineWidthRef={activeLineWidthRef}
                         motion={motionParams}
+                        paused={props.paused}
+                        staticMode={props.staticMode}
                         // Synchronous ref value (not the state): the flight must start the SAME frame the
                         // follow pose jumps to the new offset corridor, or the seek-snap would fire first.
                         transitionEpoch={transitionEpochRef.current}
                     />
                     <DioramaScene
                         theme={theme}
+                        paused={props.paused}
+                        staticMode={props.staticMode}
                         sequencer={seq}
                         globalIndex={globalIndex}
                         transitionOutgoingIndex={transition?.outgoingIndex ?? null}

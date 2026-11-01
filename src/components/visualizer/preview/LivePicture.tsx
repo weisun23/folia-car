@@ -131,7 +131,12 @@ export class PictureStageBoundary extends React.Component<StageBoundaryProps, { 
 const ImageOnStage: React.FC<{ image: HTMLElement; style: React.CSSProperties }> = ({ image, style }) => {
     const ref = useRef<HTMLDivElement>(null);
     useLayoutEffect(() => {
-        ref.current?.replaceChildren(...copyImage(image).childNodes);
+        const host = ref.current;
+        if (!host) return;
+        const copy = copyImage(image);
+        // 先复制再替换，保持缓存原件与画面副本的所有权，并兼容旧 WebView。
+        host.textContent = '';
+        while (copy.firstChild) host.appendChild(copy.firstChild);
     }, [image]);
     return <div ref={ref} inert data-picture="image" className="absolute origin-top-left" style={style} />;
 };

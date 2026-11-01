@@ -36,7 +36,7 @@ const PreviewSourceSwitch: React.FC<PreviewSourceSwitchProps> = ({
 
     return (
         <Tooltip text={value === 'live' && liveEmpty ? t('options.previewSourceLiveEmpty') : t('options.previewSource')} className={className}>
-            <div role="group" aria-label={t('options.previewSource')} className="rounded-lg bg-black/45" style={PLATE_TOKENS}>
+            <div data-car-preview-source role="group" aria-label={t('options.previewSource')} className="rounded-lg bg-black/45" style={PLATE_TOKENS}>
                 <Segmented value={value} options={options} onChange={onChange} />
             </div>
         </Tooltip>

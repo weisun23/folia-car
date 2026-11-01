@@ -40,7 +40,7 @@ let ringSettleFrame = 0;
 let ringSettledAt: CSSNumberish | null = null;
 
 const runRingSettle = () => {
-    ringSettledAt = document.timeline.currentTime;
+    ringSettledAt = document.timeline?.currentTime ?? null;
     ringSettleCallbacks.forEach(callback => callback());
     ringSettleFrame = ringSettleCallbacks.size > 0 ? requestUncappedAnimationFrame(runRingSettle) : 0;
 };
@@ -57,14 +57,15 @@ const joinRingSettle = (callback: () => void) => {
     ringSettleCallbacks.add(callback);
     cancelUncappedAnimationFrame(ringSettleFrame);
     ringSettleFrame = requestUncappedAnimationFrame(runRingSettle);
-    ringSettledAt = document.timeline.currentTime;
+    ringSettledAt = document.timeline?.currentTime ?? null;
     return () => {
         ringSettleCallbacks.delete(callback);
     };
 };
 
 /** Whether the settle has yet to run in the frame that is being made. */
-const isRingSettleStillToCome = () => document.timeline.currentTime !== ringSettledAt;
+// 旧WebView没有DocumentTimeline时直接写当前角度，不伪造帧时钟或延后歌词时序。
+const isRingSettleStillToCome = () => document.timeline ? document.timeline.currentTime !== ringSettledAt : false;
 
 /** The per-frame style of one glyph span, as strings ready to assign. */
 interface GlyphStyle {

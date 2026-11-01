@@ -1,7 +1,8 @@
 import React, { useDeferredValue, useLayoutEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type VisualizerMode } from '../../types';
 import { type VisualizerSharedProps } from './definition';
-import { getVisualizerRegistryEntry } from './registry';
+import { getVisualizerModeLabel, getVisualizerRegistryEntry } from './registry';
 import { applyVisualizerTuning } from './tuningRegistry';
 import { DEFAULT_VISUALIZER_BACKGROUND_MODE } from './backgrounds/registry';
 import VisualizerHarmonyOverlay from './VisualizerHarmonyOverlay';
@@ -11,6 +12,7 @@ import softFocus from './styleTransition/softFocus';
 import { holdTurns } from './preview/pictureTurns';
 import { useReducedMotionFor } from '../../hooks/useReducedMotionFor';
 import VisualizerErrorBoundary from './VisualizerErrorBoundary';
+import { isAndroidVisualizerUnavailable } from '../../android/visualizerSupport';
 
 interface VisualizerRendererProps extends VisualizerSharedProps {
     mode: VisualizerMode;
@@ -28,7 +30,10 @@ const VisualizerRenderer: React.FC<VisualizerRendererProps> = ({ mode, animateSt
     // A style's code arrives the first time it is shown. The mode on screen moves to a new style in a
     // render React keeps off screen until that code has come, so the style before stays until then;
     // the style is switched here, in one place, with the props tuned for it.
-    const shownMode = useDeferredValue(mode);
+    const { t } = useTranslation();
+    const requestedMode = useDeferredValue(mode);
+    const gpuUnavailable = isAndroidVisualizerUnavailable(requestedMode);
+    const shownMode = gpuUnavailable ? 'classic' : requestedMode;
     const entry = getVisualizerRegistryEntry(shownMode);
     const sharedProps = {
         ...props,
@@ -47,7 +52,7 @@ const VisualizerRenderer: React.FC<VisualizerRendererProps> = ({ mode, animateSt
     const styleSwitch = useStyleSwitch(shownMode, transition);
     // From the choice until the new style is mounted (its code may still be on its way), no small
     // picture starts either; from then on its style layer holds them back (pictureTurns).
-    const switchAsked = transition !== null && mode !== shownMode;
+    const switchAsked = transition !== null && mode !== requestedMode;
     useLayoutEffect(() => (switchAsked ? holdTurns() : undefined), [switchAsked]);
     // A style still leaving after a switch is drawn with the props tuned for it.
     const renderStyle = (styleMode: VisualizerMode) => getVisualizerRegistryEntry(styleMode).render(
@@ -78,6 +83,11 @@ const VisualizerRenderer: React.FC<VisualizerRendererProps> = ({ mode, animateSt
                     </VisualizerBackdrop>
                 </React.Suspense>
             </VisualizerErrorBoundary>
+            {gpuUnavailable && <div role="status" data-car-visualizer-unavailable={requestedMode}
+                className="pointer-events-none absolute left-4 right-4 z-30 rounded-lg bg-black/85 p-3 text-center text-white"
+                style={{ fontSize: props.isPreviewMode ? 28 : 18, bottom: props.isPreviewMode ? 16 : 'calc(var(--car-player-room, 0px) + 16px)' }}>
+                {t('car.visualizerUnsupported', { mode: getVisualizerModeLabel(requestedMode, key => t(key)) })}
+            </div>}
             <VisualizerHarmonyOverlay
                 currentTime={resolvedProps.currentTime}
                 lines={resolvedProps.lines}

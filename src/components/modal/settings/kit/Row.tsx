@@ -120,6 +120,7 @@ export const Row: React.FC<RowProps> = ({ option, label, notice, hint, note, sub
                             {note && (
                                 <button
                                     type="button"
+                                    data-car-touch-target
                                     aria-label={t('options.settingsRowDetails')}
                                     aria-expanded={noteOpen}
                                     aria-controls={noteOpen ? noteId : undefined}

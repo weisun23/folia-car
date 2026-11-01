@@ -2,6 +2,8 @@
 
 export default {
   "car": {
+    "visualizerUnsupported": "当前设备不支持 {{mode}} 所需的 WebGL2，已使用轻量歌词。",
+    "backgroundUnsupported": "当前设备不支持此背景所需的 WebGL2，已使用静态背景。",
     "coverGrid": "封面",
     "trackList": "列表",
     "galleryFullscreen": "展开铺满",

@@ -2,6 +2,8 @@
 
 export default {
   "car": {
+    "visualizerUnsupported": "Perangkat ini tidak mendukung efek WebGL2 {{mode}}. Lirik ringan ditampilkan.",
+    "backgroundUnsupported": "WebGL2 tidak tersedia. Latar belakang statis ditampilkan.",
     "coverGrid": "Sampul",
     "trackList": "Daftar",
     "galleryFullscreen": "Perluas galeri",

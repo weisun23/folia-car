@@ -18,6 +18,21 @@ export const POP_FONT_FAMILIES = '"M PLUS Rounded 1c", "Zen Maru Gothic", "Kosug
 
 type Context2D = CanvasRenderingContext2D;
 
+/** 拼贴件只画正尺寸、等半径圆角；用旧 Canvas/Path2D 已有的圆弧保持 roundRect 外观。 */
+const roundedPath = (path: Context2D | Path2D, x: number, y: number, width: number, height: number, radius: number) => {
+    const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+    path.moveTo(x + r, y);
+    path.lineTo(x + width - r, y);
+    path.arcTo(x + width, y, x + width, y + r, r);
+    path.lineTo(x + width, y + height - r);
+    path.arcTo(x + width, y + height, x + width - r, y + height, r);
+    path.lineTo(x + r, y + height);
+    path.arcTo(x, y + height, x, y + height - r, r);
+    path.lineTo(x, y + r);
+    path.arcTo(x, y, x + r, y, r);
+    path.closePath();
+};
+
 const css = (color: number, alpha = 1) => `rgba(${(color >> 16) & 255},${(color >> 8) & 255},${color & 255},${alpha})`;
 
 export interface CollageTextureCache {
@@ -117,7 +132,7 @@ const pathBubble = (context: Context2D, c: number, r: number) => {
     const h = r * 0.72;
     const top = c - h * 0.95;
     const radius = h * 0.55;
-    context.roundRect(c - w, top, w * 2, h * 1.6, radius);
+    roundedPath(context, c - w, top, w * 2, h * 1.6, radius);
     context.moveTo(c - w * 0.35, top + h * 1.55);
     context.lineTo(c - w * 0.62, top + h * 2.15);
     context.lineTo(c - w * 0.02, top + h * 1.55);
@@ -328,7 +343,7 @@ export const createCollageTextureCache = (pixi: PixiModule, resolution: number, 
             const x = k * pitch + (pitch - holeW) / 2;
             [height * 0.07, height * 0.93 - holeH].forEach(y => {
                 context.beginPath();
-                context.roundRect(x, y, holeW, holeH, holeH * 0.3);
+                roundedPath(context, x, y, holeW, holeH, holeH * 0.3);
                 context.fill();
             });
         }
@@ -344,11 +359,11 @@ export const createCollageTextureCache = (pixi: PixiModule, resolution: number, 
             const h = height * 0.5;
             context.fillStyle = css(colors[k]!, 0.92);
             context.beginPath();
-            context.roundRect(x, y, w, h, h * 0.12);
+            roundedPath(context, x, y, w, h, h * 0.12);
             context.fill();
             context.fillStyle = 'rgba(255,255,255,0.28)';
             context.beginPath();
-            context.roundRect(x + w * 0.06, y + h * 0.1, w * 0.4, h * 0.16, h * 0.08);
+            roundedPath(context, x + w * 0.06, y + h * 0.1, w * 0.4, h * 0.16, h * 0.08);
             context.fill();
             context.fillStyle = 'rgba(255,255,255,0.9)';
             context.save();
@@ -521,7 +536,7 @@ export const createCollageTextureCache = (pixi: PixiModule, resolution: number, 
                 into.moveTo(n('cx') + n('rx'), n('cy'));
                 into.ellipse(n('cx'), n('cy'), n('rx'), n('ry'), 0, 0, Math.PI * 2);
             } else if (tag === 'rect') {
-                into.roundRect(n('x'), n('y'), n('width'), n('height'), Math.min(n('rx', n('ry')), n('width') / 2, n('height') / 2));
+                roundedPath(into, n('x'), n('y'), n('width'), n('height'), n('rx', n('ry')));
             } else if (tag === 'line') {
                 into.moveTo(n('x1'), n('y1'));
                 into.lineTo(n('x2'), n('y2'));
@@ -612,15 +627,15 @@ export const createCollageTextureCache = (pixi: PixiModule, resolution: number, 
             const { canvas, context } = canvasOf(width + 4, height + 4);
             context.fillStyle = 'rgba(43,31,61,0.85)';
             context.beginPath();
-            context.roundRect(3, 3, width, height, height / 2);
+            roundedPath(context, 3, 3, width, height, height / 2);
             context.fill();
             context.fillStyle = '#ffffff';
             context.beginPath();
-            context.roundRect(0, 0, width, height, height / 2);
+            roundedPath(context, 0, 0, width, height, height / 2);
             context.fill();
             context.fillStyle = css(color);
             context.beginPath();
-            context.roundRect(2, 2, width - 4, height - 4, (height - 4) / 2);
+            roundedPath(context, 2, 2, width - 4, height - 4, (height - 4) / 2);
             context.fill();
             context.font = font;
             context.textAlign = 'center';

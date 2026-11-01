@@ -66,6 +66,9 @@ import { DioramaActiveUnitPlanes } from './DioramaActiveUnitPlanes';
 // dioramaSceneFrame，当前行逐单元平面在 DioramaActiveUnitPlanes；这里只做 React 装配与 useFrame 调度。
 interface DioramaSceneProps {
     theme: Theme;
+    /** 静止画面只有离散刷新，颜色需要直接使用新主题，不能停在逐帧插值中途。 */
+    paused?: boolean;
+    staticMode?: boolean;
     // The continuous-tunnel sequencer + the sticky GLOBAL line index. The scene resolves each global
     // index in the mounted window to its segment/local line/world frame, so the window can straddle a
     // graft joint: the outgoing song's tail lines recede/dissolve behind while the incoming song's head
@@ -120,6 +123,8 @@ interface DioramaSceneProps {
 
 const DioramaScene: React.FC<DioramaSceneProps> = ({
     theme,
+    paused = false,
+    staticMode = false,
     sequencer,
     globalIndex,
     transitionOutgoingIndex,
@@ -400,6 +405,22 @@ const DioramaScene: React.FC<DioramaSceneProps> = ({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [scene]);
 
+    // 先发布当前字宽，再让 CameraRig 构图；按需首帧／跨行 Seek 不能读取零宽或上一行的宽度。
+    useFrame(({ camera }) => {
+        const unitsGroup = unitsGroupRef.current;
+        if (!unitsGroup || !activeUnitsRaster || !activeEntry || !activeLine) {
+            activeLineWidthRef.current = 0;
+            return;
+        }
+        const aspect = camera instanceof THREE.PerspectiveCamera ? camera.aspect : 1;
+        const fov = camera instanceof THREE.PerspectiveCamera ? camera.fov : 55;
+        const fit = resolveFrameFitScale(activeUnitsRaster.lineWidth, DIORAMA_HERO_DISTANCE, fov, aspect)
+            * activeEntry.placement.scale * lyricsFontScale;
+        unitsGroup.scale.setScalar(fit);
+        // Publish the active line's world width so CameraRig sizes its word-following truck.
+        activeLineWidthRef.current = activeUnitsRaster.lineWidth * fit;
+    }, -1);
+
     useFrame((frameState, delta) => {
         // Damped theme colours chase the targets, then everything colour-bearing copies from them -
         // fog, lights, shape materials - so a theme/AI/song switch is a glide, not a jump.
@@ -412,7 +433,7 @@ const DioramaScene: React.FC<DioramaSceneProps> = ({
             };
         }
         const damped = dampedColorsRef.current;
-        const colorK = 1 - Math.exp(-COLOR_DAMP_RATE * delta);
+        const colorK = paused || staticMode ? 1 : 1 - Math.exp(-COLOR_DAMP_RATE * delta);
         damped.primary.lerp(colorTargets.primary, colorK);
         damped.accent.lerp(colorTargets.accent, colorK);
         damped.secondary.lerp(colorTargets.secondary, colorK);
@@ -506,11 +527,6 @@ const DioramaScene: React.FC<DioramaSceneProps> = ({
             planes.soulMeshes.length = activeLineUnits.length;
         }
         if (unitsGroup && activeUnitsRaster && activeEntry && activeLine) {
-            const fit = resolveFrameFitScale(activeUnitsRaster.lineWidth, DIORAMA_HERO_DISTANCE, fov, aspect)
-                * activeEntry.placement.scale * lyricsFontScale;
-            unitsGroup.scale.setScalar(fit);
-            // Publish the active line's world width so CameraRig sizes its word-following truck.
-            activeLineWidthRef.current = activeUnitsRaster.lineWidth * fit;
             const life = resolveTextLife(unitsGroup.position.distanceTo(camPos));
             const now = currentTime.get();
             const breath = 0.9 + 0.1 * Math.sin(frameState.clock.elapsedTime * 1.9);
@@ -531,8 +547,6 @@ const DioramaScene: React.FC<DioramaSceneProps> = ({
                 soulActiveEnabled,
                 gradientIntensity,
             });
-        } else {
-            activeLineWidthRef.current = 0;
         }
     });
 
@@ -576,6 +590,8 @@ const DioramaScene: React.FC<DioramaSceneProps> = ({
                     transitionActive={transitionOutgoingIndex != null}
                     readHeadLine={globalIndex}
                     resetKey={activeSegKey}
+                    paused={paused}
+                    staticMode={staticMode}
                 />
             )}
 

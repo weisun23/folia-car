@@ -153,6 +153,7 @@ export const StudioWindow: React.FC<StudioWindowProps> = ({
 
     return (
         <div
+            data-car-window-overlay
             className="fixed inset-0 z-[140] flex items-center justify-center p-3 sm:p-5"
             // Only a press that began on the dim layer closes: a slider let go outside the window does not.
             onMouseDown={(event) => {
@@ -173,6 +174,7 @@ export const StudioWindow: React.FC<StudioWindowProps> = ({
             />
             <motion.div
                 ref={panelRef}
+                data-car-studio-window
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={titleId}
@@ -191,6 +193,7 @@ export const StudioWindow: React.FC<StudioWindowProps> = ({
                         <Tooltip text={backLabel} className="inline-flex shrink-0">
                             <button
                                 type="button"
+                                data-car-touch-target
                                 onClick={onBack}
                                 aria-label={backLabel}
                                 className="st-t-fast grid h-8 w-8 place-items-center rounded-lg text-[color:var(--st-t2)] transition-colors hover:bg-[var(--st-fill)] hover:text-[color:var(--st-t1)]"

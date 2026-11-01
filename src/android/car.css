@@ -11,6 +11,7 @@ html[data-folia-car='true'] {
     overscroll-behavior: none;
 }
 html[data-folia-car='true'] #root > .fixed.inset-0,
+html[data-folia-car='true'] [data-car-window-overlay],
 html[data-folia-car='true'] [data-library-renderer='grid'][data-library-surface='collection'],
 html[data-folia-car='true'] [data-car-search-workspace] {
     top: var(--car-inset-top) !important;
@@ -91,6 +92,26 @@ html[data-folia-car='true'] .st-window input[type='url'],
 html[data-folia-car='true'] .st-window input[type='search'] { min-height: 48px; }
 html[data-folia-car='true'] .st-number-field input { min-height: 0 !important; }
 html[data-folia-car='true'] .st-window aside button { min-height: 48px !important; }
+/* 工作窗口与主内容共用导航及系统栏可见区，避免左列和返回按钮落入根裁切区。 */
+html[data-folia-car='true'] [data-car-window-overlay] { max-width: 100%; max-height: 100%; }
+html[data-folia-car='true'] [data-car-settings-window] { max-width: 100%; max-height: 100%; }
+/* 只扩展明确控件的触摸外框，图标、Toggle轨道及内层span维持原比例。 */
+html[data-folia-car='true'] .st-window [data-car-touch-target],
+html[data-folia-car='true'] [data-car-studio-window] [role='tab'],
+html[data-folia-car='true'] [data-car-preview-source] button {
+    min-width: 48px !important;
+    min-height: 48px !important;
+    touch-action: manipulation;
+}
+html[data-folia-car='true'] [data-car-preview-source] { margin-right: 16px; }
+@media (min-width: 600px) {
+    html[data-folia-car='true'] [data-car-settings-window] {
+        display: grid;
+        width: 960px;
+        grid-template-columns: 212px minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+    }
+}
 html[data-folia-car='true'] .st-window .st-row { min-width: 0; gap: 12px; }
 html[data-folia-car='true'] [data-car-player-panel] { bottom: var(--car-player-room) !important; z-index: 90 !important; max-width: 100%; }
 html[data-folia-car='true'] [data-car-player-panel-surface] {

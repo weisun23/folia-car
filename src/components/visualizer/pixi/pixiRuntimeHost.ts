@@ -145,7 +145,8 @@ export const useVisualizerPixiHost = <TRuntime, TSong>({
             const runtime = createdRuntime ?? runtimeRef.current;
             if (runtime) destroyRef.current(runtime);
             runtimeRef.current = null;
-            host.replaceChildren();
+            // 清空画布不依赖旧 WebView 尚未提供的 replaceChildren。
+            host.textContent = '';
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [drainSong, hostRef, label, ...rebuildKey]);

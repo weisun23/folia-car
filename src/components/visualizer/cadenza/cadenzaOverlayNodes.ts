@@ -80,7 +80,8 @@ export const syncOverlayGlyphSpans = (nodes: OverlayWordNodes, texts: string[]) 
         return;
     }
 
-    nodes.glow.replaceChildren();
+    // 旧 WebView 没有 replaceChildren；空文本同样移除全部旧字形节点。
+    nodes.glow.textContent = '';
     nodes.glyphSpans = texts.map(text => {
         const span = document.createElement('span');
         span.textContent = text;

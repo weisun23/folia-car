@@ -55,6 +55,9 @@ interface CameraRigProps {
      * flight: the camera captures its current pose and flies an eased Bezier arc to the incoming scene's
      * opening pose over TRANSITION_DURATION, then hands back to the normal follow. 0 = no transition. */
     transitionEpoch: number;
+    /** 暂停／静态画面依赖按需刷新；初始画面和 Seek 必须在单帧内完成构图。 */
+    paused?: boolean;
+    staticMode?: boolean;
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -168,6 +171,8 @@ const CameraRig: React.FC<CameraRigProps> = ({
     activeLineWidthRef,
     motion,
     transitionEpoch,
+    paused = false,
+    staticMode = false,
 }) => {
     // Cinematic transition flight: on an epoch change the camera snapshots its current pose and flies a
     // bowed eased arc to the incoming scene's live follow pose over TRANSITION_DURATION, then releases
@@ -195,6 +200,7 @@ const CameraRig: React.FC<CameraRigProps> = ({
     // The orientation FOLLOWER (see ORIENT_FOLLOW_RATE): the only state that reaches camera.quaternion.
     const orientRef = useRef(new THREE.Quaternion());
     const orientInitRef = useRef(false);
+    const lastFrameInputsRef = useRef({ time: NaN, still: false, motion: null as DioramaMotionParams | null, globalIndex: -1, width: -1, aspect: 0, fov: 0 });
 
     // Resolve the sticky global index to its segment/local line/world frame in the continuous tunnel.
     // Everything downstream reads the LOCAL index + segment seed, so each song keeps its own
@@ -232,6 +238,19 @@ const CameraRig: React.FC<CameraRigProps> = ({
         const camera = state.camera as THREE.PerspectiveCamera;
         const aspect = camera.isPerspectiveCamera ? camera.aspect : 1;
         const fov = camera.isPerspectiveCamera ? camera.fov : 55;
+        const previous = lastFrameInputsRef.current;
+        const still = paused || staticMode;
+        // 静止的离散更新必须单帧到位；播放刚转暂停时的小幅时钟尾差沿用原镜头，不制造跳切。
+        const timeChanged = previous.time !== now && (previous.still || !Number.isFinite(previous.time) || Math.abs(now - previous.time) > 0.5);
+        const snapStillPose = still && (timeChanged || previous.motion !== motion || previous.globalIndex !== globalIndex
+            || previous.width !== activeLineWidthRef.current || previous.aspect !== aspect || previous.fov !== fov);
+        previous.time = now;
+        previous.still = still;
+        previous.motion = motion;
+        previous.globalIndex = globalIndex;
+        previous.width = activeLineWidthRef.current;
+        previous.aspect = aspect;
+        previous.fov = fov;
         const visibleHalf = frameHalfWidth(DIORAMA_HERO_DISTANCE, fov, aspect) * DIORAMA_SAFE_FRAME_FRACTION;
 
         // Local frame of the current line on the winding path. Everything below is composed in it.
@@ -301,6 +320,11 @@ const CameraRig: React.FC<CameraRigProps> = ({
             if (te >= 1) flight.flying = false;
             else flying = true;
         }
+        if (snapStillPose) {
+            flight.flying = false;
+            flying = false;
+            te = 1;
+        }
         // Longer smooth-time at the start easing to normal; a sin^2 envelope for the arc/bank/sweep. sin^2
         // is zero in BOTH value AND velocity at te=0 and te=1 (unlike plain sin, whose velocity is nonzero
         // at the ends) - so the arc offset releases with zero speed as the flight lands, instead of being
@@ -317,7 +341,7 @@ const CameraRig: React.FC<CameraRigProps> = ({
         // out even when the read-head steps at a line change). Snap only on a real seek (a big jump while
         // NOT flying); a flight's far jump is flown by the stretched smooth-time above.
         const posGap = Math.hypot(poseX - posRef.current.x, poseY - posRef.current.y, poseZ - posRef.current.z);
-        const snapped = !flying && posGap > DIORAMA_SNAP_DISTANCE;
+        const snapped = snapStillPose || (!flying && posGap > DIORAMA_SNAP_DISTANCE);
         if (snapped) {
             posRef.current.set(poseX, poseY, poseZ);
             posVelRef.current.set(0, 0, 0);
@@ -344,7 +368,7 @@ const CameraRig: React.FC<CameraRigProps> = ({
         const lookY = baseY + R.y * lookOff + flight.perp.y * sweepMag;
         const lookZ = baseZ + R.z * lookOff + flight.perp.z * sweepMag;
         const lookGap = Math.hypot(lookX - lookRef.current.x, lookY - lookRef.current.y, lookZ - lookRef.current.z);
-        if (!flying && lookGap > DIORAMA_SNAP_DISTANCE) {
+        if (snapStillPose || (!flying && lookGap > DIORAMA_SNAP_DISTANCE)) {
             lookRef.current.set(lookX, lookY, lookZ);
             lookVelRef.current.set(0, 0, 0);
         } else {
@@ -394,7 +418,7 @@ const CameraRig: React.FC<CameraRigProps> = ({
             const rampOut = 1 - smoothstep01((now - renderEnd) / ALIGN_RELEASE);
             readTarget = Math.min(rampIn, rampOut) * (ALIGN_SHOT_CEILING[shotKind] ?? 0.7);
         }
-        alignRef.current += (readTarget - alignRef.current) * (1 - Math.exp(-ALIGN_RATE * delta));
+        alignRef.current = snapStillPose ? readTarget : alignRef.current + (readTarget - alignRef.current) * (1 - Math.exp(-ALIGN_RATE * delta));
 
         // ---- Orientation TARGET composition (allowed to kink) ----
         // camera.lookAt above produced the pure aim orientation; everything from here composes a

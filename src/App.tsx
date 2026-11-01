@@ -1916,7 +1916,8 @@ export default function App() {
                 onClick={handleContainerClick}
             >
                 <PlayerBottomBarLayoutContext.Provider value={currentView === 'player'}>
-                    <VisualizerRenderer {...visualizerRendererModel} animateStyleSwitch />
+                    {/* 设置含自己的大预览；卸载被遮住的主场景，播放与歌词时钟仍由上层持有。首页继续保留背景。 */}
+                    {!isSettingsModalOpen && <VisualizerRenderer {...visualizerRendererModel} animateStyleSwitch />}
                 </PlayerBottomBarLayoutContext.Provider>
             </div>
 
