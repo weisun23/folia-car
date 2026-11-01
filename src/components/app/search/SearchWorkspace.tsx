@@ -155,6 +155,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                                 <button
                                     type="button"
                                     key={source}
+                                    data-car-touch-target
                                     onClick={() => {
                                         if (source !== searchSourceTab) {
                                             onSubmitSearch(source);

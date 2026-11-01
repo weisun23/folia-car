@@ -5,6 +5,7 @@ import path from 'node:path';
 // 在隔离AVD逐项运行官方动态示例，用可信触摸验证选择，保留不支持效果的明确回退状态。
 const root=process.cwd();
 if(!process.env.ANDROID_HOME)throw Error('需要ANDROID_HOME');
+if(!/^[a-f0-9]{40}$/.test(process.env.FOLIA_QA_SOURCE??''))throw Error('需要提供已安装APK的完整FOLIA_QA_SOURCE，不能猜测源码身份');
 const {transformSync}=createRequire(root+'/package.json')('esbuild');
 const serial=process.argv[2]??'emulator-5570';
 const orientation=process.argv[3]??'landscape';
@@ -17,7 +18,7 @@ if(run(['emu','avd','name']).split(/\r?\n/)[0].trim()!==avd)throw Error('AVD不�
 const output=root+'/release/qa/car11/styles/'+serial+'/'+orientation+(stage==='initial'?'':'-'+stage);
 fs.mkdirSync(output,{recursive:true});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const report={serial,avd,orientation,stage,source:process.env.FOLIA_QA_SOURCE??'6dad91a124b2b2121f58133c77964389985c4d19',fixture:'应用内置动态示例；不代表真实歌曲、完整参数组合或实车GPU验收',cases:[],startupErrors:[]};
+const report={serial,avd,orientation,stage,source:process.env.FOLIA_QA_SOURCE,fixture:'应用内置动态示例；不代表真实歌曲、完整参数组合或实车GPU验收',cases:[],startupErrors:[]};
 let ws,seq=0,active=null;
 const pending=new Map();
 const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP超时 '+method));},30000);pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}));});
@@ -55,7 +56,7 @@ try{
         const sentAt=Date.now();let touch;
         do{await wait(100);touch=await evaluate(`window.__car11StyleTouches.filter(e=>e.target===${JSON.stringify(target)}).at(-1)`);}while(!touch&&Date.now()-sentAt<2000);
         if(active){active.actions??=[];active.actions.push({point:p,touch,deliveryMs:Date.now()-sentAt});}
-        if(!touch?.trusted)throw Error('没有目标上的可信触摸');
+        if(!touch?.trusted){if(active)active.recentTouches=await evaluate(`window.__car11StyleTouches.slice(-4)`);throw Error('没有目标上的可信触摸');}
     };
     const inspect=async()=>evaluate(`(async function(){var box=document.querySelector('[data-visualizer-preview-box]');var r=box.getBoundingClientRect();var frames=[];var start=performance.now(),last=start;await new Promise(resolve=>{function next(t){frames.push(t-last);last=t;if(t-start<1200)requestAnimationFrame(next);else resolve();}requestAnimationFrame(next)});frames=frames.filter(t=>t>0).sort((a,b)=>a-b);return {viewport:{width:innerWidth,height:innerHeight},box:r.toJSON(),text:box.textContent.slice(0,1200),fallback:!!box.querySelector('[data-visualizer-style-fallback]'),canvases:Array.from(box.querySelectorAll('canvas')).map(e=>({width:e.width,height:e.height})),radios:Array.from(document.querySelectorAll('[role="radio"][aria-checked="true"][data-value]')).map(e=>e.dataset.value),raf:{samples:frames.length,p50:frames[Math.floor(frames.length*.5)],p95:frames[Math.floor(frames.length*.95)],max:frames.at(-1)},bodyOverflow:document.documentElement.scrollWidth>innerWidth+1,brokenImages:Array.from(box.querySelectorAll('img')).filter(i=>i.complete&&!i.naturalWidth).map(i=>({alt:i.alt})),smallButtons:Array.from(document.querySelector('[data-visualizer-preview-room]').closest('[role="dialog"]').querySelectorAll('button')).map(e=>{var r=e.getBoundingClientRect();return {label:e.getAttribute('aria-label')||e.textContent.slice(0,55),width:r.width,height:r.height}}).filter(r=>r.width>0&&r.height>0&&(r.width<47.5||r.height<47.5)).slice(0,18)};})()`);
     const settle=async(mode)=>{
@@ -75,10 +76,12 @@ try{
             const started=Date.now();await click(`Array.from(document.querySelectorAll('[role="radiogroup"]')).find(e=>e.querySelector('[data-value="classic"]')).querySelector('[data-value="${mode}"]')`);
             active.settle=await settle(mode);active.measurement=await inspect();active.elapsedMs=Date.now()-started;
             if(!active.measurement.radios.includes(mode))throw Error('样式选择未生效');
+            if(active.settle.state&&(active.settle.state.count!==1||Number(active.settle.state.opacity)<.99))throw Error('样式转场未到达可见完成状态');
+            active.renderOutcome=active.settle.state?.unsupported?'lightweight-fallback':'original';
             active.heap=(await call('Runtime.getHeapUsage')).usedSize;
             fs.writeFileSync(output+'/lyrics-'+mode+'.png',run(['exec-out','screencap','-p'],{encoding:null}));
             active.captured=true;
-        }catch(error){active.failure=error.message;}
+        }catch(error){active.failure=error.message;try{fs.writeFileSync(output+'/lyrics-'+mode+'-failed.png',run(['exec-out','screencap','-p'],{encoding:null}));}catch{}}
         fs.writeFileSync(output+'/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify({serial,orientation,kind:active.kind,mode,captured:active.captured,errors:active.errors.length,logs:active.logs.length,failure:active.failure}));
     }
     await click(`Array.from(document.querySelectorAll('[role="radiogroup"]')).find(e=>e.querySelector('[data-value="classic"]')).querySelector('[data-value="classic"]')`);await settle('classic');
@@ -92,13 +95,20 @@ try{
             do{await wait(400);layers=await evaluate(`Array.from(document.querySelector('[data-visualizer-preview-box]').querySelectorAll('[data-visualizer-background]')).map(e=>({mode:e.dataset.visualizerBackground,opacity:getComputedStyle(e).opacity}))`);if(layers.length===1&&layers[0].mode===mode)break;}while(Date.now()-began<10000);
             await wait(stage==='initial'?1600:4000);active.backgroundLayers=layers;active.measurement=await inspect();active.elapsedMs=Date.now()-started;
             if(!active.measurement.radios.includes(mode))throw Error('背景选择未生效');
+            active.renderOutcome=await evaluate(`!!document.querySelector('[data-visualizer-preview-box] [data-car-background-unavailable="${mode}"]')`)?'static-fallback':'original';
             active.heap=(await call('Runtime.getHeapUsage')).usedSize;
             fs.writeFileSync(output+'/background-'+mode+'.png',run(['exec-out','screencap','-p'],{encoding:null}));active.captured=true;
         }catch(error){active.failure=error.message;}
         fs.writeFileSync(output+'/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify({serial,orientation,kind:active.kind,mode,captured:active.captured,errors:active.errors.length,logs:active.logs.length,failure:active.failure}));
     }
+    active=null;
+    await click(`Array.from(document.querySelectorAll('[role="radiogroup"]')).find(e=>e.querySelector('[data-value="common"]')).querySelector('[data-value="common"]')`);
+    await wait(1200);
+    report.restoredBackground='common';
     report.finishedAt=new Date().toISOString();
+    report.passed=report.cases.every(item=>item.captured&&!item.failure&&item.errors.length===0&&!item.logs.some(log=>log.type==='error'));
 }finally{
     fs.writeFileSync(output+'/report.json',JSON.stringify(report,null,2));
     ws?.close();run(['forward','--remove','tcp:19229']);
 }
+if(!report.passed)process.exitCode=1;

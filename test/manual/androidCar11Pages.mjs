@@ -16,7 +16,7 @@ const stage = process.argv.includes('--stage') ? argument('--stage') : 'landscap
 assert(/^[a-z0-9-]+$/.test(stage));
 const output = path.resolve('release/qa/car11/pages', serial, stage);
 fs.mkdirSync(output, { recursive: true });
-const report = { serial, avd: avds[serial], stage, pages: [], errors: [], limitations: [], finished: false };
+const report = { serial, avd: avds[serial], stage, source: process.env.FOLIA_QA_SOURCE ?? '未提供源码身份', pages: [], errors: [], limitations: [], finished: false };
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 let socket, sequence = 0, activePage;
 const pending = new Map();
@@ -153,6 +153,13 @@ try {
         await wait(500);
         const activity = run(['shell', 'dumpsys', 'activity', 'activities']);
         assert(/(?:topResumedActivity|mResumedActivity)[^\n]*documentsui/i.test(activity), '系统目录选择器未出现在前台');
+        // 等系统选择器自己的控件出现，不能把Activity刚建立时的白帧当成已看过目录页。
+        for (let draw = 0; draw < 3; draw++) {
+            const file = '/sdcard/car11-folder-picker-' + Date.now() + '.xml';
+            const dumped = run(['shell', 'uiautomator', 'dump', file]);
+            if (/dumped to:/.test(dumped) && /com\.android\.documentsui:id/.test(run(['shell', 'cat', file]))) break;
+            await wait(500);
+        }
         screenshot('system-folder-picker');
         // 系统目录选择器的返回会逐级上行目录，直至离开选择器；不是应用内弹层的一次返回。
         for (let level = 0; level < 5; level++) {

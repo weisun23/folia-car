@@ -280,6 +280,7 @@ const SheetFrame: React.FC<SheetFrameProps> = ({
 
     return (
         <div
+            data-car-window-overlay
             data-folia-keyboard-window={isPresent ? 'true' : undefined}
             // What hasOpenSheet (utils/keyboardTargets) looks for.
             data-folia-sheet={isPresent ? 'true' : undefined}

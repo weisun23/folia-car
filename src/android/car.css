@@ -97,6 +97,7 @@ html[data-folia-car='true'] [data-car-window-overlay] { max-width: 100%; max-hei
 html[data-folia-car='true'] [data-car-settings-window] { max-width: 100% !important; max-height: 100% !important; }
 /* 只扩展明确控件的触摸外框，图标、Toggle轨道及内层span维持原比例。 */
 html[data-folia-car='true'] .st-window [data-car-touch-target],
+html[data-folia-car='true'] [data-car-search-workspace] [data-car-touch-target],
 html[data-folia-car='true'] [data-car-studio-window] [role='tab'],
 html[data-folia-car='true'] [data-car-preview-source] button {
     min-width: 48px !important;
