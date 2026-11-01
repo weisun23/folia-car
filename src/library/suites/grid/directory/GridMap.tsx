@@ -121,6 +121,8 @@ const MapCard = React.memo<{
         const isCar = isAndroidCar();
         const cachedCover = useAndroidCachedCover(item.coverUrl, isCar);
         const coverSource = isCar ? cachedCover : getSizedCoverUrl(item.coverUrl, 512);
+        // 旧车机没有 aspect-ratio：内容宽度扣除 p-3 两侧 24px 和边框 2px，空封面也必须占满方形。
+        const legacySquareSize = isCar && (typeof CSS === 'undefined' || !CSS.supports('aspect-ratio', '1 / 1')) ? cardWidth - 26 : undefined;
 
         return (
             <div
@@ -138,7 +140,7 @@ const MapCard = React.memo<{
                 }}
             >
                 {/* Square Polaroid Photo Area */}
-                <div className="w-full aspect-square rounded-lg overflow-hidden bg-zinc-200/60 dark:bg-zinc-800/60 relative shadow-inner flex items-center justify-center shrink-0">
+                <div className="w-full aspect-square rounded-lg overflow-hidden bg-zinc-200/60 dark:bg-zinc-800/60 relative shadow-inner flex items-center justify-center shrink-0" style={{ height: legacySquareSize }}>
                     {coverSource ? (
                         <>
                             <img
@@ -273,6 +275,7 @@ export const GridMap: React.FC<GridMapProps> = ({
     batchConfig,
 }) => {
     const { t } = useTranslation();
+    const isCar = isAndroidCar();
     const bottomBarPanelBottomPx = useSidePanelBottomPx();
     const containerRef = useRef<HTMLDivElement>(null);
     const dragControls = useDragControls();
@@ -873,6 +876,37 @@ export const GridMap: React.FC<GridMapProps> = ({
         };
     }, [isInteractive, showCutInPanel, showSidePanel]);
 
+    const closeLocalLayer = useCallback(() => {
+        const action = resolveGridMapEscapeAction({ searchQuery, showSidePanel, showCutInPanel, isPlaylistEditMode });
+        switch (action) {
+            case 'clear-search': setSearchQuery(''); break;
+            case 'close-side-panel': setShowSidePanel(false); break;
+            case 'close-cut-in-panel': closeCutInPanel(); break;
+            case 'exit-playlist-edit': setVisibilityMode('browse'); break;
+            case 'navigate-back': return false;
+        }
+        return true;
+    }, [closeCutInPanel, isPlaylistEditMode, searchQuery, setSearchQuery, setVisibilityMode, showCutInPanel, showSidePanel]);
+    const closeLocalLayerRef = useRef(closeLocalLayer);
+    closeLocalLayerRef.current = closeLocalLayer;
+    const hasLocalLayer = Boolean(searchQuery.trim() || showSidePanel || showCutInPanel || isPlaylistEditMode);
+
+    useEffect(() => {
+        if (!isCar || !embedded || !isInteractive || !hasLocalLayer) return;
+        const previous = window.__foliaCarClosePopup;
+        let available = true;
+        // 墙本身属于首页：原生返回只逐层关闭其列表、筛选和管理，随后交还 App 历史。
+        const closePopup = () => {
+            if (!available || hasBlockingWindow()) return false;
+            return closeLocalLayerRef.current();
+        };
+        window.__foliaCarClosePopup = closePopup;
+        return () => {
+            available = false;
+            if (window.__foliaCarClosePopup === closePopup) window.__foliaCarClosePopup = previous;
+        };
+    }, [embedded, hasLocalLayer, isCar, isInteractive]);
+
     useEffect(() => {
         if (!isInteractive) return;
 
@@ -894,34 +928,12 @@ export const GridMap: React.FC<GridMapProps> = ({
 
             event.preventDefault();
             event.stopPropagation();
-            const action = resolveGridMapEscapeAction({
-                searchQuery,
-                showSidePanel,
-                showCutInPanel,
-                isPlaylistEditMode,
-            });
-            switch (action) {
-                case 'clear-search':
-                    setSearchQuery('');
-                    break;
-                case 'close-side-panel':
-                    setShowSidePanel(false);
-                    break;
-                case 'close-cut-in-panel':
-                    closeCutInPanel();
-                    break;
-                case 'exit-playlist-edit':
-                    setVisibilityMode('browse');
-                    break;
-                case 'navigate-back':
-                    onBack();
-                    break;
-            }
+            if (!closeLocalLayer()) onBack();
         };
 
         window.addEventListener('keydown', handleEscape);
         return () => window.removeEventListener('keydown', handleEscape);
-    }, [closeCutInPanel, isInteractive, isPlaylistEditMode, onBack, searchQuery, setSearchQuery, setVisibilityMode, showCutInPanel, showSidePanel]);
+    }, [closeLocalLayer, isInteractive, onBack]);
 
     return (
         <motion.div
@@ -951,6 +963,7 @@ export const GridMap: React.FC<GridMapProps> = ({
 
                 <button
                     type="button"
+                    aria-expanded={showCutInPanel}
                     disabled={!hasCutInPanel}
                     onClick={() => {
                         if (showCutInPanel) {
@@ -973,7 +986,7 @@ export const GridMap: React.FC<GridMapProps> = ({
                 </button>
 
                 {embedded ? (
-                    <button type="button" onClick={() => setShowSidePanel(true)} aria-label={t('playlist.viewCollections')} className="flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-zinc-500/15 px-4 text-sm font-semibold">
+                    <button type="button" onClick={() => setShowSidePanel(true)} aria-expanded={showSidePanel} aria-label={t('playlist.viewCollections')} className="flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-zinc-500/15 px-4 text-sm font-semibold">
                         <List size={20} />{t('car.trackList', '列表')}
                     </button>
                 ) : <div className="w-10 h-10" />}

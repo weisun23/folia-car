@@ -16,6 +16,7 @@ import {
     type PolaroidCardMode,
 } from './polaroidCardParts';
 import type { GridPlaybackMark } from './useGridStayPlayback';
+import { isAndroidCar } from '../../../../android/nativeBridge';
 
 // src/library/suites/grid/shared/PolaroidCard.tsx
 // The card the folia hex grids render. Two layouts share one component: the polaroid frame (square
@@ -132,6 +133,8 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
 
         const dynamicWidth = cardWidth * scaleFactor;
         const dynamicHeight = cardHeight * scaleFactor;
+        // 与外框的 p-3 和 1px 边框保持同一内容宽度，旧车机空封面不能依赖图片固有高度。
+        const legacySquareSize = isAndroidCar() && (typeof CSS === 'undefined' || !CSS.supports('aspect-ratio', '1 / 1')) ? dynamicWidth - 26 : undefined;
 
         const handleCardClick = (e: React.MouseEvent) => {
             if (isEditMode) {
@@ -264,7 +267,7 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
                 onClick={handleCardClick}
             >
                 {/* Square Polaroid Photo Area */}
-                <div className="w-full aspect-square rounded-lg overflow-hidden bg-zinc-200/60 dark:bg-zinc-800/60 relative shadow-inner flex items-center justify-center shrink-0">
+                <div className="w-full aspect-square rounded-lg overflow-hidden bg-zinc-200/60 dark:bg-zinc-800/60 relative shadow-inner flex items-center justify-center shrink-0" style={{ height: legacySquareSize }}>
                     <PolaroidCardCover item={item} isUnavailable={isUnavailable} />
 
                     {/* Unavailable Mask/Badge */}

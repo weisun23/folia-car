@@ -131,3 +131,68 @@ test('Android首页3000歌单复用目录墙，真实四向触摸后仍可点开
     await cdp.detach();
     await expect.poll(() => page.evaluate(() => (window as unknown as { car12Opened: unknown }).car12Opened)).toEqual({ id: target.id, index: Number(target.id.slice('playlist-'.length)) });
 });
+
+test('Android旧核无aspect-ratio时目录与歌曲拍立得封面有图无图均保持方形，现代CSS与满版尺寸保留', async ({ page }) => {
+    await page.addInitScript(() => {
+        (window as unknown as { CapacitorCustomPlatform: object }).CapacitorCustomPlatform = { name: 'android' };
+    });
+    await page.goto('/dev-probe.html');
+    await page.evaluate(async () => {
+        await window.unmount();
+        const cardEntry = '/src/library/suites/grid/shared/PolaroidCard.tsx';
+        const [cardSource, probeSource] = await Promise.all([cardEntry, '/dev/probes/main.tsx'].map(async entry => (await fetch(entry)).text()));
+        const reactEntry = cardSource.match(/from\s*["']([^"']*\/react\.js[^"']*)["']/)?.[1];
+        const reactDomEntry = probeSource.match(/from\s*["']([^"']*\/react-dom_client\.js[^"']*)["']/)?.[1];
+        if (!reactEntry || !reactDomEntry) throw new Error('未读取到探针正在使用的 React 依赖');
+        const entries = [reactEntry, reactDomEntry, cardEntry, '/src/library/suites/grid/directory/GridMap.tsx', '/src/services/baseThemes.ts'];
+        const [reactModule, reactDom, cardModule, mapModule, themeModule] = await Promise.all(entries.map(entry => import(entry)));
+        const React = reactModule.default;
+        const createRoot = reactDom.createRoot ?? reactDom.default.createRoot;
+        const root = createRoot(document.getElementById('root')!);
+        const originalSupports = CSS.supports.bind(CSS);
+        const cover = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="30" height="60"><rect width="30" height="60" fill="#526d82"/></svg>')}`;
+        const state = window as unknown as { renderAspectFixture: (legacy: boolean) => void };
+        state.renderAspectFixture = legacy => {
+            CSS.supports = ((property: string, value?: string) => property === 'aspect-ratio' ? !legacy : originalSupports(property, value!)) as typeof CSS.supports;
+            document.getElementById('disable-fixture-aspect')?.remove();
+            if (legacy) {
+                const style = document.createElement('style'); style.id = 'disable-fixture-aspect';
+                style.textContent = '.aspect-square { aspect-ratio: auto !important; }'; document.head.append(style);
+            }
+            const cards = [false, true].map(withCover => React.createElement('div', { key: String(withCover), 'data-aspect-fixture': `polaroid-${withCover}` }, React.createElement(cardModule.PolaroidCard, {
+                item: { id: `track-${withCover}`, name: '歌曲', description: withCover ? '较长介绍'.repeat(40) : '', coverUrl: withCover ? cover : undefined },
+                theme: themeModule.DEFAULT_THEME, isDaylight: false, mode: 'collection', t: (key: string) => key,
+                cardWidth: 220, cardHeight: 290, onSelect() {}, onCenter() {},
+            })));
+            const fullBleed = React.createElement('div', { 'data-aspect-fixture': 'full-bleed' }, React.createElement(cardModule.PolaroidCard, {
+                item: { id: 'full-bleed', name: '满版' }, fullBleedCover: true,
+                theme: themeModule.DEFAULT_THEME, isDaylight: false, mode: 'collection', t: (key: string) => key,
+                cardWidth: 220, cardHeight: 290, onSelect() {}, onCenter() {},
+            }));
+            const directory = React.createElement('div', { style: { width: 640, height: 400, position: 'relative' } }, React.createElement(mapModule.GridMap, {
+                embedded: true, directoryKey: 'legacy-aspect-fixture', title: '目录',
+                items: [{ id: 'directory-empty', name: '无封面' }, { id: 'directory-cover', name: '有封面', coverUrl: cover }],
+                theme: themeModule.DEFAULT_THEME, isDaylight: false, onBack() {}, onSelectCollection() {},
+            }));
+            root.render(React.createElement('div', { key: String(legacy), style: { display: 'flex' } }, ...cards, fullBleed, directory));
+        };
+        state.renderAspectFixture(true);
+    });
+    const photos = page.locator('[data-aspect-fixture] .aspect-square, [data-grid-map-item-id] .aspect-square');
+    await expect(photos).toHaveCount(4);
+    await expect(page.locator('[data-grid-map-item-id="directory-cover"] img')).toBeAttached();
+    for (const photo of await photos.all()) {
+        const box = await photo.evaluate(element => ({ width: element.clientWidth, height: element.clientHeight, inlineHeight: (element as HTMLElement).style.height }));
+        expect(box.height).toBeGreaterThan(100);
+        expect(Math.abs(box.height - box.width)).toBeLessThanOrEqual(1);
+        expect(box.inlineHeight).not.toBe('');
+    }
+    await expect(page.locator('[data-aspect-fixture="full-bleed"] .theme-polaroid-card')).toHaveCSS('height', '290px');
+    await page.evaluate(() => (window as unknown as { renderAspectFixture: (legacy: boolean) => void }).renderAspectFixture(false));
+    await expect(photos).toHaveCount(4);
+    for (const photo of await photos.all()) {
+        const box = await photo.evaluate(element => ({ width: element.clientWidth, height: element.clientHeight, inlineHeight: (element as HTMLElement).style.height }));
+        expect(Math.abs(box.height - box.width)).toBeLessThanOrEqual(1);
+        expect(box.inlineHeight).toBe('');
+    }
+});

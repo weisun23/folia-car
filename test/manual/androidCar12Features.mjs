@@ -91,7 +91,7 @@ const checkpoint = async name => {
             layout: document.querySelector('[data-car-library-view]')?.getAttribute('data-car-library-view'), saved: localStorage.getItem('android_library_view'),
             walls: Array.from(document.querySelectorAll('[data-car-wall-canvas]')).map(e => ({ kind: e.dataset.carWallCanvas, box: rect(e), transform: getComputedStyle(e).transform })),
             cards: document.querySelectorAll('[data-grid-map-item-id],[data-folia-grid-item-id]').length,
-            covers: Array.from(document.querySelectorAll('[data-grid-map-item-id] .aspect-square,[data-folia-grid-item-id] .aspect-square')).slice(0, 10).map(e => ({ box: rect(e), images: e.querySelectorAll('img').length })),
+            covers: Array.from(document.querySelectorAll('[data-grid-map-item-id] .theme-polaroid-card > .aspect-square,[data-folia-grid-item-id] .theme-polaroid-card > .aspect-square')).slice(0, 10).map(e => ({ box: rect(e), width: e.offsetWidth, height: e.offsetHeight, images: e.querySelectorAll('img').length })),
             mainLayers: document.querySelectorAll('[data-testid="player-visual-surface"] [data-visualizer-style]').length,
             homePaused: document.querySelector('[data-car-home-paused]')?.getAttribute('data-car-home-paused') };
     });
@@ -100,7 +100,7 @@ const checkpoint = async name => {
 const page = async (name, task) => {
     activePage = { name, actions: [], checkpoints: [], errors: [], passed: false }; report.pages.push(activePage);
     try { await task(); await checkpoint(name); activePage.passed = true; }
-    catch (error) { activePage.failure = error.message; screenshot(name + '-failed'); throw error; }
+    catch (error) { activePage.failure = error.message; screenshot(name + '-failed'); if (/CDP/.test(error.message)) throw error; }
     finally { fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify({ page: name, passed: activePage.passed, failure: activePage.failure, errors: activePage.errors.length })); activePage = null; }
 };
 const openSettings = async () => { if (!await evaluate(`!!document.querySelector('${selector}')`)) await tap(nav('settings'), '打开设置页面'); await poll(`!!document.querySelector('${selector}')`, '设置页未出现'); };
@@ -132,7 +132,7 @@ try {
     socket.onmessage=event=>{const m=JSON.parse(String(event.data)),p=pending.get(m.id);if(p){clearTimeout(p.timer);pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)}else if(m.method==='Runtime.exceptionThrown'){const error=m.params.exceptionDetails.exception?.description??m.params.exceptionDetails.text;report.errors.push(error);activePage?.errors.push(error)}else if(m.method==='Runtime.consoleAPICalled'&&m.params.type==='error'){const error=m.params.args.map(a=>a.description??a.value??'').join(' ');report.errors.push(error);activePage?.errors.push(error)}};
     await call('Runtime.enable');
     await poll(`!!document.querySelector('[data-car-navigation]')`, '主界面未出现',30000);
-    for(let i=0;i<6&&await evaluate(`!!document.querySelector('[role="dialog"],${selector})`);i++){run(['shell','input','keyevent','4']);await wait(400)}
+    for(let i=0;i<6&&await evaluate(`!!document.querySelector('[role="dialog"],${selector}')`);i++){run(['shell','input','keyevent','4']);await wait(400)}
     windowBounds=await readBounds(); report.windowBounds=windowBounds;
     report.device=await evaluate(`window.Capacitor.nativePromise('FoliaCar','getDeviceInfo',{})`);
     await evaluate(()=>{window.__car12Touches=[];window.__car12Pointers=[];document.addEventListener('click',e=>{const t=e.target.closest('[data-car12-target]');window.__car12Touches.push({target:t?.dataset.car12Target,trusted:e.isTrusted})},true);for(const type of ['pointerdown','pointerup'])document.addEventListener(type,e=>window.__car12Pointers.push({type,trusted:e.isTrusted}),true)});
@@ -150,7 +150,7 @@ try {
         await poll(`!!document.querySelector('[data-car-wall-canvas="collection"]')`,'歌曲四向墙未打开');await wait(800);
         for(const [dx,dy] of [[-90,0],[90,0],[0,-60],[0,60]])await swipe('collection',dx,dy);
         const state=await checkpoint('collection-wall-after-swipes');assert(state.cards>0&&state.cards<150);
-        for(const cover of state.covers)assert(cover.box.height>40,'封面或占位高度塌陷');
+        for(const cover of state.covers)assert(cover.height>40&&Math.abs(cover.width-cover.height)<2,'封面或占位未保持方形');
     });
     await page('settings-full-page-return',async()=>{
         const before=await evaluate(()=>getComputedStyle(document.querySelector('[data-car-wall-canvas="collection"]')).transform);
@@ -165,6 +165,7 @@ try {
     await page('choose-grid-default',async()=>{await choose('grid');await checkpoint('default-grid-setting');await closeSettings();await poll(`!!document.querySelector('[data-car-cover-grid]')`,'纵向网格未生效');assert.equal(await evaluate(`document.querySelectorAll('[data-car-wall-canvas]').length`),0)});
     await page('choose-wall-default',async()=>{await choose('wall');await closeSettings();await poll(`!!document.querySelector('[data-car-wall-canvas="collection"]')`,'切回四向墙失败')});
     await page('settings-main-navigation',async()=>{await openSettings();await tap(nav('local'),'设置中直接去本地');await poll(`!document.querySelector('${selector}')&&!!document.querySelector('[data-car-wall-canvas="directory"]')`,'主导航未离开设置页')});
+    await page('directory-list-native-back',async()=>{await tap(`document.querySelector('[data-grid-directory-wall] button[aria-label]')`,'目录墙列表');await poll(`!!document.querySelector('[data-grid-directory-wall] [data-testid="side-panel-list"]')`,'目录列表未打开');await checkpoint('directory-list');run(['shell','input','keyevent','4']);await wait(500);await poll(`!document.querySelector('[data-grid-directory-wall] [data-testid="side-panel-list"]')&&!!document.querySelector('[data-car-wall-canvas="directory"]')`,'原生返回没有只关闭目录列表')});
     await page('save-grid-for-relaunch',async()=>{await choose('grid');await closeSettings();await poll(`!!document.querySelector('[data-car-cover-grid]')`,'保存的纵向默认未展示')});
     report.pointers=await evaluate(()=>window.__car12Pointers);assert(report.pointers.some(e=>e.type==='pointerdown'&&e.trusted)&&report.pointers.some(e=>e.type==='pointerup'&&e.trusted));
     report.finished=true;report.passed=report.errors.length===0&&report.pages.every(p=>p.passed);

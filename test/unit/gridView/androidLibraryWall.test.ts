@@ -30,10 +30,45 @@ beforeEach(() => {
 afterEach(async () => {
     await act(async () => root.unmount());
     host.remove(); platform.native = true; platform.view = 'wall';
+    delete window.__foliaCarClosePopup;
     vi.restoreAllMocks(); vi.unstubAllGlobals();
 });
 
 describe('Android 官方四向封面墙', () => {
+    it('嵌入目录列表的原生返回只关闭本地层，墙保持且恢复前一返回处理器', async () => {
+        const previous = vi.fn(() => false); window.__foliaCarClosePopup = previous;
+        const onBack = vi.fn();
+        await act(async () => root.render(React.createElement(GridMap, { title: '歌单', embedded: true, directoryKey: 'car-wall-back-fixture', items: items.slice(0, 2), onBack, onSelectCollection: vi.fn(), theme: DEFAULT_THEME, isDaylight: false })));
+        expect(window.__foliaCarClosePopup).toBe(previous);
+        const trigger = host.querySelector<HTMLButtonElement>('[data-car-home-wall-toolbar] button[aria-label="playlist.viewCollections"]')!;
+        await act(async () => trigger.click());
+        expect(host.querySelector('[data-testid="side-panel-list"]')).not.toBeNull();
+        const closeLocalLayer = window.__foliaCarClosePopup;
+        expect(closeLocalLayer).not.toBe(previous);
+        await act(async () => expect(closeLocalLayer?.()).toBe(true));
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+        expect(host.querySelector('[data-grid-directory-wall]')).not.toBeNull();
+        expect(window.__foliaCarClosePopup).toBe(previous);
+        expect(closeLocalLayer?.()).toBe(false);
+        expect(onBack).not.toHaveBeenCalled();
+        expect(previous).not.toHaveBeenCalled();
+    });
+
+    it('上层窗口及不可交互设置页不被目录墙的本地原生返回抢占', async () => {
+        const previous = vi.fn(() => false); window.__foliaCarClosePopup = previous;
+        const props = { title: '歌单', embedded: true, directoryKey: 'car-wall-back-blocked', items: items.slice(0, 2), onBack: vi.fn(), onSelectCollection: vi.fn(), theme: DEFAULT_THEME, isDaylight: false };
+        await act(async () => root.render(React.createElement(GridMap, props)));
+        const trigger = host.querySelector<HTMLButtonElement>('[data-car-home-wall-toolbar] button[aria-label="playlist.viewCollections"]')!;
+        await act(async () => trigger.click());
+        const closeLocalLayer = window.__foliaCarClosePopup;
+        const blocker = document.createElement('div'); blocker.dataset.foliaKeyboardWindow = 'true'; document.body.append(blocker);
+        await act(async () => expect(closeLocalLayer?.()).toBe(false));
+        expect(trigger.getAttribute('aria-expanded')).toBe('true');
+        blocker.remove();
+        await act(async () => root.render(React.createElement(GridMap, { ...props, isInteractive: false })));
+        expect(window.__foliaCarClosePopup).toBe(previous);
+        expect(closeLocalLayer?.()).toBe(false);
+    });
     it('集合墙只挂视口卡并使用本地缓存封面，轻量网格可立即切换', async () => {
         const props = { title: '大集合', mode: 'collection' as const, items, onBack: vi.fn(), onDone: vi.fn(), theme: DEFAULT_THEME, isDaylight: false };
         await act(async () => root.render(React.createElement(GridView, props)));
