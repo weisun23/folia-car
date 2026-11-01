@@ -120,7 +120,8 @@ html[data-folia-car='true'] [data-car-settings-window] {
 }
 /* 保留测量尺寸，避免虚拟列表因display:none收到零宽高后清空行和滚动位置。 */
 html[data-folia-car='true'] [data-car-home-paused='true'] { visibility: hidden !important; pointer-events: none !important; }
-html[data-folia-car='true'] [data-car-home-paused='true'] * { animation-play-state: paused !important; }
+/* 子层内联visible/auto可覆盖祖先继承值，保留树的全部后代必须一起隐藏并退出命中。 */
+html[data-folia-car='true'] [data-car-home-paused='true'] * { visibility: hidden !important; pointer-events: none !important; animation-play-state: paused !important; }
 /* 标题、目标选择和保存操作按可用宽度换行，不能被固定64px首行或窗口裁切。 */
 html[data-folia-car='true'] [data-car-studio-window] { grid-template-rows: auto minmax(0, 1fr) !important; }
 html[data-folia-car='true'] [data-car-studio-header] { flex-wrap: wrap !important; min-height: 64px; padding-top: 8px; padding-bottom: 8px; }

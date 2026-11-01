@@ -46,6 +46,9 @@ test('Android系统返回播放页时保留同一首页节点、封面与目录�
     const original = await slider.elementHandle();
     await expect(home.locator('img').first()).toBeAttached();
     const image = await home.locator('img').first().elementHandle();
+    const imageBox = await image!.boundingBox();
+    if (!imageBox) throw new Error('首页封面没有可用的命中坐标');
+    const imagePoint = { x: imageBox.x + imageBox.width / 2, y: imageBox.y + imageBox.height / 2 };
     const position = await original!.evaluate(node => ({ transform: getComputedStyle(node).transform, scrollTop: node.parentElement!.scrollTop }));
     const coverSource = await image!.getAttribute('src');
     const requests: string[] = [];
@@ -57,9 +60,15 @@ test('Android系统返回播放页时保留同一首页节点、封面与目录�
     expect(await original!.evaluate(node => node.isConnected)).toBe(true);
     await expect(home).toHaveAttribute('data-car-home-paused', 'true');
     expect(await home.evaluate(node => getComputedStyle(node).visibility)).toBe('hidden');
+    // 子层显式 visible / auto 能覆盖祖先的继承值；隐藏必须覆盖整棵保留树，避免透明首页拦截播放页点击。
+    expect.soft(await original!.evaluate(node => getComputedStyle(node).visibility)).toBe('hidden');
+    expect.soft(await image!.evaluate(node => getComputedStyle(node).visibility)).toBe('hidden');
+    expect.soft(await image!.evaluate(node => getComputedStyle(node).pointerEvents)).toBe('none');
+    expect.soft(await home.evaluate((node, point) => node.contains(document.elementFromPoint(point.x, point.y)), imagePoint)).toBe(false);
     expect(await home.locator('img').first().evaluate(node => getComputedStyle(node).animationPlayState)).toBe('paused');
     expect(await page.evaluate(() => window.__foliaCarHandleBack?.())).toBe(true);
     await expect.poll(() => page.evaluate(() => window.history.state?.view)).toBe('home');
+    await expect(slider).toBeVisible();
     expect(await original!.evaluate(node => node.isConnected)).toBe(true);
     expect(await image!.evaluate(node => node.isConnected)).toBe(true);
     expect(await image!.getAttribute('src')).toBe(coverSource);
