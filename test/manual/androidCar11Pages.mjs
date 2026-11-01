@@ -75,8 +75,20 @@ const checkpoint = async name => {
         dialogs: Array.from(document.querySelectorAll('[role="dialog"]')).map(e => ({ label: e.getAttribute('aria-label'), bounds: e.getBoundingClientRect().toJSON() })),
         horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 1,
         gpuFallback: Array.from(document.querySelectorAll('[data-car-visualizer-unavailable],[data-car-background-unavailable]')).map(e => e.dataset.carVisualizerUnavailable ?? e.dataset.carBackgroundUnavailable),
+        settingsLayout: (() => { const dialog = document.querySelector('[data-car-settings-window]'); const aside = dialog?.querySelector('aside'); return dialog && aside ? { dialog: dialog.getBoundingClientRect().toJSON(), aside: aside.getBoundingClientRect().toJSON() } : null; })(),
+        studioHeader: (() => {
+            const dialog = document.querySelector('[data-car-studio-window]');
+            if (!dialog || dialog.querySelector('[role="dialog"]')) return null;
+            const bounds = dialog.getBoundingClientRect();
+            return { bounds: bounds.toJSON(), buttons: Array.from(dialog.querySelectorAll(':scope > header button')).filter(e => !e.disabled && e.getAttribute('aria-disabled') !== 'true').map(e => {
+                const rect = e.getBoundingClientRect();
+                return { label: e.getAttribute('aria-label') || e.textContent, rect: rect.toJSON(), reachable: rect.width > 0 && rect.height > 0 && rect.x >= bounds.x - 1 && rect.right <= bounds.right + 1 && e.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)) };
+            }) };
+        })(),
     }));
     assert(state.root > 0, '页面根内容消失');
+    if (state.settingsLayout && state.viewport.width >= 600) assert(state.settingsLayout.aside.width < state.settingsLayout.dialog.width / 2, '平板设置没有保持左侧分类');
+    if (state.studioHeader) assert(state.studioHeader.buttons.every(button => button.reachable), '工作窗口标题栏存在被裁切或不可点的操作');
     activePage.checkpoints.push({ name, ...state });
     screenshot(name);
 };

@@ -207,7 +207,7 @@ export const StudioWindow: React.FC<StudioWindowProps> = ({
                 style={{ outline: 'none', ...settingsTokens(isDaylight, theme), ...kitMotionTokens(reduced) }}
             >
                 <SettingsKitThemeContext.Provider value={kitTheme}>
-                    <header inert={hasOver} className="flex min-w-0 items-center gap-2 pl-4 pr-5">
+                    <header data-car-studio-header inert={hasOver} className="flex min-w-0 items-center gap-2 pl-4 pr-5">
                         <Tooltip text={backLabel} className="inline-flex shrink-0">
                             <button
                                 type="button"
@@ -219,12 +219,12 @@ export const StudioWindow: React.FC<StudioWindowProps> = ({
                                 <ChevronLeft size={18} />
                             </button>
                         </Tooltip>
-                        <h2 id={titleId} className="ml-1 mr-2 shrink-0 whitespace-nowrap text-xl font-semibold leading-8">{title}</h2>
-                        <div className="flex min-w-0 flex-1 items-center gap-2">{slot}</div>
-                        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+                        <h2 data-car-studio-title id={titleId} aria-label={title} className="ml-1 mr-2 shrink-0 whitespace-nowrap text-xl font-semibold leading-8">{title}</h2>
+                        <div data-car-studio-slot className="flex min-w-0 flex-1 items-center gap-2">{slot}</div>
+                        {actions && <div data-car-studio-actions className="flex shrink-0 items-center gap-2">{actions}</div>}
                     </header>
                     <div inert={hasOver} className="st-scroll flex min-h-0 flex-col overflow-y-auto lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:overflow-hidden">
-                        <section className="flex h-[64vh] min-h-[380px] min-w-0 shrink-0 flex-col gap-4 px-4 pb-6 sm:px-6 lg:h-auto lg:min-h-0">{stage}</section>
+                        <section data-car-studio-stage className="flex h-[64vh] min-h-[380px] min-w-0 shrink-0 flex-col gap-4 px-4 pb-6 sm:px-6 lg:h-auto lg:min-h-0">{stage}</section>
                         <aside className="flex min-w-0 shrink-0 flex-col border-t border-[var(--st-line)] lg:min-h-0 lg:border-l lg:border-t-0">
                             {children}
                         </aside>

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import React, { act } from 'react';
+import { readFileSync } from 'node:fs';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import StudioWindow from '../../../src/components/shared/StudioWindow';
@@ -37,9 +38,11 @@ describe('the layer over a work window', () => {
         window.removeEventListener('keydown', onWindowKey);
         await act(async () => root.unmount());
         host.remove();
+        document.documentElement.removeAttribute('data-folia-car');
+        document.head.querySelector('[data-studio-header-test]')?.remove();
     });
 
-    const draw = (parts: { over?: React.ReactNode; onOverClose?: () => void; column?: React.ReactNode }) => act(async () => {
+    const draw = (parts: { over?: React.ReactNode; onOverClose?: () => void; column?: React.ReactNode; slot?: React.ReactNode; actions?: React.ReactNode }) => act(async () => {
         root.render(React.createElement(StudioWindow, {
             title: 'A window',
             onBack: () => {},
@@ -48,6 +51,8 @@ describe('the layer over a work window', () => {
             over: parts.over,
             onOverClose: parts.onOverClose,
             isDaylight: false,
+            slot: parts.slot,
+            actions: parts.actions,
             children: parts.column ?? React.createElement('button', { id: 'opener' }, 'open'),
         }));
     });
@@ -56,6 +61,26 @@ describe('the layer over a work window', () => {
         target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
     });
     const frame = () => host.querySelector<HTMLElement>('[role="dialog"]');
+
+    it('车机标题栏按内容增高，主题目标与保存重置动作可换行且仍可操作', async () => {
+        const style = document.createElement('style');
+        style.dataset.studioHeaderTest = 'true';
+        style.textContent = readFileSync('src/android/car.css', 'utf8');
+        document.head.append(style);
+        document.documentElement.setAttribute('data-folia-car', 'true');
+        const save = vi.fn();
+        await draw({ slot: React.createElement('button', null, 'AI / Custom'),
+            actions: React.createElement('button', { onClick: save }, 'Save and apply custom theme') });
+        expect(getComputedStyle(frame()!).gridTemplateRows).toBe('auto minmax(0, 1fr)');
+        const header = host.querySelector('header')!;
+        expect(getComputedStyle(header).flexWrap).toBe('wrap');
+        const actions = host.querySelector<HTMLElement>('[data-car-studio-actions]')!;
+        expect(getComputedStyle(actions).flexWrap).toBe('wrap');
+        expect(getComputedStyle(actions).maxWidth).toBe('100%');
+        expect(host.querySelector('h2')?.getAttribute('aria-label')).toBe('A window');
+        act(() => actions.querySelector('button')!.click());
+        expect(save).toHaveBeenCalledOnce();
+    });
 
     it('closes on Escape with the focus inside it, and the owner does not hear of the press', async () => {
         const onOverClose = vi.fn();

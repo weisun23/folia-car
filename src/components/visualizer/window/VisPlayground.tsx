@@ -25,6 +25,7 @@ import { usePreviewClock } from '../preview/usePreviewClock';
 import PreviewSourceSwitch, { type PreviewSource } from '../preview/PreviewSourceSwitch';
 import { useLivePreviewFeed } from '../preview/useLivePreviewFeed';
 import { useStillClockPulse } from '../preview/stillClockPulse';
+import { isAndroidCar } from '../../../android/nativeBridge';
 
 interface VisPlaygroundProps {
     theme?: Theme;
@@ -172,6 +173,7 @@ const VisPlayground: React.FC<VisPlaygroundProps> = ({
     const resolvedSubtitleContentMode = subtitleContentMode
         ?? (showSubtitleTranslation ? 'translation' : 'none');
     const { t } = useTranslation();
+    const native = isAndroidCar();
     const backgroundOpacity = backgroundConfig?.common?.opacity ?? 0.75;
     const [previewPlaceholderId, setPreviewPlaceholderId] = useState<PreviewPlaceholderId>('default');
     const [isPreviewPaused, setIsPreviewPaused] = useState(false);
@@ -466,6 +468,22 @@ const VisPlayground: React.FC<VisPlaygroundProps> = ({
         ...tuningDrafts.backgroundActions,
     };
 
+    const previewControls = (
+        <>
+            <PreviewSourceSwitch value={previewSource} onChange={setPreviewSource} liveEmpty={previewSource === 'live' && live === null} className={native ? 'relative inline-flex [&>div>div]:p-0' : undefined} />
+            <Tooltip text={t(isPreviewPaused ? 'options.resumePreview' : 'options.pausePreview')} className={native ? 'inline-flex' : 'absolute right-3 top-3 z-40 inline-flex'}>
+                <button
+                    type="button"
+                    data-car-touch-target
+                    onClick={() => setIsPreviewPaused(previous => !previous)}
+                    aria-label={t(isPreviewPaused ? 'options.resumePreview' : 'options.pausePreview')}
+                    className="st-t-fast grid h-8 w-8 place-items-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65"
+                >
+                    {isPreviewPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
+                </button>
+            </Tooltip>
+        </>
+    );
     const stage = (
         <>
             {/* The sample always shows the theme being previewed, whatever the window's own colours. */}
@@ -528,24 +546,17 @@ const VisPlayground: React.FC<VisPlaygroundProps> = ({
                     theme={previewTheme}
                     labels={hotspotLabels}
                 />
-                <PreviewSourceSwitch value={previewSource} onChange={setPreviewSource} liveEmpty={previewSource === 'live' && live === null} />
-                <Tooltip text={t(isPreviewPaused ? 'options.resumePreview' : 'options.pausePreview')} className="absolute right-3 top-3 z-40 inline-flex">
-                    <button
-                        type="button"
-                        data-car-touch-target
-                        onClick={() => setIsPreviewPaused(previous => !previous)}
-                        aria-label={t(isPreviewPaused ? 'options.resumePreview' : 'options.pausePreview')}
-                        className="st-t-fast grid h-8 w-8 place-items-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65"
-                    >
-                        {isPreviewPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
-                    </button>
-                </Tooltip>
+                {!native && previewControls}
             </SampleBox>
             <div className="flex shrink-0 flex-col">
-                <h3 className="mb-2 flex min-h-6 items-center px-1 text-[13px] font-semibold leading-5 text-[color:var(--st-t2)]">
-                    {t('options.lyricStyles')}
-                    <span className="ml-1.5 font-normal text-[color:var(--st-t3)]">{modeOptions.length}</span>
-                </h3>
+                {/* 车机48px控件放到标题行，预览顶部保留给完整艺术画面。 */}
+                <div className={native ? 'mb-2 flex min-h-12 items-center justify-between gap-2 px-1' : 'contents'}>
+                    <h3 className={`${native ? 'flex min-w-0 items-center' : 'mb-2 flex min-h-6 items-center px-1'} text-[13px] font-semibold leading-5 text-[color:var(--st-t2)]`}>
+                        {t('options.lyricStyles')}
+                        <span className="ml-1.5 font-normal text-[color:var(--st-t3)]">{modeOptions.length}</span>
+                    </h3>
+                    {native && <div className="flex shrink-0 items-center gap-2">{previewControls}</div>}
+                </div>
                 <PictureGrid
                     value={settings.randomVisualizerModePerSong ? RANDOM_VISUALIZER_CHOICE : visualizerMode}
                     options={modeOptions}

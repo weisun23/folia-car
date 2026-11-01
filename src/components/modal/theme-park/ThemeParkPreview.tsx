@@ -23,6 +23,7 @@ import type { LivePreviewContent } from '../../visualizer/preview/livePreviewFee
 import { Tooltip } from '../settings/kit';
 import { SAMPLE_COLOR_MOTION_CLASS, ThemeSampleButton, ThemeSampleCard, themeSampleVars } from './ThemeSample';
 import type { EditableMode } from './themeParkDraft';
+import { isAndroidCar } from '../../../android/nativeBridge';
 
 // src/components/modal/theme-park/ThemeParkPreview.tsx
 // The sample of the Theme Park editor: the draft theme through the same VisualizerRenderer the
@@ -129,11 +130,37 @@ const ThemePreview: React.FC<{
 }) => {
         const { t } = useTranslation();
         const pauseLabel = isPaused ? t('ui.playPreview') : t('ui.pausePreview');
+        const native = isAndroidCar();
+        const previewControls = (
+            <>
+                <PreviewSourceSwitch
+                    value={previewSource}
+                    onChange={onPreviewSourceChange}
+                    liveEmpty={previewSource === 'live' && liveContent === null}
+                    className={native ? 'relative inline-flex [&>div>div]:p-0' : 'absolute right-[60px] top-3 z-30 inline-flex'}
+                />
+                <Tooltip text={pauseLabel} className={native ? 'inline-flex' : 'absolute right-3 top-3 z-30 inline-flex'}>
+                    <button
+                        type="button"
+                        data-car-touch-target
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onTogglePause();
+                        }}
+                        aria-label={pauseLabel}
+                        className="st-t-fast grid h-8 w-8 place-items-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65"
+                    >
+                        {isPaused ? <Play size={14} className="translate-x-[1px]" fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
+                    </button>
+                </Tooltip>
+            </>
+        );
 
         return (
+            <>
             <SampleBox
                 ref={boxRef}
-                room="h-full"
+                room={native ? 'min-h-[160px] flex-1' : 'h-full'}
                 className="relative isolate overflow-hidden rounded-xl bg-[var(--ts-bg)] shadow-[0_0_0_1px_var(--st-line)]"
                 style={themeSampleVars(theme)}
             >
@@ -183,27 +210,11 @@ const ThemePreview: React.FC<{
                     </div>
                 </div>
 
-                <PreviewSourceSwitch
-                    value={previewSource}
-                    onChange={onPreviewSourceChange}
-                    liveEmpty={previewSource === 'live' && liveContent === null}
-                    className="absolute right-[60px] top-3 z-30 inline-flex"
-                />
-                <Tooltip text={pauseLabel} className="absolute right-3 top-3 z-30 inline-flex">
-                    <button
-                        type="button"
-                        data-car-touch-target
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onTogglePause();
-                        }}
-                        aria-label={pauseLabel}
-                        className="st-t-fast grid h-8 w-8 place-items-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65"
-                    >
-                        {isPaused ? <Play size={14} className="translate-x-[1px]" fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
-                    </button>
-                </Tooltip>
+                {!native && previewControls}
             </SampleBox>
+            {/* 原生预览保留完整画面，48px操作行单独占位。 */}
+            {native && <div className="flex min-h-12 shrink-0 items-center justify-end gap-2">{previewControls}</div>}
+            </>
         );
     };
 

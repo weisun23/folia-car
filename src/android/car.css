@@ -95,6 +95,20 @@ html[data-folia-car='true'] .st-window aside button { min-height: 48px !importan
 /* 工作窗口与主内容共用导航及系统栏可见区，避免左列和返回按钮落入根裁切区。 */
 html[data-folia-car='true'] [data-car-window-overlay] { max-width: 100%; max-height: 100%; }
 html[data-folia-car='true'] [data-car-settings-window] { max-width: 100% !important; max-height: 100% !important; }
+/* 标题、目标选择和保存操作按可用宽度换行，不能被固定64px首行或窗口裁切。 */
+html[data-folia-car='true'] [data-car-studio-window] { grid-template-rows: auto minmax(0, 1fr) !important; }
+html[data-folia-car='true'] [data-car-studio-header] { flex-wrap: wrap !important; min-height: 64px; padding-top: 8px; padding-bottom: 8px; }
+html[data-folia-car='true'] [data-car-studio-slot] { flex: 1 1 200px !important; flex-wrap: wrap !important; max-width: 100%; }
+html[data-folia-car='true'] [data-car-studio-slot]:empty { display: none !important; }
+html[data-folia-car='true'] [data-car-studio-actions] { flex: 0 1 auto !important; flex-wrap: wrap !important; min-width: 0; max-width: 100%; }
+@media (max-width: 599px) {
+    html[data-folia-car='true'] [data-car-studio-header] { display: grid !important; grid-template-columns: 48px minmax(0, 1fr) !important; }
+    html[data-folia-car='true'] [data-car-studio-title] { min-width: 0; max-width: 100%; overflow: hidden !important; text-overflow: ellipsis !important; }
+    html[data-folia-car='true'] [data-car-studio-slot],
+    html[data-folia-car='true'] [data-car-studio-actions] { grid-column: 1 / -1 !important; }
+}
+/* 预览和样式架有最小高度，短窗允许用户滚动左列，不能让下方选项落入隐藏裁切区。 */
+html[data-folia-car='true'] [data-car-studio-stage] { overflow-y: auto !important; }
 /* 只扩展明确控件的触摸外框，图标、Toggle轨道及内层span维持原比例。 */
 html[data-folia-car='true'] .st-window [data-car-touch-target],
 html[data-folia-car='true'] [data-car-search-workspace] [data-car-touch-target],
