@@ -20,7 +20,7 @@
 - [x] 原生恢复：MainActivity仅暂停后、恢复且有焦点/附着时补一次绘制；不重复WebView.onResume/resumeTimers，不reload/清缓存/伪造触摸/切软件层。
 - [x] 类型、缓存／网格／导航专项回归与匹配风险的真实HTTP／原生构建／测试／lint，不重复无关全量。
 - [x] 实包Android暂停→息屏3分钟→唤醒无触摸，确认画面、同一WebView标记、位置、仍暂停；结合受控HTTP确认重复访问不重新下载。
-- [ ] 更新README／验证记录，发布同签名car.13及SHA256到私有Release；保留car.12，核对服务端附件。
+- [x] 更新README／验证记录，发布同签名car.13及SHA256到私有Release；保留car.12，核对服务端附件。
 
 ## 依据
 
@@ -29,3 +29,5 @@
 - https://github.com/react-native-webview/react-native-webview/issues/3427 （相似症状的上游报告，不能当本项目或小米14已复现证据）
 
 阶段证据与设备边界见 [car.13记录](../../car/car13-phone-regression-2026-11-01.md)，小米白屏未复现，不把模拟器正常恢复视作原机修复证明。
+
+已完成代码、匹配风险的验证及私有发行附件校验；硬件原问题未复现的边界保留，须由用户小米14安装后回归。

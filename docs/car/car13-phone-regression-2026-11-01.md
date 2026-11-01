@@ -34,4 +34,11 @@
 
 ## 交付
 
-最终应用源码`2d86e7ae2a60157e22f77d72f85e74794bdbfca5`，包名io.github.weisun23.foliacar；Folia-Car-0.7.23-car.13-debug.apk，21,773,629字节，versionCode13，minSdk24／targetSdk36。SHA256：`bf1ac2a12fa50e845d1a35d8626adfec7998a2c39c02d9e909fa8d360a6edec7`。v2签名已验，证书SHA256仍为`c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`，可覆盖旧测试包。服务器附件校验完成后补充。本轮保留car.12及既有对照包。
+最终应用源码`2d86e7ae2a60157e22f77d72f85e74794bdbfca5`，包名io.github.weisun23.foliacar；Folia-Car-0.7.23-car.13-debug.apk，21,773,629字节，versionCode13，minSdk24／targetSdk36。SHA256：`bf1ac2a12fa50e845d1a35d8626adfec7998a2c39c02d9e909fa8d360a6edec7`。v2签名已验，证书SHA256仍为`c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`，可覆盖旧测试包。已发布私有[car.13测试包](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.13)，Release ID 430620670；草稿阶段与发布后均核对两附件大小／服务器SHA256，标签指向上述源码，非草稿、prerelease，仓库仍私有。
+
+| 附件 | 字节 | GitHub SHA256 |
+| --- | ---: | --- |
+| Folia-Car-0.7.23-car.13-debug.apk | 21,773,629 | bf1ac2a12fa50e845d1a35d8626adfec7998a2c39c02d9e909fa8d360a6edec7 |
+| Folia-Car-0.7.23-car.13-debug.apk.sha256 | 101 | ecf0bf004a316a82814f94f18b026bd50197d65435f12b9cf80969ad674716f4 |
+
+main与README已推送；小米14白屏仍明确待真机回归，不因发布而改成已修复结论。本轮保留car.12及既有对照包。
