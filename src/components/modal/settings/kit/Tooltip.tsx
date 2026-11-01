@@ -28,6 +28,9 @@ export const Tooltip: React.FC<TooltipProps> = ({ text, className, children }) =
     const anchorRef = useRef<HTMLSpanElement>(null);
     const labelRef = useRef<HTMLSpanElement>(null);
     const timerRef = useRef<number | undefined>(undefined);
+    const pointerFocusRef = useRef(false);
+    const supportsFocusVisible = typeof CSS !== 'undefined' && typeof CSS.supports === 'function'
+        && CSS.supports('selector(:focus-visible)');
     const [shown, setShown] = useState(false);
     // Where the label goes: known once the label is in the page and has its size.
     const [place, setPlace] = useState<PopoverPlace | null>(null);
@@ -84,12 +87,14 @@ export const Tooltip: React.FC<TooltipProps> = ({ text, className, children }) =
                 timerRef.current = window.setTimeout(show, KIT_MOTION.tooltipDelay * 1000);
             }}
             onMouseLeave={hide}
-            onMouseDown={hide}
+            onMouseDown={() => { pointerFocusRef.current = true; hide(); }}
+            onTouchStart={() => { pointerFocusRef.current = true; hide(); }}
             onFocus={(event) => {
                 // Only for the keyboard: a part that was clicked is focused too.
-                if (event.target.matches(':focus-visible')) show();
+                // 旧 WebView 不认识此选择器；组件自身的指针事件区分点击与键盘/程序焦点。
+                if (supportsFocusVisible ? event.target.matches(':focus-visible') : !pointerFocusRef.current) show();
             }}
-            onBlur={hide}
+            onBlur={() => { pointerFocusRef.current = false; hide(); }}
         >
             {children}
             {createPortal(

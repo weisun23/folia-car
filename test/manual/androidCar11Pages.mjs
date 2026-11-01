@@ -251,6 +251,24 @@ try {
         await wait(250);
         if (index === 4) assert(!await evaluate(() => /Always Show Window Control Buttons|Memory monitor|Desktop app only/.test(document.body.innerText)), '车机仍残留桌面设置');
     });
+    await page('settings-ai-form', async () => {
+        await settingsSection(2);
+        const provider = `document.querySelector('[data-settings-row="aiProvider"] [role="combobox"]')`;
+        const fold = `document.querySelector('[data-settings-row="aiProvider"]').closest('[data-settings-fold]').querySelector(':scope > button')`;
+        if (await evaluate(`(${fold}).getAttribute('aria-expanded')==='false'`)) await tap(fold, '展开AI配置');
+        await tap(provider, 'AI服务下拉框');
+        await poll(`!!document.querySelector('[role="listbox"]')`, 'AI服务列表未显示');
+        await checkpoint('ai-provider-dropdown');
+        const selected = `document.querySelector('[role="listbox"] [role="option"][aria-selected="true"]')`;
+        assert(await evaluate(`!!(${selected})`), 'AI服务列表没有当前值');
+        await tap(selected, '保留原AI服务');
+        assert(await evaluate(`!!document.querySelector('[data-settings-row="openaiApiKey"] input[type="password"], [data-settings-row="geminiApiKey"] input[type="password"]')`), 'AI密钥输入缺失');
+        await tap(`document.querySelector('[data-settings-row="openaiApiModel"] [role="combobox"], [data-settings-row="geminiApiModel"] [role="combobox"]')`, 'AI模型下拉框');
+        await poll(`!!document.querySelector('[role="listbox"]')`, 'AI模型列表未显示');
+        await checkpoint('ai-model-dropdown');
+        await tap(`document.querySelector('[role="listbox"] [role="option"][aria-selected="true"]')`, '保留原AI模型');
+        report.limitations.push('AI表单及下拉框实际点击，未填写密钥或调用真实AI服务。');
+    });
     for (const item of [
         { name: 'global-lyric-offset', pattern: 'Global Timing Offset|全局.*偏移' },
         { name: 'lyric-filter', pattern: 'Lyric Filtering|歌词过滤' },
@@ -327,8 +345,9 @@ try {
             await tap(`document.querySelector('[role="option"][data-row="${provider}"]')`, '平台-' + provider);
             await wait(700);
             if (provider === 'qq') {
-                const method = `Array.from(document.querySelectorAll('[role="dialog"] button')).find(e=>/^QQ scan$|^QQ扫码$/.test(e.textContent.trim()))`;
-                if (await evaluate(`!!(${method})`)) await tap(method, 'QQ扫码方式');
+                const method = `Array.from(document.querySelectorAll('[role="dialog"] button')).find(e=>/^QQ\\s*scan$|^QQ\\s*扫码$/.test(e.textContent.trim()))`;
+                await poll(`!!(${method})`, 'QQ扫码方式入口未出现', 10000);
+                await tap(method, 'QQ扫码方式');
             }
             if (!['ytm', 'youtube-music', 'spotify'].includes(provider)) {
                 const until = Date.now() + 12000;
