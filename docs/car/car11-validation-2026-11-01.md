@@ -71,4 +71,11 @@ API34的软件图形后端在主题工坊附近两次退出，宿主进程码为
 - 同包实测5秒空闲隐藏导航／操作栏，真实pointer触摸唤回；根层index0按系统返回进入Quickstep桌面，再启动原Activity，内存marker保持，证明本次暖恢复未重建WebView。模拟器不代表厂商杀进程后仍能保留内存。
 - 已移除AVD里的CAR10_AUDIT_TEMP外页样例并恢复Common、字号1.0、物理窗口尺寸；停止本轮模拟器。没有修改用户真机。
 
-原始报告／截图保留在忽略目录`release/qa/car11/`；逐页与逐样式脚本已入库。源代码独立审查未发现剩余阻断项。服务器附件发布与校验结果随后记录。
+原始报告／截图保留在忽略目录`release/qa/car11/`；逐页与逐样式脚本已入库。源代码独立审查未发现剩余阻断项。已发布私有[car.11测试版](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.11)。草稿阶段核对两附件大小／SHA256后发布，发布后再次核对：非草稿、prerelease、仓库仍私有、标签指向上述应用源码。
+
+| GitHub附件 | 字节 | 服务器SHA256 |
+| --- | ---: | --- |
+| Folia-Car-0.7.23-car.11-debug.apk | 21,772,240 | 98a8121e6121932c3ed8df98a26e9212bf69b8f8ff62c67d646a9298b8bf2559 |
+| Folia-Car-0.7.23-car.11-debug.apk.sha256 | 101 | e2305e4e710095ed856d3f3a9701e2404b43cca822623f3e9ba045fb44721380 |
+
+Release ID为430433301，APK附件ID为697681186，校验文件附件ID为697681207。main及README已推送，car.8／car.9／car.10发行版均保留，本轮没有删除历史包。
