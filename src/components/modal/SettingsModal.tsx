@@ -269,7 +269,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     const [showReleaseNotes, setShowReleaseNotes] = useState(false);
     const [, setAuthorClickCount] = useState(0);
     const [meowEasterEgg, setMeowEasterEgg] = useState<{ id: number; } | null>(null);
-    const shouldCloseModalOnSubviewBack = initialSubview !== null;
+    // car等分类入口仍有父设置页；只有从播放器直达二级工作窗时，返回才一并退出设置容器。
+    const shouldCloseModalOnSubviewBack = initialSubview !== null && !isSettingsSectionSubview(initialSubview);
 
     useEffect(() => {
         setActiveTab(initialTab);
@@ -752,8 +753,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             else if (showAiHelpPrompt) setShowAiHelpPrompt(false);
             else if (showGlobalLyricOffset) setShowGlobalLyricOffset(false);
             else if (showLyricFilterSettings) setShowLyricFilterSettings(false);
-            else if (showThemePark) setShowThemePark(false);
-            else if (showVisPlayground) setShowVisPlayground(false);
+            else if (showThemePark) { if (shouldCloseModalOnSubviewBack) onClose(); else setShowThemePark(false); }
+            else if (showVisPlayground) { if (shouldCloseModalOnSubviewBack) onClose(); else setShowVisPlayground(false); }
             else return false;
             return true;
         };
@@ -761,7 +762,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         return () => {
             if (window.__foliaCarCloseSettingsSubview === closeSubview) delete window.__foliaCarCloseSettingsSubview;
         };
-    }, [showReleaseNotes, showAiHelpPrompt, showGlobalLyricOffset, showLyricFilterSettings, showThemePark, showVisPlayground]);
+    }, [showReleaseNotes, showAiHelpPrompt, showGlobalLyricOffset, showLyricFilterSettings, showThemePark, showVisPlayground, shouldCloseModalOnSubviewBack, onClose]);
 
     // Escape reaches this window only with none of its four dialogs open: they are sheets, and an
     // open sheet takes the key on the document and stops it (shared/Sheet.tsx). A menu or a pick

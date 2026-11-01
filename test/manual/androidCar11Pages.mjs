@@ -154,7 +154,12 @@ try {
         const activity = run(['shell', 'dumpsys', 'activity', 'activities']);
         assert(/(?:topResumedActivity|mResumedActivity)[^\n]*documentsui/i.test(activity), '系统目录选择器未出现在前台');
         screenshot('system-folder-picker');
-        await back();
+        // 系统目录选择器的返回会逐级上行目录，直至离开选择器；不是应用内弹层的一次返回。
+        for (let level = 0; level < 5; level++) {
+            await back();
+            const current = run(['shell', 'dumpsys', 'activity', 'activities']);
+            if (!/(?:topResumedActivity|mResumedActivity)[^\n]*documentsui/i.test(current)) break;
+        }
         await poll(`!document.hidden&&!!document.querySelector('[data-car-navigation]')`, '系统目录选择器返回后应用未恢复');
     });
     await page('home-workspaces', async () => {
@@ -221,7 +226,7 @@ try {
         await tap(`Array.from(document.querySelectorAll('.st-row')).find(e=>new RegExp(${JSON.stringify(item.pattern)}).test(e.textContent))`, item.name);
         await poll(`document.querySelectorAll('[role="dialog"]').length>${before}`, '歌词二级窗口未打开');
         await wait(650); await checkpoint(item.name + '-open'); await back();
-        await poll(`!!document.querySelector('.st-window aside nav')`, '二级窗口返回后设置页消失');
+        await poll(`!!document.querySelector('.st-window aside nav')&&document.querySelectorAll('[role="dialog"]').length===${before}`, '二级窗口返回后设置页消失或子窗口未关闭');
     });
     await page('lyrics-editor', async () => {
         await settingsSection(2);
@@ -233,15 +238,27 @@ try {
         await checkpoint('font-picker');
         await back();
         await poll(`!!document.querySelector('[data-car-studio-window]')&&!document.querySelector('[data-car-studio-window] [role="dialog"]')`, '字体窗口返回越层退出');
+        for (const tab of ['Subtitle', 'Background', 'Lyrics']) {
+            await tap(`Array.from(document.querySelectorAll('[data-car-studio-window] [role="tab"]')).find(e=>e.textContent.trim()===${JSON.stringify(tab)})`, '歌词设置-' + tab);
+            await wait(250); await checkpoint('lyrics-settings-' + tab.toLowerCase());
+        }
         const backButton = `Array.from(document.querySelectorAll('[data-car-studio-window] header button')).find(e=>/Back|返回/.test(e.getAttribute('aria-label')||''))`;
         await tap(backButton, '歌词窗口返回');
         await poll(`!document.querySelector('[data-visualizer-preview-box]')`, '歌词窗口返回没有关闭');
+        assert(await evaluate(`!!document.querySelector('.st-window aside nav')`), '歌词窗口返回越层退出设置');
     });
     await page('theme-park', async () => {
         await settingsSection(2);
         await tap(`Array.from(document.querySelectorAll('.st-row')).find(e=>/Open Theme Park|主题工坊/.test(e.textContent))`, '主题工坊');
         await poll(`!!document.querySelector('[data-car-studio-window]')`, '主题工坊未打开');
-        await wait(1000); await checkpoint('theme-park-open'); await back();
+        await wait(1000); await checkpoint('theme-park-open');
+        const tabs = await evaluate(() => Array.from(document.querySelectorAll('[data-car-studio-window] [role="tab"]')).map(e => e.textContent.trim()));
+        for (let index = 0; index < tabs.length; index++) {
+            await tap(`document.querySelectorAll('[data-car-studio-window] [role="tab"]')[${index}]`, '主题工坊-' + index);
+            await wait(250); await checkpoint('theme-park-tab-' + index);
+        }
+        await back();
+        await poll(`!document.querySelector('[data-car-studio-window]')&&!!document.querySelector('.st-window aside nav')`, '主题工坊返回越层退出设置');
     });
     await page('settings-cache-confirmation', async () => {
         await settingsSection(3);
