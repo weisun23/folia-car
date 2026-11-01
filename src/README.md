@@ -20,13 +20,15 @@ car.9 的 Android 固定入口在 `android/CarNavigation.tsx`，布局在 `andro
 
 car.10的返回在 `android/backNavigation.ts`／MainActivity，空闲显隐在 `android/useCarIdleControls.ts`；封面网格为 `library/suites/grid/shared/AndroidCoverGrid.tsx`，缓存hook为 `hooks/useAndroidCachedCover.ts`。集中播放栏为 `components/floating-player/CarPlayerControls.tsx`，AI配置／协议为 `android/aiSettings.ts`／`aiClient.ts`与原生EncryptedAiSettings。15歌词／7背景沿原registry按需加载；Native选项只绘制glyph。
 
+car.11的旧核转场兼容位于 `components/visualizer/styleTransition/layerTransition.ts`，GPU能力与提示回退位于 `android/visualizerSupport.ts`；设置遮挡时主Renderer卸载、Diorama按需绘制。窗口可见区／48px触控／手机页签布局仍集中在 `android/car.css`，短窗封面按列表实测高度紧凑展示。逐页脚本见 `test/manual/androidCar11Pages.mjs` 和 `androidCar11Styles.mjs`；验证条件见 [car.11记录](../docs/car/car11-validation-2026-11-01.md)。
+
 普通应用的主要装配关系：
 
 ```text
 App.tsx
   -> AppShell（窗口 chrome + audio 节点）
   -> Home（GridViewOverlayHost + Grid3D）
-  -> VisualizerRenderer（Classic／Still + 静态配色背景）
+  -> VisualizerRenderer（15种歌词／7种背景按需加载，旧GPU明确提示后回退）
   -> AppOverlays（搜索、浮动控制、debug；car.8 已补回挂载）
   -> PlayerPanel（UnifiedPanel 的 app-level model）
   -> AppDialogs（设置、歌词匹配、替代歌曲、toast 等）

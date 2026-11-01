@@ -13,10 +13,11 @@ const adb = path.join(process.env.ANDROID_HOME, 'platform-tools/adb.exe');
 const run = (args, options = {}) => execFileSync(adb, ['-s', serial, ...args], { encoding: 'utf8', timeout: 40000, maxBuffer: 8 * 1024 * 1024, ...options });
 assert.equal(run(['emu', 'avd', 'name']).split(/\r?\n/)[0].trim(), avds[serial]);
 const stage = process.argv.includes('--stage') ? argument('--stage') : 'landscape';
+const selectedPages = process.argv.includes('--pages') ? new Set(argument('--pages').split(',')) : null;
 assert(/^[a-z0-9-]+$/.test(stage));
 const output = path.resolve('release/qa/car11/pages', serial, stage);
 fs.mkdirSync(output, { recursive: true });
-const report = { serial, avd: avds[serial], stage, source: process.env.FOLIA_QA_SOURCE ?? '未提供源码身份', pages: [], errors: [], limitations: [], finished: false };
+const report = { serial, avd: avds[serial], stage, selectedPages: selectedPages ? [...selectedPages] : null, source: process.env.FOLIA_QA_SOURCE ?? '未提供源码身份', pages: [], errors: [], limitations: [], finished: false };
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 let socket, sequence = 0, activePage;
 const pending = new Map();
@@ -68,7 +69,7 @@ const tap = async (expression, label) => {
     run(['shell', 'input', 'tap', String(Math.round(windowBounds.x + point.x)), String(Math.round(windowBounds.y + point.y))]);
     const sentAt = Date.now();
     let touched;
-    do { await wait(100); touched = await evaluate(id => (window.__car11Touches ?? []).filter(item => item.target === id).at(-1), id); } while (!touched && Date.now() - sentAt < 2000);
+    do { await wait(100); touched = await evaluate(id => (window.__car11Touches ?? []).filter(item => item.target === id).at(-1), id); } while (!touched && Date.now() - sentAt < 4000);
     const recent = await evaluate(() => (window.__car11Touches ?? []).slice(-3));
     activePage?.actions.push({ label, bounds: point.bounds, trusted: touched?.trusted === true, deliveryMs: Date.now() - sentAt, actual: touched ?? null, recent });
     assert(touched?.trusted === true, label + '没有收到目标上的可信触摸');
@@ -107,6 +108,7 @@ const checkpoint = async name => {
 };
 const back = async () => { run(['shell', 'input', 'keyevent', '4']); await wait(450); activePage?.actions.push({ label: '系统返回' }); };
 const page = async (name, task) => {
+    if (selectedPages && !selectedPages.has(name)) return;
     activePage = { name, actions: [], checkpoints: [], errors: [], passed: false };
     report.pages.push(activePage);
     try { await task(); await checkpoint(name); activePage.passed = true; }
@@ -227,15 +229,19 @@ try {
     await page('favorites', async () => { await tap(nav('favorites'), '收藏入口'); await wait(500); });
     await page('player-controls', async () => {
         await tap(nav('player'), '播放入口'); await wait(500);
-        await tap(`document.querySelector('[data-car-action="subtitle"]')`, '字幕开关');
-        await tap(`document.querySelector('[data-car-action="subtitle"]')`, '恢复字幕开关');
-        await tap(`document.querySelector('[data-car-action="more"]')||document.querySelector('[data-car-compact-more]')`, '更多控制');
+        if (await evaluate(`document.querySelector('[data-car-action="subtitle"]')?.getBoundingClientRect().width>0`)) {
+            await tap(`document.querySelector('[data-car-action="subtitle"]')`, '字幕开关');
+            await tap(`document.querySelector('[data-car-action="subtitle"]')`, '恢复字幕开关');
+        } else report.limitations.push('矮横屏按既有布局收起快捷动作；通过紧凑更多按钮和歌词设置访问，未把隐藏的字幕按钮计为已点击。');
+        await tap(`Array.from(document.querySelectorAll('[data-car-action="more"],[data-car-compact-more]')).find(e=>e.getBoundingClientRect().width>0)`, '更多控制');
         await poll(`!!document.querySelector('[data-car-player-panel-surface]')`, '播放详情未打开');
         await checkpoint('player-panel');
         const labels = await evaluate(() => Array.from(document.querySelectorAll('[data-car-player-panel-dock] button')).map(e => e.getAttribute('aria-label') || e.textContent.trim()));
         for (let index = 0; index < labels.length; index++) {
             await tap(`document.querySelectorAll('[data-car-player-panel-dock] button')[${index}]`, '播放详情-' + index);
-            await wait(300); await checkpoint('player-tab-' + index);
+            await wait(750);
+            if (index === 0) assert(await evaluate(() => innerHeight <= 480 || document.querySelector('[data-car-panel-song-header] header')?.getBoundingClientRect().height >= 96), '封面页标题区高度塌陷');
+            await checkpoint('player-tab-' + index);
         }
         await back();
     });

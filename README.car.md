@@ -17,19 +17,19 @@
 
 ## 当前状态
 
-本轮为 `0.7.23-car.10` 功能测试版，保留官方历史与包名 `io.github.weisun23.foliacar`。系统返回逐层处理、根返回保留页面，自动切歌维持浏览界面；封面纵向缓存平铺，可切列表／展开。播放页5秒空闲隐藏、触摸唤回，控制集中。设置控件、预览与Android AI配置／请求已补齐，15歌词／7背景按需加载，默认轻量。范围与条件见 [car.10记录](docs/car/car10-feedback-2026-10-31.md)。HiFi、模组、教程、社区和时间线等移除状态保留。
+本轮为 `0.7.23-car.11` 功能测试版，保留官方历史与包名 `io.github.weisun23.foliacar`。系统返回逐层处理、根返回保留页面，自动切歌维持浏览界面；封面纵向缓存平铺，可切列表／展开。播放页5秒空闲隐藏、触摸唤回，控制集中。设置控件、预览与Android AI配置／请求已补齐，15歌词／7背景按需加载，默认轻量。本轮另修复旧核转场透明、DOM／Canvas缺失API、工作窗和弹层遮挡、返回越层、触控框、手机及短窗图库；设置预览不再与主视觉层重复绘制。实际范围与条件见 [car.11记录](docs/car/car11-validation-2026-11-01.md)。HiFi、模组、教程、社区和时间线等移除状态保留。
 
-历史实现见 [首版记录](docs/car/implementation-status.md)，当前以car.10验证为准。真实车机长期运行、账号及会员仍待验收。AI可填写自己的HTTPS服务、模型与Key，保存后选“AI推断”来源；无Key可用封面取色、预置及已保存主题。
+历史实现见 [首版记录](docs/car/implementation-status.md)，当前以car.11验证为准。真实车机长期运行、账号及会员仍待验收。AI可填写自己的HTTPS服务、模型与Key，保存后选“AI推断”来源；无Key可用封面取色、预置及已保存主题。
 
 car.7 补测确认的搜索覆盖层缺失、暂停／结束后重新选歌只加载不播放，已在 car.8 修复，并实际验证搜索结果与恢复后起播／下一首。
 
 汽水已通过实际匿名音频解析与 Native Media3 解码／进度验证；真实扫码、会员权限和实车仍待验收。波点的匿名搜索和二维码通道保留。QQ 已补齐新版 SDK 网络通路，真实账号播放未在开发机验收。汽水特定在线收藏封面尚未复现，不宣称全部修复。YouTube 前台视频实播、Spotify Client ID 的原有限制保留。
 
-早期网络、封面、触控修复见 [car.5记录](docs/car/car5-feedback-2026-10-30.md)。本轮以car.10记录为准；旧内核／模拟器GPU经过见 [car.4记录](docs/car/android-compatibility-2026-10-30.md)，不代表实车已通过。
+早期网络、封面、触控修复见 [car.5记录](docs/car/car5-feedback-2026-10-30.md)。本轮以car.11记录为准；旧内核／模拟器GPU经过见 [car.4记录](docs/car/android-compatibility-2026-10-30.md)，不代表实车已通过。
 
 ## 安装与使用
 
-本轮安装包：[car.10 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.10)，保留 [car.9](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.9) 对照。私有下载需有权限GitHub账号，附件含APK及SHA256，同签名可覆盖安装。未自动再删其他版本；旧归档见 [记录](docs/car/release-archive-2026-10-31.md)。
+本轮安装包：[car.11 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.11)，保留 car.8／car.9／car.10 对照。私有下载需有权限GitHub账号，附件含APK及SHA256，同签名可覆盖安装。未自动再删其他版本；旧归档见 [记录](docs/car/release-archive-2026-10-31.md)。
 
 car.4 保留原生启动诊断：若仍无法启动，可在诊断页读取实际 Android／WebView 信息。不要把尚未取得的实车信息推定为模拟器版本。
 

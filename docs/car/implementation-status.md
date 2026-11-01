@@ -1,6 +1,6 @@
 # 平板车机版首版实现状态
 
-**当前 car.10 功能测试版。** 返回保留页面、纵向缓存封面、沉浸播放、控件／预览、Android AI及完整官方样式恢复见 [car.10 记录](car10-feedback-2026-10-31.md)。固定入口及此前精简见 [car.9 记录](car9-operation-2026-10-31.md)；旧发行页清理见 [归档记录](release-archive-2026-10-31.md)。搜索／起播修复见 [car.8 记录](car8-core-fixes-2026-10-31.md)，轻量视觉见 [car.7 记录](car7-lightweight-2026-10-31.md)，电脑功能删除见 [car.6 记录](car6-source-removal-2026-10-30.md)，网络／封面／触控修复见 [car.5 记录](car5-feedback-2026-10-30.md)，旧内核边界见 [car.4 记录](android-compatibility-2026-10-30.md)。以下保留 car.1～car.3 历史状态，“当前包”“未兼容 74”等均指当时版本，不作为 car.10 验收结论。
+**当前 car.11 功能测试版。** 旧核透明／API、布局／返回／触控与实际逐页检查见 [car.11记录](car11-validation-2026-11-01.md)。 返回保留页面、纵向缓存封面、沉浸播放、控件／预览、Android AI及完整官方样式恢复见 [car.10 记录](car10-feedback-2026-10-31.md)。固定入口及此前精简见 [car.9 记录](car9-operation-2026-10-31.md)；旧发行页清理见 [归档记录](release-archive-2026-10-31.md)。搜索／起播修复见 [car.8 记录](car8-core-fixes-2026-10-31.md)，轻量视觉见 [car.7 记录](car7-lightweight-2026-10-31.md)，电脑功能删除见 [car.6 记录](car6-source-removal-2026-10-30.md)，网络／封面／触控修复见 [car.5 记录](car5-feedback-2026-10-30.md)，旧内核边界见 [car.4 记录](android-compatibility-2026-10-30.md)。以下保留 car.1～car.3 历史状态，“当前包”“未兼容 74”等均指当时版本，不作为 car.11 验收结论。
 
 验证日期：2026-10-29。官方基线：`7a5f975e337e5ba13f55d72b5bc68983bf41c379`，版本 0.7.23。当前统一使用 `main` 主分支；原 `feat/android-car` 的全部提交与官方历史已保留到主分支。
 
