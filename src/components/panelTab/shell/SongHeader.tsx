@@ -6,6 +6,7 @@ import { getProviderSongMetadata } from '../../../services/onlineMusic/songMetad
 import { getSizedCoverUrl } from '../../../utils/coverUrl';
 import { LikeButton, type SongLike } from './LikeButton';
 import { useMeasuredSize } from './useMeasuredSize';
+import { isAndroidCar } from '../../../android/nativeBridge';
 
 // src/components/panelTab/shell/SongHeader.tsx
 // The playing song at the top of the panel. On the cover tab it is the large cover with what the
@@ -40,12 +41,16 @@ const SongHeader: React.FC<SongHeaderProps> = ({ isBig, currentSong, coverUrl, l
     // The large cover is a square as wide as the panel's inside (100cqw), and lower where the
     // window leaves less: --pn-room is the height PanelShell can give this header.
     const underPx = COVER_GAP_PX + under.height;
-    const coverHeight = `clamp(${MIN_COVER_PX}px, calc(var(--pn-room) - ${underPx}px), 100cqw)`;
+    // 旧核无法解析内联clamp/cqw/dvh；under左右各缩进4px，复用测量恢复内宽，外层继续滚动。
+    const legacyCover = isAndroidCar() && (typeof CSS === 'undefined' || !CSS.supports('height', 'clamp(96px, 100px, 100cqw)') || !CSS.supports('height', '100dvh'));
+    const coverPx = Math.max(MIN_COVER_PX, under.width + 8);
+    const coverHeight = legacyCover ? `${coverPx}px` : `clamp(${MIN_COVER_PX}px, calc(var(--pn-room) - ${underPx}px), 100cqw)`;
+    const headerHeight = legacyCover ? coverPx + underPx : `calc(${coverHeight} + ${underPx}px)`;
 
     return (
         <header
             className="st-t-unfold relative shrink-0 overflow-hidden transition-[height]"
-            style={{ height: isBig ? `calc(${coverHeight} + ${underPx}px)` : FOLDED_PX }}
+            style={{ height: isBig ? headerHeight : FOLDED_PX }}
         >
             <div
                 onClick={isBig ? undefined : onShowCover}
