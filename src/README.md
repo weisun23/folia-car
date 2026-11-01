@@ -22,6 +22,8 @@ car.10的返回在 `android/backNavigation.ts`／MainActivity，空闲显隐在 
 
 car.11的旧核转场兼容位于 `components/visualizer/styleTransition/layerTransition.ts`，GPU能力与提示回退位于 `android/visualizerSupport.ts`；设置遮挡时主Renderer卸载、Diorama按需绘制。窗口可见区／48px触控／手机页签布局仍集中在 `android/car.css`，短窗封面按列表实测高度紧凑展示。逐页脚本见 `test/manual/androidCar11Pages.mjs` 和 `androidCar11Styles.mjs`；验证条件见 [car.11记录](../docs/car/car11-validation-2026-11-01.md)。
 
+car.12的设备浏览方式在 `stores/useHomeLayoutSettingsStore.ts` 的 `androidLibraryView`，首页沿用GridMap、集合沿用四向hex网格；grid保留AndroidCoverGrid。Android设置容器仍复用SettingsModal，但呈现完整页面，首页保留会话并暂停不可见绘制／封面排队；Map本地层接入既有原生返回入口。详见 [car.12记录](../docs/car/car12-settings-wall-2026-11-01.md)。
+
 普通应用的主要装配关系：
 
 ```text
