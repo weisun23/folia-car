@@ -676,6 +676,7 @@ export default {
       "settings-custom-shortcut": { "title": "Custom shortcuts", "description": "Jump to the custom keyboard shortcut bindings" },
       "settings-grid-action-button": { "title": "Grid action button", "description": "Jump to what the grid action button slides to" },
       "settings-pinned-commands": { "title": "Pinned command slots", "description": "Choose the three commands pinned in the palette" },
+      "settings-library-view": {"title": "Default library view", "description": "Choose the cover wall or lighter vertical grid"},
       "settings-home-tabs": { "title": "Home tab visibility", "description": "Choose which tabs the home screen shows" },
       "home-card-position-toggle": { "title": "Remember home card position", "description": "Toggle restoring each home section to its last card" },
       "settings-playback-entry-view": { "title": "Play opens", "description": "Jump to which view pressing play opens" },
@@ -1998,6 +1999,10 @@ export default {
     "libraryWallWindowsDesc": "How many of the 12 tiles in each block are windows.",
     "libraryWallWindowsOption": "{{count}} of 12 tiles ({{percent}}%)",
 
+    "androidLibraryView": "Default library view",
+    "androidLibraryViewDesc": "Pan the cover wall in all four directions, or use the lighter vertical grid. Changes apply now and are remembered on this device.",
+    "androidLibraryViewWall": "Cover wall",
+    "androidLibraryViewGrid": "Vertical grid",
     "homeTabsVisibility": "Top Capsule Entries",
     "rememberHomeCardPosition": "Remember home card position",
     "rememberHomeCardPositionDesc": "Return to the last card in each section when switching tabs or leaving the player. Positions are kept until you close or reload the app.",

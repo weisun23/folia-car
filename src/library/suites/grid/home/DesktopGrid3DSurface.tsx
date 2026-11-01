@@ -15,6 +15,7 @@ import { getLibraryDirectorySession, useLibraryDirectorySessionStore } from '../
 import { useHomeCardPosition } from '../../../../hooks/useHomeCardPosition';
 import { isAndroidCar } from '../../../../android/nativeBridge';
 import { AndroidCoverGrid } from '../shared/AndroidCoverGrid';
+import { useHomeLayoutSettingsStore } from '../../../../stores/useHomeLayoutSettingsStore';
 
 // src/library/suites/grid/home/DesktopGrid3DSurface.tsx
 // Shared desktop home surface that keeps Grid3D slider and GridMap controls visually consistent.
@@ -76,6 +77,9 @@ export const DesktopGrid3DSurface: React.FC<DesktopGrid3DSurfaceProps> = ({
     batchConfig,
 }) => {
     const isCar = isAndroidCar();
+    const androidLibraryView = useHomeLayoutSettingsStore(state => state.androidLibraryView);
+    const useAndroidGrid = isCar && androidLibraryView === 'grid';
+    const useAndroidWall = isCar && !useAndroidGrid;
     // GridMap 就是网格里「打开着的目录」（core 的目录会话 store 记着打开的是哪个，见 useLibraryDirectorySessionStore）：
     // 打开地图 = openDirectory，关掉地图 = closeDirectory（退场动画结束之后：地图还在淡出，筛选结果不能先跳回全部；
     // 关掉时的 key 记下来，退场期间换了 section 也关对的那个）。挂载不算打开、卸载不算关闭——换 suite 卸载网格时
@@ -94,8 +98,8 @@ export const DesktopGrid3DSurface: React.FC<DesktopGrid3DSurfaceProps> = ({
     }, []);
     // 地图开着时换了目录（切 section）：新目录成为打开着的那个（之前的随之关掉，与原先换 key 丢筛选一致）。
     useEffect(() => {
-        if (showGridMap) useLibraryDirectorySessionStore.getState().openDirectory(directoryKey);
-    }, [directoryKey, showGridMap]);
+        if (showGridMap || useAndroidWall) useLibraryDirectorySessionStore.getState().openDirectory(directoryKey);
+    }, [directoryKey, showGridMap, useAndroidWall]);
     const openGridMap = useCallback(() => {
         const store = useLibraryDirectorySessionStore.getState();
         // 退场还没结束就重新打开：上一次的关闭照样算数（会话丢掉，新地图从空会话开始）。
@@ -138,9 +142,45 @@ export const DesktopGrid3DSurface: React.FC<DesktopGrid3DSurfaceProps> = ({
         if (sourceIndex >= 0) onFocusedIndexChange(sourceIndex);
         onSelect(item, sourceIndex >= 0 ? sourceIndex : index);
     };
+    const directoryItems = useMemo(() => (useAndroidWall || showGridMap ? items.map(item => ({
+        // 虚拟「全部歌曲」保留文件夹契约，标题与路径仍由原目录卡片规则生成。
+        ...homeCardToDirectoryItem({ ...item, name: typeof item.name === 'string' || typeof item.name === 'number' ? String(item.name) : '' }),
+        rawCollection: item,
+    })) : []), [items, showGridMap, useAndroidWall]);
+
+    // 默认封面墙复用原目录的四向视口、列表及管理面板，车机直接在首页打开集合。
+    const directoryMap = (
+        <GridMap
+            key={useAndroidWall ? directoryKey : undefined}
+            embedded={useAndroidWall}
+            directoryKey={directoryKey}
+            declaredHomeActions={declaredHomeActions}
+            title={title}
+            items={directoryItems}
+            initialFocusedIndex={focusedIndex}
+            onBack={closeGridMap}
+            onSelectCollection={(collection, index) => {
+                if (!useAndroidWall) closeGridMap();
+                onFocusedIndexChange(index);
+                if (useAndroidWall) onSelect(collection, index);
+            }}
+            onActivateCollection={(collection, index) => {
+                if (!useAndroidWall) closeGridMap();
+                onFocusedIndexChange(index);
+                onSelect(collection, index);
+            }}
+            onFocusedIndexChange={useAndroidWall ? onFocusedIndexChange : undefined}
+            isInteractive={isInteractive}
+            theme={theme}
+            isDaylight={isDaylight}
+            hiddenIds={hiddenPlaylistIds}
+            onTogglePlaylistHidden={togglePlaylistHidden}
+            batchConfig={batchConfig}
+        />
+    );
 
     return (
-        <div data-car-home-gallery={isCar ? '' : undefined} className="w-full h-full min-h-0 flex flex-col justify-center relative">
+        <div data-car-home-gallery={isCar ? '' : undefined} data-car-library-view={isCar ? androidLibraryView : undefined} className="w-full h-full min-h-0 flex flex-col justify-center relative">
             {/* One row under the home header, on the header's own max-w-7xl grid so it shares its
                 centre line: the second-level capsule (the map of all cards, then the collection
                 types) sits right under the header's view capsule, the library actions on the right
@@ -189,7 +229,7 @@ export const DesktopGrid3DSurface: React.FC<DesktopGrid3DSurfaceProps> = ({
                 <div data-car-home-gallery-content className="relative flex-1 min-h-0">
                     {isLoading || visibleItems.length === 0 ? (
                         <div className="flex h-full items-center justify-center opacity-60">{emptyMessage || title}</div>
-                    ) : (
+                    ) : useAndroidWall ? directoryMap : (
                         <AndroidCoverGrid
                             key={focusMemoryScope || directoryKey}
                             items={visibleItems}
@@ -213,41 +253,7 @@ export const DesktopGrid3DSurface: React.FC<DesktopGrid3DSurfaceProps> = ({
             />}
 
             <AnimatePresence onExitComplete={handleGridMapExitComplete}>
-                {showGridMap && !isCar && (
-                    <GridMap
-                        directoryKey={directoryKey}
-                        declaredHomeActions={declaredHomeActions}
-                        title={title}
-                        // 文件夹卡的描述是它的名称（路径）——虚拟的「全部歌曲」也一样，标题下一行照旧是
-                        // 「All Songs / 全部歌曲」。path 只给真实文件夹（契约：虚拟条目没有路径）；GridMap 的卡片
-                        // 按 resolveGridMapFolderLabel 把虚拟文件夹的名称放在路径的位置（含「本目录 N 首」）。
-                        // 规则在 core/directory/directoryItems，TUI 的目录列表用同一条。
-                        items={items.map(item => ({
-                            ...homeCardToDirectoryItem({
-                                ...item,
-                                name: typeof item.name === 'string' || typeof item.name === 'number' ? String(item.name) : '',
-                            }),
-                            rawCollection: item,
-                        }))}
-                        initialFocusedIndex={focusedIndex}
-                        onBack={closeGridMap}
-                        onSelectCollection={(_, index) => {
-                            closeGridMap();
-                            onFocusedIndexChange(index);
-                        }}
-                        onActivateCollection={(collection, index) => {
-                            closeGridMap();
-                            onFocusedIndexChange(index);
-                            onSelect(collection, index);
-                        }}
-                        isInteractive={isInteractive}
-                        theme={theme}
-                        isDaylight={isDaylight}
-                        hiddenIds={hiddenPlaylistIds}
-                        onTogglePlaylistHidden={togglePlaylistHidden}
-                        batchConfig={batchConfig}
-                    />
-                )}
+                {showGridMap && !isCar && directoryMap}
             </AnimatePresence>
         </div>
     );

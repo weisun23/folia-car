@@ -676,6 +676,7 @@ export default {
       "settings-custom-shortcut": { "title": "Pintasan khusus", "description": "Langsung ke pengaturan pintasan papan ketik khusus" },
       "settings-grid-action-button": { "title": "Tombol aksi kisi", "description": "Langsung ke pengaturan target geser tombol aksi kisi" },
       "settings-pinned-commands": { "title": "Slot perintah tersemat", "description": "Pilih tiga perintah yang disematkan di panel perintah" },
+      "settings-library-view": {"title": "Tampilan pustaka default", "description": "Pilih dinding sampul atau kisi vertikal yang lebih ringan"},
       "settings-home-tabs": { "title": "Tampilan tab beranda", "description": "Pilih tab mana yang ditampilkan di layar beranda" },
       "home-card-position-toggle": { "title": "Ingat posisi kartu beranda", "description": "Aktifkan atau nonaktifkan pemulihan kartu terakhir di setiap bagian beranda" },
       "settings-playback-entry-view": { "title": "Tampilan saat diputar", "description": "Langsung ke pengaturan tampilan yang dibuka saat menekan putar" },
@@ -1998,6 +1999,10 @@ export default {
     "libraryWallWindowsDesc": "Berapa dari 12 ubin di setiap blok yang menjadi jendela.",
     "libraryWallWindowsOption": "{{count}} dari 12 ubin ({{percent}}%)",
 
+    "androidLibraryView": "Tampilan pustaka default",
+    "androidLibraryViewDesc": "Geser dinding sampul ke empat arah, atau gunakan kisi vertikal yang lebih ringan. Perubahan langsung berlaku dan disimpan di perangkat ini.",
+    "androidLibraryViewWall": "Dinding sampul",
+    "androidLibraryViewGrid": "Kisi vertikal",
     "homeTabsVisibility": "Entri Top Capsule",
     "rememberHomeCardPosition": "Ingat posisi kartu beranda",
     "rememberHomeCardPositionDesc": "Kembali ke kartu terakhir di setiap bagian saat berpindah tab atau keluar dari pemutar. Posisi disimpan hingga aplikasi ditutup atau dimuat ulang.",

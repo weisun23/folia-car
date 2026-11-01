@@ -38,6 +38,7 @@ export const settingsCommands: CommandPaletteCommand[] = [
     createSettingsAnchorCommand('settings-grid-card-style', 'Grid card style', 'Jump to how the home grid draws its cards', ['card style', 'polaroid', 'grid style', '卡片样式'], 'grid3dCardStyle', GRID_ONLY),
     createSettingsCommand('settings-general', 'General settings', 'Open general app preferences', ['general', 'language settings', 'locale', '通用', '语言'], 'options', 'general'),
     createSettingsAnchorCommand('settings-home-tabs', 'Home tab visibility', 'Choose which tabs the home screen shows', ['hide tabs', 'home tabs', '首页标签'], 'homeTabsVisibility'),
+    createSettingsAnchorCommand('settings-library-view', 'Default library view', 'Choose the cover wall or lighter vertical grid', ['cover wall', 'vertical grid', 'four directions', '封面墙', '纵向网格'], 'androidLibraryView', { isAvailable: () => isAndroidCar() }),
     createToggleCommand(
         'home-card-position-toggle',
         'settings',

@@ -13,7 +13,8 @@ import { omni } from '../../../../services/onlineMusic/omni';
 import { useGridViewSettingsStore } from '../../../../stores/useGridViewSettingsStore';
 import { useHomeLayoutSettingsStore } from '../../../../stores/useHomeLayoutSettingsStore';
 import { useOnlineProviderAccountStore } from '../../../../stores/useOnlineProviderAccountStore';
-import { Button, Chips, Group, PictureChoice, Reveal, Row, Slider, Toggle, option, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
+import { isAndroidCar } from '../../../../android/nativeBridge';
+import { Button, Chips, Group, PictureChoice, Reveal, Row, Segmented, Slider, Toggle, option, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
 import { GridCardsPreview, HomeCardStylePicture } from './pictures';
 
 // src/components/modal/settings/pages/HomePage.tsx
@@ -30,6 +31,7 @@ const GRID: SettingsGroupDef = { id: 'gridViewCardSettings', titleKey: 'options.
 const GRID_ONLY = { available: isGridLibraryActive };
 
 const O = {
+    androidLibraryView: option(HOME, 'androidLibraryView', 'options.androidLibraryView', { available: isAndroidCar }),
     tabs: option(HOME, 'homeTabsVisibility', 'options.homeTabsVisibility'),
     tabPlaylist: option(HOME, 'showHomeTabPlaylist', 'options.showHomeTabPlaylist'),
     tabRadio: option(HOME, 'showHomeTabRadio', 'options.showHomeTabRadio'),
@@ -52,6 +54,8 @@ const HomePage: React.FC = () => {
     const { t } = useTranslation();
     const isGridActive = useIsGridLibraryActive();
     const home = useHomeLayoutSettingsStore(useShallow(state => ({
+        androidLibraryView: state.androidLibraryView,
+        setAndroidLibraryView: state.handleSetAndroidLibraryView,
         tabPlaylist: state.showHomeTabPlaylist,
         tabRadio: state.showHomeTabRadio,
         tabAlbums: state.showHomeTabAlbums,
@@ -85,6 +89,14 @@ const HomePage: React.FC = () => {
     return (
         <>
             <Group def={HOME}>
+                {isAndroidCar() && (
+                    <Row option={O.androidLibraryView} note={t('options.androidLibraryViewDesc')}>
+                        <Segmented value={home.androidLibraryView} options={[
+                            { value: 'wall', label: t('options.androidLibraryViewWall') },
+                            { value: 'grid', label: t('options.androidLibraryViewGrid') },
+                        ]} onChange={home.setAndroidLibraryView} />
+                    </Row>
+                )}
                 {/* The entries are one option: one row, a chip for each, named and ordered as the home screen has them. */}
                 <Row option={O.tabs}>
                     <Chips

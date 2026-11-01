@@ -48,6 +48,7 @@ import {
 import ActiveGridMarker from '../shared/ActiveGridMarker';
 import { createLazyGridItems } from './lazyGridItems';
 import { AndroidCoverGrid } from '../shared/AndroidCoverGrid';
+import { useHomeLayoutSettingsStore } from '../../../../stores/useHomeLayoutSettingsStore';
 import {
     applyHexCardFrameStyles,
     computeHexCardFrame,
@@ -320,12 +321,14 @@ export const GridView: React.FC<GridViewProps> = ({
     });
 
     useEffect(() => {
+        if (!isInteractive) return;
         const element = containerRef.current;
         if (!element) return;
 
         const updateContainerSize = () => {
             const nextWidth = element.clientWidth;
             const nextHeight = element.clientHeight;
+            if (nextWidth <= 0 || nextHeight <= 0) return;
 
             setContainerSize((prev) => (
                 prev.width === nextWidth && prev.height === nextHeight
@@ -347,7 +350,7 @@ export const GridView: React.FC<GridViewProps> = ({
         observer.observe(element);
 
         return () => observer.disconnect();
-    }, []);
+    }, [isInteractive]);
 
     // Layout values for different container size breakpoints
     const layoutConfig = useMemo(() => {
@@ -467,6 +470,9 @@ export const GridView: React.FC<GridViewProps> = ({
     const [isDeleteFolderOpen, setIsDeleteFolderOpen] = useState(false);
     const [showCutInPanel, setShowCutInPanel] = useState(false);
     const isCar = isAndroidCar();
+    const androidLibraryView = useHomeLayoutSettingsStore(state => state.androidLibraryView);
+    const useAndroidGrid = isCar && androidLibraryView === 'grid';
+    const previousAndroidGridRef = useRef(useAndroidGrid);
     const [showSidePanel, setShowSidePanel] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
     useEffect(() => {
@@ -889,7 +895,7 @@ export const GridView: React.FC<GridViewProps> = ({
     // Recenter the viewport on target item coordinate offset
     const centerOnIndex = (index: number, snap = true) => {
         if (index < 0 || index >= baseCoords.length) return;
-        if (isCar) { commitFocusedIndex(index); return; }
+        if (useAndroidGrid) { commitFocusedIndex(index); return; }
         const targetX = -baseCoords[index].baseX;
         const targetY = -baseCoords[index].baseY;
 
@@ -904,6 +910,14 @@ export const GridView: React.FC<GridViewProps> = ({
             dragY.set(targetY);
         }
     };
+
+    useEffect(() => {
+        const wasAndroidGrid = previousAndroidGridRef.current;
+        previousAndroidGridRef.current = useAndroidGrid;
+        // 仅从轻量网格切回墙时对齐当前选择；设置开合仍保留墙的精确拖动偏移。
+        if (isCar && wasAndroidGrid && !useAndroidGrid) centerOnIndex(focusedIndex, false);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isCar, useAndroidGrid]);
 
     useEffect(() => {
         if (hasRestoredNavigationRef.current) return;
@@ -934,7 +948,7 @@ export const GridView: React.FC<GridViewProps> = ({
     }, [baseCoords, collectionView.findEntryIndex, commitFocusedIndex, dragX, dragY, gridItems.length, matchIndexes, updateRenderedIndexesForViewport]);
 
     const handleViewportWheel = useCallback((event: WheelEvent) => {
-        if (gridItems.length === 0 || event.ctrlKey) return;
+        if (!isActive || useAndroidGrid || gridItems.length === 0 || event.ctrlKey) return;
         if (event.target instanceof Element && event.target.closest('[data-wheel-scroll-region]')) return;
 
         event.preventDefault();
@@ -960,6 +974,8 @@ export const GridView: React.FC<GridViewProps> = ({
         animate(dragY, clampedY, { type: 'spring', stiffness: 560, damping: 48, mass: 0.65 });
         scheduleFocusedIndexCommit(240);
     }, [
+        isActive,
+        useAndroidGrid,
         containerSize.height,
         dragX,
         dragY,
@@ -1082,7 +1098,7 @@ export const GridView: React.FC<GridViewProps> = ({
     }, [baseCoords, containerSize, layoutConfig.spacingX, layoutConfig.spacingY, morphHeroIndex, entranceKind]);
 
     const memoizedCards = useMemo(() => {
-        if (isCar) return [];
+        if (useAndroidGrid) return [];
         return renderedIndexes.map((idx) => {
             const item = gridItems[idx];
             const coord = baseCoords[idx];
@@ -1092,7 +1108,7 @@ export const GridView: React.FC<GridViewProps> = ({
             const initialDy = dragY.get();
             const initialFrame = computeHexCardFrame(coord, initialDx, initialDy, cardFrameOptions);
 
-            const animateEntrance = shouldAnimateItemEntrance(String(item.id));
+            const animateEntrance = !isCar && shouldAnimateItemEntrance(String(item.id));
             const trackKey = String(item.id);
             const isRemovingTrack = removingTrackKeys.has(trackKey);
             // 「移形换影」: the hero (the card the viewport restores onto + centres)
@@ -1219,6 +1235,7 @@ export const GridView: React.FC<GridViewProps> = ({
                                     return () => void mutations?.matchSong(track);
                                 })()}
                                 onSelect={() => {
+                                    if (isDraggingRef.current) return;
                                     if (mode === 'tracks' && onSelectTrack && item.rawTrack) {
                                         persistNavigationState(idx);
                                         onSelectTrack(item.rawTrack, contextActionTracks);
@@ -1236,6 +1253,7 @@ export const GridView: React.FC<GridViewProps> = ({
                                     }
                                 }}
                                 isFocused={idx === focusedIndex}
+                                openWhenFocusedOnCardClick={isCar}
                                 playbackMark={mode === 'tracks' ? trackPlaybackMark?.(item.rawTrack) ?? null : null}
                             />
                         </div>
@@ -1257,6 +1275,7 @@ export const GridView: React.FC<GridViewProps> = ({
         });
     }, [
         isCar,
+        useAndroidGrid,
         renderedIndexes,
         gridItems,
         baseCoords,
@@ -1306,7 +1325,13 @@ export const GridView: React.FC<GridViewProps> = ({
      * updates the mounted viewport-near card set resolved from the hex grid.
      */
     useEffect(() => {
-        if (isCar) return;
+        if (useAndroidGrid || !isActive) {
+            // 设置页保持集合会话，但暂停隐藏墙的惯性与逐帧样式写入。
+            dragX.stop();
+            dragY.stop();
+            if (pendingFocusCommitTimeoutRef.current) clearTimeout(pendingFocusCommitTimeoutRef.current);
+            return;
+        }
         let rafId: number | null = null;
 
         const update = () => {
@@ -1355,7 +1380,7 @@ export const GridView: React.FC<GridViewProps> = ({
             unsubY();
             if (rafId !== null) cancelAnimationFrame(rafId);
         };
-    }, [isCar, dragX, dragY, baseCoords, cardFrameOptions, updateRenderedIndexesForViewport]);
+    }, [useAndroidGrid, isActive, dragX, dragY, baseCoords, cardFrameOptions, updateRenderedIndexesForViewport]);
 
 
     const progressiveLoading = deriveProgressiveLoadingState(
@@ -1518,6 +1543,7 @@ export const GridView: React.FC<GridViewProps> = ({
             data-ponder-page-scope="grid-view-page"
             data-library-renderer="grid"
             data-library-surface="collection"
+            data-car-library-view={isCar ? androidLibraryView : undefined}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={pageExit}
@@ -1618,8 +1644,13 @@ export const GridView: React.FC<GridViewProps> = ({
             {/* Honeycomb Drag/Viewport Canvas Area */}
             <div
                 ref={containerRef}
+                data-car-wall-viewport={isCar && !useAndroidGrid ? '' : undefined}
+                onClickCapture={event => {
+                    // 松手后的 click 仍可能落到播放键，拖动期间先在捕获阶段阻断。
+                    if (isDraggingRef.current) { event.preventDefault(); event.stopPropagation(); }
+                }}
                 onPointerDown={(event) => {
-                    if (isCar) return;
+                    if (useAndroidGrid || !isActive) return;
                     if (event.button !== 0) return; // 仅限鼠标左键或主要指针拖动
 
                     const target = event.target as HTMLElement;
@@ -1645,8 +1676,8 @@ export const GridView: React.FC<GridViewProps> = ({
 
                     dragControls.start(event);
                 }}
-                className={`w-full flex-1 relative flex items-center justify-center overflow-hidden ${isCar ? '' : 'cursor-grab active:cursor-grabbing'}`}
-                style={{ touchAction: isCar ? 'pan-y' : 'none' }}
+                className={`${isCar && !useAndroidGrid ? 'absolute inset-x-0 bottom-0 top-28' : 'w-full flex-1 relative'} flex items-center justify-center overflow-hidden ${useAndroidGrid ? '' : 'cursor-grab active:cursor-grabbing'}`}
+                style={{ touchAction: useAndroidGrid ? 'pan-y' : 'none' }}
             >
                 {showLoading ? (
                     // (The stand-in says it where it shows: both stand at the middle.)
@@ -1675,7 +1706,7 @@ export const GridView: React.FC<GridViewProps> = ({
                                 // Given no tracks because their read failed: not a collection that holds none.
                                 : loadError && !hasSearchQuery ? t('playlist.loadFailedPlain') : (t('home.loadingLibrary'))}
                     </div>
-                ) : isCar ? (
+                ) : useAndroidGrid ? (
                     !showSidePanel && (
                         <div data-car-gallery-content className="absolute inset-x-0 bottom-0 top-28 min-h-0">
                             <AndroidCoverGrid
@@ -1704,6 +1735,7 @@ export const GridView: React.FC<GridViewProps> = ({
                 ) : (
                     <motion.div
                         data-grid-canvas
+                        data-car-wall-canvas={isCar ? 'collection' : undefined}
                         drag
                         dragListener={false}
                         dragControls={dragControls}

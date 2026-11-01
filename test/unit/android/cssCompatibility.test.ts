@@ -62,6 +62,40 @@ describe('Android 最终 CSS 兼容输出', () => {
         }
     });
 
+    it('Android设置铺满导航外内容区，隐藏但不卸载的首页停止可见绘制', async () => {
+        const result = await compile(`@import "tailwindcss" source(none); @source inline("flex h-[90vh] w-full rounded-2xl px-4 py-8"); ${readFileSync('src/android/car.css', 'utf8')}`);
+        const values = (selector: string, property: string) => {
+            const declarations: postcss.Declaration[] = [];
+            result.root.walkDecls(property, declaration => {
+                const rule = declaration.parent;
+                if (rule?.type === 'rule' && rule.selector.includes(selector) && rule.parent?.type !== 'atrule') declarations.push(declaration);
+            });
+            return declarations.filter(declaration => declaration.important).map(declaration => declaration.value);
+        };
+        expect(values('[data-car-settings-page]', 'padding')).toContain('0');
+        expect(values('[data-car-settings-page]', 'background')).toContain('var(--st-win)');
+        for (const property of ['width', 'height']) expect(values('[data-car-settings-window]', property)).toContain('100%');
+        expect(values('[data-car-settings-window]', 'border-radius')).toContain('0');
+        expect(values('[data-car-settings-window]', 'box-shadow')).toContain('none');
+        expect(values('[data-car-home-paused=\'true\']', 'visibility')).toContain('hidden');
+        expect(values('[data-car-home-paused=\'true\']', 'animation-play-state')).toContain('paused');
+        expect(values('[data-car-home-paused=\'true\']', 'display')).not.toContain('none');
+    });
+
+    it('四向墙保留播放器底部预算，嵌入目录管理面板不重复扣除且触控48px', async () => {
+        const result = await compile(readFileSync('src/android/car.css', 'utf8'));
+        const declarations = (marker: string) => {
+            const values: Record<string, string> = {};
+            result.root.walkRules(rule => {
+                if (rule.selector.includes(marker)) rule.walkDecls(declaration => { values[declaration.prop] = declaration.value; });
+            });
+            return values;
+        };
+        expect(declarations('[data-car-wall-viewport]')).toMatchObject({ top: '120px', bottom: 'var(--car-player-room)' });
+        expect(declarations('[data-car-home-wall-toolbar] button')).toMatchObject({ 'min-height': '48px', 'min-width': '48px' });
+        expect(declarations('[data-car-directory-panel]')).toMatchObject({ left: '12px', right: '12px', top: '64px', bottom: '8px', width: 'auto' });
+    });
+
     it('真实 Tailwind 工具类在旧核逐元素获得 @property 初值，不继承父元素的变换轴值', async () => {
         const result = await compile(`${playerTailwind} @property --inherited-probe{syntax:"<number>";inherits:true;initial-value:7}`);
         const translateY: string[] = [];

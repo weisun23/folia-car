@@ -65,6 +65,21 @@ describe('buildHomeSurfacePresentation', () => {
         });
     });
 
+    it('Android设置完整页隐藏首页但保留挂载，关闭后恢复当前首页', () => {
+        const input = { currentView: 'home', isSettingsModalOpen: true, isPanelOpen: false, isAndroidCar: true };
+        expect(buildHomeSurfacePresentation(input)).toEqual({
+            shouldKeepHomeMounted: true,
+            shouldShowHomeSurface: false,
+            shouldRevealHomeSurface: false,
+        });
+        expect(buildHomeSurfacePresentation({ ...input, isSettingsModalOpen: false })).toEqual({
+            shouldKeepHomeMounted: true,
+            shouldShowHomeSurface: true,
+            shouldRevealHomeSurface: true,
+        });
+        expect(buildHomeSurfacePresentation({ ...input, currentView: 'player' }).shouldKeepHomeMounted).toBe(false);
+    });
+
     it('hides Home while the player panel covers it', () => {
         for (const isSettingsModalOpen of [false, true]) {
             expect(buildHomeSurfacePresentation({

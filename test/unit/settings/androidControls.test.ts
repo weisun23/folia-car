@@ -225,9 +225,18 @@ describe('Android设置控件', () => {
     });
 
     it('Android保留标题但不重复绘制页内分组导航', () => {
-        const host = render(React.createElement(PageHeader, { title: '显示', contents: [{ id: 'a', label: '分组甲' }, { id: 'b', label: '分组乙' }],
-            activeId: 'a', onSelect: vi.fn(), closeLabel: '关闭', onClose: vi.fn() }));
+        const onClose = vi.fn();
+        const host = renderCarControl(React.createElement(PageHeader, { title: '显示', contents: [{ id: 'a', label: '分组甲' }, { id: 'b', label: '分组乙' }],
+            activeId: 'a', onSelect: vi.fn(), closeLabel: '返回', onClose }));
         expect(host.textContent).toContain('显示');
         expect(host.textContent).not.toContain('分组甲');
+        const back = host.querySelector('button')!;
+        expect(back.getAttribute('aria-label')).toBe('返回');
+        expect(back.querySelector('.lucide-arrow-left')).not.toBeNull();
+        expect(getComputedStyle(back).minWidth).toBe('48px');
+        expect(getComputedStyle(back).minHeight).toBe('48px');
+        expect(back.style.order).toBe('-1');
+        act(() => back.click());
+        expect(onClose).toHaveBeenCalledOnce();
     });
 });

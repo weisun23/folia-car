@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Theme } from '../types';
 import type { ProviderAccountSummary } from '../types/onlineMusic';
 import { AccountPicture, PlatformMark } from '../components/login/PlatformMark';
+import { useSettingsModalStore } from '../stores/useSettingsModalStore';
 
 // 固定车机入口只调用已有页面动作，横屏侧栏与竖屏底栏共用这五个按钮。
 export type CarNavigationAction = 'player' | 'favorites' | 'search' | 'local' | 'settings';
@@ -39,6 +40,8 @@ export default function CarNavigation({ active, theme, onOpenPlayer, onOpenFavor
             {items.map(({ id, icon: Icon, label, onClick }) => (
                 <button key={id} type="button" data-car-action={id} aria-label={t(label)} aria-current={active === id ? 'page' : undefined} onClick={() => {
                     console.info('[CarNavigation] 打开入口', { target: id });
+                    // 设置已是完整页：主导航离开时先收起设置，再执行原有视图动作。
+                    if (id !== 'settings') useSettingsModalStore.getState().closeSettings();
                     onClick();
                 }}>
                     <Icon size={26} aria-hidden="true" />

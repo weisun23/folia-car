@@ -1637,7 +1637,7 @@ export default function App() {
         currentView,
         isSettingsModalOpen,
         isPanelOpen,
-
+        isAndroidCar: isAndroidCar(),
     });
     // Home is taken down for the wall. A collection's page that was opened from the wall is left
     // with its cover flying back to the wall's tile (collectionOpenMorph): Home, which holds that
@@ -1879,6 +1879,7 @@ export default function App() {
             {/* Home Mount Point */}
             <div
                 className="absolute inset-0 z-10"
+                data-car-home-paused={isAndroidCar() && isSettingsModalOpen ? 'true' : undefined}
                 style={{
                     pointerEvents: shouldShowHomeSurface ? 'auto' : 'none',
                     visibility: isHomeSurfaceRevealed ? 'visible' : 'hidden',

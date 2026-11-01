@@ -1,5 +1,5 @@
 import React from 'react';
-import { X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 import { Tabs } from './Tabs';
 import { isAndroidCar } from '../../../../android/nativeBridge';
 
@@ -26,19 +26,22 @@ const UNDER_ROW_PADDING = 'px-4 pt-1 md:px-8 md:pt-2';
 
 export const PageHeader: React.FC<PageHeaderProps> = ({ title, contents, activeId, onSelect, summary, closeLabel, onClose }) => {
     // 车机只显示侧边类别；锚点注册与搜索跳转仍由原有导航负责。
-    const hasTabs = !isAndroidCar() && summary === undefined && contents.length > 1;
+    const isCar = isAndroidCar();
+    const hasTabs = !isCar && summary === undefined && contents.length > 1;
 
     return (
         <header className="shrink-0">
             <div className={`flex items-center justify-between gap-3 pl-4 pr-3 pt-4 md:pl-8 md:pr-4 md:pt-5${hasTabs || summary !== undefined ? '' : ' border-b border-[var(--st-line)] pb-3 md:pb-4'}`}>
-                <h2 className="min-w-0 truncate text-xl font-semibold leading-8 text-[color:var(--st-t1)]">{title}</h2>
+                <h2 className={`min-w-0 truncate text-xl font-semibold leading-8 text-[color:var(--st-t1)]${isCar ? ' flex-1' : ''}`}>{title}</h2>
                 <button
                     type="button"
                     onClick={onClose}
                     aria-label={closeLabel}
+                    data-car-touch-target={isCar ? '' : undefined}
+                    style={isCar ? { order: -1 } : undefined}
                     className="st-t-fast grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[color:var(--st-t2)] transition-colors hover:bg-[var(--st-fill)] hover:text-[color:var(--st-t1)]"
                 >
-                    <X size={16} />
+                    {isCar ? <ArrowLeft size={20} /> : <X size={16} />}
                 </button>
             </div>
             {summary !== undefined && (

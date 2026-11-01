@@ -5,7 +5,7 @@
 
 import { create } from 'zustand';
 import i18n from '../i18n/config';
-import { getStoredBoolean, setStoredBoolean } from './storagePrimitives';
+import { getStoredBoolean, getStoredString, setStoredBoolean, setStoredString } from './storagePrimitives';
 import { useHomeCardPositionStore } from './useHomeCardPositionStore';
 import { setStatusMessage } from './useStatusMessageStore';
 
@@ -31,6 +31,9 @@ const readStoredGrid3dCardStyle = (): 'image' | 'card' => {
 };
 
 export type HomeLayoutSettingsState = {
+    /** Android本机浏览界面选择；性能较弱的设备可改为纵向网格，不强制同步给其他设备。 */
+    androidLibraryView: 'wall' | 'grid';
+    handleSetAndroidLibraryView: (view: 'wall' | 'grid') => void;
     rememberHomeCardPosition: boolean;
     handleToggleRememberHomeCardPosition: (remember: boolean) => void;
     grid3dCardStyle: 'image' | 'card';
@@ -51,6 +54,13 @@ export type HomeLayoutSettingsState = {
 };
 
 export const useHomeLayoutSettingsStore = create<HomeLayoutSettingsState>((set, get) => ({
+    androidLibraryView: getStoredString('android_library_view', 'wall') === 'grid' ? 'grid' : 'wall',
+    handleSetAndroidLibraryView: (view) => {
+        setStoredString('android_library_view', view);
+        if (get().androidLibraryView === view) return;
+        set({ androidLibraryView: view });
+        console.info('[LibraryView] 已保存Android默认浏览方式', { view });
+    },
     rememberHomeCardPosition: getStoredBoolean('remember_home_card_position', true),
     handleToggleRememberHomeCardPosition: (remember) => {
         set({ rememberHomeCardPosition: remember });

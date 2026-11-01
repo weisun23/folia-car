@@ -21,6 +21,7 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
     labPlayerUi: { section: 'display' },
 
     // pages/HomePage：只保留网格触控曲库的实际设置。
+    androidLibraryView: { section: 'display' },
     homeTabsVisibility: { section: 'display' },
     grid3dCardStyle: { section: 'display' },
     rememberHomeCardPosition: { section: 'display' },

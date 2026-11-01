@@ -676,6 +676,7 @@ export default {
       "settings-custom-shortcut": { "title": "Phím tắt tùy chỉnh", "description": "Đi đến phần gán phím tắt bàn phím tùy chỉnh" },
       "settings-grid-action-button": { "title": "Nút tác vụ lưới", "description": "Đi đến cài đặt trượt của nút tác vụ lưới" },
       "settings-pinned-commands": { "title": "Vị trí lệnh ghim", "description": "Chọn ba lệnh được ghim trong bảng lệnh" },
+      "settings-library-view": {"title": "Cách duyệt thư viện mặc định", "description": "Chọn tường ảnh bìa hoặc lưới dọc nhẹ hơn"},
       "settings-home-tabs": { "title": "Hiển thị thẻ Trang chủ", "description": "Chọn thẻ hiển thị trên màn hình chính" },
       "home-card-position-toggle": { "title": "Ghi nhớ vị trí thẻ trang chủ", "description": "Bật/tắt khôi phục từng mục trang chủ về thẻ gần nhất" },
       "settings-playback-entry-view": { "title": "Khi phát sẽ mở", "description": "Đi đến cài đặt giao diện mở ra khi nhấn phát" },
@@ -1998,6 +1999,10 @@ export default {
     "libraryWallWindowsDesc": "Số ô là cửa sổ trong 12 ô của mỗi khối.",
     "libraryWallWindowsOption": "{{count}}/12 ô ({{percent}}%)",
 
+    "androidLibraryView": "Cách duyệt mặc định",
+    "androidLibraryViewDesc": "Kéo tường ảnh bìa theo bốn hướng, hoặc dùng lưới dọc nhẹ hơn. Thay đổi áp dụng ngay và được ghi nhớ trên thiết bị này.",
+    "androidLibraryViewWall": "Tường ảnh bìa",
+    "androidLibraryViewGrid": "Lưới dọc",
     "homeTabsVisibility": "Thanh điều hướng Trang chủ",
     "rememberHomeCardPosition": "Nhớ vị trí thẻ trang chủ",
     "rememberHomeCardPositionDesc": "Quay lại thẻ cuối cùng trong từng phần khi chuyển tab hoặc rời trình phát. Vị trí được lưu cho đến khi đóng hoặc tải lại ứng dụng.",

@@ -6,6 +6,8 @@ import { getSizedCoverUrl } from '../../../../utils/coverUrl';
 import { canResolveSongCatalogRef } from '../../../../services/onlineMusic/catalogRefs';
 import { resolveTrackArtistTargetId } from '../../../core/shared/trackLinks';
 import type { GridPlaybackMark } from './useGridStayPlayback';
+import { isAndroidCar } from '../../../../android/nativeBridge';
+import { useAndroidCachedCover } from '../../../../hooks/useAndroidCachedCover';
 
 // src/library/suites/grid/shared/polaroidCardParts.tsx
 // The pieces both PolaroidCard layouts share: the cover image with its spinner placeholder, the
@@ -44,7 +46,11 @@ export const PolaroidCardCover: React.FC<{
     isUnavailable: boolean;
     spinnerSize?: number;
 }> = ({ item, isUnavailable, spinnerSize = 48 }) => {
-    if (!item.coverUrl) {
+    const isCar = isAndroidCar();
+    // 只有已挂载的视口卡进入两路缓存队列，离屏卸载由既有 hook 取消等待。
+    const cachedCover = useAndroidCachedCover(item.coverUrl, isCar, item.rawTrack);
+    const coverSource = isCar ? cachedCover : getSizedCoverUrl(item.coverUrl, 512);
+    if (!coverSource) {
         return (
             <div className="absolute inset-0 bg-zinc-300/40 dark:bg-zinc-700/40 flex items-center justify-center">
                 <Disc size={spinnerSize} className="opacity-20" style={{ color: 'var(--text-primary)' }} />
@@ -55,7 +61,7 @@ export const PolaroidCardCover: React.FC<{
     return (
         <>
             <img
-                src={getSizedCoverUrl(item.coverUrl, 512)}
+                src={coverSource}
                 alt={typeof item.name === 'string' ? item.name : ''}
                 loading="lazy"
                 decoding="async"

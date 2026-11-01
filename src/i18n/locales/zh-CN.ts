@@ -676,6 +676,7 @@ export default {
       "settings-custom-shortcut": { "title": "自定义快捷键", "description": "直接跳到自定义键盘快捷键的绑定处" },
       "settings-grid-action-button": { "title": "海报墙操作按钮", "description": "直接跳到海报墙操作按钮的滑动目标设置" },
       "settings-pinned-commands": { "title": "固定命令槽位", "description": "选择命令面板里固定显示的三条命令" },
+      "settings-library-view": {"title": "默认浏览方式", "description": "选择四向封面墙或轻量纵向网格"},
       "settings-home-tabs": { "title": "首页标签显示", "description": "选择首页要显示哪些标签" },
       "home-card-position-toggle": { "title": "记住主页卡片位置", "description": "开启或关闭各主页入口的卡片位置记忆" },
       "settings-playback-entry-view": { "title": "播放后进入的视图", "description": "直接跳到「播放后进入的视图」设置" },
@@ -1998,6 +1999,10 @@ export default {
     "libraryWallWindowsDesc": "每块 12 张磁贴里有几张是窗。",
     "libraryWallWindowsOption": "12 张里 {{count}} 张（{{percent}}%）",
 
+    "androidLibraryView": "默认浏览方式",
+    "androidLibraryViewDesc": "四向墙可上下左右拖动浏览；纵向网格更轻量。修改立即生效，并作为本机下次打开时的默认方式。",
+    "androidLibraryViewWall": "四向封面墙",
+    "androidLibraryViewGrid": "纵向网格",
     "homeTabsVisibility": "顶部胶囊入口",
     "rememberHomeCardPosition": "记住主页卡片位置",
     "rememberHomeCardPositionDesc": "切换顶部入口或从播放界面返回时，回到各入口上次浏览的卡片。位置仅在本次打开应用期间保留。",

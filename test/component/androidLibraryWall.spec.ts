@@ -1,0 +1,133 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+
+// 用 Chromium 的真实触摸输入验证四向拖动，规模断言不替代实车帧率验收。
+const offset = (canvas: Locator) => canvas.evaluate(element => {
+    const transform = new DOMMatrix(getComputedStyle(element).transform);
+    return { x: Math.round(transform.m41), y: Math.round(transform.m42) };
+});
+
+async function dragTouch(page: Page, canvas: Locator, dx: number, dy: number) {
+    const bounds = await canvas.locator('..').boundingBox();
+    if (!bounds) throw new Error('四向墙未挂载');
+    const x = bounds.x + bounds.width / 2; const y = bounds.y + bounds.height / 2 - 60;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let step = 1; step <= 10; step++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * step / 10, y: y + dy * step / 10 }] });
+        await page.waitForTimeout(20);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    await page.waitForTimeout(550);
+}
+
+test('Android歌曲墙触摸上下左右均移动，3000首仍只挂载视口卡且可切回纵向网格', async ({ page }) => {
+    await page.addInitScript(() => {
+        (window as unknown as { CapacitorCustomPlatform: object }).CapacitorCustomPlatform = { name: 'android' };
+        localStorage.setItem('android_library_view', 'wall');
+    });
+    await page.goto('/dev-probe.html?probe=collectionGrid');
+    const canvas = page.locator('[data-grid-canvas]');
+    await expect(canvas).toBeVisible();
+    const layer = page.locator('[data-folia-grid-item-id]');
+    await expect(layer.first()).toBeVisible();
+    for (const [dx, dy] of [[-150, 0], [150, 0], [0, -150], [0, 150]]) {
+        const before = await offset(canvas);
+        await dragTouch(page, canvas, dx, dy);
+        const after = await offset(canvas);
+        expect((after.x - before.x) * Math.sign(dx) + (after.y - before.y) * Math.sign(dy)).toBeGreaterThan(50);
+    }
+    await page.locator('[data-probe-many]').click();
+    await expect(page.locator('[data-probe-tracks="3000"]')).toHaveCount(1);
+    expect(await layer.count()).toBeGreaterThan(0);
+    expect(await layer.count()).toBeLessThan(100);
+    await page.evaluate(async () => {
+        const storeEntry = '/src/stores/useHomeLayoutSettingsStore.ts';
+        const { useHomeLayoutSettingsStore } = await import(storeEntry);
+        useHomeLayoutSettingsStore.getState().handleSetAndroidLibraryView('grid');
+    });
+    await expect(page.locator('[data-car-cover-grid]')).toBeVisible();
+    await expect(canvas).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('android_library_view'))).toBe('grid');
+    const secondTrack = page.locator('[data-car-cover-index="1"] > button').first();
+    await secondTrack.focus();
+    await expect(secondTrack).toHaveAttribute('aria-current', 'true');
+    await page.evaluate(async () => {
+        const storeEntry = '/src/stores/useHomeLayoutSettingsStore.ts';
+        const { useHomeLayoutSettingsStore } = await import(storeEntry);
+        useHomeLayoutSettingsStore.getState().handleSetAndroidLibraryView('wall');
+    });
+    await expect.poll(() => page.evaluate(() => {
+        const frame = document.querySelector('[data-grid-canvas]')!.parentElement!.getBoundingClientRect();
+        return [...document.querySelectorAll('[data-folia-grid-item-id]')].map(element => {
+            const box = element.getBoundingClientRect();
+            return { text: element.textContent ?? '', distance: Math.hypot(box.x + box.width / 2 - frame.x - frame.width / 2, box.y + box.height / 2 - frame.y - frame.height / 2) };
+        }).sort((a, b) => a.distance - b.distance)[0]?.text;
+    })).toContain('Track 001');
+});
+
+test('Android首页3000歌单复用目录墙，真实四向触摸后仍可点开原歌单', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.addInitScript(() => {
+        (window as unknown as { CapacitorCustomPlatform: object }).CapacitorCustomPlatform = { name: 'android' };
+        localStorage.setItem('android_library_view', 'wall');
+    });
+    await page.goto('/dev-probe.html');
+    await page.evaluate(async () => {
+        await window.unmount();
+        const homeEntry = '/src/library/suites/grid/home/DesktopGrid3DSurface.tsx';
+        const [homeSource, probeSource] = await Promise.all([homeEntry, '/dev/probes/main.tsx'].map(async entry => (await fetch(entry)).text()));
+        // 采用 Vite 当前依赖版本的完整 URL，避免少掉 ?v 后载入第二份 React。
+        const reactEntry = homeSource.match(/from\s*["']([^"']*\/react\.js[^"']*)["']/)?.[1];
+        const reactDomEntry = probeSource.match(/from\s*["']([^"']*\/react-dom_client\.js[^"']*)["']/)?.[1];
+        if (!reactEntry || !reactDomEntry) throw new Error('未读取到探针正在使用的 React 依赖');
+        const entries = [reactEntry, reactDomEntry, homeEntry, '/src/services/baseThemes.ts', '/src/android/car.css'];
+        const [reactModule, reactDom, homeModule, themeModule] = await Promise.all(entries.map(entry => import(entry)));
+        const React = reactModule.default;
+        document.documentElement.dataset.foliaCar = 'true';
+        const cover = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="#526d82"/></svg>')}`;
+        const items = Array.from({ length: 3000 }, (_, index) => ({ id: `playlist-${index}`, name: `歌单 ${index}`, coverUrl: cover }));
+        const state = window as unknown as { car12Opened: { id: string; index: number } | null };
+        state.car12Opened = null;
+        const Home = () => {
+            const [focusedIndex, setFocusedIndex] = React.useState(50);
+            return React.createElement('div', { style: { position: 'fixed', inset: 0 } }, React.createElement(homeModule.DesktopGrid3DSurface, {
+                title: '歌单', mapButtonLabel: '目录', items, focusedIndex, onFocusedIndexChange: setFocusedIndex,
+                onSelect: (item: { id: string }, index: number) => { state.car12Opened = { id: item.id, index }; },
+                theme: themeModule.DEFAULT_THEME, isDaylight: false, directoryKey: 'car12-browser-wall',
+            }));
+        };
+        const createRoot = reactDom.createRoot ?? reactDom.default.createRoot;
+        createRoot(document.getElementById('root')!).render(React.createElement(Home));
+    });
+    const canvas = page.locator('[data-grid-map-canvas]');
+    await expect(canvas).toBeVisible();
+    const cards = page.locator('[data-grid-map-item-id]');
+    await expect(cards.first()).toBeAttached();
+    expect(await cards.count()).toBeGreaterThan(0);
+    expect(await cards.count()).toBeLessThan(150);
+    for (const [dx, dy] of [[-150, 0], [150, 0], [0, -150], [0, 150]]) {
+        const before = await offset(canvas);
+        await dragTouch(page, canvas, dx, dy);
+        const after = await offset(canvas);
+        expect((after.x - before.x) * Math.sign(dx) + (after.y - before.y) * Math.sign(dy)).toBeGreaterThan(50);
+        expect(await cards.count()).toBeLessThan(150);
+        expect(await page.evaluate(() => (window as unknown as { car12Opened: unknown }).car12Opened)).toBeNull();
+    }
+    // 选择墙中央可见卡片的封面区域，避免把标题/列表工具栏当作点开成功。
+    const target = await cards.evaluateAll(elements => {
+        const frame = document.querySelector('[data-grid-map-canvas]')!.parentElement!.getBoundingClientRect();
+        const centerX = frame.x + frame.width / 2; const centerY = frame.y + frame.height / 2;
+        return elements.map(element => {
+            const box = element.getBoundingClientRect();
+            return { id: element.getAttribute('data-grid-map-item-id')!, x: box.x + box.width / 2,
+                y: box.y + Math.min(box.height / 3, 70), distance: Math.hypot(box.x + box.width / 2 - centerX, box.y + box.height / 2 - centerY) };
+        }).sort((a, b) => a.distance - b.distance)[0];
+    });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: target.x, y: target.y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { car12Opened: unknown }).car12Opened)).toEqual({ id: target.id, index: Number(target.id.slice('playlist-'.length)) });
+});

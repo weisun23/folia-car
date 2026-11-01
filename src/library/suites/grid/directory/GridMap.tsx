@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useDeferredValue } from 'react';
 import { motion, useMotionValue, animate, AnimatePresence, useDragControls } from 'framer-motion';
-import { Check, ChevronLeft, Disc, Eye, EyeOff, ListFilter, X } from 'lucide-react';
+import { Check, ChevronLeft, Disc, Eye, EyeOff, List, ListFilter, X } from 'lucide-react';
 import GridPanelToggleIndicator from '../shared/GridPanelToggleIndicator';
 import { useTranslation } from 'react-i18next';
 import { Theme } from '../../../../types';
@@ -31,6 +31,8 @@ import { getSizedCoverUrl } from '../../../../utils/coverUrl';
 import { isHideableDirectoryItem } from '../../../core/directory/directoryVisibility';
 import { useSidePanelBottomPx } from '../../../../hooks/usePlayerBottomBarBottomPx';
 import { hasBlockingWindow, isTextEntryTarget } from '../../../../utils/keyboardTargets';
+import { isAndroidCar } from '../../../../android/nativeBridge';
+import { useAndroidCachedCover } from '../../../../hooks/useAndroidCachedCover';
 
 // src/library/suites/grid/directory/GridMap.tsx
 // Hexagonal honeycomb layout showing all collections (playlists, albums, radios).
@@ -49,6 +51,8 @@ export type GridMapBatchConfig = LibraryDirectoryBatchConfig;
 export type GridMapBatchContext = LibraryDirectoryBatchContext<GridMapItem>;
 
 interface GridMapProps {
+    /** 车机默认墙嵌入首页内容区，保留目录列表与展开管理。 */
+    embedded?: boolean;
     /** 目录会话 key（core/directory/directorySession 的 directoryKey）：筛选词、批选、隐藏视图都存在会话里。 */
     directoryKey?: string;
     /**
@@ -60,6 +64,7 @@ interface GridMapProps {
     subtitle?: string;
     items: GridMapItem[];
     initialFocusedIndex?: number;
+    onFocusedIndexChange?: (index: number) => void;
     onBack: () => void;
     onSelectCollection: (collection: any, index: number) => void;
     onActivateCollection?: (collection: any, index: number) => void;
@@ -113,6 +118,9 @@ const MapCard = React.memo<{
         // 文件夹卡（含虚拟的「全部歌曲」）的标题、描述行数、「本目录 N 首」都按 folderLabel 判断，见 gridMapCardText。
         const folderLabel = resolveGridMapFolderLabel(item);
         const displayName = resolveGridMapCardTitle(item);
+        const isCar = isAndroidCar();
+        const cachedCover = useAndroidCachedCover(item.coverUrl, isCar);
+        const coverSource = isCar ? cachedCover : getSizedCoverUrl(item.coverUrl, 512);
 
         return (
             <div
@@ -131,10 +139,10 @@ const MapCard = React.memo<{
             >
                 {/* Square Polaroid Photo Area */}
                 <div className="w-full aspect-square rounded-lg overflow-hidden bg-zinc-200/60 dark:bg-zinc-800/60 relative shadow-inner flex items-center justify-center shrink-0">
-                    {item.coverUrl ? (
+                    {coverSource ? (
                         <>
                             <img
-                                src={getSizedCoverUrl(item.coverUrl, 512)}
+                                src={coverSource}
                                 alt={displayName}
                                 loading="lazy"
                                 decoding="async"
@@ -246,12 +254,14 @@ const MapCard = React.memo<{
 );
 
 export const GridMap: React.FC<GridMapProps> = ({
+    embedded = false,
     directoryKey = DEFAULT_DIRECTORY_SESSION_ID,
     declaredHomeActions,
     title,
     subtitle,
     items = [],
     initialFocusedIndex = 0,
+    onFocusedIndexChange,
     onBack,
     onSelectCollection,
     onActivateCollection,
@@ -266,9 +276,9 @@ export const GridMap: React.FC<GridMapProps> = ({
     const bottomBarPanelBottomPx = useSidePanelBottomPx();
     const containerRef = useRef<HTMLDivElement>(null);
     const dragControls = useDragControls();
-    const [focusedIndex, setFocusedIndex] = useState(0);
+    const [focusedIndex, setFocusedIndex] = useState(initialFocusedIndex);
     const initialFocusedItemRef = useRef<GridMapItem | undefined>(items[initialFocusedIndex]);
-    const focusedIndexRef = useRef(0);
+    const focusedIndexRef = useRef(initialFocusedIndex);
     const lastUpdateRef = useRef(0);
     const pendingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const suppressSelectionRef = useRef(false);
@@ -333,6 +343,10 @@ export const GridMap: React.FC<GridMapProps> = ({
         query: deferredSearchQuery,
         selectedIds: selectedBatchItemIds,
     });
+    useEffect(() => {
+        const item = displayItems[focusedIndex];
+        if (item && isInteractive) onFocusedIndexChange?.(resolveGridMapSourceIndex(items, item, focusedIndex));
+    }, [displayItems, focusedIndex, isInteractive, items, onFocusedIndexChange]);
 
     // 打开与关闭侧面板都从空选择、浏览视图开始（原先的组件状态语义）。
     const openCutInPanel = useCallback(() => {
@@ -417,12 +431,14 @@ export const GridMap: React.FC<GridMapProps> = ({
     });
 
     useEffect(() => {
+        if (!isInteractive) return;
         const element = containerRef.current;
         if (!element) return;
 
         const updateContainerSize = () => {
             const nextWidth = element.clientWidth;
             const nextHeight = element.clientHeight;
+            if (nextWidth <= 0 || nextHeight <= 0) return;
 
             setContainerSize((prev) => (
                 prev.width === nextWidth && prev.height === nextHeight
@@ -444,7 +460,7 @@ export const GridMap: React.FC<GridMapProps> = ({
         observer.observe(element);
 
         return () => observer.disconnect();
-    }, []);
+    }, [isInteractive]);
 
     // Layout values for different container size breakpoints
     const layoutConfig = useMemo(() => {
@@ -565,7 +581,7 @@ export const GridMap: React.FC<GridMapProps> = ({
 
     // Handles mouse wheel events and animates viewport translation offsets
     const handleViewportWheel = useCallback((event: WheelEvent) => {
-        if (displayItems.length === 0 || event.ctrlKey) return;
+        if (!isInteractive || displayItems.length === 0 || event.ctrlKey) return;
 
         event.preventDefault();
         const deltaScale = (event.deltaMode === 1
@@ -588,7 +604,7 @@ export const GridMap: React.FC<GridMapProps> = ({
 
         animate(dragX, clampedX, { type: 'spring', stiffness: 560, damping: 48, mass: 0.65 });
         animate(dragY, clampedY, { type: 'spring', stiffness: 560, damping: 48, mass: 0.65 });
-    }, [containerSize.height, dragX, dragY, items.length, dragBounds]);
+    }, [containerSize.height, dragX, dragY, items.length, dragBounds, isInteractive]);
 
     useEffect(() => {
         const element = containerRef.current;
@@ -670,6 +686,7 @@ export const GridMap: React.FC<GridMapProps> = ({
             return (
                 <div
                     key={`map-${idx}-${item.id}`}
+                    data-grid-map-item-id={String(item.id)}
                     ref={(el) => { cardWrapperRefs.current[idx] = el; }}
                     className="absolute select-none pointer-events-auto"
                     style={{
@@ -739,6 +756,12 @@ export const GridMap: React.FC<GridMapProps> = ({
      * scaling, opacity, and layering of all honeycomb grid cards dynamically.
      */
     useEffect(() => {
+        if (!isInteractive) {
+            dragX.stop();
+            dragY.stop();
+            if (pendingTimeoutRef.current) clearTimeout(pendingTimeoutRef.current);
+            return;
+        }
         let rafId: number | null = null;
 
         const updateFocusedIndexThrottled = (newIndex: number) => {
@@ -824,7 +847,7 @@ export const GridMap: React.FC<GridMapProps> = ({
             unsubY();
             if (rafId !== null) cancelAnimationFrame(rafId);
         };
-    }, [dragX, dragY, baseCoords, layoutConfig, clipRadius, updateRenderedIndexesForViewport]);
+    }, [isInteractive, dragX, dragY, baseCoords, layoutConfig, clipRadius, updateRenderedIndexesForViewport]);
 
 
     // Automatically focus the grid map container on mount / when becoming interactive,
@@ -905,16 +928,17 @@ export const GridMap: React.FC<GridMapProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[110] overflow-hidden select-none"
+            data-grid-directory-wall={embedded ? '' : undefined}
+            className={`${embedded ? 'absolute inset-0' : 'fixed inset-0 z-[110]'} overflow-hidden select-none`}
             style={{
-                backgroundColor: isDaylight ? 'rgba(250, 249, 246, 0.95)' : 'rgba(9, 9, 11, 0.95)',
+                backgroundColor: embedded ? 'transparent' : isDaylight ? 'rgba(250, 249, 246, 0.95)' : 'rgba(9, 9, 11, 0.95)',
                 color: 'var(--text-primary)',
-                backdropFilter: 'blur(24px)'
+                backdropFilter: embedded ? undefined : 'blur(24px)'
             }}
         >
             {/* Top Floating Glass Header */}
-            <div className="absolute top-0 left-0 right-0 flex items-center justify-between px-6 py-5 z-[70] bg-gradient-to-b from-black/10 to-transparent">
-                <button
+            <div data-car-home-wall-toolbar={embedded ? '' : undefined} className="absolute top-0 left-0 right-0 flex items-center justify-between px-6 py-5 z-[70] bg-gradient-to-b from-black/10 to-transparent">
+                {!embedded && <button
                     onClick={onBack}
                     className="w-10 h-10 rounded-full flex items-center justify-center transition-all pointer-events-auto shadow-lg hover:scale-105 active:scale-95"
                     style={{
@@ -923,7 +947,7 @@ export const GridMap: React.FC<GridMapProps> = ({
                     }}
                 >
                     <ChevronLeft size={20} />
-                </button>
+                </button>}
 
                 <button
                     type="button"
@@ -948,13 +972,18 @@ export const GridMap: React.FC<GridMapProps> = ({
                     {subtitle && <p className="text-xs opacity-50 mt-0.5">{subtitle}</p>}
                 </button>
 
-                <div className="w-10 h-10" />
+                {embedded ? (
+                    <button type="button" onClick={() => setShowSidePanel(true)} aria-label={t('playlist.viewCollections')} className="flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-zinc-500/15 px-4 text-sm font-semibold">
+                        <List size={20} />{t('car.trackList', '列表')}
+                    </button>
+                ) : <div className="w-10 h-10" />}
             </div>
 
             {/* Honeycomb Drag/Viewport Canvas Area */}
             <div
                 ref={containerRef}
                 onPointerDown={(event) => {
+                    if (!isInteractive) return;
                     if (event.button !== 0) return; // 仅限鼠标左键或主要指针拖动
 
                     const target = event.target as HTMLElement;
@@ -985,6 +1014,8 @@ export const GridMap: React.FC<GridMapProps> = ({
                     </div>
                 ) : (
                     <motion.div
+                        data-grid-map-canvas
+                        data-car-wall-canvas={embedded ? 'directory' : undefined}
                         drag
                         dragListener={false}
                         dragControls={dragControls}
@@ -1016,6 +1047,7 @@ export const GridMap: React.FC<GridMapProps> = ({
             <AnimatePresence>
                 {showCutInPanel && hasCutInPanel && (
                     <motion.div
+                        data-car-directory-panel={embedded ? '' : undefined}
                         initial={{ opacity: 0, x: -60, scale: 0.95 }}
                         animate={{ opacity: 1, x: 0, scale: 1 }}
                         exit={{ opacity: 0, x: -60, scale: 0.95 }}

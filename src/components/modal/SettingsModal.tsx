@@ -133,6 +133,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     customTheme,
 }) => {
     const { t, i18n } = useTranslation();
+    // Android沿用同一个设置会话与返回栈，只将窗口呈现为导航外的完整内容页。
+    const isSettingsPage = isAndroidCar();
     // Track the press origin per overlay so nested subview backdrops do not overwrite each other.
     const overlayMouseDownTargetsRef = useRef(new WeakSet<HTMLDivElement>());
     const {
@@ -957,16 +959,17 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             transition={shellTransition}
             data-folia-keyboard-window="true"
             data-car-window-overlay
+            data-car-settings-page={isSettingsPage ? '' : undefined}
             className="fixed inset-0 z-[100] flex items-center justify-center px-4 py-8 sm:px-5 sm:py-12"
-            style={{ backgroundColor: overlayBackground }}
-            onMouseDown={handleOverlayMouseDown}
-            onClick={(event) => handleBackdropClose(event, onClose)}
+            style={isSettingsPage ? { ...settingsTokens(isDaylight, theme), backgroundColor: 'var(--st-win)' } : { backgroundColor: overlayBackground }}
+            onMouseDown={isSettingsPage ? undefined : handleOverlayMouseDown}
+            onClick={isSettingsPage ? undefined : (event) => handleBackdropClose(event, onClose)}
         >
             <motion.div
-                {...panelMotion}
+                {...(isSettingsPage ? { initial: false, animate: { opacity: 1, transform: 'none' }, exit: { opacity: 0 } } : panelMotion)}
                 transition={shellTransition}
-                role="dialog"
-                aria-modal="true"
+                role={isSettingsPage ? 'region' : 'dialog'}
+                aria-modal={isSettingsPage ? undefined : true}
                 aria-label={t('options.settingsWindowName')}
                 data-car-settings-window
                 className="st-window relative flex h-[90vh] w-full flex-col overflow-hidden rounded-2xl bg-[var(--st-win)] text-[color:var(--st-t1)] shadow-[0_36px_90px_rgba(0,0,0,0.5),0_0_0_1px_var(--st-line2)] md:grid md:h-[86vh] md:w-[960px] md:grid-cols-[212px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]"
@@ -997,7 +1000,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                             summary={isSearching
                                 ? (searchHits.length > 0 ? t('options.settingsSearchCount', { n: searchHits.length }) : t('options.settingsSearchEmpty'))
                                 : undefined}
-                            closeLabel={t('ui.close')}
+                            closeLabel={t(isSettingsPage ? 'ui.back' : 'ui.close')}
                             onClose={onClose}
                         />
                         <div

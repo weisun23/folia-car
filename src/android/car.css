@@ -80,16 +80,27 @@ html[data-folia-car='true'] [data-car-directory-tabs] { min-height: 52px !import
 html[data-folia-car='true'] [data-car-home-gallery-content] { position: relative !important; top: auto !important; bottom: auto !important; flex: 1 1 0% !important; margin-bottom: var(--car-player-room) !important; }
 html[data-folia-car='true'] [data-car-gallery-toolbar] { top: 64px !important; right: 16px !important; z-index: 85 !important; }
 html[data-folia-car='true'] [data-car-gallery-toolbar] button { min-height: 48px !important; min-width: 48px !important; }
-html[data-folia-car='true'] [data-car-gallery-content] { top: 120px !important; bottom: var(--car-player-room) !important; }
+html[data-folia-car='true'] [data-car-gallery-content],
+html[data-folia-car='true'] [data-car-wall-viewport] { top: 120px !important; bottom: var(--car-player-room) !important; }
+html[data-folia-car='true'] [data-car-home-wall-toolbar] button { min-height: 48px !important; min-width: 48px !important; }
 html[data-folia-car='true'] [data-testid='grid-list-search-button'] { display: none !important; }
 html[data-folia-car='true'] [data-testid='side-panel-list'] {
     left: 16px !important; right: 16px !important; top: 120px !important;
     bottom: var(--car-player-room) !important; width: auto !important; max-width: none !important;
     padding: 12px !important; background: var(--bg-color, #09090b) !important; backdrop-filter: none !important;
 }
+/* 嵌入目录已经在首页可用区内，内部面板仅给工具栏留位，不再次扣导航/播放器空间。 */
+html[data-folia-car='true'] [data-grid-directory-wall] [data-car-directory-panel],
+html[data-folia-car='true'] [data-grid-directory-wall] [data-testid='side-panel-list'] {
+    left: 12px !important; right: 12px !important; top: 64px !important; bottom: 8px !important;
+    width: auto !important; max-width: none !important;
+    padding: 12px !important; background: var(--bg-color, #09090b) !important; backdrop-filter: none !important;
+}
 html[data-folia-car='true'] [data-car-list-heading] { display: flex !important; align-items: center !important; gap: 8px !important; }
 html[data-folia-car='true'] [data-car-cover-grid] { touch-action: pan-y; }
 html[data-folia-car='true'] [data-car-cover-card] { touch-action: manipulation; }
+/* 四向墙沿用官方卡片，播放与入队按钮也需要独立的触控外框。 */
+html[data-folia-car='true'] [data-car-wall-canvas] .theme-polaroid-card button { min-width: 48px !important; min-height: 48px !important; }
 /* 只放大外层输入和选择器，Toggle轨道、NumberField内部输入由各自组件保持正确几何。 */
 html[data-folia-car='true'] .st-window input { font-size: 16px !important; }
 html[data-folia-car='true'] .st-window input[type='text'],
@@ -101,6 +112,15 @@ html[data-folia-car='true'] .st-window aside button { min-height: 48px !importan
 /* 工作窗口与主内容共用导航及系统栏可见区，避免左列和返回按钮落入根裁切区。 */
 html[data-folia-car='true'] [data-car-window-overlay] { max-width: 100%; max-height: 100%; }
 html[data-folia-car='true'] [data-car-settings-window] { max-width: 100% !important; max-height: 100% !important; }
+/* 设置占满导航以外内容区；首页仅停绘制，DOM、资源与滚动会话继续保留。 */
+html[data-folia-car='true'] [data-car-settings-page] { padding: 0 !important; background: var(--st-win) !important; }
+html[data-folia-car='true'] [data-car-settings-window] {
+    width: 100% !important; height: 100% !important;
+    border-radius: 0 !important; box-shadow: none !important;
+}
+/* 保留测量尺寸，避免虚拟列表因display:none收到零宽高后清空行和滚动位置。 */
+html[data-folia-car='true'] [data-car-home-paused='true'] { visibility: hidden !important; pointer-events: none !important; }
+html[data-folia-car='true'] [data-car-home-paused='true'] * { animation-play-state: paused !important; }
 /* 标题、目标选择和保存操作按可用宽度换行，不能被固定64px首行或窗口裁切。 */
 html[data-folia-car='true'] [data-car-studio-window] { grid-template-rows: auto minmax(0, 1fr) !important; }
 html[data-folia-car='true'] [data-car-studio-header] { flex-wrap: wrap !important; min-height: 64px; padding-top: 8px; padding-bottom: 8px; }
@@ -140,7 +160,7 @@ html[data-folia-car='true'] [data-car-panel-segments] > span { min-width: 48px !
     /* Android降层工具类带ID权重，布局声明需要显式优先，不能依赖源码顺序。 */
     html[data-folia-car='true'] [data-car-settings-window] {
         display: grid !important;
-        width: 960px !important;
+        width: 100% !important;
         grid-template-columns: 212px minmax(0, 1fr) !important;
         grid-template-rows: minmax(0, 1fr) !important;
     }

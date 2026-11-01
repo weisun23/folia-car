@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { loadCachedOrFetchCover } from '../services/coverCache';
 import { getSizedCoverUrl } from '../utils/coverUrl';
 import { getCachedSongCoverUrl } from '../services/onlineMusic/resourceCache';
 import type { SongResult } from '../types';
+import { isAndroidCar } from '../android/nativeBridge';
+import { useSettingsModalStore } from '../stores/useSettingsModalStore';
 
 // 车机可见封面共用两条加载通道；滚出视口就撤销排队任务和独占的 object URL。
 const pendingCovers: Array<() => void> = [];
@@ -46,23 +48,33 @@ export const requestAndroidCachedCover = (url: string, signal: AbortSignal, trac
 export const useAndroidCachedCover = (coverUrl?: string, enabled = true, track?: SongResult): string | undefined => {
     const url = getSizedCoverUrl(coverUrl, 256);
     const [loaded, setLoaded] = useState<{ source: string; url: string } | null>(null);
+    const ownedCoverRef = useRef<{ source: string; url: string } | null>(null);
+    const isSettingsPageOpen = useSettingsModalStore(state => isAndroidCar() && state.settingsModalState.isOpen);
+    // 设置的可见性不能决定已加载封面的寿命；仅源改变或卡片卸载才释放独占URL。
     useEffect(() => {
-        if (!enabled || !url) return;
         setLoaded(null);
+        return () => {
+            const owned = ownedCoverRef.current;
+            if (owned?.url.startsWith('blob:') && owned.url !== owned.source) URL.revokeObjectURL(owned.url);
+            ownedCoverRef.current = null;
+        };
+    }, [url]);
+    useEffect(() => {
+        if (!enabled || isSettingsPageOpen || !url || ownedCoverRef.current?.source === url) return;
         const controller = new AbortController();
-        let ownedUrl: string | null = null;
         void requestAndroidCachedCover(url, controller.signal, track).then(result => {
             if (controller.signal.aborted) {
                 if (result?.startsWith('blob:') && result !== url) URL.revokeObjectURL(result);
                 return;
             }
-            ownedUrl = result;
-            if (result) setLoaded({ source: url, url: result });
+            if (result) {
+                const cover = { source: url, url: result };
+                ownedCoverRef.current = cover;
+                setLoaded(cover);
+            }
         });
-        return () => {
-            controller.abort();
-            if (ownedUrl?.startsWith('blob:') && ownedUrl !== url) URL.revokeObjectURL(ownedUrl);
-        };
-    }, [enabled, url, track]);
+        // 取消待启动下载；已经完成的封面原地保留，返回不触发重新解码/网络请求。
+        return () => controller.abort();
+    }, [enabled, isSettingsPageOpen, url, track]);
     return enabled && loaded?.source === url ? loaded.url : undefined;
 };
