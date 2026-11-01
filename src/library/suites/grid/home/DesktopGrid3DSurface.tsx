@@ -201,22 +201,24 @@ export const DesktopGrid3DSurface: React.FC<DesktopGrid3DSurfaceProps> = ({
                         )}
                     </div>
 
-                    <div className="flex min-w-0 justify-end">
+                    <div data-car-home-directory-actions className="flex min-w-0 justify-end">
                         {actions.length > 0 && (
-                            <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-2">
+                            <div data-car-home-directory-action-buttons className="pointer-events-auto flex flex-wrap items-center justify-end gap-2">
                                 {actions.map(action => (
                                     <button
                                         key={action.id}
                                         data-car-touch-target
+                                        data-car-home-directory-icon-action={action.icon && (typeof action.label === 'string' || action.title) ? '' : undefined}
                                         onClick={action.onClick}
                                         disabled={action.disabled}
-                                        title={action.title}
+                                        aria-label={typeof action.label === 'string' ? action.label : action.title}
+                                        title={action.title || (typeof action.label === 'string' ? action.label : undefined)}
                                         className={`flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium backdrop-blur-md transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${chrome.pill} ${
                                             action.active ? chrome.strongText : chrome.softText
                                         }`}
                                     >
                                         {action.icon}
-                                        <span className="whitespace-nowrap">{action.label}</span>
+                                        <span data-car-home-directory-action-label className="whitespace-nowrap">{action.label}</span>
                                     </button>
                                 ))}
                             </div>

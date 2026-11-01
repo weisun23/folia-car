@@ -196,3 +196,67 @@ test('Android旧核无aspect-ratio时目录与歌曲拍立得封面有图无图�
         expect(box.inlineHeight).toBe('');
     }
 });
+
+test('Android360手机目录工具栏保持单行，所有动作及主卡中心都可真实触摸', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.addInitScript(() => {
+        (window as unknown as { CapacitorCustomPlatform: object }).CapacitorCustomPlatform = { name: 'android' };
+        localStorage.setItem('android_library_view', 'wall');
+    });
+    await page.goto('/dev-probe.html');
+    await page.evaluate(async () => {
+        await window.unmount();
+        const homeEntry = '/src/library/suites/grid/home/DesktopGrid3DSurface.tsx';
+        const [homeSource, probeSource] = await Promise.all([homeEntry, '/dev/probes/main.tsx'].map(async entry => (await fetch(entry)).text()));
+        const reactEntry = homeSource.match(/from\s*["']([^"']*\/react\.js[^"']*)["']/)?.[1];
+        const reactDomEntry = probeSource.match(/from\s*["']([^"']*\/react-dom_client\.js[^"']*)["']/)?.[1];
+        if (!reactEntry || !reactDomEntry) throw new Error('未读取到探针正在使用的 React 依赖');
+        const entries = [reactEntry, reactDomEntry, homeEntry, '/src/services/baseThemes.ts', '/src/android/car.css'];
+        const [reactModule, reactDom, homeModule, themeModule] = await Promise.all(entries.map(entry => import(entry)));
+        const React = reactModule.default;
+        document.documentElement.dataset.foliaCar = 'true';
+        const state = window as unknown as { mobileSelected: string | null; mobileActions: string[] };
+        state.mobileSelected = null; state.mobileActions = [];
+        const icon = React.createElement('svg', { width: 13, height: 13, viewBox: '0 0 16 16', 'aria-hidden': true }, React.createElement('circle', { cx: 8, cy: 8, r: 5 }));
+        const actions = ['Import Folder', 'Refresh', 'Import Playlist'].map(label => ({ id: label, label, icon, onClick: () => state.mobileActions.push(label) }));
+        const tabs = ['Folders', 'Albums', 'Artists', 'Playlists'].map((label, index) => ({ id: label, label, icon, active: index === 0, onClick() {} }));
+        // 与实包phone报告一致：可用636px，首页header128px，底部播放器预算220px。
+        const home = React.createElement(homeModule.DesktopGrid3DSurface, { title: 'Folders', mapButtonLabel: 'Directory',
+            items: [{ id: 'all-songs', name: 'All Songs' }, { id: 'folder', name: 'FoliaCarQA' }], tabs, actions,
+            focusedIndex: 0, onFocusedIndexChange() {}, onSelect: (item: { id: string }) => { state.mobileSelected = item.id; },
+            theme: themeModule.DEFAULT_THEME, isDaylight: false, directoryKey: 'car12-phone-directory',
+        });
+        const stage = React.createElement('div', { style: { position: 'fixed', top: 0, left: 0, width: '100%', height: 636, display: 'flex', flexDirection: 'column' } },
+            React.createElement('header', { style: { height: 128, flexShrink: 0 } }, 'Home tabs / Search'),
+            React.createElement('main', { style: { flex: 1, minHeight: 0 } }, home),
+            React.createElement('div', { 'data-phone-player': '', style: { position: 'absolute', bottom: 0, left: 16, right: 16, height: 220, zIndex: 100, background: '#ddd' } }, 'Player'));
+        const createRoot = reactDom.createRoot ?? reactDom.default.createRoot;
+        createRoot(document.getElementById('root')!).render(stage);
+    });
+    const toolbar = page.locator('[data-car-home-directory-toolbar]');
+    await expect(toolbar).toBeVisible();
+    expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(64);
+    const cdp = await page.context().newCDPSession(page);
+    for (const label of ['Import Folder', 'Refresh', 'Import Playlist']) {
+        const button = toolbar.getByRole('button', { name: label, exact: true });
+        await expect(button).toBeVisible();
+        const box = (await button.boundingBox())!;
+        expect(box.width).toBeGreaterThanOrEqual(48); expect(box.height).toBeGreaterThanOrEqual(48);
+        expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(360);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    }
+    expect(await page.evaluate(() => (window as unknown as { mobileActions: string[] }).mobileActions)).toEqual(['Import Folder', 'Refresh', 'Import Playlist']);
+    await expect(toolbar.getByRole('tab')).toHaveCount(4);
+    const card = page.locator('[data-grid-map-item-id="all-songs"] .theme-polaroid-card');
+    await expect(card).toBeVisible();
+    const hit = await card.evaluate(element => {
+        const box = element.getBoundingClientRect(); const x = box.x + box.width / 2; const y = box.y + box.height / 2;
+        return { x, y, hit: element.contains(document.elementFromPoint(x, y)) };
+    });
+    expect(hit.hit).toBe(true);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: hit.x, y: hit.y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { mobileSelected: string | null }).mobileSelected)).toBe('all-songs');
+});

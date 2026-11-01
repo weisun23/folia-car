@@ -87,11 +87,11 @@ const checkpoint = async name => {
     const state = await evaluate(() => {
         const rect = element => element?.getBoundingClientRect().toJSON();
         const panel = document.querySelector('[data-car-settings-window]');
-        return { viewport: { width: innerWidth, height: innerHeight }, setting: panel && { role: panel.getAttribute('role'), modal: panel.getAttribute('aria-modal'), box: rect(panel) },
+        return { viewport: { width: innerWidth, height: innerHeight, navWidth: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--car-nav-width'))||0, navHeight: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--car-nav-height'))||0 }, setting: panel && { role: panel.getAttribute('role'), modal: panel.getAttribute('aria-modal'), box: rect(panel) },
             layout: document.querySelector('[data-car-library-view]')?.getAttribute('data-car-library-view'), saved: localStorage.getItem('android_library_view'),
             walls: Array.from(document.querySelectorAll('[data-car-wall-canvas]')).map(e => ({ kind: e.dataset.carWallCanvas, box: rect(e), transform: getComputedStyle(e).transform })),
             cards: document.querySelectorAll('[data-grid-map-item-id],[data-folia-grid-item-id]').length,
-            covers: Array.from(document.querySelectorAll('[data-grid-map-item-id] .theme-polaroid-card > .aspect-square,[data-folia-grid-item-id] .theme-polaroid-card > .aspect-square')).slice(0, 10).map(e => ({ box: rect(e), width: e.offsetWidth, height: e.offsetHeight, images: e.querySelectorAll('img').length })),
+            covers: Array.from(document.querySelectorAll('[data-grid-map-item-id] .theme-polaroid-card > .aspect-square.w-full,[data-folia-grid-item-id] .theme-polaroid-card > .aspect-square.w-full')).slice(0, 10).map(e => ({ box: rect(e), width: e.offsetWidth, height: e.offsetHeight, images: e.querySelectorAll('img').length })),
             mainLayers: document.querySelectorAll('[data-testid="player-visual-surface"] [data-visualizer-style]').length,
             homePaused: document.querySelector('[data-car-home-paused]')?.getAttribute('data-car-home-paused') };
     });
@@ -157,7 +157,7 @@ try {
         const images=await evaluate(()=>Array.from(document.querySelectorAll('[data-folia-grid-item-id] img')).map(e=>e.src));
         await openSettings();await wait(500);const state=await checkpoint('settings-full-page');
         assert.equal(state.setting.role,'region');assert.equal(state.setting.modal,null);assert.equal(state.homePaused,'true');assert.equal(state.mainLayers,0);
-        assert(state.setting.box.width>state.viewport.width*.7&&state.setting.box.height>state.viewport.height*.9,'设置未占满内容区');
+        assert(Math.abs(state.setting.box.width-(state.viewport.width-state.viewport.navWidth))<2&&Math.abs(state.setting.box.height-(state.viewport.height-state.viewport.navHeight))<2,'设置未占满内容区');
         const paused=await evaluate(()=>getComputedStyle(document.querySelector('[data-car-wall-canvas="collection"]')).transform);await wait(500);assert.equal(await evaluate(()=>getComputedStyle(document.querySelector('[data-car-wall-canvas="collection"]')).transform),paused,'隐藏墙仍移动');activePage.actions.push({label:'打开设置时的墙位置',before,paused});
         await closeSettings();assert.equal(await evaluate(()=>getComputedStyle(document.querySelector('[data-car-wall-canvas="collection"]')).transform),paused,'返回丢失四向位置');
         const afterImages=await evaluate(()=>Array.from(document.querySelectorAll('[data-folia-grid-item-id] img')).map(e=>e.src));assert(images.every(src=>afterImages.includes(src)),'返回替换了已加载封面');
