@@ -14,12 +14,12 @@
 
 ## 实施与验证
 
-- [ ] 封面：binaryAssetStore.ts和真实存储/HTTP计数回归；OPFS与IndexedDB，重挂8轮／刷新只首次下载；损坏缓存仍清理。
-- [ ] 返回：App及buildHomeSurfacePresentation仅Android保留当前Home；隐藏时不绘制。测试实际系统返回入口、同节点/图片地址/位置/目录会话，请求不新增。
-- [ ] 隐藏队列：复用isInteractive/isActive传给既有缓存hook的独立暂停标记；不清已加载图片，不影响播放器前台队列。不新增store或新渲染框架。
-- [ ] 原生恢复：MainActivity仅暂停后、恢复且有焦点/附着时补一次绘制；不重复WebView.onResume/resumeTimers，不reload/清缓存/伪造触摸/切软件层。
-- [ ] 类型、相关专项、完整回归与匹配风险的原生构建／测试／lint。
-- [ ] 实包Android暂停→息屏3分钟→唤醒无触摸，确认画面、同一WebView标记、位置、仍暂停；结合受控HTTP确认重复访问不重新下载。
+- [x] 封面：binaryAssetStore.ts和真实存储/HTTP计数回归；OPFS与IndexedDB，重挂8轮／刷新只首次下载；损坏缓存仍清理。
+- [x] 返回：App及buildHomeSurfacePresentation仅Android保留当前Home；隐藏时不绘制。测试实际系统返回入口、同节点/图片地址/位置/目录会话，请求不新增。
+- [x] 隐藏队列：复用isInteractive/isActive传给既有缓存hook的独立暂停标记；不清已加载图片，不影响播放器前台队列。不新增store或新渲染框架。
+- [x] 原生恢复：MainActivity仅暂停后、恢复且有焦点/附着时补一次绘制；不重复WebView.onResume/resumeTimers，不reload/清缓存/伪造触摸/切软件层。
+- [x] 类型、缓存／网格／导航专项回归与匹配风险的真实HTTP／原生构建／测试／lint，不重复无关全量。
+- [x] 实包Android暂停→息屏3分钟→唤醒无触摸，确认画面、同一WebView标记、位置、仍暂停；结合受控HTTP确认重复访问不重新下载。
 - [ ] 更新README／验证记录，发布同签名car.13及SHA256到私有Release；保留car.12，核对服务端附件。
 
 ## 依据
@@ -27,3 +27,5 @@
 - https://developer.android.com/topic/performance/views/hardware-accel-views
 - https://chromium.googlesource.com/chromium/src/+/HEAD/android_webview/docs/software_draw_deprecated.md
 - https://github.com/react-native-webview/react-native-webview/issues/3427 （相似症状的上游报告，不能当本项目或小米14已复现证据）
+
+阶段证据与设备边界见 [car.13记录](../../car/car13-phone-regression-2026-11-01.md)，小米白屏未复现，不把模拟器正常恢复视作原机修复证明。

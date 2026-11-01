@@ -24,6 +24,8 @@ car.11的旧核转场兼容位于 `components/visualizer/styleTransition/layerTr
 
 car.12的设备浏览方式在 `stores/useHomeLayoutSettingsStore.ts` 的 `androidLibraryView`，首页沿用GridMap、集合沿用四向hex网格；grid保留AndroidCoverGrid。Android设置容器仍复用SettingsModal，但呈现完整页面，首页保留会话并暂停不可见绘制／封面排队；Map本地层接入既有原生返回入口。详见 [car.12记录](../docs/car/car12-settings-wall-2026-11-01.md)。
 
+car.13的OPFS图片MIME恢复位于 `services/binaryAssetStore.ts`；Android播放页返回保留策略位于 `components/app/presentation/buildHomeSurfacePresentation.ts`，隐藏封面排队通过现有isInteractive→paused传到 `hooks/useAndroidCachedCover.ts`。原生单次唤醒绘制在MainActivity，不重载网页；小米白屏仍待真机确认，详见 [car.13记录](../docs/car/car13-phone-regression-2026-11-01.md)。
+
 普通应用的主要装配关系：
 
 ```text
