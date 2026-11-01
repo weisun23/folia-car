@@ -148,6 +148,24 @@ try {
     report.device = await evaluate(`window.Capacitor.nativePromise('FoliaCar','getDeviceInfo',{})`);
     // 本地夹具的所有曲目用于无账号流程；真实平台数据不会被伪造为已登录状态。
     await page('local-home', async () => { await tap(nav('local'), '本地入口'); await poll(`!!document.querySelector('[data-car-home-gallery-content]')`, '本地图库未出现'); });
+    await page('local-folder-picker', async () => {
+        await tap(`Array.from(document.querySelectorAll('button')).find(e=>/^Import Folder$|^导入文件夹$/i.test(e.textContent.trim()))`, '导入文件夹入口');
+        await wait(500);
+        const activity = run(['shell', 'dumpsys', 'activity', 'activities']);
+        assert(/(?:topResumedActivity|mResumedActivity)[^\n]*documentsui/i.test(activity), '系统目录选择器未出现在前台');
+        screenshot('system-folder-picker');
+        await back();
+        await poll(`!document.hidden&&!!document.querySelector('[data-car-navigation]')`, '系统目录选择器返回后应用未恢复');
+    });
+    await page('home-workspaces', async () => {
+        for (const label of ['Playlists', 'Radio', 'Explore', 'Albums', 'Folder']) {
+            const expression = `Array.from(document.querySelectorAll('button')).find(e=>e.textContent.trim()===${JSON.stringify(label)}&&!e.closest('[role="dialog"]')&&!e.closest('[data-car-navigation]'))`;
+            if (!await evaluate(`!!(${expression})`)) { report.limitations.push('当前首页没有工作区入口：' + label); continue; }
+            await tap(expression, '首页-' + label); await wait(650); await checkpoint('home-' + label.toLowerCase());
+        }
+        await tap(nav('local'), '恢复本地首页');
+        await poll(`!!document.querySelector('[data-car-home-gallery-content]')`, '本地首页未恢复');
+    });
     await page('local-collection', async () => {
         await tap(`document.querySelector('[data-car-home-gallery-content] [data-car-cover-index="0"] button')`, '全部歌曲');
         await poll(`!!document.querySelector('[data-car-gallery-content] [data-car-cover-card]')`, '歌曲集合未出现');

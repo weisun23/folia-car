@@ -336,6 +336,7 @@ const SheetFrame: React.FC<SheetFrameProps> = ({
                         <Tooltip text={closeDisabled ? closeDisabledTip : closeTip} className={`inline-flex shrink-0 ${overlay ? 'relative z-20' : ''}`}>
                             <button
                                 type="button"
+                                data-car-touch-target
                                 onClick={requestClose}
                                 aria-label={t('ui.close')}
                                 // Not `disabled`: the dimmed X still takes the pointer and the keyboard, so its tip can show.
@@ -396,7 +397,7 @@ type SheetButtonProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'cla
 
 /** A button of a sheet's bottom line: filled by default, as the settings kit's button is. */
 export const SheetButton: React.FC<SheetButtonProps> = ({ variant, ...button }) => (
-    <button type="button" {...button} className={`${BUTTON_CLASS} ${BUTTON_VARIANT_CLASS[variant ?? 'fill']}`} />
+    <button type="button" data-car-touch-target {...button} className={`${BUTTON_CLASS} ${BUTTON_VARIANT_CLASS[variant ?? 'fill']}`} />
 );
 
 export default Sheet;
