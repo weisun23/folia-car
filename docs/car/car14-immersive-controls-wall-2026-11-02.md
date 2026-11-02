@@ -22,4 +22,26 @@
 
 对照脚本的CDP输入约16–25次/秒，并含观测开销；单窗口耗时不能当作稳定帧率结论，也未证明60Hz触摸负载或比亚迪／小米实车表现。测试入口冷预打包及热更新导致过导航超时／上下文重建，保留阶段失败，不能当作产品崩溃，也未将这些阶段计为通过。
 
-原始测量与截图保留在忽略目录 `release/qa/car14/`。最终指标、构建验证和发行校验在完成后补入。本轮没有重新宣称七个平台都可播；小米14息屏白屏原症状仍未复现，继续等待原设备回归。
+## 构建与实际安装检查
+
+相关7文件48项单元测试、类型检查、网页及APK构建通过。38项原生单元测试通过；lint为0错误／24条既有警告。独立审查后撤回非必要焦点微优化，未引入新依赖或设置。
+
+API34／WebView113实际覆盖安装：可信触摸播放8秒隔离WAV，空闲后从A自动切B。连续22个原生状态采样和根属性事件表明，隐藏后只发生一次hidden=true，切歌期间没有false；侧栏visibility hidden／pointer-events none，底栏opacity0／pointer-events none，不只是隐藏标记正确。
+
+模拟器物理窗口360×800、720×1280、1280×400、1280×720的实际WebView分别360×728、720×1196、1280×316、1280×636，底栏均126px，range命中48px高，手机有效轨宽80px。截图包含系统栏，不把物理分辨率误写成网页可用高度。系统返回实际保留同一集合节点、位置，隐藏旧树不挡点击；无内嵌封面的本地WAV夹具不用于证明图片解码。
+
+八项实际交互覆盖两墙四向拖动、设置页暂停及返回、双布局选择、主导航、列表系统返回和偏好保存。旧回归脚本首次连接回放了24条早于测试的联网歌词匹配UnknownHost错误，虽然8项页面断言均过，整组仍失败，原报告保留。临时测试适配器按CDP事件时间将历史项完整记入previousEvents，重跑8项通过且本轮新增错误0；没有删除异常或修改产品联网逻辑，不能据此宣称在线歌词网络问题已解决。
+
+原始测量与截图保留在忽略目录 `release/qa/car14/`，首批历史日志报告保留在 `release/qa/car12/features/emulator-5570/car14-landscape/`。本轮没有重新宣称七个平台都可播；小米14息屏白屏原症状仍未复现，继续等待原设备回归。
+
+## 额外授权：暂停媒体键导致原生服务超时
+
+旧内核尺寸检查后出现ANR，系统日志归因为前台服务启动超时，而非布局无响应。用户已明确同意一并修复后发布。相同API29回装car.13，在固定1280×720、不改变尺寸、playing=false／playWhenReady=false时发送系统暂停键127，10:48:47直接发给保存的FoliaPlaybackService入口（type=3），10:48:57发生新PID4514的同类ANR；确认是既有缺陷，界面候选未引入这段原生代码。
+
+Media3 1.8的接收器会拒绝旧安卓冷启动的非播放键，但系统保存的服务PendingIntent可直接绕过它；[版本源码](https://raw.githubusercontent.com/androidx/media/1.8.0/libraries/session/src/main/java/androidx/media3/session/MediaButtonReceiver.java)及实际系统日志支持该路径。[Android10服务实现](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-10.0.0_r47/services/core/java/com/android/server/am/ActiveServices.java)在startForeground时解除等待，仍被绑定的服务不能仅靠stopSelf保证取消期限；该系统实际期限10秒，不泛称所有版本都是5秒。
+
+仅修改现有FoliaPlaybackService：API26+非前台收到MEDIA_BUTTON时，复用现有启动通知流程同步完成前台确认，使用独立1002并立即移除，再原样交Media3分发。保留其默认1001媒体通知，既有boot路径仍使用1001；不强制继续播放、不吞媒体键、不加常驻通知、依赖或新配置。控制失败不覆盖真实bootStatus。原生系统回归入口 `test/manual/androidMediaPauseCheck.mjs` 保留前后日志、截图、20秒观察、同PID、仍暂停及1002未驻留断言；最终实包结果在下方补入。
+
+## 界面候选安装包身份（未发布）
+
+界面候选源码 `0e4092b0058ad14d336d02186d73f168c2823fbc`，包名io.github.weisun23.foliacar，versionCode14，最低声明API24／target36。该未发布候选共21,091,244字节，SHA256为`b48de4e895b3b716e8f769cf92b53f7a01de2f320358484f9a791580f6d4e5c3`，保留供问题对照。最终包包含上述原生服务修复，身份另见发布回执。沿用v2签名，证书仍为`c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`。

@@ -169,24 +169,36 @@ public class FoliaPlaybackService extends MediaSessionService {
 
     @Override public MediaSession onGetSession(MediaSession.ControllerInfo controllerInfo) { return mediaSession; }
 
+    /** 兑现系统前台启动期限，媒体键的具体播放意图仍由 Media3 决定。 */
     @Override public int onStartCommand(@Nullable Intent intent, int flags, int startId) {
         boolean fromBoot = intent != null && BOOT_ACTION.equals(intent.getAction());
-        if (fromBoot && Build.VERSION.SDK_INT >= 26 && !isPlaybackOngoing()) {
+        boolean fromMediaButton = intent != null && Intent.ACTION_MEDIA_BUTTON.equals(intent.getAction());
+        if ((fromBoot || fromMediaButton) && Build.VERSION.SDK_INT >= 26 && !isPlaybackOngoing()) {
             NotificationManager manager = getSystemService(NotificationManager.class);
             String channel = "folia_car_restore";
             manager.createNotificationChannel(new NotificationChannel(channel, "Folia 播放恢复", NotificationManager.IMPORTANCE_LOW));
             Notification notification = new Notification.Builder(this, channel).setSmallIcon(android.R.drawable.ic_media_play)
-                    .setContentTitle("Folia").setContentText("正在恢复播放").setCategory(Notification.CATEGORY_TRANSPORT).build();
-            // 即使地址立即失效也先满足前台服务启动期限，再如实停止，避免系统以超时终止进程。
-            try { startForeground(1001, notification); }
+                    .setContentTitle("Folia").setContentText(fromBoot ? "正在恢复播放" : "正在处理媒体控制")
+                    .setCategory(Notification.CATEGORY_TRANSPORT).build();
+            // 系统保存的媒体键 PendingIntent 会直接前台启动服务；暂停键或无曲目时 Media3 不会启动通知。
+            // 先兑现启动期限，不能只 stopSelf：服务仍被页面绑定时，系统的前台启动计时不会因此取消。
+            // Media3 的媒体通知使用1001，独立1002避免移除暂停时保留的媒体通知。
+            // 媒体键使用独立临时 ID，移除时不覆盖 Media3 默认 1001 上保留的暂停通知。
+            try { startForeground(fromBoot ? 1001 : 1002, notification); }
             catch (RuntimeException exception) {
                 pause();
-                error = "系统拒绝后台播放恢复，请打开应用继续";
-                preferences.edit().putString("bootStatus", error).apply();
+                error = fromBoot ? "系统拒绝后台播放恢复，请打开应用继续" : "系统拒绝后台媒体控制，请打开应用继续";
+                if (fromBoot) preferences.edit().putString("bootStatus", error).apply();
                 publish();
                 stopSelf();
-                Log.w(TAG, String.format(Locale.ROOT, "启动恢复通知失败 type=%s", exception.getClass().getSimpleName()));
+                Log.w(TAG, String.format(Locale.ROOT, "启动媒体通知失败 action=%s type=%s",
+                        intent.getAction(), exception.getClass().getSimpleName()), exception);
                 return START_NOT_STICKY;
+            }
+            if (fromMediaButton) {
+                // 启动确认后立即移除临时通知，实际媒体键及播放通知仍全部交给 Media3，不改变播放意图。
+                stopForeground(STOP_FOREGROUND_REMOVE);
+                Log.i(TAG, String.format(Locale.ROOT, "已完成媒体键前台启动确认 startId=%d", startId));
             }
         }
         int result = super.onStartCommand(intent, flags, startId);
