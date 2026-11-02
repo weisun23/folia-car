@@ -32,7 +32,7 @@ import { isHideableDirectoryItem } from '../../../core/directory/directoryVisibi
 import { useSidePanelBottomPx } from '../../../../hooks/usePlayerBottomBarBottomPx';
 import { hasBlockingWindow, isTextEntryTarget } from '../../../../utils/keyboardTargets';
 import { isAndroidCar } from '../../../../android/nativeBridge';
-import { useAndroidCachedCover } from '../../../../hooks/useAndroidCachedCover';
+import { markAndroidLibraryMotion, releaseAndroidLibraryMotion, useAndroidCachedCover } from '../../../../hooks/useAndroidCachedCover';
 import { compactAndroidGridCardBox } from '../shared/gridCardLayout';
 import { applyHexCardFrameStyles, computeHexCardFrame, createHexCardFrameStyleCache, type HexCardFrameStyleCache } from '../shared/hexCardTransform';
 
@@ -779,6 +779,9 @@ export const GridMap: React.FC<GridMapProps> = ({
         }
         let rafId: number | null = null;
 
+        const motionOwner = {};
+        let previousX = dragX.get(), previousY = dragY.get();
+
         const updateFocusedIndexThrottled = (newIndex: number) => {
             if (pendingTimeoutRef.current) {
                 clearTimeout(pendingTimeoutRef.current);
@@ -858,6 +861,10 @@ export const GridMap: React.FC<GridMapProps> = ({
         };
 
         const update = () => {
+            // change 覆盖手势、惯性和程序定位；首次绘制、卡片换批但未平移时不阻塞补图。
+            const dx = dragX.get(), dy = dragY.get();
+            if (isCar && (dx !== previousX || dy !== previousY)) markAndroidLibraryMotion(motionOwner);
+            previousX = dx; previousY = dy;
             // 平移由 Motion 的原生帧驱动；车机卡片必须同帧更新，不能再经过歌词的全局限帧队列。
             if (isCar) { frame.render(renderCards, false, true); return; }
             if (rafId === null) rafId = requestAnimationFrame(renderCards);
@@ -872,6 +879,7 @@ export const GridMap: React.FC<GridMapProps> = ({
             unsubY();
             cancelFrame(renderCards);
             if (rafId !== null) cancelAnimationFrame(rafId);
+            releaseAndroidLibraryMotion(motionOwner);
         };
     }, [isCar, isInteractive, dragX, dragY, baseCoords, layoutConfig, clipRadius, cardFrameOptions, updateRenderedIndexesForViewport]);
 

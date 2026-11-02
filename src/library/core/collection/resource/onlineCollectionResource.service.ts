@@ -5,6 +5,7 @@ import type { OnlineGridViewCollectionDescriptor } from '../collection.contract'
 import type { CollectionLoadError, CollectionResource, CollectionResourceContext } from '../../shared/resource.contract';
 import { getPlaybackSongKey } from '../../../../utils/appPlaybackGuards';
 import { errorMessage } from '../../../../utils/errorText';
+import { isAndroidCar } from '../../../../android/nativeBridge';
 import { logOnlineFailure, onlineFailureOf } from '../../../../services/onlineMusic/failure/onlineFailureCase';
 import type { LikedListRead } from '../../../../services/onlineMusic/omni';
 import { collectionRevision } from '../collectionIdentity';
@@ -134,7 +135,8 @@ export const createOnlineCollectionResource = (key: string, deps: OnlineCollecti
             initialItems: initialTracks,
             startOffset,
             total: totalTracks,
-            fetchPage: pageOffset => deps.getCollectionTracks(collection, { limit: ONLINE_COLLECTION_BACKGROUND_PAGE_SIZE, offset: pageOffset }),
+            // Android 小批补页减轻停稳后的合并开销；Web 保留原有批次。
+            fetchPage: pageOffset => deps.getCollectionTracks(collection, { limit: isAndroidCar() ? 200 : ONLINE_COLLECTION_BACKGROUND_PAGE_SIZE, offset: pageOffset }),
             // Where the collection names its rows, two rows of one song are two rows; a row that
             // comes a second time (the list moved between two pages) still has its one name.
             getKey: rowKeyOf,
@@ -148,6 +150,7 @@ export const createOnlineCollectionResource = (key: string, deps: OnlineCollecti
             ...(deps.wait ? { wait: deps.wait } : {}),
         });
         if (result.status === 'cancelled' || isCancelled()) return;
+        if (isAndroidCar()) console.info('[LibraryUi] Android 集合后台补页结束', { providerId: collection.providerId, status: result.status, offset: result.offset, loaded: result.items.length });
         if (likedListRead) deps.endLikedListRead?.(likedListRead, result.items, result.status === 'complete' && result.whole);
 
         void deps.writeCache(cacheKey(), withoutTombstones(result.items), tombstones.size ? 0 : targetTime, {
@@ -217,7 +220,8 @@ export const createOnlineCollectionResource = (key: string, deps: OnlineCollecti
             } else if (isDailyRecommendations(collection)) {
                 responseTracks = await deps.getDailySongs();
             } else {
-                const page = await deps.getCollectionTracks(collection, { limit: ONLINE_COLLECTION_FIRST_PAGE_SIZE, offset: 0 });
+                // Android 首批优先就绪，后续仍按上游游标完整补齐。
+                const page = await deps.getCollectionTracks(collection, { limit: isAndroidCar() ? 100 : ONLINE_COLLECTION_FIRST_PAGE_SIZE, offset: 0 });
                 responseTracks = page.items;
                 hasMore = page.hasMore;
                 total = page.total;

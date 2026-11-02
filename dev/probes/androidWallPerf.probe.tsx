@@ -5,6 +5,8 @@ import GridView from '../../src/library/suites/grid/collection/GridView';
 import { DEFAULT_THEME } from '../../src/services/baseThemes';
 import { createStaticCollectionResource } from '../../src/library/core/collection/resource/staticCollectionResource.service';
 import { createCollectionMutationController } from '../../src/library/core/collection/mutations/collectionMutations.service';
+import { createOnlineCollectionResource } from '../../src/library/core/collection/resource/onlineCollectionResource.service';
+import { androidLibraryMoving } from '../../src/stores/motionSignals';
 import { installGlobalVisualizerFrameRateLimiter, restoreGlobalVisualizerFrameRateLimiter } from '../../src/utils/frameRateLimiter';
 import type { ProbeDefinition } from './definition';
 
@@ -14,10 +16,34 @@ const longNames = new URLSearchParams(window.location.search).has('long');
 const profileReact = new URLSearchParams(window.location.search).has('react-profile');
 const surfaceTest = new URLSearchParams(window.location.search).has('surface-test');
 const cascadeTest = new URLSearchParams(window.location.search).has('cascade-test');
+const coverBase = new URLSearchParams(window.location.search).get('cover-base');
+const livePages = new URLSearchParams(window.location.search).has('live-pages');
+const webTest = new URLSearchParams(window.location.search).has('web-test');
+const car16Test = Boolean(coverBase || livePages);
+type Car16Event = { type: string; at: number; moving: boolean; [key: string]: unknown };
+const recordCar16 = (type: string, details: Record<string, unknown> = {}) => {
+    if (car16Test) (window.__car16Events ??= []).push({ type, at: performance.now(), moving: androidLibraryMoving.get(), ...details });
+};
+const itemCover = (index: number) => coverBase ? `${coverBase}/cover/${index}.png` : cover;
 const longDetail = '很长的中文艺人专辑及说明用于核验截断与卡片边界 Long English artist album and description for card boundary verification '.repeat(6);
-const items = Array.from({ length: 3000 }, (_, index) => ({ id: String(index), name: longNames ? `${index % 2 ? '很长的中文歌曲与歌单标题用于确认自适应卡片完整保留且不新增遮挡'.repeat(4) : 'A very long English playlist and song name for checking the dynamically enlarged polaroid card '.repeat(3)} ${index}` : `收藏 ${index}`, type: 'playlist' as const, coverUrl: cover, description: longNames ? longDetail : '固定性能测量数据' }));
-const tracks = items.map((item, index) => ({ id: index, name: item.name, duration: 180000, artists: [{ id: 1, name: longNames ? `艺人 ${longDetail}` : '歌手' }], album: { id: 1, name: longNames ? `专辑 ${longDetail}` : '专辑', coverUrl: cover }, coverUrl: cover, ...(longNames ? { description: longDetail } : {}) })) as never;
+const items = Array.from({ length: 3000 }, (_, index) => ({ id: String(index), name: longNames ? `${index % 2 ? '很长的中文歌曲与歌单标题用于确认自适应卡片完整保留且不新增遮挡'.repeat(4) : 'A very long English playlist and song name for checking the dynamically enlarged polaroid card '.repeat(3)} ${index}` : `收藏 ${index}`, type: 'playlist' as const, coverUrl: itemCover(index), description: longNames ? longDetail : '固定性能测量数据' }));
+// HTTP 封面使用本地曲目身份，避免网易云规范化器将测试端口强制改为 HTTPS；仍走完整缓存与队列。
+const tracks = items.map((item, index) => ({ id: index, name: item.name, duration: 180000, artists: [{ id: 1, name: longNames ? `艺人 ${longDetail}` : '歌手' }], album: { id: 1, name: longNames ? `专辑 ${longDetail}` : '专辑', coverUrl: item.coverUrl }, coverUrl: item.coverUrl, ...(coverBase ? { isLocal: true, localRef: { songId: String(index) }, sourceRef: { kind: 'local', mediaId: String(index) } } : {}), ...(longNames ? { description: longDetail } : {}) })) as never;
 const resource = createStaticCollectionResource('probe:android-wall', tracks);
+// car16 只替换上游及磁盘边界，分页、停稳等待、合并与队列均使用生产实现。
+const liveCollection = { source: 'online' as const, providerId: 'netease' as const, id: 'car16-pages', name: '分页门控', type: 'playlist', trackCount: 700 };
+const liveResource = livePages ? createOnlineCollectionResource('probe:car16-pages', {
+    getCollectionTracks: async (_collection, page) => {
+        recordCar16('page-request', page);
+        const response = await fetch(`${coverBase}/pages?${new URLSearchParams({ limit: String(page.limit), offset: String(page.offset) })}`);
+        const result = await response.json();
+        recordCar16('page-response', { ...page, count: result.items.length });
+        return result;
+    },
+    getCollectionDetail: async () => null, getPersonalFm: async () => [], getDailySongs: async () => [],
+    readCache: async () => ({ tracks: [], snapshotTime: 0, schemaVersion: 0 }),
+    writeCache: async (_key, nextTracks, _time, progress) => { recordCar16('page-cache', { count: nextTracks.length, ...progress }); },
+}) : null;
 const noop = () => {};
 // 平面卡片编辑回归走真实变更控制器与内存资源；来源端口仅计数，绝不接触用户歌单。
 const surfaceTracks = items.slice(0, 3).map((item, index) => ({ id: `local-${index}`, name: item.name, artists: [], album: { id: 1, name: '专辑' }, durationMs: 180000, coverUrl: cover, isLocal: true, localRef: { songId: String(index) }, sourceRef: { kind: 'local' as const, mediaId: String(index) } }));
@@ -40,6 +66,7 @@ declare global {
         __car15ReactProfile?: { running: boolean; commits: WallReactCommit[]; };
         __car15RemovalCalls?: number;
         __car15SurfaceSelection?: string | number;
+        __car16Events?: Car16Event[];
     }
 }
 
@@ -56,29 +83,40 @@ const AndroidWallPerfProbe = () => {
     React.useEffect(() => {
         const originalNative = Capacitor.isNativePlatform;
         const originalPlatform = Capacitor.getPlatform;
-        Capacitor.isNativePlatform = () => true;
-        Capacitor.getPlatform = () => 'android';
-        document.documentElement.dataset.foliaCar = 'true';
+        Capacitor.isNativePlatform = () => !webTest;
+        Capacitor.getPlatform = () => webTest ? 'web' : 'android';
+        if (!webTest) document.documentElement.dataset.foliaCar = 'true';
         document.documentElement.style.setProperty('--car-player-room', '0px', 'important');
         document.documentElement.style.setProperty('--car-nav-width', '0px', 'important');
         document.documentElement.style.setProperty('--car-nav-height', '0px', 'important');
         installGlobalVisualizerFrameRateLimiter(30);
+        const stopMotion = car16Test ? androidLibraryMoving.on('change', moving => recordCar16('moving', { moving })) : noop;
+        const stopResource = liveResource?.subscribe(() => recordCar16('page-snapshot', { count: liveResource.getSnapshot().tracks.length, status: liveResource.getSnapshot().status }));
         setReady(true);
         return () => {
+            stopMotion();
+            stopResource?.();
             Capacitor.isNativePlatform = originalNative;
             Capacitor.getPlatform = originalPlatform;
             delete document.documentElement.dataset.foliaCar;
             restoreGlobalVisualizerFrameRateLimiter();
         };
     }, []);
-    const wall = ready && (kind === 'directory'
+    // 生产宿主在可见时ensure、隐藏/离页时pause；探针同样承担这个宿主边界。
+    React.useEffect(() => {
+        if (!ready || !liveResource || kind !== 'collection' || !active) return;
+        liveResource.ensure(liveCollection, {});
+        return () => liveResource.pause();
+    }, [ready, kind, active]);
+    const wall = ready && kind !== 'none' && (kind === 'directory'
         ? <GridMap embedded title="性能目录" items={items} onBack={noop} onSelectCollection={noop} theme={DEFAULT_THEME} isDaylight={false} isInteractive={active} />
-        : <GridView title="性能歌曲" mode="tracks" resource={surfaceResource} collection={surfaceTest ? surfaceCollection : undefined} mutations={surfaceMutations} onSelectTrack={surfaceTest ? track => { window.__car15SurfaceSelection = track.id; } : undefined} morphPlan={cascadeTest ? { kind: 'cascade' } : undefined} onBack={noop} onDone={noop} theme={DEFAULT_THEME} isDaylight={false} isInteractive={active} />);
+        : <GridView title="性能歌曲" mode="tracks" resource={liveResource ?? surfaceResource} collection={livePages ? liveCollection : surfaceTest ? surfaceCollection : undefined} mutations={surfaceMutations} onSelectTrack={surfaceTest ? track => { window.__car15SurfaceSelection = track.id; } : undefined} morphPlan={cascadeTest ? { kind: 'cascade' } : undefined} onBack={noop} onDone={noop} theme={DEFAULT_THEME} isDaylight={false} isInteractive={active} />);
     return <div>
         <div style={{ position: 'fixed', top: 0, right: 0, zIndex: 999 }}>
             <button data-perf-directory onClick={() => setKind('directory')}>目录</button>
             <button data-perf-collection onClick={() => setKind('collection')}>歌曲</button>
             <button data-perf-pause onClick={() => setActive(value => !value)}>暂停</button>
+            {car16Test && <button data-perf-unmount onClick={() => setKind('none')}>离页</button>}
         </div>
         {profileReact ? <React.Profiler id={kind} onRender={recordWallReactCommit}>{wall}</React.Profiler> : wall}
     </div>;

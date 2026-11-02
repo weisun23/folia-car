@@ -48,3 +48,6 @@ export const audioBands: AudioBandSignals = { bass, lowMid, mid, vocal, treble, 
 
 /** Global bottom baseline offset in px; positioning writes it at pointer-move frequency. */
 export const playerBottomBarLiveOffset = motionValue(PLAYER_BOTTOM_BAR_BASE_OFFSET_PX);
+
+/** 车机图库实际运动门控；仅开始/停稳变化，不持久化、不进入 React state。 */
+export const androidLibraryMoving = motionValue(false);

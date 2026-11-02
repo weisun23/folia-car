@@ -5,6 +5,10 @@ import { useOnlineProviderAccountStore } from '@/stores/useOnlineProviderAccount
 import type { UnifiedSong } from '@/types';
 import { OnlineProviderError } from '@/types/onlineMusic';
 import type { OnlineAuthProvider, OnlineLibraryProvider, OnlineMusicProvider, OnlineMutationProvider, ProviderCollection, ProviderLikedSongIds, ProviderUser } from '@/types/onlineMusic';
+import { androidLibraryMoving } from '@/stores/motionSignals';
+
+const device = vi.hoisted(() => ({ android: false }));
+vi.mock('@/android/nativeBridge', async original => ({ ...await original<object>(), isAndroidCar: () => device.android }));
 
 // test/unit/onlineMusic/accountRead.test.ts
 // The one read of an account (account/accountRead.ts) through omni, against an adapter the test
@@ -98,6 +102,8 @@ let log: ReturnType<typeof vi.spyOn>;
 let warn: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+    device.android = false;
+    androidLibraryMoving.set(false);
     made += 1;
     providerId = `account-read-test-${made}`;
     showsKeptAccountAtStart = false;
@@ -110,9 +116,126 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    androidLibraryMoving.set(false);
     vi.restoreAllMocks();
     unregisterOnlineMusicProvider(providerId);
     useOnlineProviderAccountStore.setState({ accounts: {}, activeProviderId: 'netease' });
+});
+
+describe('Android账号歌单按页渐进和闲时补齐', () => {
+    it('末页之后等待云盘时再次运动，整表替换也必须等停稳', async () => {
+        device.android = true;
+        const cloud = held<ProviderCollection | null>();
+        const { library } = platform({ library: { getUserPlaylists: vi.fn(async () => onePage('new')), getCloudCollection: vi.fn(() => cloud.promise) } });
+        useOnlineProviderAccountStore.getState().updateAccount(providerId, { status: 'authenticated', user, collections: [list('old')], hydration: 'ready' });
+        const read = omni.readAccount(providerId, 'sync');
+        await vi.waitFor(() => expect(library.getCloudCollection).toHaveBeenCalledTimes(1));
+        androidLibraryMoving.set(true);
+        cloud.answer(list('cloud', { type: 'cloud' }));
+        await new Promise(resolve => setTimeout(resolve, 30));
+        const blocked = account().collections.map(item => item.id);
+        androidLibraryMoving.set(false);
+        await read;
+        expect(blocked).toEqual(['old', 'new']);
+        expect(account().collections.map(item => item.id)).toEqual(['new', 'cloud']);
+    });
+
+    it('保存期间再次运动，保存完成不能立即替换列表删除旧项', async () => {
+        device.android = true;
+        const save = held<void>();
+        disk.held = save.promise;
+        platform({ library: { getUserPlaylists: vi.fn(async () => onePage('new')) } });
+        useOnlineProviderAccountStore.getState().updateAccount(providerId, { status: 'authenticated', user, collections: [list('old')], hydration: 'ready' });
+        const read = omni.refreshProviderPlaylists(providerId);
+        await vi.waitFor(() => expect(disk.asked).toBe(1));
+        androidLibraryMoving.set(true);
+        save.answer();
+        await new Promise(resolve => setTimeout(resolve, 30));
+        const blocked = account().collections.map(item => item.id);
+        androidLibraryMoving.set(false);
+        await read;
+        expect(blocked).toEqual(['old', 'new']);
+        expect(account().collections.map(item => item.id)).toEqual(['new']);
+    });
+
+    it('先展示已返回的首批，后续未完成时不保存成完整快照', async () => {
+        device.android = true;
+        const second = held<Page>();
+        const { library } = platform({ library: { getUserPlaylists: vi.fn().mockResolvedValueOnce({ items: [list('first')], hasMore: true, nextOffset: 50 }).mockImplementationOnce(() => second.promise) } });
+        const read = omni.readAccount(providerId, 'start');
+        await vi.waitFor(() => expect(library.getUserPlaylists).toHaveBeenCalledTimes(2));
+        const partial = { ids: account().collections.map(item => item.id), freshness: account().freshness, saves: disk.asked };
+        second.answer(onePage('last'));
+        await read;
+        expect(partial).toEqual({ ids: ['first'], freshness: 'refreshing', saves: 0 });
+        expect(account().collections.map(item => item.id)).toEqual(['first', 'last']);
+    });
+
+    it('刷新时保留未读到的旧项和位置，补页完成后再剔除过时项', async () => {
+        device.android = true;
+        const second = held<Page>();
+        const { library } = platform({ library: { getUserPlaylists: vi.fn().mockResolvedValueOnce({ items: [list('same', { name: '新名字' }), list('new')], hasMore: true, nextOffset: 50 }).mockImplementationOnce(() => second.promise) } });
+        useOnlineProviderAccountStore.getState().updateAccount(providerId, { status: 'authenticated', user, collections: [list('same'), list('old')], hydration: 'ready' });
+        const read = omni.refreshProviderPlaylists(providerId);
+        await vi.waitFor(() => expect(library.getUserPlaylists).toHaveBeenCalledTimes(2));
+        const partial = account().collections.map(item => [item.id, item.name]);
+        second.answer(onePage('last'));
+        await read;
+        expect(partial).toEqual([['same', '新名字'], ['old', 'old'], ['new', 'new']]);
+        expect(account().collections.map(item => item.id)).toEqual(['same', 'new', 'last']);
+    });
+
+    it('运动期间在途页不发布或发下一请求，停稳后沿原游标继续', async () => {
+        device.android = true;
+        const first = held<Page>();
+        const { library } = platform({ library: { getUserPlaylists: vi.fn().mockImplementationOnce(() => first.promise).mockResolvedValueOnce(onePage('last')) } });
+        const read = omni.readAccount(providerId, 'start');
+        await vi.waitFor(() => expect(library.getUserPlaylists).toHaveBeenCalledTimes(1));
+        androidLibraryMoving.set(true);
+        first.answer({ items: [list('first')], hasMore: true, nextOffset: 50 });
+        await new Promise(resolve => setTimeout(resolve, 30));
+        const blocked = { requests: vi.mocked(library.getUserPlaylists!).mock.calls.length, count: account().collections.length, saves: disk.asked };
+        androidLibraryMoving.set(false);
+        await read;
+        expect(blocked).toEqual({ requests: 1, count: 0, saves: 0 });
+        expect(library.getUserPlaylists).toHaveBeenLastCalledWith(user.id, 50, 50);
+    });
+
+    it('运动等待中退出账号后不能发布旧页', async () => {
+        device.android = true;
+        const first = held<Page>();
+        const { library } = platform({ library: { getUserPlaylists: vi.fn(() => first.promise) } });
+        const read = omni.readAccount(providerId, 'start');
+        await vi.waitFor(() => expect(library.getUserPlaylists).toHaveBeenCalledTimes(1));
+        androidLibraryMoving.set(true);
+        first.answer(onePage('late'));
+        await omni.signOutAccount(providerId);
+        androidLibraryMoving.set(false);
+        await read;
+        expect(account().collections).toEqual([]);
+        expect(account().status).toBe('anonymous');
+    });
+
+    it('首批后失败保留已显示内容，但不保存为完整快照', async () => {
+        device.android = true;
+        platform({ library: { getUserPlaylists: vi.fn().mockResolvedValueOnce({ items: [list('first')], hasMore: true, nextOffset: 50 }).mockRejectedValueOnce(Error('第二页失败')) } });
+        await expect(omni.readAccount(providerId, 'start')).resolves.toBe('not read');
+        expect(account().collections.map(item => item.id)).toEqual(['first']);
+        expect(account().freshness).toBe('error');
+        expect(stored.has(snapshotKey())).toBe(false);
+    });
+
+    it.each([false, true])('Web与sign-in仍按原完成时序提交，Android=%s', async android => {
+        device.android = android;
+        const second = held<Page>();
+        const { library } = platform({ library: { getUserPlaylists: vi.fn().mockResolvedValueOnce({ items: [list('first')], hasMore: true, nextOffset: 50 }).mockImplementationOnce(() => second.promise) } });
+        const read = omni.readAccount(providerId, android ? 'sign-in' : 'start');
+        await vi.waitFor(() => expect(library.getUserPlaylists).toHaveBeenCalledTimes(2));
+        const partial = account().collections.length;
+        second.answer(onePage('last'));
+        await read;
+        expect(partial).toBe(0);
+    });
 });
 
 describe('app start, where the kept account waits for the platform to name the user', () => {

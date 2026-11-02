@@ -1,4 +1,6 @@
 import { appendUniqueByKey } from '../collectionPaging';
+import { isAndroidCar } from '../../../../android/nativeBridge';
+import { androidLibraryMoving } from '../../../../stores/motionSignals';
 
 // src/library/core/collection/resource/onlineCollectionSync.service.ts
 // Background paging for large online collections (GridView fills the rest after the first page).
@@ -52,6 +54,15 @@ const defaultWait = (ms: number) => new Promise<void>(resolve => setTimeout(reso
 
 class SyncCancelled extends Error {}
 
+/** Android 拖动和惯性期间只等待，不取消在途页；每轮沿用原有等待与作废检查，离页后可及时退出。 */
+const waitForLibraryIdle = async <T>(options: CollectionSyncOptions<T>, wait: (ms: number) => Promise<void>): Promise<boolean> => {
+    while (isAndroidCar() && androidLibraryMoving.get()) {
+        if (options.isCancelled()) return false;
+        await wait(COLLECTION_SYNC_PAGE_INTERVAL_MS);
+    }
+    return !options.isCancelled();
+};
+
 // Fetches one page, retrying with backoff; throws the last error once retries run out.
 const fetchPageWithRetry = async <T>(
     offset: number,
@@ -60,12 +71,13 @@ const fetchPageWithRetry = async <T>(
 ): Promise<CollectionSyncPage<T>> => {
     const retryDelays = options.retryDelaysMs ?? COLLECTION_SYNC_RETRY_DELAYS_MS;
     for (let attempt = 0; ; attempt++) {
+        if (!await waitForLibraryIdle(options, wait)) throw new SyncCancelled();
         try {
             return await options.fetchPage(offset);
         } catch (error) {
             if (options.isCancelled()) throw new SyncCancelled();
             if (attempt >= retryDelays.length) throw error;
-            console.warn(`Collection sync page at offset ${offset} failed, retrying (${attempt + 1}/${retryDelays.length})`, error);
+            console.warn('[LibraryUi] 集合后台补页失败，准备重试', { offset, attempt: attempt + 1, retries: retryDelays.length }, error);
             await wait(retryDelays[attempt]);
             if (options.isCancelled()) throw new SyncCancelled();
         }
@@ -92,12 +104,13 @@ export const syncRemainingCollectionPages = async <T>(
         try {
             page = await fetchPageWithRetry(offset, options, wait);
         } catch (error) {
-            if (error instanceof SyncCancelled || options.isCancelled()) {
+            if (error instanceof SyncCancelled || !await waitForLibraryIdle(options, wait)) {
                 return { status: 'cancelled', items, offset };
             }
             return { status: 'failed', items, offset, error };
         }
-        if (options.isCancelled()) return { status: 'cancelled', items, offset };
+        // 在途响应先保留，停稳再去重、发布和写缓存，避免运动期间整表更新；原始游标此时仍未推进。
+        if (!await waitForLibraryIdle(options, wait)) return { status: 'cancelled', items, offset };
         whole = !page.hasMore;
         if (page.items.length === 0) break;
 

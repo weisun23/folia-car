@@ -17,6 +17,8 @@ import {
 import type { ProviderAccountSnapshot } from '../providerAccountCache';
 import { answeredWithin } from './answeredWithin';
 import { errorMessage } from '../../../utils/errorText';
+import { isAndroidCar } from '../../../android/nativeBridge';
+import { androidLibraryMoving } from '../../../stores/motionSignals';
 
 // src/services/onlineMusic/account/accountRead.ts
 // The one function that reads a signed-in account from its platform: who is signed in, their
@@ -139,16 +141,40 @@ const PLAYLIST_OFFSET_LIMIT = 1000;
 const isAuthRequired = (error: unknown): boolean => error instanceof OnlineProviderError && error.code === 'auth-required';
 const messageOf = (error: unknown): string => errorMessage(error);
 
+/** 在途请求不撤销；重读／退出后结束等待，车机停稳才发布下一批。 */
+const waitForAccountLibraryIdle = async (goOn: () => boolean): Promise<boolean> => {
+    while (isAndroidCar() && androidLibraryMoving.get() && goOn()) await new Promise<void>(resolve => setTimeout(resolve, 100));
+    return goOn();
+};
+
 // Every page of the account's playlists, as the adapter gives them. `goOn` is asked before each
 // request: a read that was given up asks for no further page.
-const playlistsOf = async (provider: OnlineMusicProvider, userId: MediaId, goOn: () => boolean): Promise<ProviderCollection[]> => {
+const playlistsOf = async (provider: OnlineMusicProvider, userId: MediaId, goOn: () => boolean, progressive = false): Promise<ProviderCollection[]> => {
     const collections: ProviderCollection[] = [];
     if (!provider.library?.getUserPlaylists) return collections;
     let offset = 0;
     let hasMore = true;
     while (hasMore && offset < PLAYLIST_OFFSET_LIMIT && goOn()) {
+        if (isAndroidCar() && !await waitForAccountLibraryIdle(goOn)) break;
         const page = await provider.library.getUserPlaylists(userId, PLAYLIST_PAGE_SIZE, offset);
+        if (isAndroidCar() && !await waitForAccountLibraryIdle(goOn)) break;
         collections.push(...page.items);
+        if (isAndroidCar() && progressive) {
+            const state = useOnlineProviderAccountStore.getState();
+            const shown = state.accounts[provider.id];
+            if (shown?.user && String(shown.user.id) === String(userId)) {
+                // 已有快照不先缩成第一页：原位置保留，逐页更新同项并追加新项，完整读完才移除过时项。
+                const merged = [...shown.collections];
+                const keyOf = (item: ProviderCollection) => `${item.providerId}:${item.type}:${String(item.id)}`;
+                const indexes = new Map(merged.map((item, index) => [keyOf(item), index]));
+                for (const item of page.items) {
+                    const index = indexes.get(keyOf(item));
+                    if (index === undefined) { indexes.set(keyOf(item), merged.length); merged.push(item); }
+                    else merged[index] = item;
+                }
+                state.updateAccount(provider.id, { collections: merged });
+            }
+        }
         hasMore = page.hasMore && page.nextOffset > offset;
         offset = page.nextOffset;
     }
@@ -364,7 +390,8 @@ export const createAccountReads = <R>(deps: AccountReadsDeps<R>) => {
             }
 
             reads.playlistsBeganAt = deps.now();
-            const collections = await playlistsOf(provider, user.id, current);
+            // sign-in保留原确认完成时序，随后清旧音源；其他已登录读取可先展示逐页结果。
+            const collections = await playlistsOf(provider, user.id, current, reason !== 'sign-in');
             if (!current()) return 'unknown';
             if (provider.library?.getCloudCollection) {
                 let cloud = store().accounts[providerId]?.collections.find(collection => collection.type === 'cloud') ?? null;
@@ -377,6 +404,7 @@ export const createAccountReads = <R>(deps: AccountReadsDeps<R>) => {
                 if (cloud) collections.push(cloud);
             }
             // The playlists show before the liked songs are read: that list may take many requests.
+            if (isAndroidCar() && !await waitForAccountLibraryIdle(current)) return 'unknown';
             store().updateAccount(providerId, { status: 'authenticated', user, collections, hydration: 'ready', error: undefined });
 
             let likedSaid = 'its liked songs are not read on this platform';
@@ -386,6 +414,7 @@ export const createAccountReads = <R>(deps: AccountReadsDeps<R>) => {
                     const likedRead = deps.beginLikedRead(providerId, user.id);
                     const answer = await provider.library.getLikedSongIds(user.id);
                     if (!current()) return 'unknown';
+                    if (isAndroidCar() && !await waitForAccountLibraryIdle(current)) return 'unknown';
                     // What was read meets the hearts pressed meanwhile by the one rule.
                     likedEnded(deps.applyLikedRead(likedRead, answer).alike);
                     likedSaid = `${answer.ids.length} liked songs read${answer.whole ? '' : ', not to the end'}`;
@@ -396,6 +425,7 @@ export const createAccountReads = <R>(deps: AccountReadsDeps<R>) => {
                 }
             }
 
+            if (isAndroidCar() && !await waitForAccountLibraryIdle(current)) return 'unknown';
             const saved = await save(providerId, reads, generation, collections);
             if (!current() || !saved) return 'unknown';
             store().updateAccount(providerId, { freshness: 'fresh', lastUpdatedAt: saved.savedAt });
@@ -426,7 +456,7 @@ export const createAccountReads = <R>(deps: AccountReadsDeps<R>) => {
         reads.playlistsAlone += 1;
         reads.playlistsBeganAt = deps.now();
         try {
-            const playlists = (await playlistsOf(provider, userId, current)).filter(collection => collection.type === 'playlist');
+            const playlists = (await playlistsOf(provider, userId, current, true)).filter(collection => collection.type === 'playlist');
             if (!current()) return playlists;
             const collections = [
                 ...(account.collections || []).filter(collection => collection.type !== 'playlist'),
@@ -434,6 +464,7 @@ export const createAccountReads = <R>(deps: AccountReadsDeps<R>) => {
             ];
             const saved = await save(providerId, reads, generation, collections);
             if (!current() || !saved) return playlists;
+            if (isAndroidCar() && !await waitForAccountLibraryIdle(current)) return playlists;
             store().updateAccount(providerId, { collections, freshness: 'fresh', lastUpdatedAt: saved.savedAt });
             return playlists;
         } catch (error) {

@@ -5,18 +5,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import GridView from '../../../src/library/suites/grid/collection/GridView';
 import GridMap from '../../../src/library/suites/grid/directory/GridMap';
 import { DEFAULT_THEME } from '../../../src/services/baseThemes';
+import { androidLibraryMoving } from '../../../src/stores/motionSignals';
 
 // 真实网格组件：大列表只挂视口缓冲卡，切换浏览方式与隐藏页面不丢原始集合选择。
 const platform = vi.hoisted(() => ({ native: true, view: 'wall' as 'wall' | 'grid' }));
+const motionProbe = vi.hoisted(() => ({ values: [] as Array<import('framer-motion').MotionValue<number>> }));
+// 保留真实 MotionValue 与墙的订阅，只截获实例以驱动手势/惯性共用的实际位移入口。
+vi.mock('framer-motion', async importOriginal => {
+    const actual = await importOriginal<typeof import('framer-motion')>();
+    return { ...actual, useMotionValue: (initial: number) => { const value = actual.useMotionValue(initial); motionProbe.values.push(value); return value; } };
+});
 vi.mock('../../../src/android/nativeBridge', () => ({ isAndroidCar: () => platform.native }));
 vi.mock('../../../src/stores/useHomeLayoutSettingsStore', () => ({ useHomeLayoutSettingsStore: (select: (state: object) => unknown) => select({ androidLibraryView: platform.view }) }));
 vi.mock('react-i18next', async importOriginal => ({ ...await importOriginal<typeof import('react-i18next')>(), useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock('../../../src/hooks/useAndroidCachedCover', () => ({ useAndroidCachedCover: (_cover: string, enabled: boolean) => enabled ? 'blob:cached-android-cover' : undefined }));
+vi.mock('../../../src/hooks/useAndroidCachedCover', async importOriginal => ({ ...await importOriginal<typeof import('../../../src/hooks/useAndroidCachedCover')>(), useAndroidCachedCover: (_cover: string, enabled: boolean) => enabled ? 'blob:cached-android-cover' : undefined }));
 vi.mock('../../../src/hooks/useLocalCoverPreloader', () => ({ useLocalCoverPreloader: vi.fn() }));
 let root: Root;
 let host: HTMLDivElement;
 const items = Array.from({ length: 3000 }, (_, id) => ({ id: String(id), name: `收藏 ${id}`, coverUrl: `https://cover.test/${id}.jpg` }));
 beforeEach(() => {
+    motionProbe.values = [];
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal('requestAnimationFrame', () => 1);
     vi.stubGlobal('cancelAnimationFrame', () => {});
@@ -31,10 +39,37 @@ afterEach(async () => {
     await act(async () => root.unmount());
     host.remove(); platform.native = true; platform.view = 'wall';
     delete window.__foliaCarClosePopup;
-    vi.restoreAllMocks(); vi.unstubAllGlobals();
+    vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals();
 });
 
 describe('Android 官方四向封面墙', () => {
+    it.each([
+        ['directory', true], ['directory', false], ['collection', true], ['collection', false],
+    ] as const)('%s 墙实际位移到停稳只切换共享门控，隐藏立即释放，Android=%s', async (wall, android) => {
+        vi.useFakeTimers(); platform.native = android;
+        const props = { title: '运动门控', items: items.slice(0, 6), onBack: vi.fn(), onDone: vi.fn(), onSelectCollection: vi.fn(), theme: DEFAULT_THEME, isDaylight: false };
+        const render = (isInteractive: boolean) => wall === 'directory'
+            ? root.render(React.createElement(GridMap, { ...props, embedded: true, directoryKey: `motion-${wall}-${android}`, isInteractive }))
+            : root.render(React.createElement(GridView, { ...props, mode: 'collection', navigationKey: `motion-${wall}-${android}`, isInteractive }));
+        await act(async () => render(true));
+        const [dragX, dragY] = motionProbe.values;
+        expect(androidLibraryMoving.get()).toBe(false);
+        dragX.set(dragX.get());
+        expect(androidLibraryMoving.get()).toBe(false);
+        dragX.set(dragX.get() + 12);
+        expect(androidLibraryMoving.get()).toBe(android);
+        await vi.advanceTimersByTimeAsync(150);
+        dragY.set(dragY.get() - 12);
+        await vi.advanceTimersByTimeAsync(199);
+        expect(androidLibraryMoving.get()).toBe(android);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(androidLibraryMoving.get()).toBe(false);
+        dragX.set(dragX.get() + 12);
+        expect(androidLibraryMoving.get()).toBe(android);
+        await act(async () => render(false));
+        expect(androidLibraryMoving.get()).toBe(false);
+    });
+
     it.each([true, false])('长目录标题、描述、简介和计数保持约定卡框，Android=%s', android => {
         platform.native = android;
         const longText = '很长的中文目录、艺人和专辑 Long English playlist title '.repeat(10);

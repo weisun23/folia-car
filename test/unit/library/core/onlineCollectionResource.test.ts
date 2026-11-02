@@ -1,12 +1,17 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SongResult } from '@/types';
 import type { OmniPage, ProviderCollection } from '@/types/onlineMusic';
 import { OmniError } from '@/types/onlineMusic';
 import type { OnlineGridViewCollectionDescriptor } from '@/library/core/collection/collection.contract';
 import { createOnlineCollectionResource, UNVERSIONED_COLLECTION_REUSE_MS, type OnlineCollectionResourceDeps } from '@/library/core/collection/resource/onlineCollectionResource.service';
-import { ONLINE_TRACKS_CACHE_SCHEMA_VERSION, type OnlineTracksCacheEntry } from '@/library/core/collection/resource/onlineCollectionCache.service';
+import { ONLINE_TRACKS_CACHE_SCHEMA_VERSION, type OnlineTracksCacheEntry, type OnlineTracksCacheProgress } from '@/library/core/collection/resource/onlineCollectionCache.service';
+import type { LikedListRead } from '@/services/onlineMusic/omni';
 import { getPlaybackSongKey } from '@/utils/appPlaybackGuards';
 import { createCollectionResourceRegistry } from '@/library/core/collection/resource/collectionResourceRegistry.service';
+
+const androidRuntime = vi.hoisted(() => ({ native: false, moving: false }));
+vi.mock('@/android/nativeBridge', () => ({ isAndroidCar: () => androidRuntime.native }));
+vi.mock('@/stores/motionSignals', () => ({ androidLibraryMoving: { get: () => androidRuntime.moving } }));
 
 // test/unit/library/core/onlineCollectionResource.test.ts
 // 在线集合资源：读缓存 → 首页 → 后台补页的规则与 GridView 原先一致；请求归属在资源上，
@@ -56,7 +61,7 @@ const pageOf = (all: SongResult[], limit: number, offset: number): OmniPage<Song
 type Harness = {
     deps: OnlineCollectionResourceDeps;
     pages: Array<{ offset: number; limit: number }>;
-    writes: Array<{ key: string; tracks: SongResult[]; snapshotTime: number }>;
+    writes: Array<{ key: string; tracks: SongResult[]; snapshotTime: number; progress?: OnlineTracksCacheProgress }>;
 };
 
 const harness = (
@@ -78,14 +83,155 @@ const harness = (
             getPersonalFm: vi.fn(async () => songs(3, 'fm')),
             getDailySongs: vi.fn(async () => songs(4, 'daily')),
             readCache: vi.fn(async () => cache),
-            writeCache: vi.fn(async (key, tracks, snapshotTime) => {
-                writes.push({ key, tracks, snapshotTime });
+            writeCache: vi.fn(async (key, tracks, snapshotTime, progress) => {
+                writes.push({ key, tracks, snapshotTime, progress });
             }),
             wait: async () => {},
             ...overrides,
         },
     };
 };
+
+describe('online collection resource: Android idle paging', () => {
+    beforeEach(() => {
+        androidRuntime.native = true;
+        androidRuntime.moving = false;
+        vi.useFakeTimers();
+    });
+    afterEach(() => {
+        androidRuntime.native = false;
+        androidRuntime.moving = false;
+        vi.useRealTimers();
+    });
+
+    const timedWait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
+    it('shows the 100-song first page while moving and waits before each 200-song background page', async () => {
+        androidRuntime.moving = true;
+        const h = harness(songs(500), { wait: timedWait });
+        const resource = createOnlineCollectionResource('k', h.deps);
+        try {
+            resource.ensure(playlist({ trackCount: 500 }), {});
+            await settle();
+            await vi.advanceTimersByTimeAsync(300);
+            expect(h.pages).toEqual([{ offset: 0, limit: 100 }]);
+            expect(resource.getSnapshot()).toMatchObject({ status: 'ready' });
+            expect(resource.getSnapshot().tracks).toHaveLength(100);
+            expect(h.writes).toHaveLength(1);
+
+            androidRuntime.moving = false;
+            await vi.advanceTimersByTimeAsync(200);
+            expect(h.pages).toEqual([{ offset: 0, limit: 100 }, { offset: 100, limit: 200 }, { offset: 300, limit: 200 }]);
+            expect(resource.getSnapshot().tracks).toHaveLength(500);
+            expect(resource.getSnapshot().sync.status).toBe('none');
+        } finally {
+            resource.dispose();
+        }
+    });
+
+    it('keeps an in-flight page until idle, then merges and caches it without requesting it twice', async () => {
+        const all = songs(500);
+        const pendingPage = deferred<OmniPage<SongResult>>();
+        const h = harness(all, {
+            wait: timedWait,
+            getCollectionTracks: vi.fn(async (_collection, page) => {
+                h.pages.push(page);
+                return page.offset === 100 ? pendingPage.promise : pageOf(all, page.limit, page.offset);
+            }),
+        });
+        const resource = createOnlineCollectionResource('k', h.deps);
+        try {
+            resource.ensure(playlist({ trackCount: 500 }), {});
+            await settle();
+            await vi.advanceTimersByTimeAsync(100);
+            androidRuntime.moving = true;
+            pendingPage.resolve(pageOf(all, 200, 100));
+            await settle();
+            await vi.advanceTimersByTimeAsync(300);
+            expect(resource.getSnapshot().tracks).toHaveLength(100);
+            expect(h.writes).toHaveLength(1);
+            expect(h.pages).toEqual([{ offset: 0, limit: 100 }, { offset: 100, limit: 200 }]);
+
+            androidRuntime.moving = false;
+            await vi.advanceTimersByTimeAsync(100);
+            expect(resource.getSnapshot().tracks).toHaveLength(300);
+            expect(h.writes.at(-1)?.tracks).toHaveLength(300);
+            await vi.advanceTimersByTimeAsync(100);
+            expect(ids(resource.getSnapshot().tracks)).toEqual(ids(all));
+            expect(h.pages).toEqual([{ offset: 0, limit: 100 }, { offset: 100, limit: 200 }, { offset: 300, limit: 200 }]);
+        } finally {
+            resource.dispose();
+        }
+    });
+
+    it('continues a cached raw cursor in 200-song pages and cancels an idle wait on pause', async () => {
+        androidRuntime.moving = true;
+        const all = songs(500);
+        const h = harness(all, { wait: timedWait }, {
+            tracks: all.slice(0, 150), snapshotTime: TARGET_TIME, schemaVersion: ONLINE_TRACKS_CACHE_SCHEMA_VERSION,
+            nextOffset: 170, hasMore: true, total: 500,
+        });
+        const resource = createOnlineCollectionResource('k', h.deps);
+        try {
+            resource.ensure(playlist({ trackCount: 500 }), {});
+            await settle();
+            await vi.advanceTimersByTimeAsync(100);
+            resource.pause();
+            await vi.advanceTimersByTimeAsync(100);
+            expect(h.pages).toEqual([]);
+            expect(h.writes).toEqual([]);
+            expect(vi.getTimerCount()).toBe(0);
+
+            androidRuntime.moving = false;
+            resource.ensure(playlist({ trackCount: 500 }), {});
+            await vi.advanceTimersByTimeAsync(200);
+            expect(h.pages).toEqual([{ offset: 170, limit: 200 }, { offset: 370, limit: 200 }]);
+            expect(resource.getSnapshot().tracks).toHaveLength(480);
+            expect(resource.getSnapshot().sync.status).toBe('none');
+        } finally {
+            resource.dispose();
+        }
+    });
+
+    it('preserves row duplicates, tombstones, raw progress and whole liked reads across an in-flight idle wait', async () => {
+        const all = [...songs(100), song(3), { ...song(0), collectionRowId: 'a' }, { ...song(0), collectionRowId: 'b' }, ...songs(48, 'tail')];
+        const pendingPage = deferred<OmniPage<SongResult>>();
+        const read: LikedListRead = { providerId: 'netease', userId: 'u', beganAt: 0, order: 1 };
+        const endLikedListRead = vi.fn();
+        const h = harness(all, {
+            wait: timedWait,
+            beginLikedListRead: () => read,
+            endLikedListRead,
+            getCollectionTracks: vi.fn(async (_collection, page) => page.offset === 0 ? pageOf(all, page.limit, 0) : pendingPage.promise),
+        });
+        const resource = createOnlineCollectionResource('k', h.deps);
+        try {
+            resource.ensure(playlist({ trackCount: all.length }), {});
+            await settle();
+            await vi.advanceTimersByTimeAsync(100);
+            androidRuntime.moving = true;
+            pendingPage.resolve(pageOf(all, 200, 100));
+            await settle();
+            await resource.removeTracks(track => track.id === 's-3');
+            const writesBeforeIdle = h.writes.length;
+            await vi.advanceTimersByTimeAsync(200);
+            expect(h.writes).toHaveLength(writesBeforeIdle);
+            expect(endLikedListRead).not.toHaveBeenCalled();
+
+            androidRuntime.moving = false;
+            await vi.advanceTimersByTimeAsync(100);
+            expect(resource.getSnapshot().tracks).toHaveLength(149);
+            expect(ids(resource.getSnapshot().tracks)).not.toContain('s-3');
+            expect(ids(resource.getSnapshot().tracks).filter(id => id === 's-0')).toHaveLength(3);
+            expect(h.writes.at(-1)).toMatchObject({ snapshotTime: 0, progress: { nextOffset: 151, hasMore: false, total: 151 } });
+            expect(endLikedListRead).toHaveBeenCalledTimes(1);
+            expect(endLikedListRead).toHaveBeenCalledWith(read, expect.any(Array), true);
+            expect(endLikedListRead.mock.calls[0][1]).toHaveLength(150);
+        } finally {
+            resource.dispose();
+        }
+    });
+});
 
 describe('online collection resource: unversioned memory reuse', () => {
     it('avoids another first-page request after leaving and reopening, then refetches after expiry', async () => {

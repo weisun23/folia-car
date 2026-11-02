@@ -4,6 +4,7 @@ import { ChevronLeft, Crosshair, Disc, Download, ImagePlus, Play, Plus, Loader2,
 import GridPanelToggleIndicator from '../shared/GridPanelToggleIndicator';
 import { useTranslation } from 'react-i18next';
 import { isAndroidCar } from '../../../../android/nativeBridge';
+import { markAndroidLibraryMotion, releaseAndroidLibraryMotion } from '../../../../hooks/useAndroidCachedCover';
 import { SongResult, type LocalSong, type StatusMessage, Theme, type UnifiedSong } from '../../../../types';
 import { isSongUnavailable } from '../../../../services/onlineMusic/songAvailability';
 import { formatSongName } from '../../../../utils/songNameFormatter';
@@ -1345,6 +1346,9 @@ export const GridView: React.FC<GridViewProps> = ({
         }
         let rafId: number | null = null;
 
+        const motionOwner = {};
+        let previousX = dragX.get(), previousY = dragY.get();
+
         const renderCards = () => {
             rafId = null;
             const dx = dragX.get();
@@ -1379,6 +1383,10 @@ export const GridView: React.FC<GridViewProps> = ({
         };
 
         const update = () => {
+            // 仅实际平移进入门控，拖动结束后的惯性每次位移仍会延后放行。
+            const dx = dragX.get(), dy = dragY.get();
+            if (isCar && (dx !== previousX || dy !== previousY)) markAndroidLibraryMotion(motionOwner);
+            previousX = dx; previousY = dy;
             // 与 Motion 的父层平移合并进同一渲染帧，避免歌词限帧导致拖动缩放滞后一帧。
             if (isCar) { frame.render(renderCards, false, true); return; }
             if (rafId === null) rafId = requestAnimationFrame(renderCards);
@@ -1394,6 +1402,7 @@ export const GridView: React.FC<GridViewProps> = ({
             unsubY();
             cancelFrame(renderCards);
             if (rafId !== null) cancelAnimationFrame(rafId);
+            releaseAndroidLibraryMotion(motionOwner);
         };
     }, [isCar, useAndroidGrid, isActive, dragX, dragY, baseCoords, cardFrameOptions, updateRenderedIndexesForViewport]);
 

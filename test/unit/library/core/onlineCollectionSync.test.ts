@@ -1,5 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { syncRemainingCollectionPages, type CollectionSyncPage } from '../../../../src/library/core/collection/resource/onlineCollectionSync.service';
+
+const androidRuntime = vi.hoisted(() => ({ native: false, moving: false }));
+vi.mock('@/android/nativeBridge', () => ({ isAndroidCar: () => androidRuntime.native }));
+vi.mock('@/stores/motionSignals', () => ({ androidLibraryMoving: { get: () => androidRuntime.moving } }));
 
 // test/unit/library/core/onlineCollectionSync.test.ts
 // 在线大歌单后台补齐：按上游 offset 收敛、单页失败重试、中断点可续传、作废后不再回调。
@@ -19,6 +23,76 @@ const baseOptions = {
     onPage: () => {},
     wait: () => Promise.resolve(),
 };
+
+describe('syncRemainingCollectionPages Android idle', () => {
+    beforeEach(() => {
+        androidRuntime.native = true;
+        androidRuntime.moving = false;
+        vi.useFakeTimers();
+    });
+    afterEach(() => {
+        androidRuntime.native = false;
+        androidRuntime.moving = false;
+        vi.useRealTimers();
+    });
+
+    const timedWait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
+    it('does not retry during movement and preserves the failed offset and original error', async () => {
+        const failure = new Error('timeout');
+        const fetchPage = vi.fn(async () => {
+            androidRuntime.moving = true;
+            throw failure;
+        });
+        const onPage = vi.fn();
+        const promise = syncRemainingCollectionPages({
+            ...baseOptions, wait: timedWait, initialItems: [{ id: 'a' }], startOffset: 7,
+            fetchPage, onPage, retryDelaysMs: [10],
+        });
+        await vi.advanceTimersByTimeAsync(400);
+        expect(fetchPage).toHaveBeenCalledTimes(1);
+        expect(onPage).not.toHaveBeenCalled();
+        androidRuntime.moving = false;
+        await vi.advanceTimersByTimeAsync(100);
+        expect(fetchPage).toHaveBeenCalledTimes(2);
+        let settled = false;
+        void promise.then(() => { settled = true; });
+        await vi.advanceTimersByTimeAsync(200);
+        expect(settled).toBe(false);
+        androidRuntime.moving = false;
+        await vi.advanceTimersByTimeAsync(100);
+        expect(await promise).toEqual({ status: 'failed', items: [{ id: 'a' }], offset: 7, error: failure });
+    });
+
+    it('discards an in-flight page on cancellation while waiting for idle', async () => {
+        let cancelled = false;
+        const onPage = vi.fn();
+        const fetchPage = vi.fn(async () => {
+            androidRuntime.moving = true;
+            return { items: [{ id: 'b' }], nextOffset: 11, hasMore: false };
+        });
+        const promise = syncRemainingCollectionPages({
+            ...baseOptions, wait: timedWait, initialItems: [{ id: 'a' }], startOffset: 10,
+            isCancelled: () => cancelled, fetchPage, onPage,
+        });
+        await vi.advanceTimersByTimeAsync(200);
+        cancelled = true;
+        await vi.advanceTimersByTimeAsync(100);
+        expect(await promise).toEqual({ status: 'cancelled', items: [{ id: 'a' }], offset: 10 });
+        expect(onPage).not.toHaveBeenCalled();
+        expect(fetchPage).toHaveBeenCalledTimes(1);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('keeps Web paging independent of the Android motion signal', async () => {
+        androidRuntime.native = false;
+        androidRuntime.moving = true;
+        const result = await syncRemainingCollectionPages({
+            ...baseOptions, initialItems: [], startOffset: 0, fetchPage: upstream(['a', 'b'], 1),
+        });
+        expect(result).toMatchObject({ status: 'complete', offset: 2, whole: true });
+    });
+});
 
 describe('syncRemainingCollectionPages', () => {
     it('reaches the upstream total even when duplicates keep the unique count below it', async () => {
