@@ -26,6 +26,7 @@ const fixture = vi.hoisted(() => {
         listener: (_state: NativePlaybackState) => {},
         cached: new Map<string, string>(),
         accountOutcome: 'read' as AccountReadOutcome,
+        previewSource: null as string | null,
         source: async (song: SongResult, _quality: string): Promise<{ url: string } | null> => ({ url: `https://music.example/${song.id}.mp3` }),
     };
 });
@@ -35,8 +36,8 @@ vi.mock('../../../src/stores/useAudioSettingsStore', () => ({ useAudioSettingsSt
 vi.mock('../../../src/services/onlineMusic/omni', () => ({ omni: {
     getAudioSource: (song: SongResult, quality: string) => fixture.source(song, quality),
     resolveAudioQuality: (_provider: string, quality: string) => quality,
-    levelOfAudioSource: () => null,
-    isPreviewAudioSource: () => false,
+    levelOfAudioSource: (source: string) => source === fixture.previewSource ? 'standard' : null,
+    isPreviewAudioSource: (source: string) => source === fixture.previewSource,
     readAccount: async () => fixture.accountOutcome,
 } }));
 // 保留真实登录确认端口到 Native 的接线，只隔离此前已由汽水集成测试覆盖的 Web 预取存储。
@@ -105,6 +106,7 @@ beforeEach(() => {
     fixture.active = {} as NativePlaybackState;
     fixture.cached.clear();
     fixture.accountOutcome = 'read';
+    fixture.previewSource = null;
     rememberNativePlayback(null);
     fixture.source = async song => ({ url: `https://music.example/${song.id}.mp3` });
     dispose = () => {};
@@ -118,6 +120,28 @@ afterEach(() => {
 });
 
 describe('Android 下一首原生预备槽位', () => {
+    it('当前试听以 HTTPS 交给 Native，JS 来源与试听缓存判定保留原地址', async () => {
+        const host = await setup();
+        const source = 'http://sjy6.stream.qqmusic.qq.com/RS02fixture.mp3?vkey=fixture%2Bsignature%3D';
+        fixture.previewSource = source;
+        fixture.playback.setState({ audioSrc: source });
+        host.src = source;
+        await settle();
+        expect(fixture.active.source).toBe(source.replace('http:', 'https:'));
+        expect(host.currentSrc).toBe(source);
+        expect(fixture.active.context).toMatchObject({ cacheEnabled: false, cacheKey: nativeSongCacheKey(a, 'standard') });
+    });
+
+    it('预备试听也使用 HTTPS，并按原始来源保留试听与音质映射', async () => {
+        const source = 'http://sjy6.stream.qqmusic.qq.com/RS02fixture.mp3?vkey=fixture%2Bsignature%3D';
+        fixture.previewSource = source;
+        fixture.source = async () => ({ url: source });
+        await setup();
+        expect(fixture.next).toMatchObject({ source: source.replace('http:', 'https:'), context: { cacheEnabled: false, cacheKey: nativeSongCacheKey(b, 'standard') } });
+        rememberNativePlayback({ ...fixture.active, ...fixture.next });
+        expect(takeNativePlaybackSource(b, 'standard')).toBe(source);
+    });
+
     it.each(['null', 'reject'] as const)('删除 B 后 C 地址返回 %s，原生不得继续播放 B，并交回 ended', async result => {
         const host = await setup();
         expect(fixture.next?.source).toBe('https://music.example/B.mp3');
