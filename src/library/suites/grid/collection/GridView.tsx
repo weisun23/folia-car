@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, useMotionValue, animate, AnimatePresence, useDragControls, useIsPresent, frame, cancelFrame } from 'framer-motion';
-import { ChevronLeft, Crosshair, Disc, Download, ImagePlus, Play, Plus, Loader2, Heart, LayoutGrid, List, ListPlus, Maximize2, Minimize2, Pencil, RefreshCw, Trash2, Star, Tags } from 'lucide-react';
+import { ChevronLeft, Crosshair, Disc, Download, ImagePlus, Play, Plus, Loader2, Heart, LayoutGrid, List, ListPlus, Maximize2, Minimize2, Pencil, RefreshCw, Search, Trash2, Star, Tags } from 'lucide-react';
 import GridPanelToggleIndicator from '../shared/GridPanelToggleIndicator';
 import { useTranslation } from 'react-i18next';
 import { isAndroidCar } from '../../../../android/nativeBridge';
@@ -90,6 +90,7 @@ import {
     useLibraryBrowseSessionStore,
 } from '../../../core/shared/useLibraryBrowseSessionStore';
 import { useLocalTrackSortStore } from '../../../core/directory/useLocalTrackSortStore';
+import { openCommandFilter } from '../../../../stores/useAppViewStore';
 
 interface GridViewProps {
     title: string;
@@ -501,6 +502,24 @@ export const GridView: React.FC<GridViewProps> = ({
         reopenIfFiltered: true,
     });
     const deferredSearchQuery = useCommittedQuery(searchQuery);
+    const hasNativeSearch = Boolean(searchQuery);
+    useEffect(() => {
+        if (!isCar || !isActive || !hasNativeSearch) return;
+        const previous = window.__foliaCarClosePopup;
+        let available = true;
+        // 输入框等上层窗口先由 App 关闭；仍保留的筛选词要先清除，下一次返回才离开歌单。
+        const closeSearch = () => {
+            if (!available || hasBlockingWindow()) return false;
+            setSearchQuery('');
+            console.info('[GridView] 系统返回清除歌单筛选');
+            return true;
+        };
+        window.__foliaCarClosePopup = closeSearch;
+        return () => {
+            available = false;
+            if (window.__foliaCarClosePopup === closeSearch) window.__foliaCarClosePopup = previous;
+        };
+    }, [hasNativeSearch, isActive, isCar, setSearchQuery]);
 
     // 删除的结果可能在网格卸载之后才回来（控制器属于集合会话，不随网格卸载）：那时什么都不用做。
     const isMountedRef = useRef(false);
@@ -1595,6 +1614,12 @@ export const GridView: React.FC<GridViewProps> = ({
 
             {isCar && (
                 <div data-car-gallery-toolbar className="absolute right-5 top-5 z-[75] flex items-center gap-2">
+                    {mode === 'tracks' && (
+                        <button type="button" data-car-collection-search aria-label={t('home.gridSearchPlaceholder')} aria-expanded={isFiltering} onClick={openCommandFilter} className="flex min-h-11 items-center gap-2 rounded-full bg-zinc-500/15 px-4 text-sm font-semibold">
+                            <Search size={20} />
+                            <span>{t('localMusic.search')}</span>
+                        </button>
+                    )}
                     <button type="button" data-car-gallery-view-toggle aria-pressed={showSidePanel} onClick={() => setShowSidePanel(current => !current)} className="flex min-h-11 items-center gap-2 rounded-full bg-zinc-500/15 px-4 text-sm font-semibold">
                         {showSidePanel ? <LayoutGrid size={20} /> : <List size={20} />}
                         {showSidePanel ? t('car.coverGrid', '封面') : t('car.trackList', '列表')}

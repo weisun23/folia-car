@@ -6,6 +6,10 @@ import GridView from '../../../src/library/suites/grid/collection/GridView';
 import GridMap from '../../../src/library/suites/grid/directory/GridMap';
 import { DEFAULT_THEME } from '../../../src/services/baseThemes';
 import { androidLibraryMoving } from '../../../src/stores/motionSignals';
+import { useAppViewStore } from '../../../src/stores/useAppViewStore';
+import { useLibraryBrowseSessionStore } from '../../../src/library/core/shared/useLibraryBrowseSessionStore';
+import { createStaticCollectionResource } from '../../../src/library/core/collection/resource/staticCollectionResource.service';
+import type { SongResult } from '../../../src/types';
 
 // 真实网格组件：大列表只挂视口缓冲卡，切换浏览方式与隐藏页面不丢原始集合选择。
 const platform = vi.hoisted(() => ({ native: true, view: 'wall' as 'wall' | 'grid' }));
@@ -25,6 +29,8 @@ let host: HTMLDivElement;
 const items = Array.from({ length: 3000 }, (_, id) => ({ id: String(id), name: `收藏 ${id}`, coverUrl: `https://cover.test/${id}.jpg` }));
 beforeEach(() => {
     motionProbe.values = [];
+    useAppViewStore.setState({ commandFilter: null, isCommandFilterOpen: false });
+    useLibraryBrowseSessionStore.setState({ sessions: {} });
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal('requestAnimationFrame', () => 1);
     vi.stubGlobal('cancelAnimationFrame', () => {});
@@ -43,6 +49,53 @@ afterEach(async () => {
 });
 
 describe('Android 官方四向封面墙', () => {
+    it('歌曲工具栏直接打开当前歌单筛选，空歌单也保留入口且 Web 不增加按钮', async () => {
+        const props = { title: '搜索入口', mode: 'tracks' as const, onBack: vi.fn(), onDone: vi.fn(), theme: DEFAULT_THEME, isDaylight: false };
+        await act(async () => root.render(React.createElement(GridView, props)));
+        const trigger = host.querySelector<HTMLButtonElement>('[data-car-collection-search]');
+        expect(trigger).not.toBeNull();
+        expect(trigger?.getAttribute('aria-label')).toBe('home.gridSearchPlaceholder');
+        const seq = useAppViewStore.getState().commandPaletteRequest.seq;
+        await act(async () => trigger!.click());
+        expect(useAppViewStore.getState().commandPaletteRequest).toEqual({ seq: seq + 1, kind: 'filter' });
+        expect(useAppViewStore.getState().commandFilter).not.toBeNull();
+        platform.native = false;
+        await act(async () => root.render(React.createElement(GridView, props)));
+        expect(host.querySelector('[data-car-collection-search]')).toBeNull();
+    });
+
+    it.each(['晨光', '歌手乙', '专辑丙'])('直接搜索复用曲目筛选，系统返回先清除 %s 并恢复整张歌单', async query => {
+        vi.useFakeTimers();
+        const tracks = [
+            { id: 'a', name: '晨光', artists: [{ id: 'artist-a', name: '歌手甲' }], album: { id: 'album-a', name: '专辑甲' } },
+            { id: 'b', name: '夜风', artists: [{ id: 'artist-b', name: '歌手乙' }], album: { id: 'album-b', name: '专辑乙' } },
+            { id: 'c', name: '山雨', artists: [{ id: 'artist-c', name: '歌手丙' }], album: { id: 'album-c', name: '专辑丙' } },
+        ].map(track => ({ ...track, durationMs: 1000, sourceRef: { kind: 'online', providerId: 'netease', mediaId: track.id } } as SongResult));
+        const resource = createStaticCollectionResource('car-search-tracks', tracks);
+        const previous = vi.fn(() => false); window.__foliaCarClosePopup = previous;
+        const onBack = vi.fn();
+        const props = { title: `搜索-${query}`, mode: 'tracks' as const, resource, onBack, onDone: vi.fn(), theme: DEFAULT_THEME, isDaylight: false };
+        await act(async () => root.render(React.createElement(GridView, props)));
+        expect(host.querySelectorAll('[data-folia-grid-item-id]')).toHaveLength(3);
+        await act(async () => useAppViewStore.getState().commandFilter!.setQuery(query));
+        await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+        expect(host.querySelectorAll('[data-folia-grid-item-id]')).toHaveLength(1);
+        const closeSearch = window.__foliaCarClosePopup;
+        expect(closeSearch).not.toBe(previous);
+        const blocker = document.createElement('div'); blocker.dataset.foliaKeyboardWindow = 'true'; document.body.append(blocker);
+        expect(closeSearch?.()).toBe(false);
+        expect(useAppViewStore.getState().commandFilter!.getQuery()).toBe(query);
+        blocker.remove();
+        await act(async () => expect(closeSearch?.()).toBe(true));
+        await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+        expect(host.querySelectorAll('[data-folia-grid-item-id]')).toHaveLength(3);
+        expect(useAppViewStore.getState().commandFilter!.getQuery()).toBe('');
+        expect(window.__foliaCarClosePopup).toBe(previous);
+        expect(closeSearch?.()).toBe(false);
+        expect(onBack).not.toHaveBeenCalled();
+        resource.dispose();
+    });
+
     it.each([
         ['directory', true], ['directory', false], ['collection', true], ['collection', false],
     ] as const)('%s 墙实际位移到停稳只切换共享门控，隐藏立即释放，Android=%s', async (wall, android) => {

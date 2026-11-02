@@ -89,6 +89,14 @@ html[data-folia-car='true'] [data-car-directory-tabs] { min-height: 52px !import
 html[data-folia-car='true'] [data-car-home-gallery-content] { position: relative !important; top: auto !important; bottom: auto !important; flex: 1 1 0% !important; margin-bottom: var(--car-player-room) !important; }
 html[data-folia-car='true'] [data-car-gallery-toolbar] { top: 64px !important; right: 16px !important; z-index: 85 !important; }
 html[data-folia-car='true'] [data-car-gallery-toolbar] button { min-height: 48px !important; min-width: 48px !important; }
+/* 歌单搜索仍用共享筛选框；定位在歌曲可用区顶部，短屏不额外下移 96px。 */
+html[data-folia-car='true'] [data-library-surface='collection'] [data-testid='command-palette-filter'] { top: 4px !important; width: min(28rem, calc(100% - 32px)) !important; }
+html[data-folia-car='true'] [data-library-surface='collection'] [data-testid='command-palette-filter'] input { min-height: 48px; padding-right: 60px; }
+html[data-folia-car='true'] [data-library-surface='collection'] [data-testid='command-palette-filter'] button { min-width: 48px; min-height: 48px; right: 0; }
+@media (max-width: 720px) {
+    html[data-folia-car='true'] [data-car-collection-search] { width: 48px; padding: 0; justify-content: center; }
+    html[data-folia-car='true'] [data-car-collection-search] > span { display: none; }
+}
 html[data-folia-car='true'] [data-car-gallery-content],
 html[data-folia-car='true'] [data-car-wall-viewport] { top: 120px !important; bottom: var(--car-player-room) !important; }
 html[data-folia-car='true'] [data-car-home-wall-toolbar] button { min-height: 48px !important; min-width: 48px !important; }
