@@ -40,8 +40,18 @@ API34／WebView113实际覆盖安装：可信触摸播放8秒隔离WAV，空闲�
 
 Media3 1.8的接收器会拒绝旧安卓冷启动的非播放键，但系统保存的服务PendingIntent可直接绕过它；[版本源码](https://raw.githubusercontent.com/androidx/media/1.8.0/libraries/session/src/main/java/androidx/media3/session/MediaButtonReceiver.java)及实际系统日志支持该路径。[Android10服务实现](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-10.0.0_r47/services/core/java/com/android/server/am/ActiveServices.java)在startForeground时解除等待，仍被绑定的服务不能仅靠stopSelf保证取消期限；该系统实际期限10秒，不泛称所有版本都是5秒。
 
-仅修改现有FoliaPlaybackService：API26+非前台收到MEDIA_BUTTON时，复用现有启动通知流程同步完成前台确认，使用独立1002并立即移除，再原样交Media3分发。保留其默认1001媒体通知，既有boot路径仍使用1001；不强制继续播放、不吞媒体键、不加常驻通知、依赖或新配置。控制失败不覆盖真实bootStatus。原生系统回归入口 `test/manual/androidMediaPauseCheck.mjs` 保留前后日志、截图、20秒观察、同PID、仍暂停及1002未驻留断言；最终实包结果在下方补入。
+仅修改现有FoliaPlaybackService：API26+非前台收到MEDIA_BUTTON时，复用现有启动通知流程同步完成前台确认，使用独立1002并立即移除，再原样交Media3分发。保留其默认1001媒体通知，既有boot路径仍使用1001；不强制继续播放、不吞媒体键、不加常驻通知、依赖或新配置。控制失败不覆盖真实bootStatus。原生系统回归入口 `test/manual/androidMediaPauseCheck.mjs` 保留前后日志、截图、20秒观察、同PID、仍暂停及1002未驻留断言。
+
+最终APK实测：API29的系统暂停键及缺少KeyEvent的MEDIA_BUTTON前台启动，API34的相同缺失事件启动，三次各观察20秒均通过。进程不重建、保持暂停，实际进入启动确认分支，1002不驻留，原有1001媒体通知前后均存在。该“空媒体指令”不等同空曲库，未混称覆盖所有冷恢复状态。API29实际系统键上一首、暂停、继续、下一首均验证曲目ID／播放状态正确；真实触摸进度跳转到约四分之一，更多面板可打开。最终包旧核普通歌词及全部平台未在本轮重新全验。
+
+API29／WebView74横屏与手机尺寸底栏仍126px，进度命中48px、手机有效轨宽96px；实际自动跨歌时侧栏隐藏、底栏透明且不可点。此前400ms间隔的准备脚本在旧核退出动画未结束时重复Back导致回桌面，保留该准备失败，改为仅点一次设置关闭并等待退场后，旧核八项交互全部通过，没有修改产品返回逻辑。
 
 ## 界面候选安装包身份（未发布）
 
 界面候选源码 `0e4092b0058ad14d336d02186d73f168c2823fbc`，包名io.github.weisun23.foliacar，versionCode14，最低声明API24／target36。该未发布候选共21,091,244字节，SHA256为`b48de4e895b3b716e8f769cf92b53f7a01de2f320358484f9a791580f6d4e5c3`，保留供问题对照。最终包包含上述原生服务修复，身份另见发布回执。沿用v2签名，证书仍为`c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`。
+
+## 最终包
+
+最终应用源码`69a3367cc29a297686c326c889453173ac013534`，APK共21,777,984字节，SHA256为`da03a8d376fe4e2731bb72dd0d57976e68e60cff3183534ada61ac6cb0a1ebfe`；版本、包名与v2证书保持上述约定。补充修复后的原生38项、最终网页／APK构建及lint再次通过，仍为0错误／24警告。前端48项、四尺寸浏览器和最初八项交互属于界面候选验证；最终包复验原生服务和播放链路，未把候选证据冒称全部最终重跑。
+
+最终API34／WebView113也以可信触摸起播、实际跨曲ID与连续采样复验沉浸保持；手机底栏126px／进度命中48px复核正常。两台项目AVD已恢复窗口／字号并退出，未保留运行中的模拟器或测试服务器。
