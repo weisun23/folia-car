@@ -1292,7 +1292,8 @@ export default function App() {
     // picker only ever runs from a click, so the latest one is the right one.
     const openCommandByIdRef = useRef(commandPalette.openCommandById);
     const isLoginOpen = useLoginWindowStore(state => state.isOpen);
-    useCarIdleControls(currentView === 'player' && playerState === PlayerState.PLAYING && !isSettingsModalOpen && !isPanelOpen && !commandPalette.isOpen && !isLyricMatchOpen && !isLoginOpen, setIsPlayerChromeHidden);
+    // 切歌加载的原始状态暂为 IDLE；沿用展示状态，避免把加载误判成停止而唤回侧栏。
+    useCarIdleControls(currentView === 'player' && displayPlayerState === PlayerState.PLAYING && !isSettingsModalOpen && !isPanelOpen && !commandPalette.isOpen && !isLyricMatchOpen && !isLoginOpen, setIsPlayerChromeHidden);
     useEffect(() => {
         if (!isAndroidCar()) return;
         return installAndroidBackNavigation({

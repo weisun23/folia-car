@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { squareGridCardBox } from '../../../src/library/suites/grid/shared/gridCardLayout';
+import { compactAndroidGridCardBox, squareGridCardBox } from '../../../src/library/suites/grid/shared/gridCardLayout';
 
 // test/unit/gridView/gridCardLayout.test.ts
 // The square-card option changes the wall's whole rhythm, not just one card's height. The first
@@ -16,6 +16,13 @@ const BREAKPOINTS = [
 
 const area = (box: { cardWidth: number; cardHeight: number }) => box.cardWidth * box.cardHeight;
 const cellArea = (box: { spacingX: number; spacingY: number }) => box.spacingX * box.spacingY;
+
+describe('compactAndroidGridCardBox', () => {
+    it('收紧卡距和底框空白，保留封面宽度、触控内容和其他衰减参数', () => {
+        expect(compactAndroidGridCardBox({ ...BREAKPOINTS[1], maxDistance: 500 })).toEqual({ cardWidth: 220, cardHeight: 310, spacingX: 245, spacingY: 301, maxDistance: 500 });
+        expect(compactAndroidGridCardBox({ cardWidth: 220, cardHeight: 290, spacingX: 250, spacingY: 280 })).toEqual({ cardWidth: 220, cardHeight: 278, spacingX: 245, spacingY: 268 });
+    });
+});
 
 describe('squareGridCardBox', () => {
     it('squares the desktop breakpoint without shrinking the card', () => {

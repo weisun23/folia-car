@@ -52,39 +52,41 @@ const CarPlayerControls: React.FC<CarPlayerControlsProps> = ({
                     <PlayerControlSlotButton {...slotProps} actionId="prev" className="flex h-12 w-12 items-center justify-center opacity-100" />
                     <button type="button" data-player-control="play-pause" aria-label={t(playerState === PlayerState.PLAYING ? 'player.pause' : 'player.play')}
                         disabled={!canTogglePlay || controlsDisabled} onClick={onTogglePlay}
-                        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full disabled:opacity-35" style={{ backgroundColor: primaryColor, color: 'var(--bg-color)' }}>
+                        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full disabled:opacity-35" style={{ backgroundColor: primaryColor, color: 'var(--bg-color)' }}>
                         {playerState === PlayerState.PLAYING ? <Pause size={28} fill="currentColor" /> : <Play size={28} fill="currentColor" />}
                     </button>
                     <PlayerControlSlotButton {...slotProps} actionId="next" className="flex h-12 w-12 items-center justify-center opacity-100" />
                 </div>
-                <button type="button" data-car-compact-more aria-label={t('car.moreControls')} onClick={openMoreControls} className="hidden h-12 w-12 shrink-0 items-center justify-center"><MoreHorizontal size={22} /></button>
+                <button type="button" data-car-action="more" aria-label={t('car.moreControls')} title={t('car.moreControls')} onClick={openMoreControls} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"><MoreHorizontal size={22} /></button>
             </div>
-            <div data-car-player-progress="true" className="w-full px-2">
-                <ProgressBar currentTime={currentTime} duration={duration} onSeek={onSeek} primaryColor={primaryColor} secondaryColor={secondaryColor} disabled={controlsDisabled} />
-            </div>
-            <div data-car-player-actions="true" role="group" aria-label={t('car.playerControls')} className="flex items-center gap-2 overflow-x-auto overscroll-x-contain">
-                {(['like', 'loop', 'shuffle', 'queue', 'volume'] as const).map(actionId => (
-                    <PlayerControlSlotButton key={actionId} {...slotProps} actionId={actionId} className="flex h-12 min-w-12 shrink-0 items-center justify-center opacity-100" />
-                ))}
-                <button type="button" data-car-action="subtitle" className={actionClass} aria-pressed={!subtitleHidden} onClick={() => toggleSubtitle(!subtitleHidden)}>
-                    <Captions size={22} /><span>{t('car.subtitle')}</span>
-                </button>
-                <div className="min-w-36 shrink-0" data-car-action="background">
-                    <CustomSelect value={backgroundValue} ariaLabel={t('car.background')} preferAbove isDaylight={isDaylight}
-                        triggerClassName="h-12 rounded-xl px-3 text-sm border-white/10 bg-transparent" options={[
-                            { value: 'off', label: t('car.backgroundOff') }, { value: 'cover', label: t('car.backgroundCover') }, { value: 'effect', label: t('car.backgroundEffect') },
-                        ]} onChange={value => {
-                            // 沿用现有持久化设置；关闭保持上次模式，重新启用时明确应用所选模式。
-                            if (value === 'off') { setBackgroundOpacity(0); return; }
-                            setBackgroundMode(value === 'cover' ? 'cover' : 'common');
-                            setBackgroundOpacity(1);
-                        }} />
+            {/* 进度与横滚动作共享第二行；更多固定在首行，窄屏也始终可达。 */}
+            <div data-car-player-secondary="true" className="flex min-w-0 items-center gap-2">
+                <div data-car-player-progress="true" className="min-w-0">
+                    <ProgressBar currentTime={currentTime} duration={duration} onSeek={onSeek} primaryColor={primaryColor} secondaryColor={secondaryColor} disabled={controlsDisabled} />
                 </div>
-                <button type="button" data-car-action="ai-theme" className={actionClass} disabled={!slotContext.canInvokeCommandById('theme-generate-current')}
-                    onClick={() => slotContext.invokeCommandById('theme-generate-current')}><Sparkles size={22} /><span>{t('car.aiTheme')}</span></button>
-                <button type="button" data-car-action="lyric-style" className={actionClass} disabled={!slotContext.canInvokeCommandById('visualizer-picker')}
-                    onClick={() => slotContext.invokeCommandById('visualizer-picker')}><Palette size={22} /><span>{t('car.lyricStyle')}</span></button>
-                <button type="button" data-car-action="more" className={actionClass} onClick={openMoreControls}><MoreHorizontal size={22} /><span>{t('car.moreControls')}</span></button>
+                <div data-car-player-actions="true" role="group" aria-label={t('car.playerControls')} className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain">
+                    {(['like', 'loop', 'shuffle', 'queue', 'volume'] as const).map(actionId => (
+                        <PlayerControlSlotButton key={actionId} {...slotProps} actionId={actionId} className="flex h-12 min-w-12 shrink-0 items-center justify-center opacity-100" />
+                    ))}
+                    <button type="button" data-car-action="subtitle" className={actionClass} aria-label={t('car.subtitle')} title={t('car.subtitle')} aria-pressed={!subtitleHidden} onClick={() => toggleSubtitle(!subtitleHidden)}>
+                        <Captions size={22} /><span>{t('car.subtitle')}</span>
+                    </button>
+                    <div className="min-w-36 shrink-0" data-car-action="background">
+                        <CustomSelect value={backgroundValue} ariaLabel={t('car.background')} preferAbove isDaylight={isDaylight}
+                            triggerClassName="h-12 rounded-xl px-3 text-sm border-white/10 bg-transparent" options={[
+                                { value: 'off', label: t('car.backgroundOff') }, { value: 'cover', label: t('car.backgroundCover') }, { value: 'effect', label: t('car.backgroundEffect') },
+                            ]} onChange={value => {
+                                // 沿用现有持久化设置；关闭保持上次模式，重新启用时明确应用所选模式。
+                                if (value === 'off') { setBackgroundOpacity(0); return; }
+                                setBackgroundMode(value === 'cover' ? 'cover' : 'common');
+                                setBackgroundOpacity(1);
+                            }} />
+                    </div>
+                    <button type="button" data-car-action="ai-theme" className={actionClass} aria-label={t('car.aiTheme')} title={t('car.aiTheme')} disabled={!slotContext.canInvokeCommandById('theme-generate-current')}
+                        onClick={() => slotContext.invokeCommandById('theme-generate-current')}><Sparkles size={22} /><span>{t('car.aiTheme')}</span></button>
+                    <button type="button" data-car-action="lyric-style" className={actionClass} aria-label={t('car.lyricStyle')} title={t('car.lyricStyle')} disabled={!slotContext.canInvokeCommandById('visualizer-picker')}
+                        onClick={() => slotContext.invokeCommandById('visualizer-picker')}><Palette size={22} /><span>{t('car.lyricStyle')}</span></button>
+                </div>
             </div>
         </div>
     );

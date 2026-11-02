@@ -43,6 +43,13 @@ const renderControls = (isHidden = false) => renderToStaticMarkup(React.createEl
 }));
 
 describe('车机播放页常驻操作栏', () => {
+    it('将进度和常用动作合为第二行且只保留一个固定更多入口', () => {
+        const html = renderControls();
+        expect(html).toMatch(/data-car-player-secondary="true"[\s\S]*data-car-player-progress="true"[\s\S]*data-car-player-actions="true"/);
+        expect(html.match(/data-car-action="more"/g)).toHaveLength(1);
+        expect(html.indexOf('data-car-action="more"')).toBeLessThan(html.indexOf('data-car-player-progress="true"'));
+    });
+
     it('集中传输控制并提供字幕、背景、AI、歌词样式和更多控制', () => {
         const html = renderControls();
         expect(html).toContain('data-car-player-transport="true"');

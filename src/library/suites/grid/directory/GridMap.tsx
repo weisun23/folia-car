@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useDeferredValue } from 'react';
-import { motion, useMotionValue, animate, AnimatePresence, useDragControls } from 'framer-motion';
+import { motion, useMotionValue, animate, AnimatePresence, useDragControls, frame, cancelFrame } from 'framer-motion';
 import { Check, ChevronLeft, Disc, Eye, EyeOff, List, ListFilter, X } from 'lucide-react';
 import GridPanelToggleIndicator from '../shared/GridPanelToggleIndicator';
 import { useTranslation } from 'react-i18next';
@@ -33,6 +33,8 @@ import { useSidePanelBottomPx } from '../../../../hooks/usePlayerBottomBarBottom
 import { hasBlockingWindow, isTextEntryTarget } from '../../../../utils/keyboardTargets';
 import { isAndroidCar } from '../../../../android/nativeBridge';
 import { useAndroidCachedCover } from '../../../../hooks/useAndroidCachedCover';
+import { compactAndroidGridCardBox } from '../shared/gridCardLayout';
+import { applyHexCardFrameStyles, computeHexCardFrame, createHexCardFrameStyleCache, type HexCardFrameStyleCache } from '../shared/hexCardTransform';
 
 // src/library/suites/grid/directory/GridMap.tsx
 // Hexagonal honeycomb layout showing all collections (playlists, albums, radios).
@@ -91,19 +93,21 @@ const compactDescription = (description?: string, maxLength = 72) => {
  */
 const MapCard = React.memo<{
     item: GridMapItem;
+    index: number;
     isDaylight: boolean;
-    onSelect: () => void;
+    onSelect: (index: number) => void;
     isPlaylistEditMode: boolean;
     isHidden: boolean;
     isBatchMode: boolean;
     isBatchSelected: boolean;
-    onTogglePlaylistHidden?: () => void;
+    onTogglePlaylistHidden?: (item: GridMapItem) => void;
     cardWidth: number;
     cardHeight: number;
     paused: boolean;
 }>(
     ({
         item,
+        index,
         isDaylight,
         onSelect,
         isPlaylistEditMode,
@@ -138,7 +142,7 @@ const MapCard = React.memo<{
                 }}
                 onClick={(e) => {
                     e.stopPropagation();
-                    if (!isPlaylistSelectionDisabled) onSelect();
+                    if (!isPlaylistSelectionDisabled) onSelect(index);
                 }}
             >
                 {/* Square Polaroid Photo Area */}
@@ -187,7 +191,7 @@ const MapCard = React.memo<{
                             type="button"
                             onClick={(event) => {
                                 event.stopPropagation();
-                                onTogglePlaylistHidden();
+                                onTogglePlaylistHidden(item);
                             }}
                             className={`absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 shadow-lg backdrop-blur-md transition-transform hover:scale-105 active:scale-95 ${
                                 isHidden ? 'bg-red-500/80 text-white' : 'bg-black/45 text-white'
@@ -238,6 +242,7 @@ const MapCard = React.memo<{
     (prev, next) => {
         return (
             prev.item.id === next.item.id &&
+            prev.index === next.index &&
             prev.item.name === next.item.name &&
             prev.item.coverUrl === next.item.coverUrl &&
             prev.item.description === next.item.description &&
@@ -471,40 +476,15 @@ export const GridMap: React.FC<GridMapProps> = ({
     // Layout values for different container size breakpoints
     const layoutConfig = useMemo(() => {
         const width = containerSize.width;
-        if (width < 768) {
-            return {
-                cardWidth: 180,
-                cardHeight: 250,
-                spacingX: 205,
-                spacingY: 240,
-                maxDistance: 420,
-            };
-        } else if (width < 1440) {
-            return {
-                cardWidth: 220,
-                cardHeight: 290,
-                spacingX: 250,
-                spacingY: 280,
-                maxDistance: 500,
-            };
-        } else if (width < 2000) {
-            return {
-                cardWidth: 250,
-                cardHeight: 330,
-                spacingX: 285,
-                spacingY: 320,
-                maxDistance: 580,
-            };
-        } else {
-            return {
-                cardWidth: 280,
-                cardHeight: 370,
-                spacingX: 320,
-                spacingY: 360,
-                maxDistance: 660,
-            };
-        }
-    }, [containerSize.width]);
+        const box = width < 768
+            ? { cardWidth: 180, cardHeight: 250, spacingX: 205, spacingY: 240, maxDistance: 420 }
+            : width < 1440
+                ? { cardWidth: 220, cardHeight: 290, spacingX: 250, spacingY: 280, maxDistance: 500 }
+                : width < 2000
+                    ? { cardWidth: 250, cardHeight: 330, spacingX: 285, spacingY: 320, maxDistance: 580 }
+                    : { cardWidth: 280, cardHeight: 370, spacingX: 320, spacingY: 360, maxDistance: 660 };
+        return isCar ? compactAndroidGridCardBox(box) : box;
+    }, [isCar, containerSize.width]);
 
     // Dynamically calculate visible clipping radius centered on (0,0) viewport coordinates
     const clipRadius = useMemo(() => {
@@ -512,12 +492,25 @@ export const GridMap: React.FC<GridMapProps> = ({
         const { cardWidth, cardHeight } = layoutConfig;
         const viewportRadius = Math.sqrt((width / 2) ** 2 + (height / 2) ** 2);
         const cardRadius = Math.sqrt(cardWidth ** 2 + cardHeight ** 2) / 2;
-        return viewportRadius + cardRadius + 200;
-    }, [containerSize, layoutConfig]);
+        return viewportRadius + cardRadius + (isCar ? 96 : 200);
+    }, [isCar, containerSize, layoutConfig]);
+
+    const cardFrameOptions = useMemo(() => ({
+        clipRadius,
+        maxDistance: layoutConfig.maxDistance,
+        minOpacity: 0.28,
+        lodStart: 0,
+        lodEnd: 0,
+        viewportWidth: containerSize.width,
+        viewportHeight: containerSize.height,
+        cardWidth: layoutConfig.cardWidth,
+        cardHeight: layoutConfig.cardHeight,
+        visibilityBuffer: 96,
+    }), [clipRadius, containerSize, layoutConfig]);
 
     const renderRadius = useMemo(() => (
-        clipRadius + Math.max(layoutConfig.spacingX, layoutConfig.spacingY) * 1.5
-    ), [clipRadius, layoutConfig.spacingX, layoutConfig.spacingY]);
+        clipRadius + Math.max(layoutConfig.spacingX, layoutConfig.spacingY) * (isCar ? 0.75 : 1.5)
+    ), [isCar, clipRadius, layoutConfig.spacingX, layoutConfig.spacingY]);
 
     const renderRing = useMemo(() => (
         Math.ceil(renderRadius / Math.min(layoutConfig.spacingX, layoutConfig.spacingY)) + 1
@@ -672,6 +665,16 @@ export const GridMap: React.FC<GridMapProps> = ({
     }, [dragX, dragY, updateRenderedIndexesForViewport]);
 
     const cardWrapperRefs = useRef<(HTMLDivElement | null)[]>([]);
+    const cardFrameStyleCachesRef = useRef<(HexCardFrameStyleCache | undefined)[]>([]);
+
+    // 回调不再随视口环的增减重建，让已挂载卡片的 memo 保留命中。
+    const selectCardAtIndex = useCallback((index: number) => {
+        const item = displayItems[index];
+        if (!item || suppressSelectionRef.current) return;
+        if (batchConfig && showCutInPanel) { toggleBatchItemSelected(String(item.id)); return; }
+        if (isPlaylistEditMode && isHideableDirectoryItem(item)) return;
+        selectDisplayedItem(item, index);
+    }, [displayItems, batchConfig, showCutInPanel, toggleBatchItemSelected, isPlaylistEditMode, selectDisplayedItem]);
 
     const memoizedCards = useMemo(() => {
         return renderedIndexes.map((idx) => {
@@ -688,24 +691,30 @@ export const GridMap: React.FC<GridMapProps> = ({
             const initialScale = 1.1 - 0.65 * initialT;
             const initialOpacity = 1.0 - 0.72 * initialT;
             const initialZ = Math.round(50 - 49 * initialT);
+            const initialFrame = isCar ? computeHexCardFrame(coord, initialDx, initialDy, cardFrameOptions) : undefined;
 
             return (
                 <div
                     key={`map-${idx}-${item.id}`}
                     data-grid-map-item-id={String(item.id)}
-                    ref={(el) => { cardWrapperRefs.current[idx] = el; }}
+                    ref={(el) => {
+                        cardWrapperRefs.current[idx] = el;
+                        cardFrameStyleCachesRef.current[idx] = el && initialFrame ? createHexCardFrameStyleCache(initialFrame) : undefined;
+                    }}
                     className="absolute select-none pointer-events-auto"
                     style={{
                         transformOrigin: 'center center',
-                        willChange: 'transform, opacity',
-                        display: initialDist > clipRadius ? 'none' : undefined,
-                        transform: `translate(${coord.baseX}px, ${coord.baseY}px) scale(${initialScale})`,
-                        opacity: initialDist > clipRadius ? 0 : initialOpacity,
-                        zIndex: initialZ,
+                        willChange: isCar ? undefined : 'transform, opacity',
+                        contain: isCar ? 'layout style' : undefined,
+                        display: initialFrame ? initialFrame.display || undefined : initialDist > clipRadius ? 'none' : undefined,
+                        transform: initialFrame?.transform ?? `translate(${coord.baseX}px, ${coord.baseY}px) scale(${initialScale})`,
+                        opacity: initialFrame?.opacity ?? (initialDist > clipRadius ? 0 : initialOpacity),
+                        zIndex: initialFrame?.zIndex ?? initialZ,
                     }}
                 >
                     <MapCard
                         item={item}
+                        index={idx}
                         paused={!isInteractive}
                         isDaylight={isDaylight}
                         isPlaylistEditMode={isPlaylistEditMode}
@@ -713,20 +722,11 @@ export const GridMap: React.FC<GridMapProps> = ({
                         isBatchMode={Boolean(batchConfig && showCutInPanel)}
                         isBatchSelected={selectedBatchItemIds.has(String(item.id))}
                         onTogglePlaylistHidden={isHideableDirectoryItem(item) && onTogglePlaylistHidden
-                            ? () => onTogglePlaylistHidden(item)
+                            ? onTogglePlaylistHidden
                             : undefined}
                         cardWidth={layoutConfig.cardWidth}
                         cardHeight={layoutConfig.cardHeight}
-                        onSelect={() => {
-                            // A drag may still emit a click on the card; suppress it before any batch toggle.
-                            if (suppressSelectionRef.current) return;
-                            if (batchConfig && showCutInPanel) {
-                                toggleBatchItemSelected(String(item.id));
-                                return;
-                            }
-                            if (isPlaylistEditMode && isHideableDirectoryItem(item)) return;
-                            selectDisplayedItem(item, idx);
-                        }}
+                        onSelect={selectCardAtIndex}
                     />
                 </div>
             );
@@ -749,6 +749,9 @@ export const GridMap: React.FC<GridMapProps> = ({
         clipRadius,
         selectDisplayedItem,
         isInteractive,
+        isCar,
+        cardFrameOptions,
+        selectCardAtIndex,
     ]);
 
     useEffect(() => {
@@ -795,55 +798,65 @@ export const GridMap: React.FC<GridMapProps> = ({
             }
         };
 
-        const update = () => {
-            if (rafId !== null) return;
-            rafId = requestAnimationFrame(() => {
-                rafId = null;
-                const dx = dragX.get();
-                const dy = dragY.get();
-                const { maxDistance } = layoutConfig;
-                updateRenderedIndexesForViewport(dx, dy);
+        const renderCards = () => {
+            rafId = null;
+            const dx = dragX.get();
+            const dy = dragY.get();
+            const { maxDistance } = layoutConfig;
+            updateRenderedIndexesForViewport(dx, dy);
 
-                let closestIdx = focusedIndexRef.current;
-                let minDistSq = Infinity;
-                const activeIndexes = renderedIndexesRef.current;
+            let closestIdx = focusedIndexRef.current;
+            let minDistSq = Infinity;
+            const activeIndexes = renderedIndexesRef.current;
 
-                for (let activeIndex = 0; activeIndex < activeIndexes.length; activeIndex++) {
-                    const i = activeIndexes[activeIndex];
-                    const coord = baseCoords[i];
-                    if (!coord) continue;
-                    const cx = coord.baseX + dx;
-                    const cy = coord.baseY + dy;
-                    const distSq = cx * cx + cy * cy;
+            for (let activeIndex = 0; activeIndex < activeIndexes.length; activeIndex++) {
+                const i = activeIndexes[activeIndex];
+                const coord = baseCoords[i];
+                if (!coord) continue;
+                const cx = coord.baseX + dx;
+                const cy = coord.baseY + dy;
+                const distSq = cx * cx + cy * cy;
 
-                    if (distSq < minDistSq) {
-                        minDistSq = distSq;
-                        closestIdx = i;
-                    }
-
-                    const el = cardWrapperRefs.current[i];
-                    if (!el) continue;
-
-                    const dist = Math.sqrt(distSq);
-
-                    if (dist > clipRadius) {
-                        el.style.display = 'none';
-                        continue;
-                    }
-
-                    el.style.display = '';
-                    const t = Math.min(dist / maxDistance, 1);
-                    const scale = 1.1 - 0.65 * t;
-                    const opac = 1.0 - 0.72 * t;
-                    const z = Math.round(50 - 49 * t);
-
-                    el.style.transform = `translate(${coord.baseX}px, ${coord.baseY}px) scale(${scale})`;
-                    el.style.opacity = String(opac);
-                    el.style.zIndex = String(z);
+                if (distSq < minDistSq) {
+                    minDistSq = distSq;
+                    closestIdx = i;
                 }
 
-                updateFocusedIndexThrottled(closestIdx);
-            });
+                const el = cardWrapperRefs.current[i];
+                if (!el) continue;
+
+                if (isCar) {
+                    const cache = cardFrameStyleCachesRef.current[i] ?? {};
+                    cardFrameStyleCachesRef.current[i] = cache;
+                    applyHexCardFrameStyles(el, computeHexCardFrame(coord, dx, dy, cardFrameOptions), cache);
+                    continue;
+                }
+
+                const dist = Math.sqrt(distSq);
+
+                if (dist > clipRadius) {
+                    el.style.display = 'none';
+                    continue;
+                }
+
+                el.style.display = '';
+                const t = Math.min(dist / maxDistance, 1);
+                const scale = 1.1 - 0.65 * t;
+                const opac = 1.0 - 0.72 * t;
+                const z = Math.round(50 - 49 * t);
+
+                el.style.transform = `translate(${coord.baseX}px, ${coord.baseY}px) scale(${scale})`;
+                el.style.opacity = String(opac);
+                el.style.zIndex = String(z);
+            }
+
+            updateFocusedIndexThrottled(closestIdx);
+        };
+
+        const update = () => {
+            // 平移由 Motion 的原生帧驱动；车机卡片必须同帧更新，不能再经过歌词的全局限帧队列。
+            if (isCar) { frame.render(renderCards, false, true); return; }
+            if (rafId === null) rafId = requestAnimationFrame(renderCards);
         };
 
         update();
@@ -853,9 +866,10 @@ export const GridMap: React.FC<GridMapProps> = ({
         return () => {
             unsubX();
             unsubY();
+            cancelFrame(renderCards);
             if (rafId !== null) cancelAnimationFrame(rafId);
         };
-    }, [isInteractive, dragX, dragY, baseCoords, layoutConfig, clipRadius, updateRenderedIndexesForViewport]);
+    }, [isCar, isInteractive, dragX, dragY, baseCoords, layoutConfig, clipRadius, cardFrameOptions, updateRenderedIndexesForViewport]);
 
 
     // Automatically focus the grid map container on mount / when becoming interactive,

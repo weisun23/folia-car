@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { motion, useMotionValue, animate, AnimatePresence, useDragControls, useIsPresent } from 'framer-motion';
+import { motion, useMotionValue, animate, AnimatePresence, useDragControls, useIsPresent, frame, cancelFrame } from 'framer-motion';
 import { ChevronLeft, Crosshair, Disc, Download, ImagePlus, Play, Plus, Loader2, Heart, LayoutGrid, List, ListPlus, Maximize2, Minimize2, Pencil, RefreshCw, Trash2, Star, Tags } from 'lucide-react';
 import GridPanelToggleIndicator from '../shared/GridPanelToggleIndicator';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +21,7 @@ import { resolveLocateStep } from '../../../../components/app/playing-song-locat
 import { useFoliaHexViewport } from '../shared/useFoliaHexViewport';
 import { PolaroidCard, fullBleedScrim, type GridItem } from '../shared/PolaroidCard';
 import type { GridPlaybackMark } from '../shared/useGridStayPlayback';
-import { squareGridCardBox } from '../shared/gridCardLayout';
+import { compactAndroidGridCardBox, squareGridCardBox } from '../shared/gridCardLayout';
 import {
     gridViewStateStorageKey,
     readStoredGridViewState,
@@ -277,6 +277,7 @@ export const GridView: React.FC<GridViewProps> = ({
     declaredActions,
 }) => {
     const { t } = useTranslation();
+    const isCar = isAndroidCar();
     const bottomBarPanelBottomPx = useSidePanelBottomPx();
     const fullBleedCover = useGridViewSettingsStore(state => state.gridViewFullBleedCover);
     // Only the full-bleed layout can be square: the polaroid frame needs the extra height for the
@@ -355,9 +356,11 @@ export const GridView: React.FC<GridViewProps> = ({
     // Layout values for different container size breakpoints
     const layoutConfig = useMemo(() => {
         const width = containerSize.width;
-        const box = resolveGridViewCardBox(width);
+        const originalBox = resolveGridViewCardBox(width);
+        // 拍立得长标题可把实际卡片撑高，保留其原有间距；固定高度的铺满封面才收紧。
+        const box = isCar && fullBleedCover ? compactAndroidGridCardBox(originalBox) : originalBox;
         return squareCards ? squareGridCardBox(box) : box;
-    }, [containerSize.width, squareCards]);
+    }, [isCar, containerSize.width, fullBleedCover, squareCards]);
 
     // Dynamically calculate visible clipping radius centered on (0,0) viewport coordinates
     const clipRadius = useMemo(() => {
@@ -365,8 +368,8 @@ export const GridView: React.FC<GridViewProps> = ({
         const { cardWidth, cardHeight } = layoutConfig;
         const viewportRadius = Math.sqrt((width / 2) ** 2 + (height / 2) ** 2);
         const cardRadius = Math.sqrt(cardWidth ** 2 + cardHeight ** 2) / 2;
-        return viewportRadius + cardRadius + 200; // 200px buffer to prevent visual pop-in during fast drags
-    }, [containerSize, layoutConfig]);
+        return viewportRadius + cardRadius + (isCar ? 96 : 200); // 保留视口外缓冲，原生墙不额外挂整圈屏外卡。
+    }, [isCar, containerSize, layoutConfig]);
 
     const renderRadius = useMemo(() => (
         clipRadius + Math.max(layoutConfig.spacingX, layoutConfig.spacingY) * GRID_VIEW_RENDER_BUFFER_FACTOR
@@ -469,7 +472,6 @@ export const GridView: React.FC<GridViewProps> = ({
     const [isCreatePlaylistOpen, setIsCreatePlaylistOpen] = useState(false);
     const [isDeleteFolderOpen, setIsDeleteFolderOpen] = useState(false);
     const [showCutInPanel, setShowCutInPanel] = useState(false);
-    const isCar = isAndroidCar();
     const androidLibraryView = useHomeLayoutSettingsStore(state => state.androidLibraryView);
     const useAndroidGrid = isCar && androidLibraryView === 'grid';
     const previousAndroidGridRef = useRef(useAndroidGrid);
@@ -1336,40 +1338,43 @@ export const GridView: React.FC<GridViewProps> = ({
         }
         let rafId: number | null = null;
 
-        const update = () => {
-            if (rafId !== null) return;
-            rafId = requestAnimationFrame(() => {
-                rafId = null;
-                const dx = dragX.get();
-                const dy = dragY.get();
-                updateRenderedIndexesForViewport(dx, dy);
+        const renderCards = () => {
+            rafId = null;
+            const dx = dragX.get();
+            const dy = dragY.get();
+            updateRenderedIndexesForViewport(dx, dy);
 
-                let closestIdx = focusedIndexRef.current;
-                let minDistSq = Infinity;
-                const activeIndexes = renderedIndexesRef.current;
+            let closestIdx = focusedIndexRef.current;
+            let minDistSq = Infinity;
+            const activeIndexes = renderedIndexesRef.current;
 
-                for (let activeIndex = 0; activeIndex < activeIndexes.length; activeIndex++) {
-                    const i = activeIndexes[activeIndex];
-                    const coord = baseCoords[i];
-                    if (!coord) continue;
-                    const frame = computeHexCardFrame(coord, dx, dy, cardFrameOptions);
+            for (let activeIndex = 0; activeIndex < activeIndexes.length; activeIndex++) {
+                const i = activeIndexes[activeIndex];
+                const coord = baseCoords[i];
+                if (!coord) continue;
+                const frame = computeHexCardFrame(coord, dx, dy, cardFrameOptions);
 
-                    // Track closest card for focusedIndex
-                    if (frame.distanceSq < minDistSq) {
-                        minDistSq = frame.distanceSq;
-                        closestIdx = i;
-                    }
-
-                    const el = cardWrapperRefs.current[i];
-                    if (!el) continue;
-                    const cache = cardFrameStyleCachesRef.current[i] ?? {};
-                    cardFrameStyleCachesRef.current[i] = cache;
-                    applyHexCardFrameStyles(el, frame, cache);
+                // Track closest card for focusedIndex
+                if (frame.distanceSq < minDistSq) {
+                    minDistSq = frame.distanceSq;
+                    closestIdx = i;
                 }
 
-                // Keep continuous focus out of React state during drag frames.
-                focusedIndexRef.current = closestIdx;
-            });
+                const el = cardWrapperRefs.current[i];
+                if (!el) continue;
+                const cache = cardFrameStyleCachesRef.current[i] ?? {};
+                cardFrameStyleCachesRef.current[i] = cache;
+                applyHexCardFrameStyles(el, frame, cache);
+            }
+
+            // Keep continuous focus out of React state during drag frames.
+            focusedIndexRef.current = closestIdx;
+        };
+
+        const update = () => {
+            // 与 Motion 的父层平移合并进同一渲染帧，避免歌词限帧导致拖动缩放滞后一帧。
+            if (isCar) { frame.render(renderCards, false, true); return; }
+            if (rafId === null) rafId = requestAnimationFrame(renderCards);
         };
 
         // Run once immediately to position all cards
@@ -1380,9 +1385,10 @@ export const GridView: React.FC<GridViewProps> = ({
         return () => {
             unsubX();
             unsubY();
+            cancelFrame(renderCards);
             if (rafId !== null) cancelAnimationFrame(rafId);
         };
-    }, [useAndroidGrid, isActive, dragX, dragY, baseCoords, cardFrameOptions, updateRenderedIndexesForViewport]);
+    }, [isCar, useAndroidGrid, isActive, dragX, dragY, baseCoords, cardFrameOptions, updateRenderedIndexesForViewport]);
 
 
     const progressiveLoading = deriveProgressiveLoadingState(

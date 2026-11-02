@@ -9,6 +9,12 @@ export type GridCardBox = {
     spacingY: number;
 };
 
+/** Android 只收紧间距和底框预留；保留封面宽度，并为标题及 48px 触控按钮留足内容高度。 */
+export const compactAndroidGridCardBox = <T extends GridCardBox>(box: T): T => {
+    const cardHeight = Math.max(box.cardWidth + 58, box.cardHeight - 20);
+    return { ...box, cardHeight, spacingX: Math.round(box.spacingX * 0.98), spacingY: Math.round(box.spacingY * cardHeight / box.cardHeight) };
+};
+
 /**
  * Squares the card box for the square-card option, at constant area.
  *

@@ -6,7 +6,7 @@ html[data-folia-car='true'] {
     --car-inset-left: env(safe-area-inset-left, 0px);
     --car-nav-width: 88px;
     --car-nav-height: 0px;
-    --car-player-room: 180px;
+    --car-player-room: 142px;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
 }
@@ -53,13 +53,22 @@ html[data-folia-car='true'] [data-car-search-workspace] {
 .car-navigation [data-car-account] { margin-bottom: 8px !important; }
 .car-navigation button[aria-current='page'] { border-color: var(--car-nav-accent, currentColor) !important; font-weight: 700 !important; }
 html[data-folia-car='true'] [data-car-player-controls] { width: calc(100% - 32px) !important; max-width: 1120px !important; }
-html[data-folia-car='true'] [data-car-player-shell] { background: var(--bg-color, #09090b) !important; backdrop-filter: none !important; padding: 12px !important; }
-html[data-folia-car='true'] [data-car-player-heading] { min-height: 64px; }
-html[data-folia-car='true'] [data-car-player-heading] > button { min-width: 0 !important; min-height: 48px; font-size: 20px !important; }
+/* 两行高度126px加底部16px占位；旧核工具类带四个ID权重，几何覆盖显式important。 */
+html[data-folia-car='true'] [data-car-player-shell] { background: var(--bg-color, #09090b) !important; backdrop-filter: none !important; padding: 8px !important; }
+html[data-folia-car='true'] [data-car-player-heading] { min-height: 56px; gap: 8px !important; }
+html[data-folia-car='true'] [data-car-player-heading] > button { min-width: 48px !important; min-height: 48px; font-size: 20px !important; }
+html[data-folia-car='true'] [data-car-player-heading] > button:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 html[data-folia-car='true'] [data-car-player-transport] button,
 html[data-folia-car='true'] [data-car-player-actions] button { min-width: 48px !important; min-height: 48px !important; }
-html[data-folia-car='true'] button[data-player-control='play-pause'] { min-width: 64px !important; min-height: 64px !important; }
-html[data-folia-car='true'] [data-car-player-actions] { scrollbar-width: thin; touch-action: pan-x; }
+html[data-folia-car='true'] button[data-player-control='play-pause'] { min-width: 56px !important; min-height: 56px !important; }
+html[data-folia-car='true'] [data-car-player-secondary] { margin-top: 4px !important; height: 48px; }
+html[data-folia-car='true'] [data-car-player-progress] { flex: 0 0 38%; min-width: 152px !important; max-width: 440px; }
+html[data-folia-car='true'] [data-car-player-progress] > div { gap: 8px !important; height: 48px; }
+html[data-folia-car='true'] [data-car-player-progress] span { width: 28px !important; flex-shrink: 0; }
+/* 轨道仍细，输入层独立扩展到48px，点击和拖动不会落到相邻行。 */
+html[data-folia-car='true'] [data-car-player-progress] input[type='range'] { top: 50% !important; bottom: auto !important; height: 48px !important; margin: -24px 0 0 !important; touch-action: none; }
+html[data-folia-car='true'] [data-car-player-actions] { height: 48px; scrollbar-width: none; touch-action: pan-x; }
+html[data-folia-car='true'] [data-car-player-actions]::-webkit-scrollbar { display: none; }
 html[data-folia-car='true'] [data-car-track-title] { font-size: 20px !important; line-height: 26px !important; }
 html[data-folia-car='true'] [data-car-track-meta] { font-size: 16px !important; line-height: 22px !important; }
 html[data-folia-car='true'] [data-car-home-root] { padding-bottom: 0 !important; backdrop-filter: none !important; }
@@ -195,13 +204,17 @@ html[data-folia-car='true'][data-car-gallery-fullscreen='true'] .car-navigation 
 html[data-folia-car='true'][data-car-gallery-fullscreen='true'] [data-car-player-controls],
 html[data-folia-car='true'][data-car-chrome-hidden='true'] [data-car-now-playing] { display: none !important; }
 @media (max-width: 720px) {
-    html[data-folia-car='true'] { --car-nav-width: 0px; --car-nav-height: 80px; --car-player-room: 220px; }
+    html[data-folia-car='true'] { --car-nav-width: 0px; --car-nav-height: 80px; }
     .car-navigation { top: auto !important; right: 0 !important; bottom: 0 !important; left: 0 !important; width: auto !important; height: 80px !important; flex-direction: row !important; gap: 2px !important; padding: 6px !important; }
     .car-navigation button { flex: 1 !important; font-size: 11px !important; gap: 2px !important; }
     .car-navigation [data-car-account] { margin-bottom: 0 !important; }
     .car-navigation svg { width: 23px; height: 23px; }
-    html[data-folia-car='true'] [data-car-player-heading] { flex-direction: column !important; gap: 4px !important; }
-    html[data-folia-car='true'] [data-car-player-heading] > button { width: 100%; min-height: 24px; font-size: 18px !important; }
+    html[data-folia-car='true'] [data-car-player-heading] { flex-direction: row !important; gap: 4px !important; }
+    html[data-folia-car='true'] [data-car-player-heading] > button { font-size: 16px !important; }
+    html[data-folia-car='true'] [data-car-player-transport] { gap: 4px !important; }
+    /* 窄屏滚动视口仅118px，图标动作和背景选择必须能完整滚入，不能只露出半个触控入口。 */
+    html[data-folia-car='true'] [data-car-player-actions] > button[data-car-action] > span { display: none !important; }
+    html[data-folia-car='true'] [data-car-player-actions] [data-car-action='background'] { width: 112px !important; min-width: 112px !important; max-width: 100%; }
     html[data-folia-car='true'] [data-car-track-title] { font-size: 18px !important; line-height: 24px !important; }
     html[data-folia-car='true'] [data-car-track-meta] { font-size: 14px !important; line-height: 20px !important; }
     html[data-folia-car='true'] .st-window .st-row { flex-wrap: wrap; }
@@ -213,9 +226,6 @@ html[data-folia-car='true'][data-car-chrome-hidden='true'] [data-car-now-playing
     .car-navigation [data-car-account] { margin-bottom: 0 !important; }
     .car-navigation svg { width: 20px; height: 20px; }
     html[data-folia-car='true'] [data-car-home-header] > div { padding: 4px 8px !important; }
-    html[data-folia-car='true'] { --car-player-room: 128px; }
-    html[data-folia-car='true'] [data-car-player-actions] { display: none !important; }
-    html[data-folia-car='true'] [data-car-compact-more] { display: flex !important; }
     html[data-folia-car='true'] [data-car-panel-song-header] { display: none !important; }
     html[data-folia-car='true'] [data-car-player-panel-surface] > .st-t-unfold { min-height: 48px !important; }
 
