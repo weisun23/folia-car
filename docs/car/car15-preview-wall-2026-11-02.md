@@ -41,3 +41,14 @@ Android卡片固定宽高，标题／艺人／专辑限行，保留48px操作行
 ## 最终包身份
 
 应用源码`889b6b3ff6369df15813cf74dd6d5221a660d543`，包名io.github.weisun23.foliacar，versionCode15／versionName0.7.23-car.15，最低声明API24／target36。APK21,089,104字节，SHA256为`1b420c7f43e33fedc7b22aacbd55cea1b0625e72e8a9adee486924ae09751feb`。v2签名验证通过，证书仍为`c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`，可覆盖旧测试包；无需卸载／清数据，重新选歌触发新取源，继续播放当前已加载歌曲保留旧来源。
+
+## 私有发行回执
+
+已发布[car.15功能测试包](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.15)，Release ID431097166。仓库私有，发行非草稿、prerelease；标签直接指向上述最终应用源码。草稿与发布后均核对两附件名称、字节数和GitHub服务器摘要；保留car.14及既有对照包。
+
+| 附件 | 字节 | GitHub SHA256 |
+| --- | ---: | --- |
+| Folia-Car-0.7.23-car.15-debug.apk | 21,089,104 | 1b420c7f43e33fedc7b22aacbd55cea1b0625e72e8a9adee486924ae09751feb |
+| Folia-Car-0.7.23-car.15-debug.apk.sha256 | 100 | 4ef2b5b15db705bff7de6ce32f3b11ec3273d70934140bbbbd1f81bbbb666935 |
+
+README、需求和验证记录同步main；两台项目AVD及测试服务器均已退出。真实汽水账号整曲和实车流畅度、小米14既有白屏等边界仍保留，不因发布改为已验收。
