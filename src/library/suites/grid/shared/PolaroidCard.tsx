@@ -88,6 +88,7 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
         paused = false,
         playbackMark = null,
     }) => {
+        const isCar = isAndroidCar();
         const isUnavailable = mode === 'tracks' && item.rawTrack ? isSongUnavailable(item.rawTrack) : false;
         const unavailableTagText = (mode === 'tracks' && item.rawTrack)
             ? getSongUnavailableLabel(item.rawTrack, t('status.songUnavailableTag'))
@@ -124,20 +125,23 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
             return len;
         }, [item.name, item.subtitle, item.description, item.rawTrack, mode]);
 
-        // Only the polaroid frame grows with its label; the full-bleed layout clamps its copy over a
-        // fixed box instead, which is also what keeps that wall of covers on one uniform grid.
+        // Android 蜂窝步距只对应固定卡框；长文沿用放大和自适应高度会侵入邻卡。
+        // Web 的拍立得仍随标签增长，铺满封面始终保持固定卡框。
         const scaleFactor = useMemo(() => {
-            if (fullBleedCover) return 1.0;
+            if (isCar || fullBleedCover) return 1.0;
             if (textLength > 100) return 1.18;
             if (textLength > 65) return 1.12;
             if (textLength > 35) return 1.06;
             return 1.0;
-        }, [fullBleedCover, textLength]);
+        }, [isCar, fullBleedCover, textLength]);
 
         const dynamicWidth = cardWidth * scaleFactor;
         const dynamicHeight = cardHeight * scaleFactor;
-        // 与外框的 p-3 和 1px 边框保持同一内容宽度，旧车机空封面不能依赖图片固有高度。
-        const legacySquareSize = isAndroidCar() && (typeof CSS === 'undefined' || !CSS.supports('aspect-ratio', '1 / 1')) ? dynamicWidth - 26 : undefined;
+        // 为紧凑文字和48px操作行预留100px，平方卡也不依赖不可预测的 intrinsic 高度。
+        // 显式宽高同时兼容不支持 aspect-ratio 的旧车机内核和无封面的占位图。
+        const androidSquareSize = isCar ? Math.max(0, Math.min(dynamicWidth - 26, dynamicHeight - 126)) : undefined;
+        const androidTitleStyle = isCar ? { maxHeight: 18, lineHeight: '18px', whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis' } : undefined;
+        const androidDetailStyle = isCar ? { maxHeight: 14, lineHeight: '14px', whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis' } : undefined;
 
         const handleCardClick = (e: React.MouseEvent) => {
             if (isEditMode) {
@@ -185,7 +189,7 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
                 <div
                     {...{ [MORPH_FRAME_ATTR]: '' }}
                     className="relative rounded-xl overflow-hidden border shadow-lg hover:shadow-2xl transition-shadow duration-300 theme-polaroid-card"
-                    style={{ width: dynamicWidth, height: dynamicHeight }}
+                    style={{ width: dynamicWidth, height: dynamicHeight, overflow: isCar ? 'hidden' : undefined }}
                     onClick={handleCardClick}
                 >
                     <div className="absolute inset-0 bg-zinc-200/60 dark:bg-zinc-800/60">
@@ -208,6 +212,7 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
                             <div
                                 {...{ [CARD_TITLE_ATTR]: '' }}
                                 className="text-sm font-bold tracking-tight leading-snug line-clamp-3 whitespace-normal break-words"
+                                style={androidTitleStyle}
                             >
                                 {item.name}
                             </div>
@@ -215,7 +220,7 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
                         </div>
 
                         {item.description && (
-                            <div className="text-[10px] opacity-70 font-medium line-clamp-2 whitespace-normal break-words">
+                            <div className="text-[10px] opacity-70 font-medium line-clamp-2 whitespace-normal break-words" style={androidDetailStyle}>
                                 <PolaroidCardArtists
                                     item={item}
                                     mode={mode}
@@ -265,12 +270,13 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
                 style={{
                     width: dynamicWidth,
                     minHeight: dynamicHeight,
-                    height: 'auto',
+                    height: isCar ? dynamicHeight : 'auto',
+                    overflow: isCar ? 'hidden' : undefined,
                 }}
                 onClick={handleCardClick}
             >
                 {/* Square Polaroid Photo Area */}
-                <div className="w-full aspect-square rounded-lg overflow-hidden bg-zinc-200/60 dark:bg-zinc-800/60 relative shadow-inner flex items-center justify-center shrink-0" style={{ height: legacySquareSize }}>
+                <div className="w-full aspect-square rounded-lg overflow-hidden bg-zinc-200/60 dark:bg-zinc-800/60 relative shadow-inner flex items-center justify-center shrink-0" style={{ width: androidSquareSize, height: androidSquareSize }}>
                     <PolaroidCardCover item={item} isUnavailable={isUnavailable} paused={paused} />
 
                     {/* Unavailable Mask/Badge */}
@@ -286,13 +292,14 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
                 </div>
 
                 {/* Bottom Polaroid Frame Label Details */}
-                <div className="w-full flex-1 flex flex-col justify-between pt-3 text-left min-w-0">
-                    <div className="space-y-1 mb-2">
+                <div className={`w-full flex-1 flex flex-col justify-between text-left min-w-0 ${isCar ? 'pt-2 min-h-0' : 'pt-3'}`}>
+                    <div className={`space-y-1 ${isCar ? 'shrink-0' : 'mb-2'}`}>
                         {/* Title */}
                         <div className="group/song-title relative max-w-full">
                             <div
                                 {...{ [CARD_TITLE_ATTR]: '' }}
                                 className="text-s font-bold tracking-tight opacity-90 max-w-full line-clamp-4 whitespace-normal break-words"
+                                style={androidTitleStyle}
                             >
                                 {item.name}
                             </div>
@@ -300,7 +307,7 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
                         </div>
                         {/* Clickable Artists */}
                         {item.description && (
-                            <div className="text-[10px] opacity-55 max-w-full font-medium line-clamp-3 whitespace-normal break-words">
+                            <div className="text-[10px] opacity-55 max-w-full font-medium line-clamp-3 whitespace-normal break-words" style={androidDetailStyle}>
                                 <PolaroidCardArtists
                                     item={item}
                                     mode={mode}
@@ -311,7 +318,7 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
                         )}
                     </div>
 
-                    <div className="flex items-end justify-between mt-auto pt-1.5 w-full">
+                    <div className={`flex items-end justify-between mt-auto w-full ${isCar ? 'pt-1 shrink-0' : 'pt-1.5'}`}>
                         {/* Left: Clickable Album name & Duration */}
                         <div className="flex flex-col min-w-0 flex-1 pr-2">
                             {mode === 'tracks' && item.rawTrack && (
@@ -321,6 +328,7 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
                                         className={`text-[9px] opacity-35 font-mono line-clamp-2 whitespace-normal break-words max-w-full ${
                                             canOpenAlbum ? 'hover:underline hover:opacity-85 cursor-pointer' : ''
                                         }`}
+                                        style={androidDetailStyle}
                                     >
                                         {item.rawTrack.album?.name || ''}
                                     </span>

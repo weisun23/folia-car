@@ -127,8 +127,9 @@ const MapCard = React.memo<{
         const isCar = isAndroidCar();
         const cachedCover = useAndroidCachedCover(item.coverUrl, isCar, undefined, paused);
         const coverSource = isCar ? cachedCover : getSizedCoverUrl(item.coverUrl, 512);
-        // 旧车机没有 aspect-ratio：内容宽度扣除 p-3 两侧 24px 和边框 2px，空封面也必须占满方形。
-        const legacySquareSize = isCar && (typeof CSS === 'undefined' || !CSS.supports('aspect-ratio', '1 / 1')) ? cardWidth - 26 : undefined;
+        // Android 卡框与蜂窝步距一致；文字区域固定预留100px，旧内核空封面也显式占据方形。
+        const androidSquareSize = isCar ? Math.max(0, Math.min(cardWidth - 26, cardHeight - 126)) : undefined;
+        const androidDetailStyle = isCar ? { maxHeight: 14, lineHeight: '14px', overflow: 'hidden', whiteSpace: 'nowrap' as const, textOverflow: 'ellipsis' } : undefined;
 
         return (
             <div
@@ -138,7 +139,8 @@ const MapCard = React.memo<{
                 style={{
                     width: cardWidth,
                     minHeight: cardHeight,
-                    height: 'auto',
+                    height: isCar ? cardHeight : 'auto',
+                    overflow: isCar ? 'hidden' : undefined,
                 }}
                 onClick={(e) => {
                     e.stopPropagation();
@@ -146,7 +148,7 @@ const MapCard = React.memo<{
                 }}
             >
                 {/* Square Polaroid Photo Area */}
-                <div className="w-full aspect-square rounded-lg overflow-hidden bg-zinc-200/60 dark:bg-zinc-800/60 relative shadow-inner flex items-center justify-center shrink-0" style={{ height: legacySquareSize }}>
+                <div className="w-full aspect-square rounded-lg overflow-hidden bg-zinc-200/60 dark:bg-zinc-800/60 relative shadow-inner flex items-center justify-center shrink-0" style={{ width: androidSquareSize, height: androidSquareSize }}>
                     {coverSource ? (
                         <>
                             <img
@@ -211,26 +213,27 @@ const MapCard = React.memo<{
                 </div>
 
                 {/* Bottom Polaroid Frame Label Details */}
-                <div className="w-full flex-1 flex flex-col justify-between pt-3 text-left min-w-0">
-                    <div className="space-y-1 mb-2">
-                        <div className="text-xs font-bold tracking-tight opacity-90 max-w-full line-clamp-2 whitespace-normal break-words">
+                <div className={`w-full flex-1 flex flex-col justify-between text-left min-w-0 ${isCar ? 'pt-2 min-h-0' : 'pt-3'}`}>
+                    <div className={`space-y-1 ${isCar ? 'min-h-0' : 'mb-2'}`}>
+                        <div className="text-xs font-bold tracking-tight opacity-90 max-w-full line-clamp-2 whitespace-normal break-words" style={isCar ? { maxHeight: 28, lineHeight: '14px', overflow: 'hidden' } : undefined}>
                             {displayName}
                         </div>
                         {item.description && (
                             <div
                                 className={`text-[10px] opacity-55 max-w-full font-medium whitespace-normal break-words ${folderLabel ? 'line-clamp-2' : 'line-clamp-1'}`}
                                 title={folderLabel ? item.description : undefined}
+                                style={androidDetailStyle}
                             >
                                 {item.description}
                             </div>
                         )}
                         {compactDescription(item.summary) && (
-                            <div className="text-[10px] leading-snug opacity-45 max-w-full font-medium line-clamp-2 whitespace-normal break-words">
+                            <div className="text-[10px] leading-snug opacity-45 max-w-full font-medium line-clamp-2 whitespace-normal break-words" style={androidDetailStyle}>
                                 {compactDescription(item.summary)}
                             </div>
                         )}
                         {folderLabel && typeof item.trackCount === 'number' && item.trackCount > 0 && (
-                            <div className="text-[10px] leading-snug opacity-45 max-w-full font-medium">
+                            <div className="text-[10px] leading-snug opacity-45 max-w-full font-medium" style={androidDetailStyle}>
                                 {t('home.gridFolderDirectTrackCount', { count: item.trackCount })}
                             </div>
                         )}
@@ -506,7 +509,8 @@ export const GridMap: React.FC<GridMapProps> = ({
         cardWidth: layoutConfig.cardWidth,
         cardHeight: layoutConfig.cardHeight,
         visibilityBuffer: 96,
-    }), [clipRadius, containerSize, layoutConfig]);
+        discreteActions: isCar,
+    }), [isCar, clipRadius, containerSize, layoutConfig]);
 
     const renderRadius = useMemo(() => (
         clipRadius + Math.max(layoutConfig.spacingX, layoutConfig.spacingY) * (isCar ? 0.75 : 1.5)

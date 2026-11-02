@@ -30,6 +30,8 @@ export interface HexCardFrameOptions {
     minScale?: number;
     /** Opacity the furthest still-visible card fades to. Defaults to the historical falloff. */
     minOpacity?: number;
+    /** 触控墙只在进出操作区时切换按钮，避免每帧继承变量让整个卡片子树重新计算样式。 */
+    discreteActions?: boolean;
 }
 
 export interface HexCardFrame {
@@ -97,6 +99,7 @@ export const computeHexCardFrame = (
         visibilityBuffer = 0,
         minScale = HEX_CARD_MIN_SCALE_DEFAULT,
         minOpacity = HEX_CARD_MIN_OPACITY_DEFAULT,
+        discreteActions = false,
     }: HexCardFrameOptions
 ): HexCardFrame => {
     const centerX = coord.baseX + dx;
@@ -121,7 +124,7 @@ export const computeHexCardFrame = (
         queuePointerEvents = 'auto';
     } else if (distance <= lodEnd) {
         const queueProgress = (distance - lodStart) / (lodEnd - lodStart);
-        queueOpacity = formatOpacity(1 - queueProgress);
+        queueOpacity = discreteActions ? '1' : formatOpacity(1 - queueProgress);
         queuePointerEvents = 'auto';
     }
 
@@ -130,8 +133,8 @@ export const computeHexCardFrame = (
     let playPointerEvents: HexCardPointerEvents = 'none';
     if (distance < 40) {
         const playProgress = distance / 40;
-        playOpacity = formatOpacity(1 - playProgress);
-        playScale = formatNumber(1 - 0.2 * playProgress);
+        playOpacity = discreteActions ? '1' : formatOpacity(1 - playProgress);
+        playScale = discreteActions ? '1' : formatNumber(1 - 0.2 * playProgress);
         playPointerEvents = 'auto';
     }
 

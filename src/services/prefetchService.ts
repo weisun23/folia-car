@@ -353,6 +353,9 @@ const prefetchSong = async (
         }
     }
 
+    // 登录或队列变化会取消预取；等待歌词期间取消的旧账号结果不得重新填回已清空的缓存。
+    if (signal.aborted) return;
+
     // Prefetch cover URL (just store the URL, don't download)
     if (!data.coverUrl) {
         const coverUrl = getProviderSongMetadata(song).coverUrl;

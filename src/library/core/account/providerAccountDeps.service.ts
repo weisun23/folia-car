@@ -1,4 +1,7 @@
 import { omni } from '../../../services/onlineMusic/omni';
+import { clearPrefetchRuntime } from '../../../services/prefetchService';
+import { refreshAndroidPreparedNext } from '../../../android/playbackBridge';
+import { rememberNativePlayback } from '../../../android/cache';
 import { dropLoginRequestLimits } from '../../../services/onlineMusic/login/loginRequestLimit';
 import { useOnlineProviderAccountStore } from '../../../stores/useOnlineProviderAccountStore';
 import { formatBuildProvenance } from '../../../utils/buildProvenance';
@@ -62,6 +65,13 @@ export const accountStorePort: LibraryAccountStorePort = {
  */
 export const readProviderAccount: LibraryProviderAccountPort['refresh'] = async (providerId, reason) => {
     const outcome = await omni.readAccount(providerId, reason);
+    // 同平台登录不会清空播放器；旧游客／旧账号的预取地址也必须失效，避免继续复用试听权限。
+    if (reason === 'sign-in' && (outcome === 'read' || outcome === 'not read')) {
+        clearPrefetchRuntime();
+        rememberNativePlayback(null);
+        refreshAndroidPreparedNext();
+        console.info('[LibraryAccount] 登录成功，已清除旧账号的预取来源', { providerId, outcome });
+    }
     return reason === 'switch' || outcome === 'read' || outcome === 'not read';
 };
 

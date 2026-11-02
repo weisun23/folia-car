@@ -9,8 +9,8 @@ const blobSources = new Map<string, Promise<string>>();
 const CHUNK_BYTES = 256 * 1024;
 let restoredPlayback: NativePlaybackState | null = null;
 
-/** 启动时只消费一次原生来源，避免普通重播或切音质被旧会话截获。 */
-export const rememberNativePlayback = (state: NativePlaybackState): void => { restoredPlayback = state; };
+/** 原生接管来源只消费一次；登录成功传 null，避免新账号接管尚未消费的旧来源。 */
+export const rememberNativePlayback = (state: NativePlaybackState | null): void => { restoredPlayback = state; };
 export const takeNativePlaybackSource = (song: SongResult, level?: AudioQualityPreference): string | null => {
     const state = restoredPlayback;
     restoredPlayback = null;

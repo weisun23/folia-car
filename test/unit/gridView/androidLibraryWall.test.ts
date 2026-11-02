@@ -35,6 +35,20 @@ afterEach(async () => {
 });
 
 describe('Android 官方四向封面墙', () => {
+    it.each([true, false])('长目录标题、描述、简介和计数保持约定卡框，Android=%s', android => {
+        platform.native = android;
+        const longText = '很长的中文目录、艺人和专辑 Long English playlist title '.repeat(10);
+        const directoryItems = [{ id: 'long-folder', type: 'folder' as const, name: longText, path: longText, description: longText, summary: longText, trackCount: 3000 }];
+        act(() => root.render(React.createElement(GridMap, { title: '歌单', embedded: true, directoryKey: 'car-long-card-fixture', items: directoryItems, onBack: vi.fn(), onSelectCollection: vi.fn(), theme: DEFAULT_THEME, isDaylight: false })));
+        const card = host.querySelector<HTMLElement>('.theme-polaroid-card')!;
+        expect(card.style.width).toBe('220px');
+        expect(card.style.height).toBe(android ? '320px' : 'auto');
+        expect(card.style.overflow).toBe(android ? 'hidden' : '');
+        const photo = card.firstElementChild as HTMLElement;
+        expect(photo.style.width).toBe(android ? '194px' : '');
+        expect(photo.style.height).toBe(android ? '194px' : '');
+    });
+
     it('嵌入目录列表的原生返回只关闭本地层，墙保持且恢复前一返回处理器', async () => {
         const previous = vi.fn(() => false); window.__foliaCarClosePopup = previous;
         const onBack = vi.fn();

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NativeLoadRequest, NativePlaybackState } from '../../../src/android/nativeBridge';
 import type { SongResult } from '../../../src/types';
+import type { AccountReadOutcome } from '../../../src/services/onlineMusic/account/accountRead';
 
 // 执行真实预备逻辑、音频元素和缓存适配，仅替换 store 与原生／在线服务边界。
 const fixture = vi.hoisted(() => {
@@ -24,6 +25,7 @@ const fixture = vi.hoisted(() => {
         active: {} as NativePlaybackState,
         listener: (_state: NativePlaybackState) => {},
         cached: new Map<string, string>(),
+        accountOutcome: 'read' as AccountReadOutcome,
         source: async (song: SongResult, _quality: string): Promise<{ url: string } | null> => ({ url: `https://music.example/${song.id}.mp3` }),
     };
 });
@@ -35,7 +37,10 @@ vi.mock('../../../src/services/onlineMusic/omni', () => ({ omni: {
     resolveAudioQuality: (_provider: string, quality: string) => quality,
     levelOfAudioSource: () => null,
     isPreviewAudioSource: () => false,
+    readAccount: async () => fixture.accountOutcome,
 } }));
+// 保留真实登录确认端口到 Native 的接线，只隔离此前已由汽水集成测试覆盖的 Web 预取存储。
+vi.mock('../../../src/services/prefetchService', () => ({ clearPrefetchRuntime: () => {} }));
 vi.mock('../../../src/services/onlineMusic/songMetadata', () => ({
     getSongArtistLabel: () => '歌手', getSongAlbumLabel: () => '专辑', getSongCoverUrl: () => '',
 }));
@@ -62,6 +67,8 @@ vi.mock('../../../src/android/nativeBridge', () => ({
 }));
 
 import { bindAndroidAudioDeck, installAndroidNextTrack } from '../../../src/android/playbackBridge';
+import { nativeSongCacheKey, rememberNativePlayback, takeNativePlaybackSource } from '../../../src/android/cache';
+import { readProviderAccount } from '../../../src/library/core/account/providerAccountDeps.service';
 
 class AudioHost extends EventTarget {
     attributes = new Map<string, string>();
@@ -97,6 +104,8 @@ beforeEach(() => {
     fixture.next = null;
     fixture.active = {} as NativePlaybackState;
     fixture.cached.clear();
+    fixture.accountOutcome = 'read';
+    rememberNativePlayback(null);
     fixture.source = async song => ({ url: `https://music.example/${song.id}.mp3` });
     dispose = () => {};
     vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -184,5 +193,52 @@ describe('Android 下一首原生预备槽位', () => {
         const host = await setup();
         expect(host.readyState).toBeGreaterThanOrEqual(1);
         expect(fixture.next?.source).toBe('file:///cached-B.mp3');
+    });
+
+    it.each(['read', 'not read'] as const)('成功登录清除旧试听预备并重新解析，不打断当前播放（%s）', async outcome => {
+        await setup();
+        fixture.accountOutcome = outcome;
+        const current = fixture.active;
+        const gate = deferred<{ url: string } | null>();
+        fixture.source = () => gate.promise;
+        await expect(readProviderAccount('netease', 'sign-in')).resolves.toBe(true);
+        expect(fixture.next).toBeNull();
+        expect(fixture.active).toBe(current);
+        expect(fixture.playback.getState().audioSrc).toBe('https://music.example/A.mp3');
+        gate.resolve({ url: 'https://music.example/account-B.mp3' });
+        await settle();
+        expect(fixture.next?.source).toBe('https://music.example/account-B.mp3');
+    });
+
+    it('成功登录前启动的旧试听解析迟到时不能覆盖新账号的下一首', async () => {
+        const guest = deferred<{ url: string } | null>();
+        fixture.source = () => guest.promise;
+        await setup();
+        fixture.source = async () => ({ url: 'https://music.example/account-B.mp3' });
+        await readProviderAccount('netease', 'sign-in');
+        await settle();
+        guest.resolve({ url: 'https://music.example/guest-preview-B.mp3' });
+        await settle();
+        expect(fixture.next?.source).toBe('https://music.example/account-B.mp3');
+    });
+
+    it('成功登录清除尚未消费的旧账号 Native 恢复来源', async () => {
+        await setup();
+        rememberNativePlayback({ ...fixture.active, source: 'https://music.example/guest-preview-B.mp3',
+            context: { cacheKey: nativeSongCacheKey(b, 'high') } });
+        await readProviderAccount('netease', 'sign-in');
+        expect(takeNativePlaybackSource(b, 'high')).toBeNull();
+    });
+
+    it.each(['unknown', 'nobody', 'ran out', 'switch'] as const)('登录未成功或普通切换不改变原生预备和接管来源（%s）', async outcome => {
+        await setup();
+        const next = fixture.next;
+        fixture.accountOutcome = outcome === 'switch' ? 'read' : outcome;
+        rememberNativePlayback({ ...fixture.active, source: 'https://music.example/guest-preview-B.mp3',
+            context: { cacheKey: nativeSongCacheKey(b, 'high') } });
+        await readProviderAccount('netease', outcome === 'switch' ? 'switch' : 'sign-in');
+        await settle();
+        expect(fixture.next).toBe(next);
+        expect(takeNativePlaybackSource(b, 'high')).toBe('https://music.example/guest-preview-B.mp3');
     });
 });

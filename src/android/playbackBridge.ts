@@ -14,6 +14,8 @@ import type { SongResult } from '../types';
 // 在官方播放契约的集中接入点安装 Android 引擎，不复制队列和曲目切换业务。
 const decks = new Map<string, { element: HTMLAudioElement; dispose: () => Promise<void> }>();
 let refreshPreparedNext: () => void = () => undefined;
+// 登录确认后复用现有预备槽位刷新：废弃在途地址并重新准备下一首，不触碰当前播放。
+export { refreshPreparedNext as refreshAndroidPreparedNext };
 
 export const androidPlaybackContext = (song: SongResult | null, source: string): Record<string, unknown> => {
     if (!song) return {};

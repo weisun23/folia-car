@@ -7,6 +7,75 @@ const offset = (canvas: Locator) => canvas.evaluate(element => {
     return { x: Math.round(transform.m41), y: Math.round(transform.m42) };
 });
 
+test('Native嵌套级联导航不再给每张卡启动Web动画', async ({ page }) => {
+    await page.addInitScript(() => {
+        const animate = Element.prototype.animate;
+        (window as unknown as { cardEntryAnimations: number }).cardEntryAnimations = 0;
+        Element.prototype.animate = function (...args: Parameters<Element['animate']>) {
+            if (this.closest('[data-folia-grid-item-id]')) (window as unknown as { cardEntryAnimations: number }).cardEntryAnimations++;
+            return animate.apply(this, args);
+        };
+    });
+    await page.goto('/dev/android-wall-perf.html?cascade-test=1', { waitUntil: 'commit' });
+    await page.locator('[data-perf-collection]').click();
+    await expect(page.locator('[data-car-wall-canvas="collection"] [data-folia-grid-item-id]').first()).toBeAttached();
+    await page.waitForTimeout(350);
+    expect(await page.evaluate(() => (window as unknown as { cardEntryAnimations: number }).cardEntryAnimations)).toBe(0);
+});
+
+test('Native歌曲墙使用平面卡片且不挂旋转背面或强制3D层', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1024, height: 600 });
+    await page.goto('/dev/android-wall-perf.html');
+    await page.locator('[data-perf-collection]').click();
+    const cards = page.locator('[data-car-wall-canvas="collection"] [data-folia-grid-item-id]');
+    await expect(cards.first()).toBeAttached();
+    const structure = await cards.evaluateAll(elements => ({
+        cards: elements.length,
+        perspective: elements.filter(element => getComputedStyle(element).perspective !== 'none').length,
+        backfaces: elements.flatMap(element => [...element.querySelectorAll<HTMLElement>('[style]')]).filter(element => element.style.transform.includes('rotateY(180deg)')).length,
+        preserve3d: elements.flatMap(element => [...element.querySelectorAll<HTMLElement>('[style]')]).filter(element => getComputedStyle(element).transformStyle === 'preserve-3d').length,
+        forcedLayers: elements.flatMap(element => [...element.querySelectorAll<HTMLElement>('[style]')]).filter(element => element.style.willChange === 'transform, opacity').length,
+    }));
+    await testInfo.attach('native-card-surface', { body: JSON.stringify(structure, null, 2), contentType: 'application/json' });
+    expect(structure.cards).toBeGreaterThan(0);
+    expect(structure.cards).toBeLessThan(150);
+    expect(structure.backfaces).toBe(0);
+    expect(structure.perspective).toBe(0);
+    expect(structure.preserve3d).toBe(0);
+    expect(structure.forcedLayers).toBe(0);
+});
+
+test('Native平面歌曲卡保留选歌、暂停恢复及删除淡出和原始变更', async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1024, height: 600 });
+    await page.goto('/dev/android-wall-perf.html?surface-test=1');
+    await page.locator('[data-perf-collection]').click();
+    const canvas = page.locator('[data-car-wall-canvas="collection"]');
+    const cards = canvas.locator('[data-folia-grid-item-id]');
+    await expect(cards).toHaveCount(3);
+    const first = cards.filter({ hasText: '收藏 0' });
+    await first.locator('.theme-polaroid-card').first().click();
+    await expect.poll(() => page.evaluate(() => window.__car15SurfaceSelection)).toBe('local-0');
+    const firstBody = await first.locator('.theme-polaroid-card').first().elementHandle();
+    await page.locator('[data-perf-pause]').click();
+    await page.locator('[data-perf-pause]').click();
+    expect(await firstBody?.evaluate(element => element.isConnected)).toBe(true);
+    await page.locator('[data-car-collection-heading]').click();
+    await page.locator('[data-ponder="grid-view-edit-mode"]').click();
+    await page.locator('[data-car-collection-heading]').click();
+    const remove = first.locator('button:has(svg.lucide-x)');
+    await remove.click();
+    const surface = first.locator(':scope > div').first();
+    await expect(surface).toHaveCSS('pointer-events', 'none');
+    const fade = await surface.evaluate(element => ({ inlineOpacity: (element as HTMLElement).style.opacity, duration: getComputedStyle(element).transitionDuration, transition: getComputedStyle(element).transitionProperty }));
+    await testInfo.attach('native-removal-fade', { body: JSON.stringify(fade, null, 2), contentType: 'application/json' });
+    expect(fade.inlineOpacity).toBe('0');
+    expect(fade.transition).toBe('opacity');
+    expect(parseFloat(fade.duration)).toBeGreaterThanOrEqual(0.4);
+    await expect(first).toHaveCount(0);
+    await expect(cards).toHaveCount(2);
+    await expect.poll(() => page.evaluate(() => window.__car15RemovalCalls)).toBe(1);
+});
+
 async function dragTouch(page: Page, canvas: Locator, dx: number, dy: number) {
     const bounds = await canvas.locator('..').boundingBox();
     if (!bounds) throw new Error('四向墙未挂载');

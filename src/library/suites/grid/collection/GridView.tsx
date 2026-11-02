@@ -357,10 +357,10 @@ export const GridView: React.FC<GridViewProps> = ({
     const layoutConfig = useMemo(() => {
         const width = containerSize.width;
         const originalBox = resolveGridViewCardBox(width);
-        // 拍立得长标题可把实际卡片撑高，保留其原有间距；固定高度的铺满封面才收紧。
-        const box = isCar && fullBleedCover ? compactAndroidGridCardBox(originalBox) : originalBox;
-        return squareCards ? squareGridCardBox(box) : box;
-    }, [isCar, containerSize.width, fullBleedCover, squareCards]);
+        const box = squareCards ? squareGridCardBox(originalBox) : originalBox;
+        // Android 卡片使用固定框，平方化后再计算双轴间距，避免邻行和长标题卡互相覆盖。
+        return isCar ? compactAndroidGridCardBox(box, minCardScale) : box;
+    }, [isCar, containerSize.width, squareCards, minCardScale]);
 
     // Dynamically calculate visible clipping radius centered on (0,0) viewport coordinates
     const clipRadius = useMemo(() => {
@@ -391,7 +391,9 @@ export const GridView: React.FC<GridViewProps> = ({
         visibilityBuffer: GRID_VIEW_CARD_VISIBILITY_BUFFER,
         minScale: minCardScale,
         minOpacity: minCardOpacity,
+        discreteActions: isCar,
     }), [
+        isCar,
         clipRadius,
         containerSize.height,
         containerSize.width,
@@ -1085,6 +1087,8 @@ export const GridView: React.FC<GridViewProps> = ({
     }, [collectionView.findEntryIndex, focusedIndex, gridItems.length, initialRestoreTarget, matchIndexes, mode]);
 
     const cardFlyInOffset = useMemo(() => {
+        // Native 四向墙只移动画布；嵌套导航也不能重新启动每卡级联，否则绕过轻量卡体并暂时越界。
+        if (isCar) return null;
         // The hero is the card the restored viewport actually centres on, NOT
         // index 0: a resumed grid may be scrolled anywhere, and radiating from
         // a stale index-0 slot skews the whole cascade.
@@ -1097,10 +1101,11 @@ export const GridView: React.FC<GridViewProps> = ({
         const reach = collectionMorphEntranceTravel(containerSize);
         const spacing = Math.max(layoutConfig.spacingX, layoutConfig.spacingY) || 1;
         return { hero, reach, spacing };
-    }, [baseCoords, containerSize, layoutConfig.spacingX, layoutConfig.spacingY, morphHeroIndex, entranceKind]);
+    }, [isCar, baseCoords, containerSize, layoutConfig.spacingX, layoutConfig.spacingY, morphHeroIndex, entranceKind]);
 
     const memoizedCards = useMemo(() => {
         if (useAndroidGrid) return [];
+        const CardSurface = isCar ? 'div' : motion.div;
         return renderedIndexes.map((idx) => {
             const item = gridItems[idx];
             const coord = baseCoords[idx];
@@ -1152,8 +1157,8 @@ export const GridView: React.FC<GridViewProps> = ({
                     style={{
                         transformOrigin: 'center center',
                         contain: 'layout style',
-                        backfaceVisibility: 'hidden',
-                        perspective: '1200px',
+                        backfaceVisibility: isCar ? undefined : 'hidden',
+                        perspective: isCar ? undefined : '1200px',
                         display: initialFrame.display || undefined,
                         transform: initialFrame.transform,
                         opacity: initialFrame.opacity,
@@ -1165,11 +1170,11 @@ export const GridView: React.FC<GridViewProps> = ({
                         '--play-pe': initialFrame.playPointerEvents,
                     } as React.CSSProperties}
                 >
-                    <motion.div
+                    <CardSurface
                         // The fly-in is the card's own Web Animation, begun in the commit that
                         // mounts it (see morphFlyIn.ts). To framer the card is at rest from the start.
                         ref={morphFlyIn ? card => playFlyIn(card, morphFlyIn) : undefined}
-                        initial={isMorphHero
+                        {...(!isCar ? { initial: isMorphHero
                             // Not shown until the stand-in hands over to it: the handover
                             // holds it and brings it in (standInHandover.ts).
                             ? false
@@ -1177,8 +1182,8 @@ export const GridView: React.FC<GridViewProps> = ({
                                 ? false
                                 : animateEntrance
                                     ? { opacity: 0, scale: 0.98, rotateY: -90 }
-                                    : false}
-                        animate={isRemovingTrack
+                                    : false,
+                        animate: isRemovingTrack
                             ? { opacity: [1, 1, 0], scale: [1, 0.98, 0.96], rotateY: [0, 180, 180] }
                             : {
                                 // Key set must be identical across branches: if `rotate`
@@ -1191,27 +1196,29 @@ export const GridView: React.FC<GridViewProps> = ({
                                 scale: 1,
                                 rotate: 0,
                                 rotateY: 0,
-                            }}
-                        exit={{
+                            },
+                        exit: {
                             opacity: 0,
                             scale: 0.98,
                             rotateY: 90,
-                            transition: { duration: 0.36, ease: [0.4, 0, 0.2, 1] },
-                        }}
-                        transition={isRemovingTrack
+                            transition: { duration: 0.36, ease: [0.4, 0, 0.2, 1] as const },
+                        },
+                        transition: isRemovingTrack
                             ? { duration: TRACK_REMOVAL_ANIMATION_MS / 1000, times: [0, 0.72, 1], ease: TRACK_REMOVAL_BEZIER }
                             : entranceKind
                                 ? { duration: 0.01 }
-                                : { duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                                : { duration: 0.42, ease: [0.22, 1, 0.36, 1] as const } } : {})}
                         style={{
-                            transformStyle: 'preserve-3d',
+                            // Android 保留父画布和外层卡片的连续运动，卡体无需永久3D背面与Motion订阅。
+                            transformStyle: isCar ? undefined : 'preserve-3d',
                             transformOrigin: 'center center',
-                            willChange: 'transform, opacity',
+                            willChange: isCar ? undefined : 'transform, opacity',
                             pointerEvents: isRemovingTrack ? 'none' : undefined,
                             position: 'relative',
+                            ...(isCar ? { opacity: isRemovingTrack ? 0 : 1, transition: `opacity ${TRACK_REMOVAL_ANIMATION_MS}ms cubic-bezier(${TRACK_REMOVAL_BEZIER.join(',')})` } : {}),
                         }}
                     >
-                        <div style={{ backfaceVisibility: 'hidden' }}>
+                        <div style={{ backfaceVisibility: isCar ? undefined : 'hidden' }}>
                             <PolaroidCard
                                 item={item}
                                 paused={!isActive}
@@ -1260,7 +1267,7 @@ export const GridView: React.FC<GridViewProps> = ({
                                 playbackMark={mode === 'tracks' ? trackPlaybackMark?.(item.rawTrack) ?? null : null}
                             />
                         </div>
-                        <div
+                        {!isCar && <div
                             aria-hidden="true"
                             className="absolute inset-0 rounded-xl border shadow-lg theme-polaroid-card flex items-center justify-center"
                             style={{
@@ -1271,8 +1278,8 @@ export const GridView: React.FC<GridViewProps> = ({
                             <div className="w-[58%] aspect-square rounded-full border border-current flex items-center justify-center opacity-30">
                                 <Disc className="w-1/2 h-1/2" />
                             </div>
-                        </div>
-                    </motion.div>
+                        </div>}
+                    </CardSurface>
                 </div>
             );
         });
@@ -1768,9 +1775,9 @@ export const GridView: React.FC<GridViewProps> = ({
                         style={{ x: dragX, y: dragY, background: 'rgba(0,0,0,0)', touchAction: 'none' }}
                         className="absolute inset-0 flex items-center justify-center cursor-grab active:cursor-grabbing bg-transparent"
                     >
-                        <AnimatePresence initial={false}>
+                        {isCar ? memoizedCards : <AnimatePresence initial={false}>
                             {memoizedCards}
-                        </AnimatePresence>
+                        </AnimatePresence>}
                     </motion.div>
                 )}
 

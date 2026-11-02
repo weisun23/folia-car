@@ -49,6 +49,34 @@ const createFakeTarget = () => {
 };
 
 describe('hexCardTransform', () => {
+    it('Android动作在同一可操作区只保持开关值，拖动缩放仍连续更新', () => {
+        const nativeOptions = { ...options, discreteActions: true };
+        const centered = computeHexCardFrame(makeCoord(0), 0, 0, nativeOptions);
+        const moved = computeHexCardFrame(makeCoord(0), 20, 0, nativeOptions);
+        expect(moved.transform).not.toBe(centered.transform);
+        expect(moved.opacity).not.toBe(centered.opacity);
+        expect(moved.playOpacity).toBe('1');
+        expect(moved.playScale).toBe('1');
+        expect(moved.playPointerEvents).toBe('auto');
+        const cache: HexCardFrameStyleCache = {};
+        const { target, writes } = createFakeTarget();
+        applyHexCardFrameStyles(target, centered, cache);
+        writes.length = 0;
+        applyHexCardFrameStyles(target, moved, cache);
+        expect(writes.some(value => value.startsWith('--'))).toBe(false);
+    });
+
+    it('Android按钮离开可操作区时关闭，远端队列操作不逐像素渐变', () => {
+        const nativeOptions = { ...options, discreteActions: true };
+        const focused = computeHexCardFrame(makeCoord(0), 39, 0, nativeOptions);
+        const outside = computeHexCardFrame(makeCoord(0), 40, 0, nativeOptions);
+        expect(focused.playOpacity).toBe('1');
+        expect(outside.playOpacity).toBe('0');
+        expect(outside.playPointerEvents).toBe('none');
+        expect(computeHexCardFrame(makeCoord(362.5), 0, 0, nativeOptions).queueOpacity).toBe('1');
+        expect(computeHexCardFrame(makeCoord(386), 0, 0, nativeOptions).queueOpacity).toBe('0');
+    });
+
     it('computes centered card scale, opacity, layering, and controls', () => {
         const frame = computeHexCardFrame(makeCoord(0), 0, 0, options);
 
