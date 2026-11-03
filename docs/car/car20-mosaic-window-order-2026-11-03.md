@@ -32,3 +32,18 @@ car.19解决了同一可见区域内全部卡片重复渲染，但每个轴的�
 | 结束时挂载卡片 | 44 | 44 |
 
 本次相对car.19基线，歌曲墙脚本耗时约少23%、React耗时约少21%；正常CPU下RAF间隔P95两版同为16.8ms。首页降速采样的提交同样19→8、脚本约少24%，但单次React耗时P95由54.5升至61.9ms，说明减少更新次数不等于消灭所有长任务。以上为开发探针对照，不是手机或车机帧率承诺，也不与car.19相对car.18的百分比相加。
+
+## 正式安装包
+
+网页／Capacitor构建及Android`assembleDebug testDebugUnitTest lintDebug`通过。正式包覆盖安装API29／WebView74，原mosaic偏好保留，系统首次触摸实际进入本地“全部歌曲”。相机500／129，经小幅系统滑动变为461.067／109.533，每轴不足64px；再大幅滑动变为203.955／32.4。各阶段实际可见集合均为3张本地测试曲卡，零交叠且触控尺寸不小于48px，截图确认仍在集合页。小数据原生样本只用于旧核交互，不冒称原生3000项性能测试。
+
+初次准备脚本在设置恢复前选择页面失败，等待恢复完成后从实际“显示与主题”按钮进入并完成；未为此修改产品设置代码。测试后AVD与开发服务均已停止，无账号材料上传。
+
+版本`0.7.23-car.20`、versionCode20，包名`io.github.weisun23.foliacar`、minSDK24／targetSDK36，v2测试证书SHA256保持`c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`。应用源码`909cb0ed39e7e55829b6ca85fc6f04c658ac2f23`，同签名可覆盖安装。
+
+已发布[car.20私有测试版](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.20)，Release ID432372397，非草稿、prerelease、不设latest；远程标签指向上述实际应用源码。发布前后逐个核对附件长度和服务器摘要，保留car.19等对照包。
+
+| 附件 | 字节 | GitHub SHA256 |
+| --- | ---: | --- |
+| Folia-Car-0.7.23-car.20-debug.apk | 21,090,732 | 27898056e80d81d87111d2aa54f77faa0afeeb08966c0de46cd1ff4f15d23a0e |
+| Folia-Car-0.7.23-car.20-debug.apk.sha256 | 100 | bb4b043796fd68b6c509cea8e632cce5f4c772d0158c29b8c7ac76dbd5d339e7 |
