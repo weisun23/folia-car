@@ -7,16 +7,16 @@ import { androidLibraryMoving } from '../../../src/stores/motionSignals';
 import { markAndroidLibraryMotion, releaseAndroidLibraryMotion } from '../../../src/hooks/useAndroidCachedCover';
 
 // 保留真实Motion订阅与缓存owner契约，观察视口之外的数据访问及隐藏恢复。
-const probe = vi.hoisted(() => ({ values: [] as Array<import('framer-motion').MotionValue<number>>, reads: 0 }));
+const probe = vi.hoisted(() => ({ values: [] as Array<import('framer-motion').MotionValue<number>>, reads: 0, coverReads: 0 }));
 vi.mock('framer-motion', async original => {
     const actual = await original<typeof import('framer-motion')>();
     return { ...actual, useMotionValue: (initial: number) => { const value = actual.useMotionValue(initial); probe.values.push(value); return value; } };
 });
 vi.mock('react-i18next', async original => ({ ...await original<typeof import('react-i18next')>(), useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock('../../../src/hooks/useAndroidCachedCover', async original => ({ ...await original<typeof import('../../../src/hooks/useAndroidCachedCover')>(), useAndroidCachedCover: () => 'blob:mosaic-cover' }));
+vi.mock('../../../src/hooks/useAndroidCachedCover', async original => ({ ...await original<typeof import('../../../src/hooks/useAndroidCachedCover')>(), useAndroidCachedCover: () => { probe.coverReads++; return 'blob:mosaic-cover'; } }));
 let root: Root, host: HTMLDivElement;
 beforeEach(() => {
-    probe.values = []; probe.reads = 0;
+    probe.values = []; probe.reads = 0; probe.coverReads = 0;
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
     vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1024);
@@ -29,6 +29,16 @@ const items = new Proxy(Array.from({ length: 3000 }, (_, index) => ({ id: String
 });
 
 describe('Android 拼贴运行时', () => {
+    it('跨视口边界只渲染新进入的卡片，保留卡片不重复执行封面hook', async () => {
+        await act(async () => root.render(React.createElement(AndroidMosaicWall, { items, onSelect: vi.fn() })));
+        const before = new Set(Array.from(host.querySelectorAll('[data-car-mosaic-card]')).map(card => card.getAttribute('data-car-cover-index')));
+        probe.coverReads = 0;
+        await act(async () => probe.values[0].set(probe.values[0].get() - 160));
+        const after = Array.from(host.querySelectorAll('[data-car-mosaic-card]')).map(card => card.getAttribute('data-car-cover-index'));
+        const entered = after.filter(index => !before.has(index)).length;
+        expect(entered).toBeGreaterThan(0);
+        expect(probe.coverReads).toBe(entered);
+    });
     it('追加补页不改变已显示卡片坐标或用户拖动位置', async () => {
         const onSelect = vi.fn();
         await act(async () => root.render(React.createElement(AndroidMosaicWall, { items: items.slice(0, 24), onSelect })));

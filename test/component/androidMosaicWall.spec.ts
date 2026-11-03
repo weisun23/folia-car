@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 
 // 合成3000项走真实曲库宿主与触摸事件；只验证布局和交互，不冒充实车帧率。
 const canvasSelector = '[data-car-mosaic-canvas]';
+test.use({ hasTouch: true, isMobile: true, deviceScaleFactor: 3 });
 const camera = (page: Page) => page.locator(canvasSelector).evaluate(element => {
     const matrix = new DOMMatrix(getComputedStyle(element).transform);
     return { x: matrix.m41, y: matrix.m42 };
@@ -28,6 +29,35 @@ const drag = async (page: Page, dx: number, dy: number) => {
     }).toBe(true);
 };
 
+test('旧墙拖动后切到随机墙，首页第一次可信轻触即可打开歌单', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 915 });
+    await page.goto('/dev/android-wall-perf.html?library-view=wall', { waitUntil: 'commit' });
+    await expect(page.locator('[data-grid-map-canvas]')).toBeAttached({ timeout: 60_000 });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y: 500 }] });
+    for (let step = 1; step <= 10; step++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 300 - step * 15, y: 500 - step * 5 }] });
+        await page.waitForTimeout(20);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(800);
+    await page.evaluate(async () => {
+        const path = '/src/stores/useHomeLayoutSettingsStore.ts';
+        const { useHomeLayoutSettingsStore } = await import(path);
+        useHomeLayoutSettingsStore.getState().handleSetAndroidLibraryView('mosaic');
+    });
+    await expect(page.locator('[data-car-mosaic-card]').first()).toBeAttached();
+    const target = await page.locator('[data-car-mosaic-card]').evaluateAll(cards => cards.map(card => {
+        const box = card.getBoundingClientRect();
+        return { id: card.getAttribute('data-car-cover-index'), x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    }).find(point => point.x > 40 && point.x < innerWidth - 40 && point.y > 160 && point.y < innerHeight - 40));
+    expect(target).toBeDefined();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: target!.x, y: target!.y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => page.evaluate(() => window.__car15SurfaceSelection)).toBe(target!.id);
+    await cdp.detach();
+});
+
 for (const viewport of [{ width: 1280, height: 720 }, { width: 412, height: 915 }, { width: 740, height: 300 }]) {
     test(`随机墙${viewport.width}×${viewport.height}真实四向拖动、零交叠及列表返回保留镜头`, async ({ page }, testInfo) => {
         await page.setViewportSize(viewport);
@@ -40,6 +70,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 412, height: 915 
             const after = await camera(page);
             expect((after.x - before.x) * Math.sign(dx) + (after.y - before.y) * Math.sign(dy)).toBeGreaterThan(30);
             expect(await page.locator('[data-car-mosaic-card]').count()).toBeLessThan(100);
+            expect(await page.evaluate(() => window.__car15SurfaceSelection)).toBeUndefined();
         }
         const geometry = await page.locator('[data-car-mosaic-card]').evaluateAll(elements => {
             const boxes = elements.map(element => element.getBoundingClientRect());

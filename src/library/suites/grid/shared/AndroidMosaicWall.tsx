@@ -4,7 +4,7 @@ import { Check, Disc, Eye, EyeOff, Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { markAndroidLibraryMotion, releaseAndroidLibraryMotion, useAndroidCachedCover } from '../../../../hooks/useAndroidCachedCover';
 import type { AndroidCoverGridProps, CoverItem } from './AndroidCoverGrid';
-import { getMosaicCard, getMosaicVisibleIndexes, type MosaicRect } from './androidMosaicLayout';
+import { getMosaicCard, getMosaicVisibleIndexes } from './androidMosaicLayout';
 
 // Android可选四向拼贴墙：官方静态模板、视口挂载与现有曲库业务回调共用同一数据顺序。
 interface AndroidMosaicWallProps extends AndroidCoverGridProps {
@@ -15,9 +15,11 @@ interface AndroidMosaicWallProps extends AndroidCoverGridProps {
     isSelected?: (index: number) => boolean;
 }
 
-const MosaicTile = React.memo(({ item, index, rect, focusedIndex, onFocusedIndexChange, onSelect, onAddToQueue, onRemove, isUnavailable, paused, onToggleHidden, isHidden, isSelected }: {
-    item: CoverItem; index: number; rect: MosaicRect;
+const MosaicTile = React.memo(({ item, index, unit, focusedIndex, onFocusedIndexChange, onSelect, onAddToQueue, onRemove, isUnavailable, paused, onToggleHidden, isHidden, isSelected }: {
+    item: CoverItem; index: number; unit: number;
 } & Omit<AndroidMosaicWallProps, 'items' | 'revealTimes'>) => {
+    // 只传稳定标量；父墙每次生成新rect会让memo失效，移动一格也重渲染全部可见卡片。
+    const rect = getMosaicCard(index, unit);
     const { t } = useTranslation();
     const cover = useAndroidCachedCover(item.coverUrl, true, item.rawTrack, paused);
     const unavailable = isUnavailable?.(index) ?? false;
@@ -100,7 +102,7 @@ export const AndroidMosaicWall = ({ items, focusedIndex = 0, revealTimes = 0, pa
             <motion.div data-car-mosaic-canvas drag dragListener={!paused} dragConstraints={bounds} dragElastic={0.04} dragTransition={{ power: 0.16, timeConstant: 220 }} onDragStart={() => { suppressed.current = true; }} style={{ x, y, touchAction: 'none' }} className="absolute inset-0 cursor-grab active:cursor-grabbing">
                 {visible.map(index => {
                     const item = items[index];
-                    return item && <MosaicTile key={`${item.id}-${index}`} item={item} index={index} rect={getMosaicCard(index, unit)} focusedIndex={focusedIndex} paused={paused} {...callbacks} />;
+                    return item && <MosaicTile key={`${item.id}-${index}`} item={item} index={index} unit={unit} focusedIndex={focusedIndex} paused={paused} {...callbacks} />;
                 })}
             </motion.div>
         </div>

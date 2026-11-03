@@ -692,11 +692,12 @@ export const GridMap: React.FC<GridMapProps> = ({
     // 回调不再随视口环的增减重建，让已挂载卡片的 memo 保留命中。
     const selectCardAtIndex = useCallback((index: number) => {
         const item = displayItems[index];
-        if (!item || suppressSelectionRef.current) return;
+        // 拼贴墙自行拦截拖动后的点击，不能继承旧墙手势留下的禁止选择标记。
+        if (!item || (!useAndroidMosaic && suppressSelectionRef.current)) return;
         if (batchConfig && showCutInPanel) { toggleBatchItemSelected(String(item.id)); return; }
         if (isPlaylistEditMode && isHideableDirectoryItem(item)) return;
         selectDisplayedItem(item, index);
-    }, [displayItems, batchConfig, showCutInPanel, toggleBatchItemSelected, isPlaylistEditMode, selectDisplayedItem]);
+    }, [displayItems, batchConfig, showCutInPanel, toggleBatchItemSelected, isPlaylistEditMode, selectDisplayedItem, useAndroidMosaic]);
 
     const memoizedCards = useMemo(() => {
         if (useAndroidMosaic) return [];

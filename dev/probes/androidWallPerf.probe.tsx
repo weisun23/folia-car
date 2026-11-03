@@ -115,7 +115,7 @@ const AndroidWallPerfProbe = () => {
         return () => liveResource.pause();
     }, [ready, kind, active]);
     const wall = ready && kind !== 'none' && (kind === 'directory'
-        ? <GridMap embedded title="性能目录" items={items} onBack={noop} onSelectCollection={noop} theme={DEFAULT_THEME} isDaylight={false} isInteractive={active} />
+        ? <GridMap embedded title="性能目录" items={items} onBack={noop} onSelectCollection={collection => { window.__car15SurfaceSelection = collection.id; }} theme={DEFAULT_THEME} isDaylight={false} isInteractive={active} />
         : <GridView title="性能歌曲" mode="tracks" resource={liveResource ?? surfaceResource} collection={livePages ? liveCollection : surfaceTest ? surfaceCollection : undefined} mutations={surfaceMutations} onSelectTrack={surfaceTest ? track => { window.__car15SurfaceSelection = track.id; } : undefined} morphPlan={cascadeTest ? { kind: 'cascade' } : undefined} onBack={noop} onDone={noop} theme={DEFAULT_THEME} isDaylight={false} isInteractive={active} />);
     return <div>
         <div style={{ position: 'fixed', top: 0, right: 0, zIndex: 999 }}>
