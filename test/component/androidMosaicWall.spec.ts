@@ -1,0 +1,72 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+
+// 合成3000项走真实曲库宿主与触摸事件；只验证布局和交互，不冒充实车帧率。
+const canvasSelector = '[data-car-mosaic-canvas]';
+const camera = (page: Page) => page.locator(canvasSelector).evaluate(element => {
+    const matrix = new DOMMatrix(getComputedStyle(element).transform);
+    return { x: matrix.m41, y: matrix.m42 };
+});
+const drag = async (page: Page, dx: number, dy: number) => {
+    const box = await page.locator('[data-car-mosaic-wall]').boundingBox();
+    if (!box) throw new Error('拼贴墙未挂载');
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let step = 1; step <= 10; step++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * step / 10, y: y + dy * step / 10 }] });
+        await page.waitForTimeout(20);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    await page.waitForTimeout(800);
+    await expect.poll(async () => {
+        const before = await camera(page);
+        await page.waitForTimeout(150);
+        const after = await camera(page);
+        return before.x === after.x && before.y === after.y;
+    }).toBe(true);
+};
+
+for (const viewport of [{ width: 1280, height: 720 }, { width: 412, height: 915 }, { width: 740, height: 300 }]) {
+    test(`随机墙${viewport.width}×${viewport.height}真实四向拖动、零交叠及列表返回保留镜头`, async ({ page }, testInfo) => {
+        await page.setViewportSize(viewport);
+        await page.goto('/dev/android-wall-perf.html?library-view=mosaic&long=1', { waitUntil: 'commit' });
+        // 开发探针首次需编译完整曲库依赖；不把Vite冷启动计入拖动等待。
+        await expect(page.locator('[data-car-mosaic-card]').first()).toBeAttached({ timeout: 60_000 });
+        for (const [dx, dy] of [[-100, 0], [100, 0], [0, -80], [0, 80]]) {
+            const before = await camera(page);
+            await drag(page, dx, dy);
+            const after = await camera(page);
+            expect((after.x - before.x) * Math.sign(dx) + (after.y - before.y) * Math.sign(dy)).toBeGreaterThan(30);
+            expect(await page.locator('[data-car-mosaic-card]').count()).toBeLessThan(100);
+        }
+        const geometry = await page.locator('[data-car-mosaic-card]').evaluateAll(elements => {
+            const boxes = elements.map(element => element.getBoundingClientRect());
+            let overlaps = 0;
+            for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+                if (Math.min(boxes[i].right, boxes[j].right) > Math.max(boxes[i].left, boxes[j].left) && Math.min(boxes[i].bottom, boxes[j].bottom) > Math.max(boxes[i].top, boxes[j].top)) overlaps++;
+            }
+            return { overlaps, tooSmall: boxes.filter(box => box.width < 48 || box.height < 48).length, shapes: [...new Set(boxes.map(box => `${Math.round(box.width)}×${Math.round(box.height)}`))] };
+        });
+        expect(geometry.overlaps).toBe(0);
+        expect(geometry.tooSmall).toBe(0);
+        expect(geometry.shapes.length).toBeGreaterThan(2);
+        await page.locator('[data-perf-collection]').click();
+        await expect(page.locator('[data-car-library-view="mosaic"]')).toBeVisible();
+        await drag(page, -100, -50);
+        const beforeList = await camera(page);
+        const image = await page.locator('[data-car-mosaic-card] img').first().elementHandle();
+        await page.locator('[data-car-gallery-view-toggle]').click();
+        await expect(page.locator('[data-car-gallery-view-toggle]')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.getByTestId('side-panel-list')).toBeVisible();
+        await expect(page.locator('[data-car-mosaic-wall]')).toHaveCSS('pointer-events', 'none');
+        await page.locator('[data-car-gallery-view-toggle]').click();
+        await expect(page.getByTestId('side-panel-list')).toHaveCount(0);
+        await expect(page.locator('[data-car-mosaic-wall]')).toBeVisible();
+        expect(await camera(page)).toEqual(beforeList);
+        expect(await image?.evaluate(element => element.isConnected)).toBe(true);
+        await page.screenshot({ path: testInfo.outputPath('mosaic.png') });
+        await testInfo.attach('geometry', { body: JSON.stringify(geometry), contentType: 'application/json' });
+    });
+}

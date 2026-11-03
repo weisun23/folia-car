@@ -2000,9 +2000,10 @@ export default {
     "libraryWallWindowsOption": "12 张里 {{count}} 张（{{percent}}%）",
 
     "androidLibraryView": "默认浏览方式",
-    "androidLibraryViewDesc": "四向墙可上下左右拖动浏览；纵向网格更轻量。修改立即生效，并作为本机下次打开时的默认方式。",
+    "androidLibraryViewDesc": "四向封面墙和随机卡片墙可上下左右拖动浏览；纵向网格更轻量。修改立即生效，并作为本机下次打开时的默认方式。",
     "androidLibraryViewWall": "四向封面墙",
     "androidLibraryViewGrid": "纵向网格",
+    "androidLibraryViewMosaic": "随机卡片墙",
     "homeTabsVisibility": "顶部胶囊入口",
     "rememberHomeCardPosition": "记住主页卡片位置",
     "rememberHomeCardPositionDesc": "切换顶部入口或从播放界面返回时，回到各入口上次浏览的卡片。位置仅在本次打开应用期间保留。",

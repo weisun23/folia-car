@@ -2000,9 +2000,10 @@ export default {
     "libraryWallWindowsOption": "{{count}} of 12 tiles ({{percent}}%)",
 
     "androidLibraryView": "Default library view",
-    "androidLibraryViewDesc": "Pan the cover wall in all four directions, or use the lighter vertical grid. Changes apply now and are remembered on this device.",
+    "androidLibraryViewDesc": "Pan the cover wall or mosaic wall in all four directions, or use the lighter vertical grid. Changes apply now and are remembered on this device.",
     "androidLibraryViewWall": "Cover wall",
     "androidLibraryViewGrid": "Vertical grid",
+    "androidLibraryViewMosaic": "Mosaic wall",
     "homeTabsVisibility": "Top Capsule Entries",
     "rememberHomeCardPosition": "Remember home card position",
     "rememberHomeCardPositionDesc": "Return to the last card in each section when switching tabs or leaving the player. Positions are kept until you close or reload the app.",

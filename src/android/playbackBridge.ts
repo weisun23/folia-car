@@ -9,6 +9,7 @@ import { getSongAlbumLabel, getSongArtistLabel, getSongCoverUrl } from '../servi
 import { nextQueueIndex, queueIndexOf, queueLoopMode } from '../utils/playbackNeighbors';
 import { getLocalSong } from '../services/db';
 import { getNavidromeConfig, navidromeApi } from '../services/navidromeService';
+import { toPlayableAudioUrl } from '../utils/appPlaybackHelpers';
 import type { SongResult } from '../types';
 
 // 在官方播放契约的集中接入点安装 Android 引擎，不复制队列和曲目切换业务。
@@ -50,7 +51,8 @@ const nextSource = async (song: SongResult): Promise<string | null> => {
     const ref = getPlaybackSourceRef(song);
     const quality = useAudioSettingsStore.getState().audioQuality;
     const level = ref.kind === 'online' ? omni.resolveAudioQuality(ref.providerId, quality) : quality;
-    return await getAndroidCachedSongSource(song, level) ?? (await omni.getAudioSource(song, quality))?.url ?? null;
+    // 与当前曲同样正规化在线来源，预备曲不能绕过已存在的公共 CDN HTTPS 规则。
+    return await getAndroidCachedSongSource(song, level) ?? toPlayableAudioUrl((await omni.getAudioSource(song, quality))?.url);
 };
 
 /** 只准备下一首地址；媒体文件仍由原生播放器在播放时读取。 */

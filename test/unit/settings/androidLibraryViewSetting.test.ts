@@ -46,4 +46,13 @@ describe('设置中的默认曲库浏览方式', () => {
         expect(option).toBeDefined();
         expect(option!.available?.()).toBe(false);
     });
+
+    it('同一浏览方式选项可保存随机卡片墙', () => {
+        const host = render();
+        const mosaic = Array.from(host.querySelectorAll<HTMLButtonElement>('[data-settings-row="androidLibraryView"] button')).find(button => button.textContent === 'options.androidLibraryViewMosaic');
+        expect(mosaic).toBeDefined();
+        act(() => mosaic!.click());
+        expect(useHomeLayoutSettingsStore.getState().androidLibraryView).toBe('mosaic');
+        expect(localStorage.getItem('android_library_view')).toBe('mosaic');
+    });
 });

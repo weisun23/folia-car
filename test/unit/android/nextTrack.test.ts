@@ -27,6 +27,7 @@ const fixture = vi.hoisted(() => {
         cached: new Map<string, string>(),
         accountOutcome: 'read' as AccountReadOutcome,
         previewSource: null as string | null,
+        navidromeSource: null as string | null,
         source: async (song: SongResult, _quality: string): Promise<{ url: string } | null> => ({ url: `https://music.example/${song.id}.mp3` }),
     };
 });
@@ -46,7 +47,7 @@ vi.mock('../../../src/services/onlineMusic/songMetadata', () => ({
     getSongArtistLabel: () => '歌手', getSongAlbumLabel: () => '专辑', getSongCoverUrl: () => '',
 }));
 vi.mock('../../../src/services/db', () => ({ getLocalSong: async () => null }));
-vi.mock('../../../src/services/navidromeService', () => ({ getNavidromeConfig: () => null, navidromeApi: {} }));
+vi.mock('../../../src/services/navidromeService', () => ({ getNavidromeConfig: () => fixture.navidromeSource ? {} : null, navidromeApi: { getStreamUrl: () => fixture.navidromeSource } }));
 vi.mock('../../../src/android/nativeBridge', () => ({
     isAndroidCar: () => true,
     FoliaCar: {
@@ -107,6 +108,7 @@ beforeEach(() => {
     fixture.cached.clear();
     fixture.accountOutcome = 'read';
     fixture.previewSource = null;
+    fixture.navidromeSource = null;
     rememberNativePlayback(null);
     fixture.source = async song => ({ url: `https://music.example/${song.id}.mp3` });
     dispose = () => {};
@@ -120,6 +122,25 @@ afterEach(() => {
 });
 
 describe('Android 下一首原生预备槽位', () => {
+    it('在线预备曲与主播放使用同一正规化规则，避免酷狗 HTTP 来源绕过 HTTPS', async () => {
+        const source = 'http://fs.youthandroid2.kugou.com/fixture.mp3?key=fixture%2Bsignature%3D&empty=';
+        // omni 按正规化后的地址登记元数据，预备曲使用相同身份继续识别试听与音质。
+        fixture.previewSource = source.replace('http:', 'https:');
+        fixture.source = async () => ({ url: source });
+        await setup();
+        expect(fixture.next).toMatchObject({ source: fixture.previewSource, context: { cacheEnabled: false, cacheKey: nativeSongCacheKey(b, 'standard') } });
+    });
+
+    it('私人 Navidrome 下一首沿用用户 HTTP 地址，不走公共在线来源正规化', async () => {
+        const source = 'http://192.168.1.2:4533/rest/stream?id=fixture&label=music.126.net';
+        fixture.navidromeSource = source;
+        await setup();
+        const next = { ...b, isNavidrome: true, navidromeData: { id: 'fixture' } } as SongResult;
+        fixture.playback.setState({ playQueue: [a, next] });
+        await settle();
+        expect(fixture.next?.source).toBe(source);
+    });
+
     it('当前试听以 HTTPS 交给 Native，JS 来源与试听缓存判定保留原地址', async () => {
         const host = await setup();
         const source = 'http://sjy6.stream.qqmusic.qq.com/RS02fixture.mp3?vkey=fixture%2Bsignature%3D';

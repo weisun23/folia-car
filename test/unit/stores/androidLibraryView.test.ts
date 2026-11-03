@@ -17,7 +17,7 @@ describe('Android默认曲库浏览方式', () => {
         expect(store.getState().androidLibraryView).toBe('wall');
     });
 
-    it.each(['grid', 'wall'] as const)('保存%s后新建页面会话仍读取同一默认方式', async value => {
+    it.each(['grid', 'wall', 'mosaic'] as const)('保存%s后新建页面会话仍读取同一默认方式', async value => {
         const store = await loadStore();
         expect(store.getState().handleSetAndroidLibraryView).toBeTypeOf('function');
         store.getState().handleSetAndroidLibraryView(value);

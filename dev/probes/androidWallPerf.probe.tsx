@@ -7,6 +7,7 @@ import { createStaticCollectionResource } from '../../src/library/core/collectio
 import { createCollectionMutationController } from '../../src/library/core/collection/mutations/collectionMutations.service';
 import { createOnlineCollectionResource } from '../../src/library/core/collection/resource/onlineCollectionResource.service';
 import { androidLibraryMoving } from '../../src/stores/motionSignals';
+import { useHomeLayoutSettingsStore } from '../../src/stores/useHomeLayoutSettingsStore';
 import { installGlobalVisualizerFrameRateLimiter, restoreGlobalVisualizerFrameRateLimiter } from '../../src/utils/frameRateLimiter';
 import type { ProbeDefinition } from './definition';
 
@@ -19,6 +20,7 @@ const cascadeTest = new URLSearchParams(window.location.search).has('cascade-tes
 const coverBase = new URLSearchParams(window.location.search).get('cover-base');
 const livePages = new URLSearchParams(window.location.search).has('live-pages');
 const webTest = new URLSearchParams(window.location.search).has('web-test');
+const libraryView = new URLSearchParams(window.location.search).get('library-view');
 const car16Test = Boolean(coverBase || livePages);
 type Car16Event = { type: string; at: number; moving: boolean; [key: string]: unknown };
 const recordCar16 = (type: string, details: Record<string, unknown> = {}) => {
@@ -81,6 +83,9 @@ const AndroidWallPerfProbe = () => {
     const [active, setActive] = React.useState(true);
     const [ready, setReady] = React.useState(false);
     React.useEffect(() => {
+        const previousView = useHomeLayoutSettingsStore.getState().androidLibraryView;
+        // 合成墙诊断仅覆盖当前内存选择，不污染真实用户保存的本机默认方式。
+        if (libraryView === 'wall' || libraryView === 'grid' || libraryView === 'mosaic') useHomeLayoutSettingsStore.setState({ androidLibraryView: libraryView });
         const originalNative = Capacitor.isNativePlatform;
         const originalPlatform = Capacitor.getPlatform;
         Capacitor.isNativePlatform = () => !webTest;
@@ -94,6 +99,7 @@ const AndroidWallPerfProbe = () => {
         const stopResource = liveResource?.subscribe(() => recordCar16('page-snapshot', { count: liveResource.getSnapshot().tracks.length, status: liveResource.getSnapshot().status }));
         setReady(true);
         return () => {
+            useHomeLayoutSettingsStore.setState({ androidLibraryView: previousView });
             stopMotion();
             stopResource?.();
             Capacitor.isNativePlatform = originalNative;

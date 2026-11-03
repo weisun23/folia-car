@@ -2000,9 +2000,10 @@ export default {
     "libraryWallWindowsOption": "{{count}} dari 12 ubin ({{percent}}%)",
 
     "androidLibraryView": "Tampilan pustaka default",
-    "androidLibraryViewDesc": "Geser dinding sampul ke empat arah, atau gunakan kisi vertikal yang lebih ringan. Perubahan langsung berlaku dan disimpan di perangkat ini.",
+    "androidLibraryViewDesc": "Geser dinding sampul atau mosaik ke empat arah, atau gunakan kisi vertikal yang lebih ringan. Perubahan langsung berlaku dan disimpan di perangkat ini.",
     "androidLibraryViewWall": "Dinding sampul",
     "androidLibraryViewGrid": "Kisi vertikal",
+    "androidLibraryViewMosaic": "Dinding mosaik",
     "homeTabsVisibility": "Entri Top Capsule",
     "rememberHomeCardPosition": "Ingat posisi kartu beranda",
     "rememberHomeCardPositionDesc": "Kembali ke kartu terakhir di setiap bagian saat berpindah tab atau keluar dari pemutar. Posisi disimpan hingga aplikasi ditutup atau dimuat ulang.",

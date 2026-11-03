@@ -6,9 +6,9 @@ import type { GridItem } from './polaroidCardParts';
 import { useAndroidCachedCover } from '../../../../hooks/useAndroidCachedCover';
 
 // 车机专用矩形封面网格，复用 react-window 按行虚拟化，全部条目始终可滚动访问。
-type CoverItem = Pick<GridItem, 'id' | 'name' | 'coverUrl' | 'description' | 'subtitle' | 'rawTrack'>;
+export type CoverItem = Pick<GridItem, 'id' | 'name' | 'coverUrl' | 'description' | 'subtitle' | 'rawTrack'>;
 
-interface AndroidCoverGridProps {
+export interface AndroidCoverGridProps {
     items: readonly CoverItem[];
     focusedIndex?: number;
     revealTimes?: number;

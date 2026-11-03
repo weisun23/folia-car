@@ -2000,9 +2000,10 @@ export default {
     "libraryWallWindowsOption": "{{count}}/12 ô ({{percent}}%)",
 
     "androidLibraryView": "Cách duyệt mặc định",
-    "androidLibraryViewDesc": "Kéo tường ảnh bìa theo bốn hướng, hoặc dùng lưới dọc nhẹ hơn. Thay đổi áp dụng ngay và được ghi nhớ trên thiết bị này.",
+    "androidLibraryViewDesc": "Kéo tường ảnh bìa hoặc tường thẻ ngẫu nhiên theo bốn hướng, hoặc dùng lưới dọc nhẹ hơn. Thay đổi áp dụng ngay và được ghi nhớ trên thiết bị này.",
     "androidLibraryViewWall": "Tường ảnh bìa",
     "androidLibraryViewGrid": "Lưới dọc",
+    "androidLibraryViewMosaic": "Tường thẻ ngẫu nhiên",
     "homeTabsVisibility": "Thanh điều hướng Trang chủ",
     "rememberHomeCardPosition": "Nhớ vị trí thẻ trang chủ",
     "rememberHomeCardPositionDesc": "Quay lại thẻ cuối cùng trong từng phần khi chuyển tab hoặc rời trình phát. Vị trí được lưu cho đến khi đóng hoặc tải lại ứng dụng.",

@@ -49,6 +49,7 @@ import {
 import ActiveGridMarker from '../shared/ActiveGridMarker';
 import { createLazyGridItems } from './lazyGridItems';
 import { AndroidCoverGrid } from '../shared/AndroidCoverGrid';
+import { AndroidMosaicWall } from '../shared/AndroidMosaicWall';
 import { useHomeLayoutSettingsStore } from '../../../../stores/useHomeLayoutSettingsStore';
 import {
     applyHexCardFrameStyles,
@@ -477,7 +478,10 @@ export const GridView: React.FC<GridViewProps> = ({
     const [isDeleteFolderOpen, setIsDeleteFolderOpen] = useState(false);
     const [showCutInPanel, setShowCutInPanel] = useState(false);
     const androidLibraryView = useHomeLayoutSettingsStore(state => state.androidLibraryView);
-    const useAndroidGrid = isCar && androidLibraryView === 'grid';
+    // 两种平面图库共用业务端口，并停止未选用的蜂窝卡与运动订阅。
+    const useAndroidGrid = isCar && androidLibraryView !== 'wall';
+    const AndroidGallery = androidLibraryView === 'mosaic' ? AndroidMosaicWall : AndroidCoverGrid;
+    const [locatedTimes, setLocatedTimes] = useState(0);
     const previousAndroidGridRef = useRef(useAndroidGrid);
     const [showSidePanel, setShowSidePanel] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
@@ -919,7 +923,12 @@ export const GridView: React.FC<GridViewProps> = ({
     // Recenter the viewport on target item coordinate offset
     const centerOnIndex = (index: number, snap = true) => {
         if (index < 0 || index >= baseCoords.length) return;
-        if (useAndroidGrid) { commitFocusedIndex(index); return; }
+        if (useAndroidGrid) {
+            commitFocusedIndex(index);
+            // 搜索或重复定位可能仍命中同一个索引，使用既有定位信号重发相机动作。
+            if (androidLibraryView === 'mosaic') setLocatedTimes(times => times + 1);
+            return;
+        }
         const targetX = -baseCoords[index].baseX;
         const targetY = -baseCoords[index].baseY;
 
@@ -1029,7 +1038,7 @@ export const GridView: React.FC<GridViewProps> = ({
         if (pendingRestoreStateRef.current && !hasRestoredNavigationRef.current) return;
         const shownFor = firstCardShownForRef.current;
         firstCardShownForRef.current = deferredSearchQuery;
-        if (hasRestoredNavigationRef.current) return;
+        if (hasRestoredNavigationRef.current && (androidLibraryView !== 'mosaic' || shownFor === null)) return;
         if (shownFor !== deferredSearchQuery) {
             centerOnIndex(0, false);
         }
@@ -1489,7 +1498,6 @@ export const GridView: React.FC<GridViewProps> = ({
     const locateOnThisPage = useCallback(() => locatePlayingSongOnPage(pageKey), [pageKey]);
     // Counts the times the song was found: the list beside the grid goes to its row each time,
     // also when the grid already stood on its card.
-    const [locatedTimes, setLocatedTimes] = useState(0);
     // The row of the focused card in that list. The list holds every track; under a filter the
     // grid has fewer cards, and the card's index among them is another song's row.
     const listFocusedIndex = useMemo(() => {
@@ -1756,11 +1764,11 @@ export const GridView: React.FC<GridViewProps> = ({
                                 : loadError && !hasSearchQuery ? t('playlist.loadFailedPlain') : (t('home.loadingLibrary'))}
                     </div>
                 ) : useAndroidGrid ? (
-                    !showSidePanel && (
+                    (!showSidePanel || androidLibraryView === 'mosaic') && (
                         <div data-car-gallery-content className="absolute inset-x-0 bottom-0 top-28 min-h-0">
-                            <AndroidCoverGrid
+                            <AndroidGallery
                                 items={gridItems}
-                                paused={!isActive}
+                                paused={!isActive || showSidePanel}
                                 focusedIndex={focusedIndex}
                                 revealTimes={locatedTimes}
                                 onFocusedIndexChange={commitFocusedIndex}

@@ -12,7 +12,7 @@ import { createStaticCollectionResource } from '../../../src/library/core/collec
 import type { SongResult } from '../../../src/types';
 
 // 真实网格组件：大列表只挂视口缓冲卡，切换浏览方式与隐藏页面不丢原始集合选择。
-const platform = vi.hoisted(() => ({ native: true, view: 'wall' as 'wall' | 'grid' }));
+const platform = vi.hoisted(() => ({ native: true, view: 'wall' as 'wall' | 'grid' | 'mosaic' }));
 const motionProbe = vi.hoisted(() => ({ values: [] as Array<import('framer-motion').MotionValue<number>> }));
 // 保留真实 MotionValue 与墙的订阅，只截获实例以驱动手势/惯性共用的实际位移入口。
 vi.mock('framer-motion', async importOriginal => {
@@ -49,6 +49,60 @@ afterEach(async () => {
 });
 
 describe('Android 官方四向封面墙', () => {
+    it.each(['directory', 'collection'] as const)('%s拼贴在远处拖动后筛选同一个0号焦点仍定位命中，补页不触发定位', async surface => {
+        vi.useFakeTimers(); platform.view = 'mosaic';
+        const props = { title: '远处筛选', items, onBack: vi.fn(), onDone: vi.fn(), onSelectCollection: vi.fn(), theme: DEFAULT_THEME, isDaylight: false };
+        const render = (nextItems: typeof items) => surface === 'directory'
+            ? root.render(React.createElement(GridMap, { ...props, items: nextItems, embedded: true, directoryKey: 'mosaic-search' }))
+            : root.render(React.createElement(GridView, { ...props, items: nextItems, mode: 'collection' }));
+        await act(async () => render(items.slice(0, 24)));
+        const [x, y] = motionProbe.values.slice(-2);
+        await act(async () => { x.set(-10000); y.set(-10000); });
+        expect(host.querySelector('[data-car-mosaic-card]')).toBeNull();
+        await act(async () => render(items));
+        expect(x.get()).toBe(-10000);
+        await act(async () => useAppViewStore.getState().commandFilter!.setQuery('收藏 0'));
+        await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+        expect(host.querySelector('[data-car-cover-index="0"]')).not.toBeNull();
+        expect(x.get()).not.toBe(-10000);
+    });
+
+    it('拼贴目录的管理隐藏复用显隐按钮而不打开歌单', async () => {
+        platform.view = 'mosaic';
+        const onTogglePlaylistHidden = vi.fn(), onSelectCollection = vi.fn();
+        await act(async () => root.render(React.createElement(GridMap, { title: '显隐', embedded: true, directoryKey: 'mosaic-hide', items: [{ id: 'p', type: 'playlist', name: '歌单' }], onBack: vi.fn(), onSelectCollection, onTogglePlaylistHidden, theme: DEFAULT_THEME, isDaylight: false })));
+        await act(async () => host.querySelector<HTMLButtonElement>('[data-car-home-wall-toolbar] button[aria-expanded]')!.click());
+        const manage = Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'home.hidePlaylists')!;
+        await act(async () => manage.click());
+        const hide = host.querySelector<HTMLButtonElement>('[data-car-mosaic-card] button[aria-label="home.hidePlaylist"]');
+        expect(hide).not.toBeNull();
+        await act(async () => hide!.click());
+        expect(onTogglePlaylistHidden).toHaveBeenCalledWith(expect.objectContaining({ id: 'p' }));
+        expect(onSelectCollection).not.toHaveBeenCalled();
+    });
+    it.each(['directory', 'collection'] as const)('%s可切入多尺寸拼贴，并保留当前业务选择与隐藏封面', async surface => {
+        platform.view = 'mosaic';
+        const select = vi.fn();
+        const props = { title: '拼贴', items, onBack: vi.fn(), onDone: vi.fn(), onSelectCollection: select, theme: DEFAULT_THEME, isDaylight: false };
+        const render = (isInteractive: boolean) => surface === 'directory'
+            ? root.render(React.createElement(GridMap, { ...props, embedded: true, directoryKey: 'mosaic-host', isInteractive }))
+            : root.render(React.createElement(GridView, { ...props, mode: 'collection', isInteractive }));
+        await act(async () => render(true));
+        expect(host.querySelector('[data-car-mosaic-wall]')).not.toBeNull();
+        expect(host.querySelector('[data-grid-canvas], [data-grid-map-canvas]')).toBeNull();
+        const cards = host.querySelectorAll('[data-car-mosaic-card]');
+        expect(cards.length).toBeGreaterThan(0); expect(cards.length).toBeLessThan(100);
+        await act(async () => (cards[0].querySelector('[data-car-mosaic-select]') as HTMLButtonElement).click());
+        expect(select).toHaveBeenCalledWith(expect.objectContaining({ id: cards[0].getAttribute('data-car-cover-index') }), ...(surface === 'directory' ? [expect.any(Number)] : []));
+        const image = host.querySelector('img');
+        await act(async () => render(false));
+        expect(host.querySelector('img')).toBe(image);
+        expect(androidLibraryMoving.get()).toBe(false);
+        platform.view = 'wall';
+        await act(async () => render(true));
+        expect(host.querySelector('[data-car-mosaic-wall]')).toBeNull();
+        expect(host.querySelector('[data-grid-canvas], [data-grid-map-canvas]')).not.toBeNull();
+    });
     it('歌曲工具栏直接打开当前歌单筛选，空歌单也保留入口且 Web 不增加按钮', async () => {
         const props = { title: '搜索入口', mode: 'tracks' as const, onBack: vi.fn(), onDone: vi.fn(), theme: DEFAULT_THEME, isDaylight: false };
         await act(async () => root.render(React.createElement(GridView, props)));

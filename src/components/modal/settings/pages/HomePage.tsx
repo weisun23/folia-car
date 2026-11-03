@@ -94,6 +94,7 @@ const HomePage: React.FC = () => {
                         <Segmented value={home.androidLibraryView} options={[
                             { value: 'wall', label: t('options.androidLibraryViewWall') },
                             { value: 'grid', label: t('options.androidLibraryViewGrid') },
+                            { value: 'mosaic', label: t('options.androidLibraryViewMosaic') },
                         ]} onChange={home.setAndroidLibraryView} />
                     </Row>
                 )}

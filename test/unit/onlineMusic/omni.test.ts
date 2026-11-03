@@ -422,6 +422,20 @@ describe('the level an audio URL was handed out at', () => {
         expect(omni.levelOfAudioSource('https://m1.music.126.net/b%20live.mp3')).toBe('high');
     });
 
+    it('酷狗 HTTP 来源的 HTTPS 播放身份保留试听、音质和片段起点', async () => {
+        const rawUrl = 'http://fs.youthandroid2.kugou.com/fixture.mp3?key=fixture%2Bsignature%3D&empty=';
+        const targetProvider = twoLevelProvider();
+        targetProvider.playback!.getAudioSource = async () => ({ url: rawUrl, fetchedAt: 1, quality: 'standard', preview: true, clipStartMs: 7000 });
+        registerOnlineMusicProvider(targetProvider);
+
+        await omni.getAudioSource(song(providerId, 'secure-preview'), 'high');
+
+        const playbackUrl = rawUrl.replace('http:', 'https:');
+        expect(omni.levelOfAudioSource(playbackUrl)).toBe('standard');
+        expect(omni.isPreviewAudioSource(playbackUrl)).toBe(true);
+        expect(omni.previewClipStartMsOfAudioSource(playbackUrl)).toBe(7000);
+    });
+
     it('forgets the oldest URL once it holds 200', async () => {
         registerOnlineMusicProvider(twoLevelProvider());
 

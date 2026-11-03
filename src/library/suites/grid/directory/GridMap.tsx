@@ -34,6 +34,8 @@ import { hasBlockingWindow, isTextEntryTarget } from '../../../../utils/keyboard
 import { isAndroidCar } from '../../../../android/nativeBridge';
 import { markAndroidLibraryMotion, releaseAndroidLibraryMotion, useAndroidCachedCover } from '../../../../hooks/useAndroidCachedCover';
 import { compactAndroidGridCardBox } from '../shared/gridCardLayout';
+import { AndroidMosaicWall } from '../shared/AndroidMosaicWall';
+import { useHomeLayoutSettingsStore } from '../../../../stores/useHomeLayoutSettingsStore';
 import { applyHexCardFrameStyles, computeHexCardFrame, createHexCardFrameStyleCache, type HexCardFrameStyleCache } from '../shared/hexCardTransform';
 
 // src/library/suites/grid/directory/GridMap.tsx
@@ -287,10 +289,14 @@ export const GridMap: React.FC<GridMapProps> = ({
 }) => {
     const { t } = useTranslation();
     const isCar = isAndroidCar();
+    const androidLibraryView = useHomeLayoutSettingsStore(state => state.androidLibraryView);
+    const useAndroidMosaic = isCar && androidLibraryView === 'mosaic';
     const bottomBarPanelBottomPx = useSidePanelBottomPx();
     const containerRef = useRef<HTMLDivElement>(null);
     const dragControls = useDragControls();
     const [focusedIndex, setFocusedIndex] = useState(initialFocusedIndex);
+    const [mosaicRevealTimes, setMosaicRevealTimes] = useState(0);
+    const mosaicQueryRef = useRef<string | null>(null);
     const initialFocusedItemRef = useRef<GridMapItem | undefined>(items[initialFocusedIndex]);
     const focusedIndexRef = useRef(initialFocusedIndex);
     const lastUpdateRef = useRef(0);
@@ -584,7 +590,7 @@ export const GridMap: React.FC<GridMapProps> = ({
 
     // Handles mouse wheel events and animates viewport translation offsets
     const handleViewportWheel = useCallback((event: WheelEvent) => {
-        if (!isInteractive || displayItems.length === 0 || event.ctrlKey) return;
+        if (useAndroidMosaic || !isInteractive || displayItems.length === 0 || event.ctrlKey) return;
 
         event.preventDefault();
         const deltaScale = (event.deltaMode === 1
@@ -607,7 +613,7 @@ export const GridMap: React.FC<GridMapProps> = ({
 
         animate(dragX, clampedX, { type: 'spring', stiffness: 560, damping: 48, mass: 0.65 });
         animate(dragY, clampedY, { type: 'spring', stiffness: 560, damping: 48, mass: 0.65 });
-    }, [containerSize.height, dragX, dragY, items.length, dragBounds, isInteractive]);
+    }, [containerSize.height, dragX, dragY, items.length, dragBounds, isInteractive, useAndroidMosaic]);
 
     useEffect(() => {
         const element = containerRef.current;
@@ -633,6 +639,11 @@ export const GridMap: React.FC<GridMapProps> = ({
      */
     const centerOnIndex = (index: number, snap = true) => {
         if (index < 0 || index >= baseCoords.length) return;
+        if (useAndroidMosaic) {
+            setFocusedIndex(index); focusedIndexRef.current = index;
+            setMosaicRevealTimes(times => times + 1);
+            return;
+        }
         const targetX = -baseCoords[index].baseX;
         const targetY = -baseCoords[index].baseY;
 
@@ -655,14 +666,21 @@ export const GridMap: React.FC<GridMapProps> = ({
     };
 
     // Restore the source Grid3D focus when opening the map, or use the first filtered result.
+    const mosaicQueryKey = useAndroidMosaic ? `${visibilityMode}:${deferredSearchQuery}` : null;
     useEffect(() => {
+        if (useAndroidMosaic) {
+            // 筛选及管理视图改变需要重新定位；仅追加页面不能把用户拖动的镜头拉回去。
+            if (!displayItems.length) { mosaicQueryRef.current = null; return; }
+            if (mosaicQueryRef.current === mosaicQueryKey) return;
+            mosaicQueryRef.current = mosaicQueryKey;
+        }
         if (displayItems.length > 0) {
             centerOnIndex(
                 resolveGridMapDisplayIndex(displayItems, initialFocusedItemRef.current),
                 false,
             );
         }
-    }, [displayItems.length, deferredSearchQuery]);
+    }, [displayItems.length, deferredSearchQuery, mosaicQueryKey]);
 
     useEffect(() => {
         updateRenderedIndexesForViewport(dragX.get(), dragY.get(), true);
@@ -681,6 +699,7 @@ export const GridMap: React.FC<GridMapProps> = ({
     }, [displayItems, batchConfig, showCutInPanel, toggleBatchItemSelected, isPlaylistEditMode, selectDisplayedItem]);
 
     const memoizedCards = useMemo(() => {
+        if (useAndroidMosaic) return [];
         return renderedIndexes.map((idx) => {
             const item = displayItems[idx];
             const coord = baseCoords[idx];
@@ -754,6 +773,7 @@ export const GridMap: React.FC<GridMapProps> = ({
         selectDisplayedItem,
         isInteractive,
         isCar,
+        useAndroidMosaic,
         cardFrameOptions,
         selectCardAtIndex,
     ]);
@@ -771,7 +791,7 @@ export const GridMap: React.FC<GridMapProps> = ({
      * scaling, opacity, and layering of all honeycomb grid cards dynamically.
      */
     useEffect(() => {
-        if (!isInteractive) {
+        if (useAndroidMosaic || !isInteractive) {
             dragX.stop();
             dragY.stop();
             if (pendingTimeoutRef.current) clearTimeout(pendingTimeoutRef.current);
@@ -881,7 +901,7 @@ export const GridMap: React.FC<GridMapProps> = ({
             if (rafId !== null) cancelAnimationFrame(rafId);
             releaseAndroidLibraryMotion(motionOwner);
         };
-    }, [isCar, isInteractive, dragX, dragY, baseCoords, layoutConfig, clipRadius, cardFrameOptions, updateRenderedIndexesForViewport]);
+    }, [isCar, useAndroidMosaic, isInteractive, dragX, dragY, baseCoords, layoutConfig, clipRadius, cardFrameOptions, updateRenderedIndexesForViewport]);
 
 
     // Automatically focus the grid map container on mount / when becoming interactive,
@@ -1027,7 +1047,7 @@ export const GridMap: React.FC<GridMapProps> = ({
             <div
                 ref={containerRef}
                 onPointerDown={(event) => {
-                    if (!isInteractive) return;
+                    if (useAndroidMosaic || !isInteractive) return;
                     if (event.button !== 0) return; // 仅限鼠标左键或主要指针拖动
 
                     const target = event.target as HTMLElement;
@@ -1055,6 +1075,16 @@ export const GridMap: React.FC<GridMapProps> = ({
                         {deferredSearchQuery.trim().length > 0
                             ? (t('home.gridSearchNoResults') || 'No matching cards')
                             : (t('home.loadingLibrary') || 'No items found')}
+                    </div>
+                ) : useAndroidMosaic ? (
+                    <div className="absolute inset-x-0 bottom-0 top-24">
+                        <AndroidMosaicWall
+                            items={displayItems} focusedIndex={focusedIndex} revealTimes={mosaicRevealTimes} paused={!isInteractive || showSidePanel}
+                            onFocusedIndexChange={setFocusedIndex} onSelect={selectCardAtIndex}
+                            onToggleHidden={isPlaylistEditMode && onTogglePlaylistHidden ? index => onTogglePlaylistHidden(displayItems[index]) : undefined}
+                            isHidden={isPlaylistEditMode ? index => isHideableDirectoryItem(displayItems[index]) ? hiddenIds.has(String(displayItems[index].id)) : undefined : undefined}
+                            isSelected={batchConfig && showCutInPanel ? index => selectedBatchItemIds.has(String(displayItems[index].id)) : undefined}
+                        />
                     </div>
                 ) : (
                     <motion.div
