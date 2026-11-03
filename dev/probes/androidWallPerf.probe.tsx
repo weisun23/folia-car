@@ -21,6 +21,7 @@ const coverBase = new URLSearchParams(window.location.search).get('cover-base');
 const livePages = new URLSearchParams(window.location.search).has('live-pages');
 const webTest = new URLSearchParams(window.location.search).has('web-test');
 const libraryView = new URLSearchParams(window.location.search).get('library-view');
+const initialSurface = new URLSearchParams(window.location.search).get('surface') === 'collection' ? 'collection' : 'directory';
 const car16Test = Boolean(coverBase || livePages);
 type Car16Event = { type: string; at: number; moving: boolean; [key: string]: unknown };
 const recordCar16 = (type: string, details: Record<string, unknown> = {}) => {
@@ -79,7 +80,7 @@ const recordWallReactCommit: React.ProfilerOnRenderCallback = (id, phase, actual
 };
 
 const AndroidWallPerfProbe = () => {
-    const [kind, setKind] = React.useState('directory');
+    const [kind, setKind] = React.useState<string>(initialSurface);
     const [active, setActive] = React.useState(true);
     const [ready, setReady] = React.useState(false);
     React.useEffect(() => {

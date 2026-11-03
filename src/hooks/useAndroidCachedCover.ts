@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { loadCachedOrFetchCover } from '../services/coverCache';
+import { fetchCoverBlob, getCachedCoverUrl, loadCachedOrFetchCover, saveCoverBlob } from '../services/coverCache';
+import { prepareLocalCollectionCoverImage } from '../services/localCollectionCoverSources';
+import { createSafeObjectUrl } from '../utils/blobGuards';
 import { getSizedCoverUrl } from '../utils/coverUrl';
 import { getCachedSongCoverUrl } from '../services/onlineMusic/resourceCache';
 import type { SongResult } from '../types';
@@ -13,6 +15,69 @@ const readyCovers: Array<() => void> = [];
 const movingWalls = new Map<object, ReturnType<typeof setTimeout>>();
 let activeCovers = 0;
 let coverPumpScheduled = false;
+let thumbnailReported = false;
+let thumbnailFailureReported = false;
+
+/** 原图在途返回时也可能已开始拖动；缩图工作等待原有运动门控，取消时及时释放等待。 */
+const waitForCoverIdle = (signal: AbortSignal): Promise<boolean> => {
+    if (signal.aborted) return Promise.resolve(false);
+    if (!androidLibraryMoving.get()) return Promise.resolve(true);
+    return new Promise(resolve => {
+        const finish = () => { stop(); signal.removeEventListener('abort', finish); resolve(!signal.aborted); };
+        const stop = androidLibraryMoving.on('change', moving => { if (!moving) finish(); });
+        signal.addEventListener('abort', finish, { once: true });
+    });
+};
+
+/** 图库独立保留512px JPEG缩图；原图及歌曲封面缓存不覆盖，读旧缓存即可迁移，不重新下载。 */
+const readGalleryCover = async (url: string, signal: AbortSignal, track?: SongResult): Promise<string | null> => {
+    const canResize = typeof createImageBitmap === 'function' && typeof document !== 'undefined';
+    const key = `cover_android_grid_thumb512_v1_${url}`;
+    if (canResize) {
+        const thumbnail = await getCachedCoverUrl(key).catch(error => {
+            if (!thumbnailFailureReported) {
+                thumbnailFailureReported = true;
+                console.warn('[AndroidCoverGrid] 缩图缓存读取失败，重用原封面', { stage: 'thumbnail-read', kind: error instanceof Error ? error.name : 'unknown' });
+            }
+            return null;
+        });
+        if (thumbnail) return thumbnail;
+    }
+    if (signal.aborted) return null;
+    const cached = track ? await getCachedSongCoverUrl(track) : null;
+    const source = cached ?? (signal.aborted ? null : await loadCachedOrFetchCover(`cover_android_grid_${url}`, url, false));
+    if (!source || !canResize) return source;
+    let keepSource = false;
+    try {
+        if (!await waitForCoverIdle(signal) || signal.aborted) return null;
+        const original = await fetchCoverBlob(source);
+        // 当前只验证JPEG；动画及其他格式继续原样交付，避免改变封面内容。
+        if (original.type.split(';')[0].trim() !== 'image/jpeg') { keepSource = true; return source; }
+        if (!await waitForCoverIdle(signal) || signal.aborted) return null;
+        const thumbnail = await prepareLocalCollectionCoverImage(original, 512);
+        if (signal.aborted) return null;
+        await saveCoverBlob(key, thumbnail);
+        if (signal.aborted) return null;
+        if (thumbnail !== original && !thumbnailReported) {
+            thumbnailReported = true;
+            console.info('[AndroidCoverGrid] 已缓存图库轻量封面', { maxEdge: 512, originalBytes: original.size, thumbnailBytes: thumbnail.size });
+        }
+        const result = createSafeObjectUrl(thumbnail);
+        if (!result) throw new Error('Thumbnail object URL is unavailable.');
+        return result;
+    } catch (error) {
+        if (signal.aborted) return null;
+        keepSource = true;
+        if (!thumbnailFailureReported) {
+            thumbnailFailureReported = true;
+            // 图片地址可能含签名，只记录固定阶段和错误类型，不记录来源或完整异常文本。
+            console.warn('[AndroidCoverGrid] 缩图失败，沿用原封面', { stage: 'thumbnail', kind: error instanceof Error ? error.name : 'unknown' });
+        }
+        return source;
+    } finally {
+        if (!keepSource && source.startsWith('blob:')) URL.revokeObjectURL(source);
+    }
+};
 
 /** 每帧最多交付两张并补两个加载槽，缓存命中也不能形成连续的 React/解码微任务链。 */
 const scheduleCoverPump = () => {
@@ -80,9 +145,7 @@ export const requestAndroidCachedCover = (url: string, signal: AbortSignal, trac
             void (async () => {
                 // 本地源同样需要停稳后才能交给 img 解码，原始 blob 的所有权仍归调用方。
                 if (!/^https?:/i.test(url)) return url;
-                const cached = track ? await getCachedSongCoverUrl(track) : null;
-                if (cached) return cached;
-                return signal.aborted ? null : await loadCachedOrFetchCover(`cover_android_grid_${url}`, url, false);
+                return readGalleryCover(url, signal, track);
             })().then(value => {
                 result = value;
                 if (settled || signal.aborted) { discardResult(); return; }

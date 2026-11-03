@@ -20,20 +20,64 @@ const encodeCanvas = (canvas: HTMLCanvasElement, type: string, quality: number) 
     new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, quality))
 );
 
+/** 只读有界JPEG头取得尺寸，不先生成完整像素；异常或超长元数据交回调用方保留原图。 */
+const readJpegDimensions = async (source: Blob): Promise<{ width: number; height: number } | null> => {
+    if (typeof FileReader !== 'function') return null;
+    const bytes = await new Promise<Uint8Array | null>(resolve => {
+        const reader = new FileReader();
+        reader.onload = () => { const value = reader.result; resolve(value && typeof value !== 'string' ? new Uint8Array(value) : null); };
+        reader.onerror = () => resolve(null);
+        reader.readAsArrayBuffer(source.slice(0, 256 * 1024));
+    });
+    if (!bytes || bytes[0] !== 255 || bytes[1] !== 216) return null;
+    let offset = 2;
+    while (offset + 4 <= bytes.length) {
+        if (bytes[offset++] !== 255) return null;
+        while (offset < bytes.length && bytes[offset] === 255) offset++;
+        const marker = bytes[offset++];
+        if (marker === 217 || marker === 218) return null;
+        if (marker === 216 || marker === 1 || (marker >= 208 && marker <= 215)) continue;
+        if (offset + 2 > bytes.length) return null;
+        const length = (bytes[offset] << 8) | bytes[offset + 1];
+        if (length < 2 || offset + length > bytes.length) return null;
+        if (marker >= 192 && marker <= 207 && ![196, 200, 204].includes(marker) && length >= 7) {
+            const height = (bytes[offset + 3] << 8) | bytes[offset + 4];
+            const width = (bytes[offset + 5] << 8) | bytes[offset + 6];
+            return width > 0 && height > 0 ? { width, height } : null;
+        }
+        offset += length;
+    }
+    return null;
+};
+
 /**
- * 把一张图整理成要存的样子：解码失败（不是图片）时抛错；最长边超过 1024 或体积偏大时缩放并重新编码为 WebP
+ * 把一张图整理成要存的样子：解码失败（不是图片）时抛错；最长边超过上限或体积偏大时缩放并重新编码为 WebP
  * （浏览器不支持 WebP 编码时用 JPEG），否则原样返回。
+ * @param source 原始图片字节。
+ * @param maxEdge 最长边上限；默认集合处理保持1024px，图库512px的JPEG仅接受可安全缩解码的正方形。
  */
-export const prepareLocalCollectionCoverImage = async (source: Blob): Promise<Blob> => {
+export const prepareLocalCollectionCoverImage = async (source: Blob, maxEdge = LOCAL_COLLECTION_COVER_MAX_EDGE): Promise<Blob> => {
     if (source.size === 0) throw new Error('The image is empty.');
-    const bitmap = await createImageBitmap(source);
+    if (!Number.isFinite(maxEdge) || maxEdge <= 0) throw new Error('Invalid cover size.');
+    let resize: ImageBitmapOptions | undefined;
+    if (maxEdge < LOCAL_COLLECTION_COVER_MAX_EDGE && source.type.split(';')[0].trim() === 'image/jpeg') {
+        const dimensions = await readJpegDimensions(source);
+        // QQ等来源已给小图时不重复解码或编码；默认集合封面流程不受此快路径影响。
+        if (dimensions && Math.max(dimensions.width, dimensions.height) <= maxEdge && source.size <= KEEP_ORIGINAL_MAX_BYTES) return source;
+        // 正方形不会受EXIF旋转导致长宽互换；未验证的比例／尺寸由图库沿用原图，不能拉伸封面。
+        if (!dimensions || dimensions.width !== dimensions.height) throw new Error('JPEG thumbnail dimensions are unsupported.');
+        if (dimensions.width > maxEdge) resize = { resizeWidth: Math.floor(maxEdge), resizeHeight: Math.floor(maxEdge), resizeQuality: 'high' };
+    }
+    const bitmap = resize ? await createImageBitmap(source, resize) : await createImageBitmap(source);
+    let canvas: HTMLCanvasElement | null = null;
     try {
         const longestEdge = Math.max(bitmap.width, bitmap.height);
-        const scale = Math.min(1, LOCAL_COLLECTION_COVER_MAX_EDGE / longestEdge);
-        if (scale === 1 && source.size <= KEEP_ORIGINAL_MAX_BYTES && KEEP_ORIGINAL_TYPES.has(source.type)) {
+        const scale = Math.min(1, maxEdge / longestEdge);
+        if (resize && (bitmap.width !== resize.resizeWidth || bitmap.height !== resize.resizeHeight)) throw new Error('JPEG scaled decoding is unsupported.');
+        if (!resize && scale === 1 && source.size <= KEEP_ORIGINAL_MAX_BYTES && KEEP_ORIGINAL_TYPES.has(source.type)) {
             return source;
         }
-        const canvas = document.createElement('canvas');
+        canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(bitmap.width * scale));
         canvas.height = Math.max(1, Math.round(bitmap.height * scale));
         const context = canvas.getContext('2d');
@@ -46,6 +90,8 @@ export const prepareLocalCollectionCoverImage = async (source: Blob): Promise<Bl
         if (jpeg && jpeg.size > 0) return jpeg;
         throw new Error('The image could not be encoded.');
     } finally {
+        // 批量缩图时及时清空绘制记录，避免临时画布继续持有原大图的GPU资源。
+        if (canvas) { canvas.width = 0; canvas.height = 0; }
         bitmap.close();
     }
 };

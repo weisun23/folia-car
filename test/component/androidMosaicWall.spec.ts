@@ -73,6 +73,47 @@ test('旧墙拖动后切到随机墙，首页第一次可信轻触即可打开�
     await cdp.detach();
 });
 
+test('1200px JPEG位图走图库缩图并在重开后复用磁盘缓存', async ({ page }) => {
+    const jpeg = await page.evaluate(() => {
+        const canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = 1200;
+        const context = canvas.getContext('2d')!;
+        const gradient = context.createLinearGradient(0, 0, 1200, 1200); gradient.addColorStop(0, '#127a8e'); gradient.addColorStop(1, '#ee9b51');
+        context.fillStyle = gradient; context.fillRect(0, 0, 1200, 1200);
+        return canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
+    });
+    let requests = 0;
+    let builds = 0;
+    page.on('console', message => { if (message.text().includes('[AndroidCoverGrid] 已缓存图库轻量封面')) builds++; });
+    await page.route('http://covers.test/cover/**', route => {
+        requests++;
+        return route.fulfill({ status: 200, contentType: 'image/jpeg', headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }, body: Buffer.from(jpeg, 'base64') });
+    });
+    const ready = async () => {
+        await page.waitForFunction(() => {
+            const cards = document.querySelectorAll('[data-car-mosaic-card]');
+            const images = [...document.querySelectorAll<HTMLImageElement>('[data-car-mosaic-card] img')];
+            return cards.length > 0 && images.length === cards.length && images.every(image => image.complete && image.naturalWidth > 0);
+        }, null, { timeout: 60_000 });
+        expect(await page.locator('[data-car-mosaic-card] img').evaluateAll(images => images.every(image => (image as HTMLImageElement).naturalWidth === 512 && (image as HTMLImageElement).naturalHeight === 512))).toBe(true);
+        expect(await page.locator('[data-car-mosaic-card] img').first().evaluate(image => {
+            const canvas = document.createElement('canvas'); canvas.width = 1; canvas.height = 1;
+            const context = canvas.getContext('2d')!; context.drawImage(image as HTMLImageElement, 0, 0, 1, 1);
+            const pixel = context.getImageData(0, 0, 1, 1).data;
+            return pixel[3] === 255 && pixel[0] + pixel[1] + pixel[2] > 30;
+        })).toBe(true);
+    };
+    await page.goto('/dev/android-wall-perf.html?library-view=mosaic&surface=collection&cover-base=http%3A%2F%2Fcovers.test', { waitUntil: 'commit' });
+    await ready();
+    const firstRequests = requests;
+    const firstBuilds = builds;
+    expect(firstRequests).toBeGreaterThan(0);
+    expect(firstBuilds).toBeGreaterThan(0);
+    await page.reload({ waitUntil: 'commit' });
+    await ready();
+    expect(requests).toBe(firstRequests);
+    expect(builds).toBe(firstBuilds);
+});
+
 for (const viewport of [{ width: 1280, height: 720 }, { width: 412, height: 915 }, { width: 740, height: 300 }]) {
     test(`随机墙${viewport.width}×${viewport.height}真实四向拖动、零交叠及列表返回保留镜头`, async ({ page }, testInfo) => {
         await page.setViewportSize(viewport);
