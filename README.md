@@ -24,7 +24,7 @@ car.12将Android设置改为占满内容区的页面，保留音乐与浏览位�
 
 car.11修复旧内核样式透明／缺失API、预览窗口裁切、二级返回、触控尺寸及手机／短窗封面布局；设置打开时停止背后重复绘制。保留15种官方歌词与7种背景选择，GPU不足明确提示后回退，默认轻量。实际页面、样式及测试边界见 [car.11记录](docs/car/car11-validation-2026-11-01.md)，既有功能见 [car.10记录](docs/car/car10-feedback-2026-10-31.md)。
 
-本轮测试安装包：[car.17](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.17)，原测试签名，可覆盖安装。保留car.16及既有对照包；旧版本归档见 [记录](docs/car/release-archive-2026-10-31.md)。
+本轮测试安装包：[car.18](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.18)，原测试签名，可覆盖安装。保留car.17、car.16及既有对照包；旧版本归档见 [记录](docs/car/release-archive-2026-10-31.md)。
 
 ## 保留的车机功能
 
