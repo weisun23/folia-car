@@ -43,4 +43,17 @@ API29／WebView74已安装car.20，使用8秒本地测试素材临时原生循�
 
 缩图复用、离线来源、取消、失败回退、尺寸头与缩解码均先红复现后通过。8个聚焦文件57项及类型检查通过；移动触摸浏览器原有4项通过，另新增1200px生成JPEG验证512px输出、像素非空、重开不下载也不重新转换。默认集合1024px与非JPEG内容保持，源码中的原注释保留。
 
-最终包及旧内核验证完成后补充。真实JPEG文件和原始采样仅在本机`release/qa/cover-render`，不提交或上传图片、账号材料或完整封面地址。
+网页／Capacitor构建及Android`assembleDebug testDebugUnitTest lintDebug`通过。最终APK覆盖安装API29／WebView74，保留mosaic选择；系统触摸首次进入本地歌曲页，滑动相机500／129→228.46／47.5381，3张测试曲卡无交叠且触控尺寸不小于48px，截图核验正常。
+
+正式包上下文的标准缩解码API对3000px真实JPEG输出512px，再编码／解码为512px WebP成功。此为旧内核API兼容检查，未冒称原生大量在线封面的整条图库缓存链路验收；完整缓存、重开及像素检查来自上述浏览器测试。调试定位起初误用`dist`网页产物，已核对APK实际使用`dist-android`，该导入失败未作成功证据。随后模块私有helper未导出，未通过篡改核心函数来补验收。
+
+独立只读代码审查未发现Critical／Important问题；审查没有代替设备或内存复测。测试AVD已停止。真实JPEG文件和原始采样仅在本机`release/qa/cover-render`，不提交或上传图片、账号材料或完整封面地址。
+
+包名`io.github.weisun23.foliacar`，versionCode21／`0.7.23-car.21`，minSDK24／targetSDK36。v2测试证书SHA256保持`c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`，同签名可覆盖安装；应用源码`94ee548abccb0574d578f559f8528e50c51564e3`。
+
+已发布[car.21私有测试版](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.21)，Release ID432579452，非草稿、prerelease、不设latest。远程标签指向上述实际应用源码；发布前后核对附件长度和服务器摘要。保留car.20及既有对照包。
+
+| 附件 | 字节 | GitHub SHA256 |
+| --- | ---: | --- |
+| Folia-Car-0.7.23-car.21-debug.apk | 21,093,916 | 7ba1efb872d59b6f9c41df0980c4c6bcba0cf78b544ea737c11fa252727bce67 |
+| Folia-Car-0.7.23-car.21-debug.apk.sha256 | 100 | a4022d4a7434b8c0c5378cf1638fce8ef143ca1bc0c0df339988726d0aafe570 |
