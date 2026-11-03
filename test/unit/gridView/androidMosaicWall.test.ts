@@ -5,9 +5,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AndroidMosaicWall } from '../../../src/library/suites/grid/shared/AndroidMosaicWall';
 import { androidLibraryMoving } from '../../../src/stores/motionSignals';
 import { markAndroidLibraryMotion, releaseAndroidLibraryMotion } from '../../../src/hooks/useAndroidCachedCover';
+import { getMosaicCard } from '../../../src/library/suites/grid/shared/androidMosaicLayout';
 
 // 保留真实Motion订阅与缓存owner契约，观察视口之外的数据访问及隐藏恢复。
-const probe = vi.hoisted(() => ({ values: [] as Array<import('framer-motion').MotionValue<number>>, reads: 0, coverReads: 0 }));
+const probe = vi.hoisted(() => ({ values: [] as Array<import('framer-motion').MotionValue<number>>, reads: 0, coverReads: 0, visibilityQueries: 0 }));
+vi.mock('../../../src/library/suites/grid/shared/androidMosaicLayout', async original => {
+    const actual = await original<typeof import('../../../src/library/suites/grid/shared/androidMosaicLayout')>();
+    return { ...actual, getMosaicVisibleIndexes: (...args: Parameters<typeof actual.getMosaicVisibleIndexes>) => {
+        probe.visibilityQueries++;
+        return actual.getMosaicVisibleIndexes(...args);
+    } };
+});
 vi.mock('framer-motion', async original => {
     const actual = await original<typeof import('framer-motion')>();
     return { ...actual, useMotionValue: (initial: number) => { const value = actual.useMotionValue(initial); probe.values.push(value); return value; } };
@@ -16,7 +24,7 @@ vi.mock('react-i18next', async original => ({ ...await original<typeof import('r
 vi.mock('../../../src/hooks/useAndroidCachedCover', async original => ({ ...await original<typeof import('../../../src/hooks/useAndroidCachedCover')>(), useAndroidCachedCover: () => { probe.coverReads++; return 'blob:mosaic-cover'; } }));
 let root: Root, host: HTMLDivElement;
 beforeEach(() => {
-    probe.values = []; probe.reads = 0; probe.coverReads = 0;
+    probe.values = []; probe.reads = 0; probe.coverReads = 0; probe.visibilityQueries = 0;
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
     vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1024);
@@ -29,6 +37,35 @@ const items = new Proxy(Array.from({ length: 3000 }, (_, index) => ({ id: String
 });
 
 describe('Android 拼贴运行时', () => {
+    it('缓冲范围内往返拖动复用挂载列表，边缘所有可见卡片仍在且补页强制刷新', async () => {
+        const onSelect = vi.fn();
+        await act(async () => root.render(React.createElement(AndroidMosaicWall, { items, onSelect })));
+        const [x, y] = probe.values;
+        const origin = { x: x.get(), y: y.get() };
+        const indexes = new Set(Array.from(host.querySelectorAll('[data-car-mosaic-card]')).map(card => Number(card.getAttribute('data-car-cover-index'))));
+        const cover = host.querySelector('img');
+        probe.visibilityQueries = 0; probe.reads = 0; probe.coverReads = 0;
+        for (const delta of [32, 64, -64, 0]) {
+            await act(async () => { x.set(origin.x + delta); y.set(origin.y + delta); });
+            // 缓冲可少刷新；实际可见的卡片一张都不能少，不能靠空白边缘降低渲染数量。
+            for (let index = 0; index < 3000; index++) {
+                const card = getMosaicCard(index, 1024 / 18);
+                if (card.x < -x.get() + 1024 && card.x + card.width > -x.get() && card.y < -y.get() + 600 && card.y + card.height > -y.get()) expect(indexes.has(index), `可见卡片${index}`).toBe(true);
+            }
+        }
+        expect(probe.visibilityQueries).toBe(0);
+        expect(probe.reads).toBe(0);
+        expect(probe.coverReads).toBe(0);
+        expect(host.querySelector('img')).toBe(cover);
+        await act(async () => x.set(origin.x + 65));
+        expect(probe.visibilityQueries).toBeGreaterThan(0);
+        probe.visibilityQueries = 0;
+        await act(async () => root.render(React.createElement(AndroidMosaicWall, { items: items.slice(0, 100), onSelect })));
+        expect(probe.visibilityQueries).toBeGreaterThan(0);
+        probe.visibilityQueries = 0;
+        await act(async () => root.render(React.createElement(AndroidMosaicWall, { items, onSelect })));
+        expect(probe.visibilityQueries).toBeGreaterThan(0);
+    });
     it('跨视口边界只渲染新进入的卡片，保留卡片不重复执行封面hook', async () => {
         await act(async () => root.render(React.createElement(AndroidMosaicWall, { items, onSelect: vi.fn() })));
         const before = new Set(Array.from(host.querySelectorAll('[data-car-mosaic-card]')).map(card => card.getAttribute('data-car-cover-index')));

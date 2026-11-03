@@ -77,8 +77,13 @@ export const AndroidMosaicWall = ({ items, focusedIndex = 0, revealTimes = 0, pa
 
     useEffect(() => {
         if (paused || !width || !height) { x.stop(); y.stop(); releaseAndroidLibraryMotion(owner); return; }
+        let renderedOrigin: { x: number; y: number } | null = null;
         const updateVisible = () => {
-            const next = getMosaicVisibleIndexes(countRef.current, unit, { x: -x.get(), y: -y.get(), width, height });
+            const viewportX = -x.get(), viewportY = -y.get();
+            // 复用已有96px缓冲，平移64px内不拆装卡片；仍余32px安全边缘，尺寸或页长变化会重置。
+            if (renderedOrigin && Math.abs(viewportX - renderedOrigin.x) <= 64 && Math.abs(viewportY - renderedOrigin.y) <= 64) return;
+            renderedOrigin = { x: viewportX, y: viewportY };
+            const next = getMosaicVisibleIndexes(countRef.current, unit, { x: viewportX, y: viewportY, width, height });
             const previous = visibleRef.current;
             if (previous.length === next.length && previous.every((index, i) => index === next[i])) return;
             visibleRef.current = next; setVisible(next);

@@ -8,6 +8,21 @@ const camera = (page: Page) => page.locator(canvasSelector).evaluate(element => 
     const matrix = new DOMMatrix(getComputedStyle(element).transform);
     return { x: matrix.m41, y: matrix.m42 };
 });
+// 只检查真正进入视口的矩形，不要求已移动过的缓冲区与精确逐像素窗口完全相同。
+const missingVisibleCards = (page: Page) => page.locator('[data-car-mosaic-wall]').evaluate(async wall => {
+    const path = '/src/library/suites/grid/shared/androidMosaicLayout.ts';
+    const { getMosaicCard } = await import(path);
+    const matrix = new DOMMatrix(getComputedStyle(wall.querySelector('[data-car-mosaic-canvas]')!).transform);
+    const mounted = new Set(Array.from(wall.querySelectorAll('[data-car-mosaic-card]')).map(card => Number(card.getAttribute('data-car-cover-index'))));
+    const width = wall.clientWidth, height = wall.clientHeight;
+    const unit = Math.max(44, Math.min(64, width / 18));
+    const missing: number[] = [];
+    for (let index = 0; index < 3000; index++) {
+        const card = getMosaicCard(index, unit);
+        if (card.x + matrix.m41 < width && card.x + card.width + matrix.m41 > 0 && card.y + matrix.m42 < height && card.y + card.height + matrix.m42 > 0 && !mounted.has(index)) missing.push(index);
+    }
+    return missing;
+});
 const drag = async (page: Page, dx: number, dy: number) => {
     const box = await page.locator('[data-car-mosaic-wall]').boundingBox();
     if (!box) throw new Error('拼贴墙未挂载');
@@ -71,6 +86,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 412, height: 915 
             expect((after.x - before.x) * Math.sign(dx) + (after.y - before.y) * Math.sign(dy)).toBeGreaterThan(30);
             expect(await page.locator('[data-car-mosaic-card]').count()).toBeLessThan(100);
             expect(await page.evaluate(() => window.__car15SurfaceSelection)).toBeUndefined();
+            expect(await missingVisibleCards(page)).toEqual([]);
         }
         const geometry = await page.locator('[data-car-mosaic-card]').evaluateAll(elements => {
             const boxes = elements.map(element => element.getBoundingClientRect());
@@ -86,6 +102,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 412, height: 915 
         await page.locator('[data-perf-collection]').click();
         await expect(page.locator('[data-car-library-view="mosaic"]')).toBeVisible();
         await drag(page, -100, -50);
+        expect(await missingVisibleCards(page)).toEqual([]);
         const beforeList = await camera(page);
         const image = await page.locator('[data-car-mosaic-card] img').first().elementHandle();
         await page.locator('[data-car-gallery-view-toggle]').click();
