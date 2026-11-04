@@ -32,3 +32,10 @@ Android 现在直接替换样式，不运行这段双场景全屏转场，及时
 - 包名 `io.github.weisun23.foliacar`，versionCode 22，最低 API24、目标 API36；v2 签名证书 SHA256 与既有版本相同：`c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`。
 
 实车随机样式与真实 AI 组合的长期流畅度仍待验证；以上不构成“持续卡顿已完整修复”的结论。
+
+## 发布回执
+
+- 代码提交及 tag：`9dae3afc3d175d6e075cbbb409a1fb0dab0d795f`；只使用 main 分支。
+- [私有测试 Release v0.7.23-car.22](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.22)，ID `433433538`，已发布、prerelease=true、未设为正式 latest。
+- 服务端核验 APK 字节数与 SHA256 与上述本地结果相同；校验文件 100 字节，其文件 SHA256 为 `b68de1c900b74d6e390fcb86012f064872f27f97f9c6484bbed9dac1ef7ea180`。
+- 保留 car.21 与既有版本，README 安装入口已更新。此后的回执提交只改文档，安装包对应上述代码提交。
