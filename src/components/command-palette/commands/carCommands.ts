@@ -10,6 +10,7 @@ const ANDROID = { platform: ['web'] as ['web'], isAvailable: isAndroidCar };
 
 export const carCommands: CommandPaletteCommand[] = [
     createSettingsAnchorCommand('car-settings', 'Car settings', 'Open Android startup, cache and diagnostics settings', ['android preferences', 'vehicle', '车机', '安卓设置'], 'carSettings', ANDROID),
+    createSettingsAnchorCommand('car-cover-loading', 'Cover loading concurrency', 'Choose how many gallery covers load simultaneously', ['cover loading', 'image concurrency', '封面并发', '封面加载数量'], 'carCoverLoadConcurrency', ANDROID),
     defineCommand({
         id: 'car-auto-start-toggle',
         group: 'settings',

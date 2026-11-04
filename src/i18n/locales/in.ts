@@ -34,6 +34,8 @@ export default {
       "autoResumeHint": "Menggunakan setelan putar otomatis saat aplikasi dibuka. Lanjutkan hanya jika sesi sebelumnya diputar; sesi yang dijeda tetap dijeda.",
       "cache": "Cache audio native",
       "cacheHint": "Hanya hapus audio yang tidak digunakan; cache yang sedang diputar dilindungi.",
+      "coverLoadConcurrency": "Sampul dimuat bersamaan",
+      "coverLoadConcurrencyHint": "1–16, bawaan 2. Gunakan 1–2 pada unit mobil lambat. Nilai lebih tinggi dapat mempercepat sampul, tetapi menambah pemrosesan dan memori. Maksimal 2 sampul diperbarui per bingkai.",
       "cacheUsage": "{{used}} / {{limit}}",
       "clearCache": "Hapus cache audio",
       "clearCacheConfirm": "Hapus audio yang tidak digunakan? Pemutaran berikutnya mungkin perlu mengunduhnya lagi. Audio yang sedang diputar akan dipertahankan.",
@@ -537,6 +539,7 @@ export default {
     },
     "commands": {
       "car-settings": {"title":"Setelan mobil","description":"Buka setelan mulai, cache, dan diagnostik Android"},
+      "car-cover-loading": {"title":"Pemuatan sampul bersamaan","description":"Atur jumlah sampul galeri yang dimuat bersamaan"},
       "car-auto-start-toggle": {"title":"Mulai setelah boot","description":"Ubah mulai otomatis jika diizinkan Android"},
       "car-show-on-start-toggle": {"title":"Tampilkan setelah mulai","description":"Ubah tampilan aplikasi setelah mulai otomatis"},
       "car-cache": {"title":"Cache audio mobil","description":"Lihat penggunaan cache dan konfirmasi penghapusan audio yang tidak digunakan"},

@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw } from 'lucide-react';
-import { Button, CopyButton, Group, Row, Toggle, Value, option, useSettingsKitTheme, type SettingsGroupDef } from '../components/modal/settings/kit';
+import { Button, CopyButton, Group, Row, Select, Toggle, Value, option, useSettingsKitTheme, type SettingsGroupDef } from '../components/modal/settings/kit';
 import { useConfirmDialog } from '../components/shared/useConfirmDialog';
 import { useAudioSettingsStore } from '../stores/useAudioSettingsStore';
 import { useCarSettingsStore } from '../stores/useCarSettingsStore';
@@ -15,6 +15,7 @@ const O = {
     showOnStart: option(CAR, 'carShowOnStart', 'car.showOnStart'),
     autoResume: option(CAR, 'carAutoResume', 'car.autoResume'),
     cache: option(CAR, 'carCache', 'car.cache'),
+    coverLoading: option(CAR, 'carCoverLoadConcurrency', 'car.coverLoadConcurrency'),
     diagnostics: option(CAR, 'carDiagnostics', 'car.diagnostics'),
 };
 export const CAR_OPTIONS = Object.values(O);
@@ -35,6 +36,8 @@ const CarSettingsGroup: React.FC = () => {
     const setPreferences = useCarSettingsStore(state => state.setPreferences);
     const refreshInfo = useCarSettingsStore(state => state.refreshInfo);
     const clearCache = useCarSettingsStore(state => state.clearCache);
+    const coverLoadConcurrency = useCarSettingsStore(state => state.coverLoadConcurrency);
+    const setCoverLoadConcurrency = useCarSettingsStore(state => state.setCoverLoadConcurrency);
     const autoResume = useAudioSettingsStore(state => state.autoPlayOnLaunch);
     const setAutoResume = useAudioSettingsStore(state => state.handleToggleAutoPlayOnLaunch);
 
@@ -62,6 +65,9 @@ const CarSettingsGroup: React.FC = () => {
             </Row>
             <Row option={O.autoResume} hint={t('car.autoResumeHint')} disabled={!preferences || saving}>
                 <Toggle checked={autoResume} onChange={setAutoResume} />
+            </Row>
+            <Row option={O.coverLoading} hint={t('car.coverLoadConcurrencyHint')}>
+                <Select value={String(coverLoadConcurrency)} options={Array.from({ length: 16 }, (_, index) => ({ value: String(index + 1), label: String(index + 1) }))} onChange={value => setCoverLoadConcurrency(Number(value))} />
             </Row>
             <Row option={O.cache} hint={errors.cache ? <span role="alert">{t('car.cacheError')}</span> : t('car.cacheHint')}>
                 <Value>{cacheInfo ? t('car.cacheUsage', { used: formatByteSize(cacheInfo.bytes), limit: formatByteSize(cacheInfo.limitBytes) }) : t('car.unavailable')}</Value>

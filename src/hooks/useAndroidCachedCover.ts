@@ -7,9 +7,10 @@ import { getCachedSongCoverUrl } from '../services/onlineMusic/resourceCache';
 import type { SongResult } from '../types';
 import { isAndroidCar } from '../android/nativeBridge';
 import { useSettingsModalStore } from '../stores/useSettingsModalStore';
+import { useCarSettingsStore } from '../stores/useCarSettingsStore';
 import { androidLibraryMoving } from '../stores/motionSignals';
 
-// 车机可见封面共用两条加载通道；滚出视口就撤销排队任务和独占的 object URL。
+// 车机可见封面共用可配置的加载通道；滚出视口就撤销排队任务和独占的 object URL。
 const pendingCovers: Array<() => void> = [];
 const readyCovers: Array<() => void> = [];
 const movingWalls = new Map<object, ReturnType<typeof setTimeout>>();
@@ -79,15 +80,19 @@ const readGalleryCover = async (url: string, signal: AbortSignal, track?: SongRe
     }
 };
 
-/** 每帧最多交付两张并补两个加载槽，缓存命中也不能形成连续的 React/解码微任务链。 */
+/** 并发按本机设置补位，每帧仍最多交付／启动两张，防止缓存命中形成连续微任务链。 */
 const scheduleCoverPump = () => {
-    if (coverPumpScheduled || androidLibraryMoving.get() || (!readyCovers.length && (!pendingCovers.length || activeCovers >= 2))) return;
+    if (coverPumpScheduled || androidLibraryMoving.get()) return;
+    const concurrency = useCarSettingsStore.getState().coverLoadConcurrency;
+    if (!readyCovers.length && (!pendingCovers.length || activeCovers >= concurrency)) return;
     coverPumpScheduled = true;
     const pump = () => {
         coverPumpScheduled = false;
         if (androidLibraryMoving.get()) return;
         for (let delivered = 0; delivered < 2 && readyCovers.length; delivered += 1) readyCovers.shift()?.();
-        for (let started = 0; started < 2 && activeCovers < 2 && pendingCovers.length; started += 1) pendingCovers.shift()?.();
+        // 调低不打断已有下载，后续槽位使用最新值；调高也不在单帧集中启动整批。
+        const concurrency = useCarSettingsStore.getState().coverLoadConcurrency;
+        for (let started = 0; started < 2 && activeCovers < concurrency && pendingCovers.length; started += 1) pendingCovers.shift()?.();
         scheduleCoverPump();
     };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(pump);

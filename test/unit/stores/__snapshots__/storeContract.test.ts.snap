@@ -9,6 +9,7 @@ exports[`store contract > keeps every localStorage key the stores read or write 
   "cadenza_tuning",
   "cadenze_tuning",
   "cappella_tuning",
+  "car_cover_load_concurrency",
   "claddagh_tuning",
   "classic_tuning",
   "default_audio_quality",

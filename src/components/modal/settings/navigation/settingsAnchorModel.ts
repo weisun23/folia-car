@@ -47,6 +47,7 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
     // Android 原生设置及需确认清理的缓存行，普通 Web 不显示这些设置。
     carSettings: { section: 'car' },
     carCache: { section: 'car' },
+    carCoverLoadConcurrency: { section: 'car' },
 
     // pages/InteractionPage
     gridActionButton: { section: 'display' },

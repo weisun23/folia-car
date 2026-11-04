@@ -34,6 +34,8 @@ export default {
       "autoResumeHint": "与“进入应用后自动播放”共用设置；仅上次正在播放时尝试续播，上次暂停则保持暂停。",
       "cache": "原生音频缓存",
       "cacheHint": "只清理可释放内容，正在播放的缓存受保护。",
+      "coverLoadConcurrency": "同时加载封面数量",
+      "coverLoadConcurrencyHint": "范围1～16，默认2。车机建议1～2；提高可加快补图，也会增加处理和内存压力。每帧仍最多更新2张。",
       "cacheUsage": "{{used}} / {{limit}}",
       "clearCache": "清理音频缓存",
       "clearCacheConfirm": "清理未在使用的音频缓存？后续播放可能需要重新联网读取。正在播放的内容将保留。",
@@ -537,6 +539,7 @@ export default {
     },
     "commands": {
       "car-settings": {"title":"车机设置","description":"打开 Android 启动、缓存和设备诊断设置"},
+      "car-cover-loading": {"title":"封面加载并发","description":"设置图库同时加载的封面数量"},
       "car-auto-start-toggle": {"title":"开机自动启动","description":"切换系统允许时的开机自启"},
       "car-show-on-start-toggle": {"title":"启动后显示界面","description":"切换自动启动后是否显示应用界面"},
       "car-cache": {"title":"车机音频缓存","description":"查看缓存占用并确认清理未使用的音频"},

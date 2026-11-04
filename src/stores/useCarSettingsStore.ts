@@ -1,12 +1,17 @@
 import { create } from 'zustand';
 import { FoliaCar, isAndroidCar } from '../android/nativeBridge';
 import { useAudioSettingsStore } from './useAudioSettingsStore';
+import { getStoredString, setStoredString } from './storagePrimitives';
 
 // Android 原生偏好与官方音频设置之间的唯一同步入口；普通 Web 不安装订阅。
 type CarPreferences = Awaited<ReturnType<typeof FoliaCar.getPreferences>>;
 type CarCacheInfo = Awaited<ReturnType<typeof FoliaCar.getCacheInfo>>;
 type CarDeviceInfo = Awaited<ReturnType<typeof FoliaCar.getDeviceInfo>>;
 type CarSettingsState = {
+    /** 本机图库加载并发，与原生音频及启动偏好独立。 */
+    coverLoadConcurrency: number;
+    /** 保存 1～16 的并发上限；在途任务完成后按新值补位。 */
+    setCoverLoadConcurrency: (value: number) => void;
     preferences: Pick<CarPreferences, 'autoStart' | 'showOnStart'> | null;
     cacheInfo: CarCacheInfo | null;
     deviceInfo: CarDeviceInfo | null;
@@ -23,6 +28,8 @@ type CarSettingsState = {
     dispose: () => void;
 };
 
+/** 已发布的本机封面队列设置键，独立于账号及跨设备外观配置。 */
+const COVER_LOAD_CONCURRENCY_KEY = 'car_cover_load_concurrency';
 let initialization: Promise<void> | null = null;
 let unsubscribeAudio: (() => void) | null = null;
 let writes: Promise<unknown> = Promise.resolve();
@@ -30,6 +37,9 @@ let applyingNativeResume = false;
 let persistedAutoResume = false;
 let pendingWrites = 0;
 let latestAutoResumeIntent = 0;
+
+/** 存储损坏时保持默认两路，合法数字限制在触控设置允许的范围。 */
+const normalizeCoverLoadConcurrency = (value: number): number => Number.isFinite(value) ? Math.max(1, Math.min(16, Math.round(value))) : 2;
 
 /** 只通过既有动作更新续播，避免产生第二份前端持久化语义。 */
 const applyAutoResume = (enabled: boolean) => {
@@ -43,6 +53,15 @@ const applyAutoResume = (enabled: boolean) => {
 };
 
 export const useCarSettingsStore = create<CarSettingsState>((set, get) => ({
+    coverLoadConcurrency: normalizeCoverLoadConcurrency(Number(getStoredString(COVER_LOAD_CONCURRENCY_KEY, '2'))),
+    setCoverLoadConcurrency: value => {
+        const next = normalizeCoverLoadConcurrency(value);
+        const previous = get().coverLoadConcurrency;
+        if (previous === next) return;
+        setStoredString(COVER_LOAD_CONCURRENCY_KEY, String(next));
+        set({ coverLoadConcurrency: next });
+        console.info('[CarSettings] 已调整封面加载并发', { previous, next });
+    },
     preferences: null,
     cacheInfo: null,
     deviceInfo: null,

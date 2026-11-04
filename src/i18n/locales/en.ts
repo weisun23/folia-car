@@ -34,6 +34,8 @@ export default {
       "autoResumeHint": "Shares the existing auto-play on launch setting. Resume only if the previous session was playing; a paused session stays paused.",
       "cache": "Native audio cache",
       "cacheHint": "Clear unused audio only; the currently playing cache is protected.",
+      "coverLoadConcurrency": "Simultaneous cover loads",
+      "coverLoadConcurrencyHint": "1–16, default 2. Use 1–2 on slower head units. Higher values may load covers faster but increase processing and memory use. Updates remain limited to 2 covers per frame.",
       "cacheUsage": "{{used}} / {{limit}}",
       "clearCache": "Clear audio cache",
       "clearCacheConfirm": "Clear audio that is not in use? Future playback may need to download it again. Currently playing audio will be kept.",
@@ -537,6 +539,7 @@ export default {
     },
     "commands": {
       "car-settings": {"title":"Car settings","description":"Open Android startup, cache and diagnostics settings"},
+      "car-cover-loading": {"title":"Cover loading concurrency","description":"Choose how many gallery covers load simultaneously"},
       "car-auto-start-toggle": {"title":"Start after boot","description":"Toggle Android startup when the system permits"},
       "car-show-on-start-toggle": {"title":"Show after startup","description":"Toggle showing the app after an automatic start"},
       "car-cache": {"title":"Car audio cache","description":"View cache use and confirm clearing unused audio"},

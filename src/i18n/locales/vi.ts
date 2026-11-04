@@ -34,6 +34,8 @@ export default {
     "autoResumeHint": "Dùng chung cài đặt tự phát khi mở ứng dụng. Chỉ tiếp tục nếu phiên trước đang phát; phiên đã tạm dừng sẽ vẫn tạm dừng.",
     "cache": "Bộ nhớ đệm âm thanh gốc",
     "cacheHint": "Chỉ xóa âm thanh không sử dụng; bộ nhớ đệm đang phát được bảo vệ.",
+    "coverLoadConcurrency": "Số ảnh bìa tải đồng thời",
+    "coverLoadConcurrencyHint": "1–16, mặc định 2. Nên chọn 1–2 trên đầu xe chậm. Tăng giá trị có thể tải nhanh hơn nhưng dùng nhiều tài nguyên và bộ nhớ hơn. Mỗi khung hình vẫn chỉ cập nhật tối đa 2 ảnh.",
     "cacheUsage": "{{used}} / {{limit}}",
     "clearCache": "Xóa bộ nhớ đệm âm thanh",
     "clearCacheConfirm": "Xóa âm thanh không sử dụng? Lần phát sau có thể cần tải lại. Âm thanh đang phát sẽ được giữ lại.",
@@ -537,6 +539,7 @@ export default {
     },
     "commands": {
       "car-settings": { "title": "Cài đặt xe", "description": "Mở cài đặt khởi động, bộ nhớ đệm và chẩn đoán Android" },
+      "car-cover-loading": { "title": "Tải ảnh bìa đồng thời", "description": "Chọn số ảnh bìa thư viện tải cùng lúc" },
       "car-auto-start-toggle": { "title": "Chạy sau khi khởi động máy", "description": "Bật hoặc tắt tự khởi động khi Android cho phép" },
       "car-show-on-start-toggle": { "title": "Hiện sau khi tự khởi động", "description": "Chọn hiển thị ứng dụng sau khi tự khởi động" },
       "car-cache": { "title": "Bộ nhớ đệm âm thanh trên xe", "description": "Xem dung lượng và xác nhận xóa âm thanh không sử dụng" },
