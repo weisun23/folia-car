@@ -13,6 +13,7 @@ import { holdTurns } from './preview/pictureTurns';
 import { useReducedMotionFor } from '../../hooks/useReducedMotionFor';
 import VisualizerErrorBoundary from './VisualizerErrorBoundary';
 import { isAndroidVisualizerUnavailable } from '../../android/visualizerSupport';
+import { isAndroidCar } from '../../android/nativeBridge';
 
 interface VisualizerRendererProps extends VisualizerSharedProps {
     mode: VisualizerMode;
@@ -46,7 +47,8 @@ const VisualizerRenderer: React.FC<VisualizerRendererProps> = ({ mode, animateSt
     // A switch cuts where the host does not animate, in static mode, and where the user reduces
     // interface motion (the app's own setting, not the system's).
     const reducedMotion = useReducedMotionFor('uiMicroMotion');
-    const transition = animateStyleSwitch && !resolvedProps.staticMode && !reducedMotion ? softFocus : null;
+    // 车机随机换曲不叠加两套歌词／背景和全屏模糊，AI 配色仍更新当前实例；桌面保留原转场。
+    const transition = animateStyleSwitch && !isAndroidCar() && !resolvedProps.staticMode && !reducedMotion ? softFocus : null;
     // The styles while a switch waits for the new one's first frame and plays: kept here, so a background
     // change made with the switch knows it waits too.
     const styleSwitch = useStyleSwitch(shownMode, transition);
