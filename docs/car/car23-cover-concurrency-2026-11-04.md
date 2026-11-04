@@ -30,3 +30,10 @@
 - 本机性能设置未触发原生启动偏好写入，未更改登录、歌曲缓存或 AI 配置；未进行真实账号或模型请求测试。
 - APK 大小 21,096,320 字节，SHA256：`1f6efd136a16e391b375b25ac154c351c3ef30dc0d49c53d18ebf6eb7d6c3c40`。
 - 包名保持 `io.github.weisun23.foliacar`，versionCode 23，minSdk24、targetSdk36；v2 测试证书 SHA256 保持 `c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`。
+
+## 发布回执
+
+- 代码提交与 tag 均为 `40cab53aeb740e844db40d68b5293d3c71e19f65`，继续只用 main 分支。
+- [私有测试 Release v0.7.23-car.23](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.23)，ID `433682300`，已发布、prerelease=true，未设为正式 latest。
+- 服务端 APK 字节数和 SHA256 均与上述本地结果一致；SHA256 附件 100 字节，其文件哈希为 `7bf641f8c09129e22a419b4dca99d4deba6a269cd830806fa2fe84499a639f2f`。
+- README 安装入口已更新，保留 car.22 及既有版本。回执提交仅改文档，安装包对应上述代码提交。
