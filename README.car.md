@@ -17,6 +17,8 @@
 
 ## 当前状态
 
+car.25依据真实横竖屏操作清理不作用于原生播放的设备/音效/增益和桌面布局选项，保留有效歌词光晕兼容配置。缓存页统一原生音频容量，全部清缓存不再删除整库；优化播放面板触控、浮名竖屏追踪和搜索遮挡时停绘。实测覆盖与边界见 [car.25体验记录](docs/car/car25-experience-audit-2026-11-05.md)。
+
 car.24逐项修复旧核歌词尺寸、莫奈零高、云阶首帧、跨歌行号／排版缓存、暂停绘制与样式菜单边界，并完善 QQ 中途失败后的有界恢复。保留全部样式与随机／AI配色；验证范围和限制见 [car.24记录](docs/car/car24-lyrics-recovery-2026-11-05.md)。
 
 car.23在设置→车机与诊断中增加“同时加载封面数量”，范围1～16、默认2，保存后重开保留；每帧仍最多启动／更新2张。高并发可能增加处理与内存压力，不保证更流畅，见 [car.23记录](docs/car/car23-cover-concurrency-2026-11-04.md)。
@@ -59,7 +61,7 @@ car.7 补测确认的搜索覆盖层缺失、暂停／结束后重新选歌只�
 
 ## 安装与使用
 
-本轮安装包：[car.24 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.24)，保留car.23及既有对照包。私有下载需有权限GitHub账号，附件含APK及SHA256，同签名可覆盖安装。未自动再删其他版本；旧归档见 [记录](docs/car/release-archive-2026-10-31.md)。
+本轮安装包：[car.25 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.25)，保留car.24及既有对照包。私有下载需有权限GitHub账号，附件含APK及SHA256，同签名可覆盖安装。未自动再删其他版本；旧归档见 [记录](docs/car/release-archive-2026-10-31.md)。
 
 car.4 保留原生启动诊断：若仍无法启动，可在诊断页读取实际 Android／WebView 信息。不要把尚未取得的实车信息推定为模拟器版本。
 
