@@ -63,4 +63,4 @@
 - 样式列表末项 still 底边 581px，低于 WebView 可见底边 648px，命中测试及实际 Android 点按激活均通过。
 - 使用现有 QQ 会话，通过应用搜索公共童谣并播放真实 QQ 来源，原生时钟从 0 前进至 7.643 秒且无错误。该样本实际音频时长 30.04 秒，不用它宣称会员整曲、实际网络传输字节数或中途断流恢复通过。中途恢复的故障注入证据仍来自前述 TypeScript／Native 边界替身测试；实车最初断流原因仍需受控复现。
 - 验证后播放与 playWhenReady 均为 false，恢复模拟器的经典样式、随机关闭和原循环偏好，停止模拟器并确认诊断转发无残留。
-- 最终 APK：21,785,006 字节；SHA256 `f2f34a91a019a0133b5375daaf310c6ffd86d6c16c4be04cfdf7febc8ee50d93`。包名 `io.github.weisun23.foliacar`、versionCode 24、minSdk24／targetSdk36，v2 测试证书 SHA256 仍为 `c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`，可覆盖旧包。
+- 包名 `io.github.weisun23.foliacar`、versionCode 24、minSdk24／targetSdk36，v2 测试证书 SHA256 仍为 `c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`，可覆盖旧包。发布构建在源码提交后生成，包内编译标识与 tag 一致；具体大小和 SHA256 在随后独立的发布回执记录，不把预提交验证包当发布附件。
