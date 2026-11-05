@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { isGridLibraryActive, useIsGridLibraryActive } from '../../../../library/app/gridLibraryActive';
-import { COMMAND_PALETTE_COMMANDS } from '../../../command-palette/commandRegistry';
+import { COMMAND_PALETTE_COMMANDS, getAvailableCommandPaletteCommands } from '../../../command-palette/commandRegistry';
 import { getCommandTitle } from '../../../command-palette/commandText';
 import { useInteractionSettingsStore } from '../../../../stores/useInteractionSettingsStore';
 import { useSettingsModalStore } from '../../../../stores/useSettingsModalStore';
@@ -34,10 +34,14 @@ const InteractionPage: React.FC = () => {
     })));
 
     // The titles of the whole registry, resolved once per language: every pick list here reads them.
-    const commands = useMemo(() => COMMAND_PALETTE_COMMANDS.map(command => ({
-        value: command.id,
-        label: getCommandTitle(command, t),
-    })), [t]);
+    // 不传当前界面上下文，只排除平台不可用和隐藏命令，保留尚未进入对应界面的可固定动作。
+    const commands = useMemo(() => {
+        const available = getAvailableCommandPaletteCommands();
+        // 本机不可用的旧选项只在原槽位显示名称，不丢失保存值，也不在其他槽位新增入口。
+        const saved = COMMAND_PALETTE_COMMANDS.filter(command => pinnedCommandIds.includes(command.id)
+            && !available.some(candidate => candidate.id === command.id));
+        return [...available, ...saved].map(command => ({ value: command.id, label: getCommandTitle(command, t) }));
+    }, [pinnedCommandIds, t]);
     return (
         <>
             <Group def={PALETTE}>

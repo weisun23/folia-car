@@ -138,38 +138,41 @@ const PlayerPage: React.FC = () => {
             </Group>
 
             <Group def={BAR}>
-                <Row option={O.autoHide} note={t('options.autoHidePlayerChromeDesc')}>
-                    <Toggle checked={chrome.autoHide} onChange={chrome.setAutoHide} />
-                </Row>
-                <Reveal when={chrome.autoHide}>
-                    <Row sub option={O.autoHideCursor} note={t('options.autoHideCursorWithPlayerChromeDesc')}>
-                        <Toggle checked={chrome.autoHideCursor} onChange={chrome.setAutoHideCursor} />
+                {/* 触控不需要鼠标选项；车机空闲控制与固定两行布局不使用桌面自动隐藏和位置偏好。 */}
+                {!isAndroidCar() && <>
+                    <Row option={O.autoHide} note={t('options.autoHidePlayerChromeDesc')}>
+                        <Toggle checked={chrome.autoHide} onChange={chrome.setAutoHide} />
                     </Row>
-                </Reveal>
-                <Row option={O.idleCursorHide} note={t('options.hideCursorWhenIdleDesc')}>
-                    <Toggle checked={chrome.hideCursorWhenIdle} onChange={chrome.setHideCursorWhenIdle} />
-                </Row>
-                <Row option={O.barOffset} note={t('options.playerBottomBarOffsetDesc')}>
-                    <Button
-                        icon={RotateCcw}
-                        tip={t('options.playerBottomBarReset')}
-                        onClick={() => applyBarOffset(PLAYER_BOTTOM_BAR_BASE_OFFSET_PX)}
-                        disabled={chrome.barOffset === PLAYER_BOTTOM_BAR_BASE_OFFSET_PX}
+                    <Reveal when={chrome.autoHide}>
+                        <Row sub option={O.autoHideCursor} note={t('options.autoHideCursorWithPlayerChromeDesc')}>
+                            <Toggle checked={chrome.autoHideCursor} onChange={chrome.setAutoHideCursor} />
+                        </Row>
+                    </Reveal>
+                    <Row option={O.idleCursorHide} note={t('options.hideCursorWhenIdleDesc')}>
+                        <Toggle checked={chrome.hideCursorWhenIdle} onChange={chrome.setHideCursorWhenIdle} />
+                    </Row>
+                    <Row option={O.barOffset} note={t('options.playerBottomBarOffsetDesc')}>
+                        <Button
+                            icon={RotateCcw}
+                            tip={t('options.playerBottomBarReset')}
+                            onClick={() => applyBarOffset(PLAYER_BOTTOM_BAR_BASE_OFFSET_PX)}
+                            disabled={chrome.barOffset === PLAYER_BOTTOM_BAR_BASE_OFFSET_PX}
+                        />
+                        <Slider
+                            value={chrome.barOffset}
+                            min={PLAYER_BOTTOM_BAR_BASE_OFFSET_PX}
+                            max={maxBarOffset}
+                            onChange={applyBarOffset}
+                            format={value => `${value}px`}
+                        />
+                    </Row>
+                    <Row
+                        option={O.barReposition}
+                        hint={canReposition ? undefined : t('options.playerBottomBarRepositionUnavailable')}
+                        onClick={requestPositioning}
+                        disabled={!canReposition}
                     />
-                    <Slider
-                        value={chrome.barOffset}
-                        min={PLAYER_BOTTOM_BAR_BASE_OFFSET_PX}
-                        max={maxBarOffset}
-                        onChange={applyBarOffset}
-                        format={value => `${value}px`}
-                    />
-                </Row>
-                <Row
-                    option={O.barReposition}
-                    hint={canReposition ? undefined : t('options.playerBottomBarRepositionUnavailable')}
-                    onClick={requestPositioning}
-                    disabled={!canReposition}
-                />
+                </>}
                 <Row option={O.controlSlots} note={t('options.playerControlSlotsDesc')}>
                     <Select
                         name={t('options.playerControlSlotPrimary')}
@@ -220,9 +223,9 @@ const PlayerPage: React.FC = () => {
             </Group>
 
             <FoldedGroup def={PLAYER_UI}>
-                <Row option={O.hideProgressBar} note={t('options.labHidePlayerUiDesc')}>
+                {!isAndroidCar() && <Row option={O.hideProgressBar} note={t('options.labHidePlayerUiDesc')}>
                     <Toggle checked={chrome.hideProgressBar} onChange={chrome.setHideProgressBar} />
-                </Row>
+                </Row>}
                 <Row option={O.hideSubtitle} hint={t('options.hidePlayerTranslationSubtitleDesc')}>
                     <Toggle checked={hideSubtitle} onChange={setHideSubtitle} />
                 </Row>
@@ -232,9 +235,9 @@ const PlayerPage: React.FC = () => {
                 <Row option={O.alwaysBackButton} hint={t('options.alwaysShowPlayerBackButtonDesc')}>
                     <Toggle checked={chrome.alwaysBackButton} onChange={chrome.setAlwaysBackButton} />
                 </Row>
-                <Row option={O.alwaysTrackSwitch} note={t('options.alwaysShowTrackSwitchButtonsDesc')}>
+                {!isAndroidCar() && <Row option={O.alwaysTrackSwitch} note={t('options.alwaysShowTrackSwitchButtonsDesc')}>
                     <Toggle checked={chrome.alwaysTrackSwitch} onChange={chrome.setAlwaysTrackSwitch} />
-                </Row>
+                </Row>}
                 {isElectron && (
                     <Row option={O.headerBlur} hint={t('options.playerHeaderBlurDesc')}>
                         <Toggle checked={chrome.headerBlur} onChange={chrome.setHeaderBlur} />

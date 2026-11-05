@@ -22,7 +22,8 @@ export const fmModeCommand: CommandPaletteCommand = defineCommand({
     icon: Radio,
     surface: fmModeSurface,
     requiresInput: true,
-    isAvailable: context => context?.playback.isPersonalFmModeSupported ?? false,
+    // 固定命令配置没有当前平台上下文；真正打开命令面板时仍按音源能力过滤。
+    isAvailable: context => context?.playback.isPersonalFmModeSupported ?? true,
     placeholder: context => context.shared.t('commandPalette.fmModeFilterPlaceholder', 'Type to filter modes and scenes'),
     getPreview: (_input, context) => getPersonalFmSelectionLabel(context.playback.personalFmSelection, context.shared.t, context.playback.personalFmCatalog),
     execute: () => false,

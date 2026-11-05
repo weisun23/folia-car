@@ -1,4 +1,5 @@
 import React from 'react';
+import { isAndroidCar } from '../../../../android/nativeBridge';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { MOTION_SURFACE_IDS, useMotionSettingsStore, type MotionSurfaceId } from '../../../../stores/useMotionSettingsStore';
@@ -26,14 +27,16 @@ const O = {
     frameRate: option(PERFORMANCE, 'visualizerFrameRate', 'options.visualizerFrameRate'),
     frameRateValue: option(PERFORMANCE, 'visualizerFrameRateValue', 'options.visualizerFrameRateValue'),
 
-    glowFix: option(PERFORMANCE, 'glowBlurQuantize', 'options.glowBlurQuantize'),
+    // 光晕绘制兼容策略在 Android 同样生效，名称不再暗示只有 Linux 才可使用。
+    glowFix: option(PERFORMANCE, 'glowBlurQuantize', isAndroidCar() ? 'options.glowBlurQuantizeCar' : 'options.glowBlurQuantize'),
 
     followSystem: option(MOTION, 'reduceMotionFollowSystem', 'options.reduceMotionFollowSystem'),
 };
 
 /** One row per part of the interface whose motion can be reduced, in the store's order. */
 const SURFACE_ROWS: Record<MotionSurfaceId, { option: SettingsOptionDef; hintKey: string }> = {
-    transitionOverlay: { option: option(MOTION, 'reduceMotionTransitionOverlay', 'options.reduceMotionTransitionOverlay'), hintKey: 'options.reduceMotionTransitionOverlayDesc' },
+    // 车机已移除 Automix 转场，保留存储兼容但不再提供无消费者的开关。
+    transitionOverlay: { option: option(MOTION, 'reduceMotionTransitionOverlay', 'options.reduceMotionTransitionOverlay', { available: () => !isAndroidCar() }), hintKey: 'options.reduceMotionTransitionOverlayDesc' },
     collectionMorph: { option: option(MOTION, 'reduceMotionCollectionMorph', 'options.reduceMotionCollectionMorph'), hintKey: 'options.reduceMotionCollectionMorphDesc' },
     uiMicroMotion: { option: option(MOTION, 'reduceMotionUiMicroMotion', 'options.reduceMotionUiMicroMotion'), hintKey: 'options.reduceMotionUiMicroMotionDesc' },
     settingsScroll: { option: option(MOTION, 'reduceMotionSettingsScroll', 'options.reduceMotionSettingsScroll'), hintKey: 'options.reduceMotionSettingsScrollDesc' },
@@ -105,7 +108,7 @@ const GraphicsPage: React.FC = () => {
                     hint={(
                         <>
                             {t('options.glowBlurQuantizeDesc')}{' '}
-                            <Link href={CHROMIUM_FD_EXHAUSTION_DOCS_URL}>{t('options.glowBlurQuantizeDocs')}</Link>
+                            {!isAndroidCar() && <Link href={CHROMIUM_FD_EXHAUSTION_DOCS_URL}>{t('options.glowBlurQuantizeDocs')}</Link>}
                         </>
                     )}
                 >
@@ -122,7 +125,7 @@ const GraphicsPage: React.FC = () => {
                 <Reveal when={motion.followSystem && motion.systemPrefers}>
                     <Row sub notice={t('options.reduceMotionForcedNotice')} />
                 </Reveal>
-                {MOTION_SURFACE_IDS.map(surface => (
+                {MOTION_SURFACE_IDS.filter(surface => SURFACE_ROWS[surface].option.available?.() !== false).map(surface => (
                     <Row key={surface} option={SURFACE_ROWS[surface].option} hint={t(SURFACE_ROWS[surface].hintKey)}>
                         <Toggle checked={motion.surfaces[surface]} onChange={enabled => motion.setSurface(surface, enabled)} />
                     </Row>

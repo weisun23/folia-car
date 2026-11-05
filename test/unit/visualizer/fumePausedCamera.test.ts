@@ -12,6 +12,8 @@ import { useFumeCanvasStage } from '../../../src/components/visualizer/fume/useF
 import { drawFumeLiveBlock } from '../../../src/components/visualizer/fume/fumeCanvasText';
 
 // 保留真实相机与屏幕裁剪，仅替换实际栅格绘制，验证暂停单帧能把当前打印句放入画面。
+const platform = vi.hoisted(() => ({ android: false }));
+vi.mock('../../../src/android/nativeBridge', () => ({ isAndroidCar: () => platform.android }));
 vi.mock('../../../src/components/visualizer/fume/fumeCanvasText', () => ({ drawFumeLiveBlock: vi.fn(), createStaticBlockSnapshot: () => null }));
 vi.mock('../../../src/components/visualizer/fume/FumeBackground', () => ({ drawFumeBackground: vi.fn() }));
 vi.mock('../../../src/utils/glowBlurQuantize', () => ({ isGlowBlurQuantized: () => false }));
@@ -21,6 +23,7 @@ const context: Pick<CanvasRenderingContext2D, 'setTransform' | 'clearRect' | 'sa
     setTransform: vi.fn(), clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(), drawImage: vi.fn(), globalAlpha: 1,
 };
 beforeEach(() => {
+    platform.android = false;
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     // 只替换本 hook 实际消费的 2D 重载，并明确列出绘制桩提供的接口。
     const canvasPrototype: { getContext(contextId: '2d'): CanvasRenderingContext2D | null } = HTMLCanvasElement.prototype;
@@ -79,6 +82,76 @@ const mount = async (scene: FumeStageScene, driver: FumeStageDriver, paused: boo
 };
 
 describe('Fume 暂停单帧相机', () => {
+    it.each(['stepped', 'smooth'] as const)('Android 竖屏长行在句末停止过滚并保留原字号（%s）', async cameraTrackingMode => {
+        platform.android = true;
+        const { block, scene, driver } = fixture();
+        scene.viewport = { width: 412, height: 843 };
+        scene.cameraTrackingMode = cameraTrackingMode;
+        driver.currentTime.set(4);
+        await mount(scene, driver, true);
+        const camera = driver.cameraState.camera;
+        const right = 206 + (block.x + block.renderLines[0].width - camera.x) * camera.scale;
+        // 原来末字停在 x=206，左半行已越界，右半屏仍为空白。
+        expect(right).toBeGreaterThan(370);
+        expect(right).toBeLessThanOrEqual(396);
+        expect(camera.scale).toBe(1.28);
+        expect(window.requestAnimationFrame).not.toHaveBeenCalled();
+    });
+
+    it.each([2, 4])('Android 竖屏可容纳的短行在时间 %s 保持整行可见', async time => {
+        platform.android = true;
+        const { block, scene, driver } = fixture();
+        block.width = 200;
+        block.renderLines[0].width = 200;
+        block.prepared.widths[0] = 200;
+        block.prepared.breakableFitAdvances[0] = block.graphemes.map(() => 20);
+        block.renderLines[0].glyphOffsets = block.graphemes.map((_, index) => index * 20);
+        scene.viewport = { width: 412, height: 843 };
+        driver.currentTime.set(time);
+        await mount(scene, driver, true);
+        const camera = driver.cameraState.camera;
+        const left = 206 + (block.x - camera.x) * camera.scale;
+        const right = left + block.renderLines[0].width * camera.scale;
+        expect(left).toBeGreaterThanOrEqual(16);
+        expect(right).toBeLessThanOrEqual(396);
+        expect(camera.scale).toBe(1.28);
+    });
+
+    it.each([[false, 412, 843], [true, 1024, 552]] as const)('Web/横屏保留原有末字焦点（Android=%s，%s×%s）', async (android, width, height) => {
+        platform.android = android;
+        const { scene, driver } = fixture();
+        scene.viewport = { width, height };
+        driver.currentTime.set(4);
+        await mount(scene, driver, true);
+        expect(driver.cameraState.camera.x).toBe(500);
+    });
+
+    it('Android 竖屏按当前换行后的边界约束，并保留漂浮和总览', async () => {
+        platform.android = true;
+        const { block, scene, driver } = fixture(false);
+        const firstRow = block.renderLines[0];
+        firstRow.end = 5;
+        firstRow.width = 200;
+        firstRow.graphemes = block.graphemes.slice(0, 5);
+        firstRow.glyphOffsets = [0, 40, 80, 120, 160];
+        block.renderLines.push({ ...firstRow, id: 'second-row', start: 5, end: 10, left: 80, top: 50 });
+        scene.viewport = { width: 412, height: 843 };
+        driver.currentTime.set(4);
+        await mount(scene, driver, true);
+        const camera = driver.cameraState.camera;
+        const left = 206 + (block.x + 80 - camera.x) * camera.scale;
+        expect(left).toBeGreaterThanOrEqual(16);
+        expect(left + 200 * camera.scale).toBeLessThanOrEqual(396);
+        expect(camera.y).not.toBe(175);
+        scene.overviewCamera = { x: 800, y: 700, scale: 0.4 };
+        scene.overviewStartTime = 8;
+        driver.currentTime.set(10);
+        await act(async () => root!.render(React.createElement(Stage, { scene: { ...scene }, driver, paused: true })));
+        expect(driver.cameraState.camera.scale).toBeCloseTo(0.4, 2);
+        expect(driver.cameraState.camera.x).toBeGreaterThan(700);
+        expect(window.requestAnimationFrame).not.toHaveBeenCalled();
+    });
+
     it.each([true, false])('暂停3秒挂载即绘制当前句且不靠续帧收敛（静态背景=%s）', async staticMode => {
         const { block, scene, driver } = fixture(staticMode);
         await mount(scene, driver, true);

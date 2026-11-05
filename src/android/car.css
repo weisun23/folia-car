@@ -126,6 +126,8 @@ html[data-folia-car='true'] .st-window input[type='url'],
 html[data-folia-car='true'] .st-window input[type='search'] { min-height: 48px; }
 html[data-folia-car='true'] .st-number-field input { min-height: 0 !important; }
 html[data-folia-car='true'] .st-window aside button { min-height: 48px !important; }
+/* 搜索框外层与48px输入同高，避免输入和清空按钮越过上边界。 */
+html[data-folia-car='true'] [data-car-settings-search] { height: 48px !important; }
 /* 工作窗口与主内容共用导航及系统栏可见区，避免左列和返回按钮落入根裁切区。 */
 html[data-folia-car='true'] [data-car-window-overlay] { max-width: 100%; max-height: 100%; }
 html[data-folia-car='true'] [data-car-settings-window] { max-width: 100% !important; max-height: 100% !important; }
@@ -181,6 +183,10 @@ html[data-folia-car='true'] [data-car-preview-source] { margin-right: 16px; }
 /* 播放详情分段控件保留4px内边距，Tooltip外框也需容纳48px按钮，避免图标选项重叠。 */
 html[data-folia-car='true'] [data-car-panel-segments] { height: 52px !important; min-height: 52px !important; }
 html[data-folia-car='true'] [data-car-panel-segments] > span { min-width: 48px !important; }
+/* 音量滑块扩大命中区，轨道/圆点仍保持原来细线比例。 */
+html[data-folia-car='true'] [data-car-panel-slider] { height: 48px !important; }
+html[data-folia-car='true'] [data-car-panel-slider] > span:first-child { top: 22px !important; }
+html[data-folia-car='true'] [data-car-panel-slider] > span:last-child { top: 16px !important; }
 @media (min-width: 600px) {
     /* Android降层工具类带ID权重，布局声明需要显式优先，不能依赖源码顺序。 */
     html[data-folia-car='true'] [data-car-settings-window] {

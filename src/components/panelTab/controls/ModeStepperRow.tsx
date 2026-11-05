@@ -4,6 +4,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import QuickEffectPicker from '../QuickEffectPicker';
 import type { PictureState } from '../../modal/settings/kit';
 import { kitTransition, useKitReducedMotion } from '../../modal/settings/kit/motion';
+import { isAndroidCar } from '../../../android/nativeBridge';
 
 // src/components/panelTab/controls/ModeStepperRow.tsx
 // 「‹ 字形 说明/当前模式⌄ 主参数 ›」一行，其余参数放在下面一行、靠右和右端箭头对齐。箭头直接换到相邻模式，
@@ -55,6 +56,7 @@ const ModeStepperRow = <Value extends string>({
     onOpenChange,
 }: ModeStepperRowProps<Value>) => {
     const canStep = options.length > 1;
+    const isCar = isAndroidCar();
     const reduced = useKitReducedMotion();
     const triggerRef = useRef<HTMLButtonElement>(null);
     // 0 表示不是箭头触发的（从小图里选或外部改），此时只淡入不滑动。
@@ -71,6 +73,7 @@ const ModeStepperRow = <Value extends string>({
     const renderStepButton = (direction: -1 | 1) => (
         <motion.button
             type="button"
+            data-car-touch-target={isCar ? '' : undefined}
             onClick={() => {
                 setStepDirection(direction);
                 onStep(direction);
@@ -85,7 +88,8 @@ const ModeStepperRow = <Value extends string>({
         </motion.button>
     );
 
-    const hasParams = params !== null && params !== undefined && params !== false;
+    // 车机步进按钮需要48px；主参数移到已有参数行，避免挤掉样式名称。
+    const hasParams = (params !== null && params !== undefined && params !== false) || (isCar && Boolean(aside));
 
     return (
         <div className="py-1">
@@ -122,7 +126,7 @@ const ModeStepperRow = <Value extends string>({
                     </motion.span>
                 </button>
 
-                {aside && (
+                {aside && !isCar && (
                     <motion.div
                         key={`${value}-aside`}
                         initial={{ opacity: 0 }}
@@ -156,6 +160,7 @@ const ModeStepperRow = <Value extends string>({
                             transition={kitTransition('move', reduced)}
                             className="flex min-h-7 flex-wrap items-center justify-end gap-1.5 pt-1"
                         >
+                            {isCar && aside}
                             {params}
                         </motion.div>
                     </motion.div>

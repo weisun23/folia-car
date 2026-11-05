@@ -28,7 +28,7 @@ export const navigationCommands: CommandPaletteCommand[] = [
     {
         ...createHomeTabCommand('explore', 'Open explore', 'Open explore tab', ['explore', 'discover', 'recommendations', '探索', '推荐']),
         // Only a provider with a recommendation page of its own has the tab.
-        isAvailable: () => omni.getActiveCapabilities().explore === true,
+        isAvailable: context => !context || omni.getActiveCapabilities().explore === true,
     },
 
     ];

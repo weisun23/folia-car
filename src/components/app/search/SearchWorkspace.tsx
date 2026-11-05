@@ -13,6 +13,7 @@ import SearchResultsList from './SearchResultsList';
 import { useCollectionNavigationStore } from '../../../stores/useCollectionNavigationStore';
 import { useOnlineProviderAccountStore } from '../../../stores/useOnlineProviderAccountStore';
 import { omni } from '../../../services/onlineMusic/omni';
+import { isAndroidCar } from '../../../android/nativeBridge';
 
 // src/components/app/search/SearchWorkspace.tsx
 
@@ -47,6 +48,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
     resolveTrackDisplay,
 }) => {
     const { t } = useTranslation();
+    const isCar = isAndroidCar();
     const {
         searchQuery,
         searchSourceTab,
@@ -110,8 +112,8 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                     }`}
                     style={{
                         color: theme.primaryColor,
-                        backgroundColor: isDaylight ? 'rgba(250,250,250,0.96)' : 'rgba(8,8,10,0.94)',
-                        backdropFilter: 'blur(24px)',
+                        backgroundColor: isCar ? theme.backgroundColor : isDaylight ? 'rgba(250,250,250,0.96)' : 'rgba(8,8,10,0.94)',
+                        backdropFilter: isCar ? 'none' : 'blur(24px)',
                     }}
                 >
                     <header className="mx-auto flex w-full max-w-5xl shrink-0 flex-col gap-3">
@@ -134,12 +136,15 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                                     value={searchQuery}
                                     onChange={event => setSearchQuery(event.target.value)}
                                     placeholder={t('search.placeholder')}
+                                    aria-label={t('search.placeholder')}
+                                    enterKeyHint="search"
                                     className="w-full bg-transparent py-3.5 pl-11 pr-4 text-sm outline-none"
                                     autoFocus
                                 />
                             </form>
                             <button
                                 type="button"
+                                data-car-touch-target
                                 onClick={onClose}
                                 className={`rounded-full p-3 ${
                                     isDaylight ? 'bg-black/5 hover:bg-black/10' : 'bg-white/10 hover:bg-white/15'
@@ -190,6 +195,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                                 <p>{t('search.error')}</p>
                                 <button
                                     type="button"
+                                    data-car-touch-target
                                     onClick={() => onSubmitSearch()}
                                     className="rounded-full border border-current/15 px-4 py-2 text-sm"
                                 >
@@ -198,7 +204,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                             </div>
                         ) : results.length === 0 ? (
                             <div className="flex h-full items-center justify-center text-sm opacity-50">
-                                {t('home.noResults')}
+                                {t(searchResults === null || !searchQuery.trim() ? 'search.placeholder' : 'home.noResults')}
                             </div>
                         ) : (
                             <div className="flex h-full flex-col">
@@ -219,6 +225,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                                         <span className="opacity-60">{t('search.error')}</span>
                                         <button
                                             type="button"
+                                            data-car-touch-target
                                             disabled={isLoadingMore}
                                             onClick={onLoadMore}
                                             className="rounded-full border border-current/15 px-4 py-2 disabled:opacity-50"
@@ -230,6 +237,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                                     <div className="flex shrink-0 justify-center py-3">
                                         <button
                                             type="button"
+                                            data-car-touch-target
                                             disabled={isLoadingMore}
                                             onClick={onLoadMore}
                                             className={`rounded-full border px-5 py-2 text-sm disabled:opacity-50 ${

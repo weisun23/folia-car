@@ -1634,7 +1634,11 @@ export default function App() {
         settingsDialog,
     });
 
+    const hasOpenCollection = useCollectionNavigationStore(state => Boolean(state.snapshot?.stack.length));
+    // 搜索会话会保留给返回使用；集合详情和播放器在前台时不视为被搜索覆盖。
+    const isAndroidSearchForeground = isAndroidCar() && currentView === 'home' && isSearchOpen && !hasOpenCollection;
     const { shouldKeepHomeMounted, shouldShowHomeSurface, shouldRevealHomeSurface } = buildHomeSurfacePresentation({
+        isSearchOpen: isAndroidSearchForeground,
         currentView,
         isSettingsModalOpen,
         isPanelOpen,
@@ -1921,7 +1925,7 @@ export default function App() {
             >
                 <PlayerBottomBarLayoutContext.Provider value={currentView === 'player'}>
                     {/* 设置含自己的大预览；卸载被遮住的主场景，播放与歌词时钟仍由上层持有。首页继续保留背景。 */}
-                    {!isSettingsModalOpen && <VisualizerRenderer {...visualizerRendererModel} animateStyleSwitch />}
+                    {!isSettingsModalOpen && !isAndroidSearchForeground && <VisualizerRenderer {...visualizerRendererModel} animateStyleSwitch />}
                 </PlayerBottomBarLayoutContext.Provider>
             </div>
 

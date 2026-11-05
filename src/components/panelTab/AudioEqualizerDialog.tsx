@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { isAndroidCar } from '../../android/nativeBridge';
 import { useTranslation } from 'react-i18next';
 import {
     AUDIO_EQUALIZER_CUSTOM_SLOT_IDS,
@@ -33,7 +34,8 @@ const PRESET_IDS: AudioEqualizerModeId[] = [...AUDIO_SOUND_PRESET_IDS, ...AUDIO_
 const AudioEqualizerDialog: React.FC<AudioEqualizerDialogProps> = ({ isDaylight }) => {
     const { t } = useTranslation();
     const ownSettings = useAudioSettingsStore(state => state.audioEqualizerSettings);
-    const isOpen = useAudioSettingsStore(state => state.isAudioEqualizerOpen);
+    // 原生音频没有接入这套 Web Audio 效果链，旧的打开状态也不能展示无效面板。
+    const isOpen = useAudioSettingsStore(state => !isAndroidCar() && state.isAudioEqualizerOpen);
     const close = useAudioSettingsStore(state => state.closeAudioEqualizer);
     const commitSettings = useAudioSettingsStore(state => state.handleSetAudioEqualizerSettings);
     const commitEnabled = useAudioSettingsStore(state => state.handleSetAudioEqualizerEnabled);

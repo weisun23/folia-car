@@ -72,7 +72,7 @@ export const SettingsSideList: React.FC<SettingsSideListProps> = ({
 
     return (
         <aside className={`flex min-h-0 min-w-0 shrink-0 flex-col border-[var(--st-line)] bg-[var(--st-side)] ${isWide ? 'border-r px-2.5 pb-2.5 pt-3.5' : 'border-b px-3 pb-2 pt-3'}`}>
-            <label className="flex h-8 shrink-0 items-center gap-2 rounded-lg border border-transparent bg-[var(--st-fill)] px-2.5 text-[color:var(--st-t3)] transition-colors focus-within:border-[var(--st-line2)]">
+            <label data-car-settings-search className="flex h-8 shrink-0 items-center gap-2 rounded-lg border border-transparent bg-[var(--st-fill)] px-2.5 text-[color:var(--st-t3)] transition-colors focus-within:border-[var(--st-line2)]">
                 <Search size={14} className="shrink-0" />
                 <input
                     type="search"

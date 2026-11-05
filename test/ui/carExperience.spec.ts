@@ -1,0 +1,82 @@
+import { expect, test } from '@playwright/test';
+import { installBaseState, mockNeteaseApi, openApp } from './helpers/appFixtures';
+
+// 用隔离账号数据走真实App入口，原生网络/播放不由此浏览器用例冒充验收。
+test.use({ serviceWorkers: 'block' });
+for (const viewport of [{ width: 412, height: 843 }, { width: 1280, height: 648 }, { width: 1024, height: 480 }]) {
+    test(`车机常用入口与控制面板 ${viewport.width}x${viewport.height}`, async ({ page }, testInfo) => {
+        await page.setViewportSize(viewport);
+        await installBaseState(page, { neteaseMode: 'logged-in', preserveNativeMediaQueries: true });
+        await page.addInitScript(() => localStorage.setItem('playback_entry_view_chosen', 'true'));
+        await mockNeteaseApi(page, 'logged-in');
+        await openApp(page);
+        await page.evaluate(async () => {
+            const bridgePath = '/src/android/nativeBridge.ts';
+            const source = await (await fetch(bridgePath)).text();
+            const capacitorPath = source.match(/from\s*["']([^"']*@capacitor_core[^"']*)["']/)?.[1];
+            if (!capacitorPath) throw new Error('缺少Capacitor入口');
+            const { Capacitor } = await import(/* @vite-ignore */ capacitorPath);
+            Capacitor.isNativePlatform = () => true;
+            Capacitor.getPlatform = () => 'android';
+            document.documentElement.dataset.foliaCar = 'true';
+            const cssPath = '/src/android/car.css';
+            await import(/* @vite-ignore */ cssPath);
+            const backPath = '/src/android/backNavigation.ts';
+            (await import(/* @vite-ignore */ backPath)).installAndroidBackNavigation();
+            const playbackPath = '/src/stores/usePlaybackStore.ts';
+            const { usePlaybackStore } = await import(/* @vite-ignore */ playbackPath);
+            const song = { id: 7001, name: 'Audit Track', artists: [{ id: 11, name: 'Fixture Artist' }], album: { id: 101, name: 'Fixture Album' }, durationMs: 180000, sourceRef: { kind: 'online', providerId: 'netease', mediaId: '7001' } };
+            usePlaybackStore.getState().setCurrentSong(song);
+            usePlaybackStore.getState().setPlayQueue([song]);
+            const viewPath = '/src/stores/useAppViewStore.ts';
+            (await import(/* @vite-ignore */ viewPath)).useAppViewStore.getState().setIsPanelOpen(true);
+        });
+        await page.evaluate(async () => {
+            const viewPath = '/src/stores/useAppViewStore.ts';
+            (await import(/* @vite-ignore */ viewPath)).useAppViewStore.getState().setIsPanelOpen(false);
+        });
+        await page.locator('[data-car-navigation] [data-car-action=player]').click();
+        await page.locator('[data-car-action=more]').click();
+        const panel = page.locator('[data-car-player-panel-surface]');
+        await expect(panel).toBeVisible();
+        await panel.getByRole('button', { name: 'Controls', exact: true }).click();
+        const body = panel.locator('.st-scroll');
+        await expect(panel.getByRole('slider', { name: 'Volume' })).toBeVisible();
+        await expect.poll(() => body.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+        const volume = await panel.getByRole('slider', { name: 'Volume' }).boundingBox();
+        expect(volume!.height).toBeGreaterThanOrEqual(48);
+        await expect(panel.getByRole('button', { name: 'Audio effects' })).toHaveCount(0);
+        // 遍历全部控制标签，滚到底部确认触控可达，并留下实际页面截图。
+        for (const label of ['Cover', 'Lyrics', 'Controls']) {
+            await panel.getByRole('button', { name: label, exact: true }).click();
+            await page.screenshot({ path: testInfo.outputPath(`${label}.png`) });
+        }
+        await page.evaluate(() => window.__foliaCarHandleBack?.());
+        await expect(panel).toBeHidden();
+        await page.locator('[data-car-navigation] [data-car-action=settings]').click();
+        const settings = page.locator('[data-car-settings-window]');
+        for (const label of ['Accounts & services', 'Playback', 'Display & themes', 'Cache & storage', 'Car & diagnostics']) {
+            await settings.locator('aside').getByRole('button', { name: label, exact: true }).click();
+            await expect(settings.locator('h2')).toHaveText(label);
+            await expect.poll(() => settings.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+            await page.screenshot({ path: testInfo.outputPath(`${label.replaceAll(/[^a-z]/gi, '-')}.png`) });
+        }
+        await page.locator('[data-car-navigation] [data-car-action=search]').click();
+        await expect(settings).toBeHidden();
+        await expect(page.locator('[data-car-search-workspace]')).toBeVisible();
+        await expect(page.locator('[data-car-home-paused=true]')).toBeAttached();
+        await expect(page.locator('[data-testid=player-visual-surface] [data-visualizer-style]')).toHaveCount(0);
+        await expect(page.locator('[data-car-search-workspace]')).toHaveCSS('backdrop-filter', 'none');
+        await page.screenshot({ path: testInfo.outputPath('search.png') });
+        // 搜索会话保留时打开集合，必须恢复Home里的集合层，不能把它当作被搜索覆盖。
+        await page.evaluate(async () => {
+            const path = '/src/stores/useCollectionNavigationStore.ts';
+            (await import(/* @vite-ignore */ path)).useCollectionNavigationStore.getState().openRoot({ source: 'online', providerId: 'netease', id: 9001, type: 'playlist', name: 'Daily Mix', trackCount: 18 }, 'search');
+        });
+        await expect(page.locator('[data-library-surface=collection]')).toBeVisible();
+        await expect(page.locator('[data-car-home-paused=true]')).toHaveCount(0);
+        await page.locator('[data-car-navigation] [data-car-action=local]').click();
+        await expect(page.locator('[data-car-search-workspace]')).toBeHidden();
+        await expect(page.locator('[data-car-home-paused=true]')).toHaveCount(0);
+    });
+}

@@ -38,6 +38,7 @@ export const QuickControlChip: React.FC<QuickControlChipProps> = ({
         <button
             ref={buttonRef}
             type="button"
+            data-car-touch-target
             onClick={onClick}
             disabled={disabled}
             className={`${BASE} whitespace-nowrap px-2.5 text-xs enabled:hover:text-[color:var(--st-t1)] ${expanded ? 'bg-[var(--st-fill2)] text-[color:var(--st-t1)]' : 'bg-[var(--st-fill)] text-[color:var(--st-t2)] enabled:hover:bg-[var(--st-fill2)]'}`}
@@ -66,6 +67,7 @@ export const QuickControlToggle: React.FC<QuickControlToggleProps> = ({
     <Tooltip text={label} className="flex">
         <button
             type="button"
+            data-car-touch-target
             onClick={onToggle}
             className={`${BASE} w-7 ${active
                 ? 'bg-[var(--st-raise)] text-[color:var(--st-accent)] shadow-[0_1px_2px_rgba(0,0,0,0.2)]'

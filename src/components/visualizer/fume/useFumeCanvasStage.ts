@@ -8,6 +8,7 @@ import { clamp } from './fumeMath';
 import { createStaticBlockSnapshot, drawFumeLiveBlock, type FumeLiveBlockParams } from './fumeCanvasText';
 import { FumeLiveRaster } from './fumeLiveRaster';
 import { readFumeAudioLevels, type FumeStageDriver, type FumeStageScene } from './fumeStage';
+import { isAndroidCar } from '../../../android/nativeBridge';
 
 // src/components/visualizer/fume/useFumeCanvasStage.ts
 // Fume's stage: one full-viewport canvas redrawn every frame - background, then every block on screen,
@@ -66,6 +67,7 @@ export const useFumeCanvasStage = (
             cameraTrackingMode, glowIntensity, backgroundObjectOpacity, showPrintStamp, textHoldRatio, showText, staticMode,
         } = scene;
         const { currentTime, cameraState } = driver;
+        const portraitReading = isAndroidCar() && viewport.width < viewport.height;
         liveRasterRef.current ??= new FumeLiveRaster();
         const liveRaster = liveRasterRef.current;
         let hasPrintedContent = false;
@@ -155,6 +157,7 @@ export const useFumeCanvasStage = (
                 cameraTrackingMode,
                 staticMode,
                 paused,
+                portraitReading,
                 animationIntensity: theme.animationIntensity,
             });
             const camera = cameraState.camera;

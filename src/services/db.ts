@@ -184,7 +184,9 @@ export const clearCacheByCategory = async (category: CacheCategory): Promise<voi
     }
     if (category === 'cover') await clearCoverAssets();
   } catch (error) {
-    console.error('Failed to clear cache by category', error);
+    console.error('[Cache] 分类缓存清理失败', { category }, error);
+    // 设置页需要区分失败与完成，避免全部清理在失败后继续报告成功。
+    throw error;
   }
 };
 

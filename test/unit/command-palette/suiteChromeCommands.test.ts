@@ -94,8 +94,8 @@ describe('suite chrome commands', () => {
         for (const view of ['player'] as const) {
             expect(enabledIds(commands, contextWith(handle('fixture-wall', { 'seam-spine': true }), view))).toEqual([]);
         }
-        // 没有 context（契约测试、固定命令选择器）时不可用，与 grid / artist surface 的命令一致。
-        expect(commandOf(commands, 'fixture-wall-seam-spine').isAvailable?.(undefined)).toBe(false);
+        // 没有 context 时可配置为固定命令；真正运行仍由上面的 suite 与动作能力约束。
+        expect(commandOf(commands, 'fixture-wall-seam-spine').isAvailable?.(undefined)).toBe(true);
     });
 
     it('runs the registered handler of its own suite and nothing else', async () => {

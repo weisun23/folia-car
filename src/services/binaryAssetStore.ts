@@ -168,7 +168,8 @@ export const clearCoverAssets = async (): Promise<void> => {
     const root = await navigator.storage.getDirectory();
     const cacheRoot = await root.getDirectoryHandle(OPFS_ROOT_DIRECTORY);
     await cacheRoot.removeEntry(OPFS_COVER_DIRECTORY, { recursive: true });
-  } catch {
-    // Missing OPFS cache is already clear.
+  } catch (error) {
+    // 只有目录不存在等同已清理；权限或文件系统故障必须反馈给缓存页。
+    if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
   }
 };

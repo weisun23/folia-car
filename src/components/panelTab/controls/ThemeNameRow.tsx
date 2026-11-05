@@ -7,6 +7,7 @@ import { useThemeSyncAction } from '../../../hooks/useThemeSyncAction';
 import { Button } from '../../modal/settings/kit';
 import { PanelIconButton } from '../shell/PanelIconButton';
 import { Segments } from '../shell/Segments';
+import { isAndroidCar } from '../../../android/nativeBridge';
 
 // src/components/panelTab/controls/ThemeNameRow.tsx
 // The line under the theme source: the name of the theme in use, light or dark, the button that has
@@ -39,6 +40,7 @@ const ThemeNameRow: React.FC<ThemeNameRowProps> = ({
     const { t } = useTranslation();
     const { themeSyncState, runThemeSync } = useThemeSyncAction();
     const hasSync = themeSourceModel.activeSource !== 'default';
+    const isCar = isAndroidCar();
 
     const formatThemeDisplayName = (name: string) => {
         if (themeSourceModel.activeSource !== 'default') {
@@ -55,7 +57,7 @@ const ThemeNameRow: React.FC<ThemeNameRowProps> = ({
             <span className="min-w-0 flex-[1_1_72px] truncate text-[13px] text-[color:var(--st-t2)]">
                 {formatThemeDisplayName(themeSourceModel.current.label || theme.name)}
             </span>
-            <span className="ml-auto flex max-w-full items-center gap-1.5">
+            <span className={`ml-auto flex max-w-full items-center gap-1.5${isCar ? ' flex-wrap justify-end' : ''}`}>
                 <Segments
                     size="s"
                     value={isDaylight ? 'light' : 'dark'}
@@ -73,7 +75,7 @@ const ThemeNameRow: React.FC<ThemeNameRowProps> = ({
                     {isGeneratingTheme ? t('ui.generatingTheme') : t('ui.generateAITheme')}
                 </Button>
                 {/* Opens its width at the row's end when there is a theme to sync. */}
-                <span
+                {(!isCar || hasSync) && <span
                     inert={!hasSync}
                     className={`st-t-move grid transition-[grid-template-columns,opacity,margin] ${hasSync ? 'grid-cols-[1fr]' : '-ml-1.5 grid-cols-[0fr] opacity-0'}`}
                 >
@@ -98,7 +100,7 @@ const ThemeNameRow: React.FC<ThemeNameRowProps> = ({
                             )}
                         </PanelIconButton>
                     </span>
-                </span>
+                </span>}
             </span>
         </div>
     );

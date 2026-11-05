@@ -1,4 +1,5 @@
 import React from 'react';
+import { isAndroidCar } from '../../../../android/nativeBridge';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { useAudioSettingsStore } from '../../../../stores/useAudioSettingsStore';
@@ -9,13 +10,14 @@ import { useSettingsPage } from './settingsPageContext';
 // src/components/modal/settings/pages/PlaybackPage.tsx
 // 播放控制：普通输出、音量、恢复与队列行为。
 
-const SOUND: SettingsGroupDef = { id: 'audioOutputSettings', titleKey: 'options.settingsHeadingSound' };
+// 原生 Media3 不走浏览器输出设备和 Web Audio 增益／淡入淡出链，隐藏整组以免挂载设备枚举。
+const SOUND: SettingsGroupDef = { id: 'audioOutputSettings', titleKey: 'options.settingsHeadingSound', available: () => !isAndroidCar() };
 const BEHAVIOR: SettingsGroupDef = { id: 'queueSettings', titleKey: 'options.settingsHeadingPlaybackBehavior' };
 
 const O = {
-    outputDevice: option(SOUND, 'audioOutputDevice', 'options.audioOutputDevice'),
-    replayGain: option(SOUND, 'replayGainSettings', 'options.replayGainMode'),
-    fade: option(SOUND, 'playbackFade', 'options.playbackFade'),
+    outputDevice: option(SOUND, 'audioOutputDevice', 'options.audioOutputDevice', { available: () => !isAndroidCar() }),
+    replayGain: option(SOUND, 'replayGainSettings', 'options.replayGainMode', { available: () => !isAndroidCar() }),
+    fade: option(SOUND, 'playbackFade', 'options.playbackFade', { available: () => !isAndroidCar() }),
     transcode: option(SOUND, 'transcodeFallback', 'options.transcodeFallback', { electronOnly: true }),
     queueBehavior: option(BEHAVIOR, 'queueDefaultBehavior', 'options.queueDefaultBehavior'),
     autoSkipUnplayable: option(BEHAVIOR, 'autoSkipUnplayable', 'options.autoSkipUnplayable'),
@@ -40,7 +42,7 @@ const PlaybackPage: React.FC = () => {
 
     return (
         <>
-            <Group def={SOUND}>
+            {!isAndroidCar() && <Group def={SOUND}>
                 <AudioOutputDeviceRow option={O.outputDevice} onDeviceChange={onAudioOutputDeviceChange} />
                 <Row option={O.replayGain} note={t('options.replayGainModeDesc')}>
                     <Segmented
@@ -62,7 +64,7 @@ const PlaybackPage: React.FC = () => {
                         <Toggle checked={audio.transcode} onChange={audio.setTranscode} />
                     </Row>
                 )}
-            </Group>
+            </Group>}
 
             <Group def={BEHAVIOR}>
                 <Row option={O.queueBehavior}>

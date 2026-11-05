@@ -1,4 +1,5 @@
 import type { HomeViewTab, ReplayGainMode, VisualizerBackgroundMode, VisualizerMode } from '../../types';
+import { isAndroidCar } from '../../android/nativeBridge';
 import type { AppLanguagePreference } from '../../i18n/config';
 import type { PanelTab } from '../UnifiedPanel';
 import type { AudioEqualizerModeId } from '../../utils/audioEqualizer';
@@ -111,7 +112,8 @@ export const createGridSurfaceCommand = (
     keywords,
     icon,
     scope: 'grid-surface',
-    isAvailable: context => context?.scope.grid?.getState().availableActions.includes(action) ?? false,
+    // 无上下文供固定命令配置枚举；实际菜单仍要求界面发布该动作。
+    isAvailable: context => !context || Boolean(context.scope.grid?.getState().availableActions.includes(action)),
     execute: (_input, context) => {
         context.scope.grid?.run(action);
         return true;
@@ -142,7 +144,7 @@ export const createDirectorySurfaceCommand = (
     icon,
     ...options,
     scope: 'directory-surface',
-    isAvailable: context => context?.scope.directory?.getState().availableActions.includes(action) ?? false,
+    isAvailable: context => !context || Boolean(context.scope.directory?.getState().availableActions.includes(action)),
     execute: (input, context) => context.scope.directory?.run(action, input) ?? false,
 });
 
@@ -167,7 +169,7 @@ export const createArtistSurfaceCommand = (
     keywords,
     icon,
     scope: 'artist-surface',
-    isAvailable: context => context?.scope.artist?.getState().availableActions.includes(action) ?? false,
+    isAvailable: context => !context || Boolean(context.scope.artist?.getState().availableActions.includes(action)),
     execute: (_input, context) => context.scope.artist?.run(action) ?? false,
 });
 
@@ -192,7 +194,8 @@ export const createSuiteChromeCommand = (
     scope: 'suite-chrome',
     scopeOwner: suiteId,
     isAvailable: (context) => {
-        const chrome = context?.scope.chrome;
+        if (!context) return true;
+        const chrome = context.scope.chrome;
         return chrome?.suiteId === suiteId && chrome.isAvailable(action.id);
     },
     execute: (_input, context) => {
@@ -226,6 +229,8 @@ export const createReplayGainCommand = (
     keywords: string[],
 ): CommandPaletteCommand => ({
     id: `playback-replaygain-${mode}`,
+    // 原生 Media3 未接入 Web Audio 的响度补偿。
+    isAvailable: () => !isAndroidCar(),
     group: 'playback',
     title,
     description,
@@ -244,6 +249,8 @@ export const createSoundPresetCommand = (
     keywords: string[],
 ): CommandPaletteCommand => ({
     id: `playback-sound-preset-${presetId}`,
+    // 与效果器面板一致：原生播放不能应用浏览器效果链预设。
+    isAvailable: () => !isAndroidCar(),
     group: 'playback',
     title,
     description,

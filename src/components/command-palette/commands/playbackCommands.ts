@@ -1,4 +1,5 @@
 import { PlayerState } from '../../../types';
+import { isAndroidCar } from '../../../android/nativeBridge';
 import { Heart, ListX, Pause, Piano, Play, Repeat, Shuffle, SkipBack, SkipForward, Star, Volume1, Volume2, VolumeX } from 'lucide-react';
 import { queueCommand } from './queueCommand';
 import { volumeCommand } from './volumeCommand';
@@ -33,6 +34,7 @@ export const playbackCommands: CommandPaletteCommand[] = [
     createReplayGainCommand('auto', 'ReplayGain: Smart balance', 'Measure each song’s loudness and turn the loud ones down to match', ['volume balance', 'loudness normalization', 'replaygain auto', '智能平衡', '音量平衡', '响度平衡']),
     {
         id: 'playback-equalizer',
+        isAvailable: () => !isAndroidCar(),
         // It opens the controls panel tab to reach the equalizer, so it needs the player surface.
         scope: 'player-surface',
         group: 'playback',

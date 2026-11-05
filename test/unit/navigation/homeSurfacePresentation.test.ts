@@ -4,6 +4,12 @@ import { buildHomeSurfacePresentation } from '../../../src/components/app/presen
 // test/unit/navigation/homeSurfacePresentation.test.ts
 
 describe('buildHomeSurfacePresentation', () => {
+    it('Android搜索遮住首页时停止绘制并保留原节点，关闭后恢复', () => {
+        const input = { currentView: 'home', isSettingsModalOpen: false, isPanelOpen: false, isAndroidCar: true, isSearchOpen: true };
+        expect(buildHomeSurfacePresentation(input)).toEqual({ shouldKeepHomeMounted: true, shouldShowHomeSurface: false, shouldRevealHomeSurface: false });
+        expect(buildHomeSurfacePresentation({ ...input, isSearchOpen: false })).toEqual({ shouldKeepHomeMounted: true, shouldShowHomeSurface: true, shouldRevealHomeSurface: true });
+        expect(buildHomeSurfacePresentation({ ...input, isAndroidCar: false }).shouldRevealHomeSurface).toBe(true);
+    });
     it('shows Home only on an unobstructed home view', () => {
         expect(buildHomeSurfacePresentation({
             currentView: 'home',

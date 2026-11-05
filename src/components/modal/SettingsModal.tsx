@@ -680,11 +680,15 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         setIsCleaning(category);
         // 智能平衡's readings held in memory go with its stored ones, or they would be written back. First, so
         // a write already sent lands before the clear and none is sent after it.
-        if (category === 'volumeBalance') clearBalanceRuntime();
-        await clearCacheByCategory(category);
-        // The drum hits' memory of which tracks are stored goes with the stored analyses.
-        await fetchCacheUsage();
-        setIsCleaning(null);
+        try {
+            if (category === 'volumeBalance') clearBalanceRuntime();
+            await clearCacheByCategory(category);
+            // The drum hits' memory of which tracks are stored goes with the stored analyses.
+            await fetchCacheUsage();
+        } finally {
+            // 失败交给缓存页显示，按钮仍须恢复，允许用户重试。
+            setIsCleaning(null);
+        }
     };
 
     const handleChooseCacheDirectory = async () => {

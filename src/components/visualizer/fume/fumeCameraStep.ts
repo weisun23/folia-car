@@ -88,6 +88,8 @@ export interface FumeCameraStepInput {
     staticMode: boolean;
     /** 暂停时只绘制一帧，相机须直接定位当前目标，不等待后续帧收敛。 */
     paused: boolean;
+    /** Android 竖屏限制当前行的横向过滚，保留原字号和逐字追踪。 */
+    portraitReading: boolean;
     animationIntensity: Theme['animationIntensity'];
 }
 
@@ -100,7 +102,7 @@ export interface FumeCameraStepResult {
 export const stepFumeCamera = (state: FumeCameraState, input: FumeCameraStepInput): FumeCameraStepResult => {
     const {
         article, time, now, dt, lineIndex, viewport, overviewCamera, overviewStartTime,
-        cameraSpeed, cameraTrackingMode, staticMode, paused, animationIntensity,
+        cameraSpeed, cameraTrackingMode, staticMode, paused, portraitReading, animationIntensity,
     } = input;
     const focusBlock = resolveFocusBlock(article, lineIndex, time);
     const shouldShowOverview = overviewCamera !== null && time >= overviewStartTime;
@@ -108,6 +110,7 @@ export const stepFumeCamera = (state: FumeCameraState, input: FumeCameraStepInpu
     let targetCameraY = article.height * 0.5;
     let targetCameraScale = 1.18;
     let entryFocusPoint: { x: number; y: number; } | null = null;
+    let readingBounds: { left: number; right: number } | null = null;
     let didRetargetThisFrame = false;
 
     if (shouldShowOverview && overviewCamera) {
@@ -155,6 +158,14 @@ export const stepFumeCamera = (state: FumeCameraState, input: FumeCameraStepInpu
         targetCameraX = focusPoint.x;
         targetCameraY = focusPoint.y;
         targetCameraScale = resolveCameraScaleForBlock(focusBlock, viewport);
+        if (portraitReading) {
+            const renderLine = focusBlock.renderLines.find(line => focusPoint.y <= focusBlock.y + line.top + focusBlock.lineHeight)
+                ?? focusBlock.renderLines[focusBlock.renderLines.length - 1];
+            if (renderLine) {
+                const left = focusBlock.x + renderLine.left;
+                readingBounds = { left, right: left + renderLine.width };
+            }
+        }
 
         if (state.retarget.sourceLineIndex !== focusBlock.sourceLineIndex) {
             state.retarget = {
@@ -232,6 +243,16 @@ export const stepFumeCamera = (state: FumeCameraState, input: FumeCameraStepInpu
             CAMERA_SCALE_MIN,
             CAMERA_SCALE_MAX,
         );
+    }
+
+    if (readingBounds) {
+        // 末字居中会浪费半屏并裁掉句首；短行完整入镜，长行仍滚动，但不越过两端。
+        // 在漂浮之后约束，避免动态背景把已经贴边的当前行再次推出可读范围。
+        const padding = Math.min(viewport.width * 0.04, 24);
+        const halfWidth = Math.max(viewport.width * 0.5 - padding, 0) / Math.max(targetCameraScale, 0.001);
+        const leftLimit = readingBounds.left + halfWidth;
+        const rightLimit = readingBounds.right - halfWidth;
+        targetCameraX = clamp(targetCameraX, Math.min(leftLimit, rightLimit), Math.max(leftLimit, rightLimit));
     }
 
     if (paused) {

@@ -73,6 +73,7 @@ export const PanelSlider: React.FC<PanelSliderProps> = ({ value, onPreview, onCo
         <div
             ref={trackRef}
             role="slider"
+            data-car-panel-slider
             tabIndex={0}
             aria-label={label}
             aria-valuemin={0}

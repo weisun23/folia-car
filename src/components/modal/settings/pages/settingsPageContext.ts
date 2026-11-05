@@ -107,7 +107,8 @@ export type SettingsPageContextValue = {
             isCleaning: CacheCategory | null;
             mediaCount: number;
             onChooseCacheDirectory: () => void;
-            onClear: (category: CacheCategory) => void;
+            /** 等待清理和统计刷新完成；失败交由页面提示并中止全部清理。 */
+            onClear: (category: CacheCategory) => Promise<void>;
         };
         desktop: {
             /** AI主题配置及保存状态。 */

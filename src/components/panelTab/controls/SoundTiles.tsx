@@ -1,4 +1,5 @@
 import React from 'react';
+import { isAndroidCar } from '../../../android/nativeBridge';
 import { SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAudioSettingsStore } from '../../../stores/useAudioSettingsStore';
@@ -7,6 +8,7 @@ import { QuickTile } from './QuickTile';
 
 // src/components/panelTab/controls/SoundTiles.tsx
 // 音量下面的三块：循环（名字就是当前状态）、智能过渡、音频效果器（打开效果器窗口，处理开着时亮起）。
+// 当前过渡已移除；Android 使用原生音频，仅保留有效的循环入口。
 
 interface SoundTilesProps {
     loopMode: 'off' | 'all' | 'one';
@@ -22,7 +24,7 @@ const SoundTiles: React.FC<SoundTilesProps> = ({ loopMode, onToggleLoop, loopTog
     const LoopIcon = loopModeIcon(loopMode);
 
     return (
-        <div className="mt-2 grid grid-cols-3 gap-2">
+        <div className={`mt-2 grid ${isAndroidCar() ? 'grid-cols-1' : 'grid-cols-2'} gap-2`}>
             <QuickTile
                 kind="toggle"
                 icon={<LoopIcon size={18} />}
@@ -34,17 +36,13 @@ const SoundTiles: React.FC<SoundTilesProps> = ({ loopMode, onToggleLoop, loopTog
                     onToggleLoop(event);
                 }}
             />
-            {
-                <>
-                    <QuickTile
-                        kind="open"
-                        icon={<SlidersHorizontal size={18} />}
-                        label={t('ui.equalizerTitle')}
-                        lit={isEqualizerOn}
-                        onClick={openAudioEqualizer}
-                    />
-                </>
-            }
+            {!isAndroidCar() && <QuickTile
+                kind="open"
+                icon={<SlidersHorizontal size={18} />}
+                label={t('ui.equalizerTitle')}
+                lit={isEqualizerOn}
+                onClick={openAudioEqualizer}
+            />}
         </div>
     );
 };
