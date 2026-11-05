@@ -179,7 +179,11 @@ export const buildLayoutCacheKey = (
     let linesHash = 2166136261;
     for (const line of lines) {
         const lineKey = `${line.startTime}:${line.endTime}:${line.fullText}:${line.words.length}:${line.isChorus ? 1 : 0}`;
-        linesHash ^= hashString(lineKey);
+        // 文章缓存同时保留 line 和 wordRanges，逐词或音节时标更新后不能复用旧打印时序。
+        const wordTimingKey = JSON.stringify(line.words.map(word => [word.text, word.startTime, word.endTime,
+            word.syllables?.map(syllable => [syllable.text, syllable.startTime, syllable.endTime]),
+        ]));
+        linesHash ^= hashString(`${lineKey}:${wordTimingKey}`);
         linesHash = Math.imul(linesHash, 16777619);
     }
 

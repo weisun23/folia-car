@@ -1845,6 +1845,8 @@ export default function App() {
                     void handleOnlineMediaFailure({
                         audioElement, failedSrc, song: currentSong, recoverOnlinePlaybackSource, skipAfterPlaybackFailure,
                         autoplay: (!audioElement.paused && !audioElement.ended) || playerState === PlayerState.PLAYING || shouldAutoPlay.current,
+                        // 原生错误会自行清除节点播放状态；后续用户暂停由transport同步写入store。
+                        shouldAutoplay: () => usePlaybackStore.getState().playerState !== PlayerState.PAUSED,
                     });
                     return;
                 }

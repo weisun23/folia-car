@@ -17,6 +17,7 @@ import CommandPaletteAllCommandsList from './CommandPaletteAllCommandsList';
 import { setIsCommandFilterOpen } from '../../stores/useAppViewStore';
 import { isGridFilterSyntaxAvailable, resolveGridFilterAction } from './gridFilterQuery';
 import { FILTER_VIEW_COMMAND_ID } from './commands/filterViewCommand';
+import { isAndroidCar } from '../../android/nativeBridge';
 
 // src/components/command-palette/CommandPalette.tsx
 // Full-screen command input overlay with autocomplete and keyboard execution.
@@ -134,6 +135,8 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
     const [idlePlaceholderIndex, setIdlePlaceholderIndex] = useState(() => Math.floor(Math.random() * IDLE_PLACEHOLDER_COUNT));
     const [isShowingAllCommands, setIsShowingAllCommands] = useState(false);
     const surface = activeCommand?.surface ?? null;
+    // 车机短横屏沿用外层已扣除系统栏的可见区，列表只消费搜索头与快捷栏之外的剩余高度。
+    const isCarVisualizerPicker = isAndroidCar() && activeCommand?.id === 'visualizer-picker';
     const surfaceArgs = useMemo<CommandSurfaceRenderArgs>(() => ({
         context,
         query,
@@ -412,6 +415,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
                     data-folia-keyboard-window="true"
                     className={`fixed inset-0 z-[150] flex items-start justify-center px-4 pt-[18vh] ${hasClearBackdrop ? '' : 'backdrop-blur-md'}`}
                     style={{
+                        ...(isCarVisualizerPicker ? { paddingTop: 16, paddingBottom: 16, alignItems: 'stretch' } : {}),
                         backgroundColor: hasClearBackdrop
                             ? (isDaylight ? 'rgba(250,250,249,0.12)' : 'rgba(0,0,0,0.16)')
                             : (isDaylight ? 'rgba(250,250,249,0.46)' : 'rgba(0,0,0,0.48)'),
@@ -424,6 +428,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
                 >
                     <motion.div
                         className="w-full max-w-2xl"
+                        style={isCarVisualizerPicker ? { display: 'flex', flexDirection: 'column', minHeight: 0 } : undefined}
                         initial={{ opacity: 0, y: 18, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 18, scale: 0.98 }}
@@ -442,11 +447,12 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
                             className={`overflow-hidden rounded-3xl border shadow-2xl ${panelBg}`}
                             data-testid="command-palette-panel"
                             style={{
+                                ...(isCarVisualizerPicker ? { display: 'flex', flexDirection: 'column', minHeight: 0, flex: '1 1 auto' } as const : {}),
                                 borderColor: isDaylight ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.12)',
                                 color: 'var(--text-primary)',
                             }}
                         >
-                        <div className="flex items-center gap-3 border-b px-4 py-3" style={{ borderColor: isDaylight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.10)' }}>
+                        <div className="flex items-center gap-3 border-b px-4 py-3" style={{ flexShrink: isCarVisualizerPicker ? 0 : undefined, borderColor: isDaylight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.10)' }}>
                             {isExecuting ? (
                                 <Loader2 size={18} className="animate-spin opacity-60 text-zinc-400" />
                             ) : (
@@ -504,6 +510,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
                         <div
                             data-testid="command-palette-body"
                             className="h-[min(496px,50vh)] overflow-y-auto p-2"
+                            style={isCarVisualizerPicker ? { minHeight: 0, flex: '1 1 auto' } : undefined}
                             onTouchStart={() => inputRef.current?.blur()}
                         >
                             <CommandPaletteSyntaxHints

@@ -11,6 +11,7 @@ import { getRecentCompletedLine, getUpcomingLines } from '../runtime';
 import VisualizerShell from '../VisualizerShell';
 import { fumeBackgroundConfig } from './backgroundConfig';
 import VisualizerSubtitleOverlay from '../VisualizerSubtitleOverlay';
+import { clampSize } from '../subtitleFontSizes';
 import type { FumeArticleLayout, ViewportSize } from './fumeTypes';
 import { createFumeCameraState, type FumeCameraState } from './fumeCameraStep';
 
@@ -24,6 +25,7 @@ import type { FumeStageDriver, FumeStageScene } from './fumeStage';
 import { useFumeCanvasStage } from './useFumeCanvasStage';
 import { useFirstFrameDrawn } from '../styleTransition/firstFrame';
 import { ARRIVING_MARK } from '../preview/frozenPicture';
+import { androidCenteredTransform } from '../../../android/compat/motionTransform';
 
 // This mode is basically "turn the whole lyric into an article, then move a camera through it".
 // So the pipeline is much bigger than the others: prebuild the article layout, split it into blocks/render lines/graphemes,
@@ -261,8 +263,8 @@ const VisualizerFume: React.FC<VisualizerProps> = (props) => {
         () => resolveFumePassedFadeDuration(lines, textHoldRatio),
         [lines, textHoldRatio],
     );
-    const translationFontSize = `clamp(${(1.05 * lyricsFontScale).toFixed(3)}rem, ${(2.2 * lyricsFontScale).toFixed(3)}vw, ${(1.2 * lyricsFontScale).toFixed(3)}rem)`;
-    const upcomingFontSize = `clamp(${(0.875 * lyricsFontScale).toFixed(3)}rem, ${(1.8 * lyricsFontScale).toFixed(3)}vw, ${(1 * lyricsFontScale).toFixed(3)}rem)`;
+    const translationFontSize = clampSize(1.05, 2.2, 1.2, lyricsFontScale);
+    const upcomingFontSize = clampSize(0.875, 1.8, 1, lyricsFontScale);
 
     useEffect(() => {
         hasPrintedContentRef.current = false;
@@ -334,6 +336,7 @@ const VisualizerFume: React.FC<VisualizerProps> = (props) => {
                 {(article || lines.length === 0) && (
                     <motion.div
                         initial={false}
+                        transformTemplate={androidCenteredTransform('translateX(-50%)')}
                         animate={{
                             opacity: 1,
                             scale: article && showText ? (hasPrintedContent ? 1 : 0.985) : 1,

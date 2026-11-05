@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const cachedAudioMock = vi.hoisted(() => vi.fn());
 const songCacheMock = vi.hoisted(() => vi.fn());
@@ -67,6 +67,9 @@ import { useOnlineProviderAccountStore } from '@/stores/useOnlineProviderAccount
 import { resetOnlineRequestCooldowns } from '@/services/onlineMusic/failure/onlineRequestCooldown';
 import { OnlineRequestTimeout } from '@/services/onlineMusic/failure/onlineRequestLimit';
 import { clearCachedSongAudioDistrust, distrustCachedSongAudio } from '@/services/playbackRecovery/mediaCacheGuard';
+import { createOnlineRecoveryController } from '@/components/app/playback/restore/createOnlineRecoveryController';
+import { askForSong } from '@/components/app/playback/currentSong';
+import { usePlaybackStore } from '@/stores/usePlaybackStore';
 
 // test/unit/onlinePlayback.test.ts
 
@@ -78,6 +81,61 @@ const song: SongResult = {
     durationMs: 1000,
     sourceRef: { kind: 'online', providerId: 'kugou', mediaId: 'online-song' },
 };
+
+describe('中途错误恢复复用有限网络重试', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.clearAllMocks();
+        sourceMock.mockReset();
+        cachedAudioMock.mockResolvedValue(null);
+        resetOnlineRequestCooldowns();
+        useOnlineProviderAccountStore.setState({ accounts: {} });
+    });
+    afterEach(() => { sourceMock.mockReset(); vi.useRealTimers(); });
+
+    it.each(['playing', 'paused', 'song-changed'] as const)('短暂断流取源期间%s', async intent => {
+        const recoverySong: SongResult = { ...song, sourceRef: { kind: 'online', providerId: 'qq', mediaId: 'fixture' } };
+        const oldSrc = 'https://audio.test/old.mp3';
+        const newSrc = 'https://audio.test/refreshed.mp3';
+        const audioRef = { current: { currentSrc: oldSrc, currentTime: 95 } as HTMLAudioElement | null };
+        const shouldAutoPlayRef = { current: false };
+        const pendingResumeTimeRef = { current: null as number | null };
+        let wantsPlayback = true;
+        askForSong(recoverySong);
+        usePlaybackStore.setState({ currentSong: recoverySong, audioSrc: oldSrc, playQueue: [recoverySong] });
+        const controller = createOnlineRecoveryController({
+            audioQuality: 'high', currentSong: recoverySong, audioSrc: oldSrc, audioRef,
+            blobUrlRef: { current: null }, shouldAutoPlayRef, pendingResumeTimeRef,
+            onlinePlaybackRecoveryRef: { current: new Map() }, lastAudioRecoverySourceRef: { current: null },
+            currentOnlineAudioUrlFetchedAtRef: { current: null }, persistLastPlaybackCache: async () => undefined,
+            onlineAudioUrlTtlMs: 60_000, onlineAudioUrlRefreshBufferMs: 5_000,
+        });
+        sourceMock.mockRejectedValueOnce(new OnlineProviderError('network', 'offline', 'qq'))
+            .mockResolvedValueOnce({ url: newSrc, fetchedAt: 1, quality: 'high' });
+        const recovery = controller.recoverOnlinePlaybackSource({
+            failedSrc: oldSrc, resumeAt: 95, autoplay: true, shouldAutoplay: () => wantsPlayback,
+        });
+        await vi.advanceTimersByTimeAsync(0);
+        if (intent === 'paused') wantsPlayback = false;
+        if (intent === 'song-changed') askForSong({ ...recoverySong, id: 'other', sourceRef: { kind: 'online', providerId: 'qq', mediaId: 'other' } });
+        await vi.advanceTimersByTimeAsync(999);
+        expect(sourceMock).toHaveBeenCalledTimes(1);
+        expect(usePlaybackStore.getState().audioSrc).toBe(oldSrc);
+        await vi.advanceTimersByTimeAsync(1);
+        if (intent === 'song-changed') {
+            await expect(recovery).resolves.toEqual({ recovered: false, stale: true });
+            expect(sourceMock).toHaveBeenCalledTimes(1);
+            expect(usePlaybackStore.getState().audioSrc).toBe(oldSrc);
+            expect(pendingResumeTimeRef.current).toBeNull();
+        } else {
+            await expect(recovery).resolves.toEqual({ recovered: true });
+            expect(sourceMock).toHaveBeenCalledTimes(2);
+            expect(usePlaybackStore.getState().audioSrc).toBe(newSrc);
+            expect(pendingResumeTimeRef.current).toBe(95);
+            expect(shouldAutoPlayRef.current).toBe(intent === 'playing');
+        }
+    });
+});
 
 describe('online audio ReplayGain plumbing', () => {
     beforeEach(() => {

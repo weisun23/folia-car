@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import type React from 'react';
 import { omni } from '../../../../services/onlineMusic/omni';
 import { playbackFade } from '../../../../services/playbackFade';
-import type { ReplayGainMode } from '../../../../types';
+import { PlayerState, type ReplayGainMode } from '../../../../types';
 import { getReplayGainModeLabel } from '../../../../utils/appPlaybackHelpers';
 import { setStatusMessage as setStatusMsg } from '../../../../stores/useStatusMessageStore';
 import { setReplayGainMode } from '../../../../stores/usePlaybackStore';
@@ -72,7 +72,9 @@ export function usePlaybackInteractionBridge({
         }
 
         if (audioRef.current) {
-            if (!audioRef.current.paused && !audioRef.current.ended) {
+            // 错误恢复/重试等待时节点已经paused，但显示的Pause仍须撤销当前起播意图。
+            const live = usePlaybackStore.getState();
+            if (live.isLoadingToPlay || live.playerState === PlayerState.PLAYING || (!audioRef.current.paused && !audioRef.current.ended)) {
                 pausePlayback();
             } else {
                 startPlaybackFromInteraction();

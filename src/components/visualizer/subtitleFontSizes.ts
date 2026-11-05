@@ -1,3 +1,5 @@
+import { isAndroidCar } from '../../android/nativeBridge';
+
 // src/components/visualizer/subtitleFontSizes.ts
 // 底部字幕（译文 / 下一句预览）那两组 clamp 字号的**唯一来源**，此前在每个模式里各抄一份
 // （classic / cadenza / diorama / tilt / 模组宿主），改一次字号要动五个文件。
@@ -11,9 +13,13 @@ type SubtitleFontSizes = {
     upcomingFontSize: string;
 };
 
-const clampSize = (min: number, preferred: number, max: number, scale: number): string => (
-    `clamp(${(min * scale).toFixed(3)}rem, ${(preferred * scale).toFixed(3)}vw, ${(max * scale).toFixed(3)}rem)`
-);
+/** 沿用 16px rem 测量基准，为不支持内联 clamp 的车机返回等价像素值。 */
+export const clampSize = (min: number, preferred: number, max: number, scale: number, viewportWidth = typeof window === 'undefined' ? 1200 : window.innerWidth): string => {
+    if (isAndroidCar() && typeof CSS !== 'undefined' && !CSS.supports('font-size', 'clamp(1rem, 2vw, 3rem)')) {
+        return `${Number((Math.max(min * 16, Math.min(viewportWidth * preferred / 100, max * 16)) * scale).toFixed(3))}px`;
+    }
+    return `clamp(${(min * scale).toFixed(3)}rem, ${(preferred * scale).toFixed(3)}vw, ${(max * scale).toFixed(3)}rem)`;
+};
 
 /**
  * 译文 / 下一句预览的字号。`lyricsFontScale` 是宿主的歌词字号倍率，缺省 1。

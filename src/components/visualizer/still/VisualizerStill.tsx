@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { resolveThemeFontStack, resolveThemeFontWeight, resolveThemeTranslationFontStack } from '../../../utils/fontStacks';
 import type { VisualizerSharedProps } from '../definition';
 import VisualizerShell from '../VisualizerShell';
+import { isAndroidCar } from '../../../android/nativeBridge';
 
 // src/components/visualizer/still/VisualizerStill.tsx
 // Renders static lyrics inside the shared shell while leaving the background renderer unmounted.
@@ -30,6 +31,8 @@ const VisualizerStill: React.FC<VisualizerSharedProps> = ({
     }, [currentLineIndex, effectiveIndex, lines.length]);
 
     const resolvedSubtitleTheme = subtitleTheme ?? theme;
+    // 原生 div 的独立 scale 在旧 WebView 中会被忽略，transform 使用相同倍率且保留现代分支。
+    const legacyScale = isAndroidCar() && typeof CSS !== 'undefined' && !CSS.supports('scale', '1');
 
     return (
         <VisualizerShell
@@ -65,7 +68,7 @@ const VisualizerStill: React.FC<VisualizerSharedProps> = ({
                                         style={{
                                             color: theme.primaryColor,
                                             fontFamily: resolveThemeFontStack(theme),
-                                            scale: lyricsFontScale,
+                                            ...(legacyScale ? { transform: `scale(${lyricsFontScale})` } : { scale: lyricsFontScale }),
                                             fontWeight: resolveThemeFontWeight(theme, isCurrent ? 700 : 600),
                                         }}
                                     >
@@ -79,7 +82,7 @@ const VisualizerStill: React.FC<VisualizerSharedProps> = ({
                                         style={{
                                             color: resolvedSubtitleTheme.secondaryColor,
                                             fontFamily: resolveThemeTranslationFontStack(resolvedSubtitleTheme),
-                                            scale: lyricsFontScale * subtitleFontScale,
+                                            ...(legacyScale ? { transform: `scale(${lyricsFontScale * subtitleFontScale})` } : { scale: lyricsFontScale * subtitleFontScale }),
                                             fontWeight: resolveThemeFontWeight(resolvedSubtitleTheme, isCurrent ? 500 : 400),
                                         }}
                                     >

@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, MotionValue, Variants, useMotionValueEvent } from 'framer-motion';
 import { Theme, Word as WordType } from '../../../types';
 import { GlowWord } from '../GlowWord';
 import { getGlowWordActiveEndTime, type GlowWordRenderProfile } from '../glowWordTiming';
 import { PARTITA_WORD_LAYOUT_STYLE, type WordLayoutConfig, getActiveColor } from './partitaLayout';
+import { isAndroidCar } from '../../../android/nativeBridge';
 
 // src/components/visualizer/partita/PartitaChunk.tsx
 // 一列中的一个 chunk：组合 GlowWord 与引导线，chunk 自身只订阅粗粒度状态。
@@ -27,19 +28,22 @@ export const PartitaChunk: React.FC<{
     showGuideLines: boolean;
     fontSize: string;
 }> = ({ chunkWords, displayWords, config, guideIndex, currentTime, theme, layoutVariants, bodyVariants, baseColor, renderProfile, isChorus, showGuideLines, fontSize }) => {
-    const [chunkStatus, setChunkStatus] = useState<'waiting' | 'active' | 'passed'>('waiting');
-
     const chunkStartTime = chunkWords[0].startTime;
     const chunkEndTime = getGlowWordActiveEndTime(chunkWords[chunkWords.length - 1], renderProfile);
-
-    useMotionValueEvent(currentTime, 'change', (latest: number) => {
-        let newStatus: 'waiting' | 'active' | 'passed' = 'waiting';
+    const getStatus = (latest: number): 'waiting' | 'active' | 'passed' => {
         if (latest >= chunkStartTime - renderProfile.wordLookahead && latest <= chunkEndTime) {
-            newStatus = 'active';
-        } else if (latest > chunkEndTime) {
-            newStatus = 'passed';
+            return 'active';
         }
-        if (newStatus !== chunkStatus) setChunkStatus(newStatus);
+        return latest > chunkEndTime ? 'passed' : 'waiting';
+    };
+    // 车机切换样式或暂停挂载时可能没有下一帧时钟事件，首帧须直接显示已进入的 chunk。
+    const [chunkStatus, setChunkStatus] = useState(() => isAndroidCar() ? getStatus(currentTime.get()) : 'waiting');
+    useEffect(() => {
+        if (isAndroidCar()) setChunkStatus(current => { const next = getStatus(currentTime.get()); return current === next ? current : next; });
+    }, [currentTime, chunkStartTime, chunkEndTime, renderProfile.wordLookahead]);
+    useMotionValueEvent(currentTime, 'change', (latest: number) => {
+        const next = getStatus(latest);
+        if (next !== chunkStatus) setChunkStatus(next);
     });
 
     const activeColor = getActiveColor(displayWords.map(w => w.text).join(' '), theme);

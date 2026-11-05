@@ -494,6 +494,8 @@ export class SonnetPixiRuntime {
         }
         if (!isCoverWorthwhile) {
             this.commitSongContext(next, pendingIcons);
+            // 暂停时没有ticker接手异步提交，隐藏歌词或同曲换主题后必须重画一次清除旧画面。
+            if (this.options.paused) this.renderOnce();
             return;
         }
 

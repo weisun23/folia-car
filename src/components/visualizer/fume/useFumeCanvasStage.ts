@@ -154,6 +154,7 @@ export const useFumeCanvasStage = (
                 cameraSpeed,
                 cameraTrackingMode,
                 staticMode,
+                paused,
                 animationIntensity: theme.animationIntensity,
             });
             const camera = cameraState.camera;

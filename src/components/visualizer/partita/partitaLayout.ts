@@ -227,6 +227,10 @@ export const buildPartitaLayoutCacheKey = (
         line.endTime,
         line.words.length,
         line.fullText,
+        // chunk 保留原始词与音节时标；同文歌词补齐逐字时序后必须重建，不能只比较词边界。
+        JSON.stringify(line.words.map(word => [word.text, word.startTime, word.endTime,
+            word.syllables?.map(syllable => [syllable.text, syllable.startTime, syllable.endTime]),
+        ])),
         // The saved split feeds buildPostLyricLayoutUnits below, so it changes the columns. The
         // cache outlives a re-segmentation of the song playing (it is only bounded by its LRU),
         // so without this a line already on screen kept the layout built from the old split.

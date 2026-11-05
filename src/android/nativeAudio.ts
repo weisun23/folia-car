@@ -45,6 +45,7 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
     let muted = false;
     let loop = getAttribute('loop') !== null;
     let mediaError: MediaError | null = null;
+    let lastNativeError: string | null = null;
     const emit = (name: string) => { if (!disposed) element.dispatchEvent(new Event(name)); };
     // 官方视频只能读取IFrame轮询位置；不把Media3的稳定时钟外推用于远程嵌入播放器。
     const currentPosition = () => Math.min(duration || Infinity, position + (playing && !observedOnlySource(source) ? Math.max(0, clock() - positionAt) / 1000 : 0));
@@ -52,12 +53,12 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
     // Promise 返回时必须仍属于发起请求；同曲的播放/暂停意图也可能已经更新。
     const isCurrent = (expectedSource: string, expectedRequestId: string, intent?: number) => !disposed && source === expectedSource && requestId === expectedRequestId && (intent === undefined || playIntent === intent);
     const aborted = () => new DOMException('Playback intent changed', 'AbortError');
-    const fail = (error: unknown, expectedSource: string, expectedRequestId: string, intent?: number) => {
+    const fail = (error: unknown, expectedSource: string, expectedRequestId: string, intent?: number, code = 2, nativeCode?: string) => {
         if (!isCurrent(expectedSource, expectedRequestId, intent)) return;
         playing = false;
         wantsPlay = false;
-        mediaError = { code: 2, message: error instanceof Error ? error.message : String(error) } as MediaError;
-        console.warn('[AndroidAudio] 原生音频请求失败', { deckId, requestId }, error);
+        mediaError = { code, message: error instanceof Error ? error.message : String(error) } as MediaError;
+        console.warn('[AndroidAudio] 原生音频请求失败', { stage: 'request', code, ...(nativeCode ? { nativeCode } : {}) });
         emit('error');
     };
 
@@ -76,7 +77,23 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
         playing = state.playing;
         wantsPlay = state.playWhenReady ?? state.playing;
         ended = state.ended;
-        if (state.error) { fail(typeof state.error === 'string' ? state.error : state.error.message ?? 'Native playback error', source, state.requestId); return; }
+        if (state.error) {
+            const message = typeof state.error === 'string' ? state.error : state.error.message ?? 'Native playback error';
+            const nativeCode = (typeof state.error === 'string' ? message : String(state.error.code ?? '')).match(/^ERROR_CODE_[A-Z0-9_]+/)?.[0];
+            const signature = JSON.stringify([nativeCode, message]);
+            // 原生每500ms会重发持久错误；同一请求的同一错误只进入一次恢复，错误清除后可再次报告。
+            playing = false;
+            wantsPlay = false;
+            if (lastNativeError === signature) return;
+            lastNativeError = signature;
+            // 使用原生已提供的安全码名分类，解码/格式失败不能误提示为网络中断。
+            const code = nativeCode?.includes('UNSUPPORTED') || nativeCode === 'ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE'
+                ? 4 : nativeCode?.startsWith('ERROR_CODE_DECODING_') || nativeCode?.startsWith('ERROR_CODE_PARSING_')
+                    ? 3 : nativeCode?.startsWith('ERROR_CODE_IO_') ? 2 : 4;
+            fail(message, source, state.requestId, undefined, code, nativeCode);
+            return;
+        }
+        lastNativeError = null;
         mediaError = null;
         if (duration > 0 && readyState === 0) {
             readyState = 4;
@@ -103,6 +120,7 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
         loadedSource = source;
         const nextRequestId = `${identity}:${deckId}:${++sequence}`;
         requestId = nextRequestId;
+        lastNativeError = null;
         const intentAtLoad = playIntent;
         const context = options.getContext?.();
         pending = (async () => {
@@ -141,6 +159,7 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
         ended = false;
         readyState = 0;
         mediaError = null;
+        lastNativeError = null;
         emit(next ? 'loadstart' : 'emptied');
         if (next) queueMicrotask(() => { if (!disposed && source === next) void loadSource().catch(() => undefined); });
         else if (hadLoadedSource) {
@@ -216,7 +235,18 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
             }
         } },
     });
-    element.load = () => { if (source) void loadSource().catch(() => undefined); };
+    element.load = () => {
+        // 显式load允许重试已失败的同一地址，正常就绪或正在加载的请求仍共享原任务。
+        if (mediaError) {
+            loadedSource = '';
+            pending = null;
+            readyState = 0;
+            mediaError = null;
+            lastNativeError = null;
+            emit('loadstart');
+        }
+        if (source) void loadSource().catch(() => undefined);
+    };
     element.play = async () => {
         if (!source) throw new DOMException('No native audio source', 'NotSupportedError');
         const intent = ++playIntent;

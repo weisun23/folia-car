@@ -86,6 +86,8 @@ export interface FumeCameraStepInput {
     cameraSpeed: number;
     cameraTrackingMode: 'stepped' | 'smooth';
     staticMode: boolean;
+    /** 暂停时只绘制一帧，相机须直接定位当前目标，不等待后续帧收敛。 */
+    paused: boolean;
     animationIntensity: Theme['animationIntensity'];
 }
 
@@ -98,7 +100,7 @@ export interface FumeCameraStepResult {
 export const stepFumeCamera = (state: FumeCameraState, input: FumeCameraStepInput): FumeCameraStepResult => {
     const {
         article, time, now, dt, lineIndex, viewport, overviewCamera, overviewStartTime,
-        cameraSpeed, cameraTrackingMode, staticMode, animationIntensity,
+        cameraSpeed, cameraTrackingMode, staticMode, paused, animationIntensity,
     } = input;
     const focusBlock = resolveFocusBlock(article, lineIndex, time);
     const shouldShowOverview = overviewCamera !== null && time >= overviewStartTime;
@@ -187,7 +189,7 @@ export const stepFumeCamera = (state: FumeCameraState, input: FumeCameraStepInpu
         didRetargetThisFrame = true;
     }
 
-    const retargetElapsed = Math.max(time - state.retarget.startedAt, 0);
+    const retargetElapsed = paused ? state.retarget.duration : Math.max(time - state.retarget.startedAt, 0);
     const overviewTextRestoreProgress = shouldShowOverview && state.retarget.sourceLineIndex === OVERVIEW_CAMERA_SOURCE
         ? easeInOutCubic(clamp(
             retargetElapsed / Math.max(state.retarget.duration, 0.001),
@@ -230,6 +232,18 @@ export const stepFumeCamera = (state: FumeCameraState, input: FumeCameraStepInpu
             CAMERA_SCALE_MIN,
             CAMERA_SCALE_MAX,
         );
+    }
+
+    if (paused) {
+        // 暂停首帧没有后续 RAF；直接使用已完成的逐字焦点，避免冻结在文章中心或入场起点。
+        Object.assign(state.camera, {
+            x: targetCameraX, y: targetCameraY, scale: targetCameraScale,
+            focusX: targetCameraX, focusY: targetCameraY, focusScale: targetCameraScale,
+            velocityX: 0, velocityY: 0, velocityScale: 0,
+        });
+        state.retarget.startedAt = time - state.retarget.duration;
+        state.retarget.bridgeMode = 'none';
+        return { shouldShowOverview, overviewTextRestoreProgress };
     }
 
     if (didRetargetThisFrame) {

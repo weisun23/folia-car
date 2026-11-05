@@ -47,6 +47,7 @@ export const measureBubbleText = ({
     };
 };
 
+// 文字和完整字素时标参与身份，防止跨歌截短；AI 名称／配色不改变测量，沿用已有前缀缓存。
 const getBubbleMetricsCacheKey = ({
     line,
     theme,
@@ -63,11 +64,11 @@ const getBubbleMetricsCacheKey = ({
     maxTextWidth: number;
     paddingX: number;
     paddingY: number;
-}) => [
+}) => JSON.stringify([
     line.startTime,
     line.endTime,
-    line.words.length,
-    theme.name,
+    line.fullText,
+    line.words.map(word => [word.text, word.startTime, word.endTime, word.syllables?.map(syllable => [syllable.text, syllable.startTime, syllable.endTime])]),
     resolveThemeFontStack(theme),
     resolveThemeFontWeight(theme, CAPPELLA_BUBBLE_FONT_WEIGHT),
     fontSize.toFixed(3),
@@ -75,7 +76,7 @@ const getBubbleMetricsCacheKey = ({
     maxTextWidth,
     paddingX,
     paddingY,
-].join('|');
+]);
 
 // Precompute all bubble sizes for a line so playback only does O(1) lookups.
 export const getOrBuildBubbleMetrics = (

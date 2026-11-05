@@ -26,10 +26,10 @@ vi.mock('react', async importOriginal => ({
 vi.mock('@/stores/usePlaybackStore', () => ({
     usePlaybackStore: Object.assign(
         (selector: (state: any) => unknown) => selector(env.state),
-        { subscribe: (fn: typeof env.subscriber) => { env.subscriber = fn; return () => {}; } },
+        { getState: () => env.state, subscribe: (fn: typeof env.subscriber) => { env.subscriber = fn; return () => {}; } },
     ),
     selectDisplayLyrics: (state: any) => state.lyrics,
-    setCurrentLineIndex: vi.fn(),
+    setCurrentLineIndex: vi.fn((index: number) => { env.state.currentLineIndex = index; }),
     setHandoffLineIndex: vi.fn(),
     setPlayerState: vi.fn(),
 }));
@@ -74,7 +74,7 @@ beforeEach(() => {
     env.starts.clear(); env.version = 0;
     env.lookup.mockReset().mockImplementation(url => env.starts.get(url) ?? 0);
     env.effects = []; env.cleanup = []; env.subscriber = null;
-    env.state = { playerState: PlayerState.PLAYING, duration: 30, lyrics };
+    env.state = { playerState: PlayerState.PLAYING, duration: 30, lyrics, currentLineIndex: -1 };
     currentTime.set(0); lyricCurrentTime.set(0);
     vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { env.frame = fn; return 1; });
     vi.stubGlobal('cancelAnimationFrame', vi.fn());
@@ -84,6 +84,29 @@ beforeEach(() => {
 afterEach(() => { env.cleanup.forEach(fn => fn()); vi.unstubAllGlobals(); });
 
 describe('preview lyric clock consumers', () => {
+    it('重新播放把行号复位后，即使仍落在第0行也恢复歌词', () => {
+        vi.mocked(setCurrentLineIndex).mockClear();
+        env.state.lyrics = { lines: [{ fullText: '新的首行', startTime: 0, endTime: 8, words: [] }] };
+        mount(audio('https://audio.test/restarted', 2)); frame();
+        expect(env.state.currentLineIndex).toBe(0);
+        for (let index = 0; index < 60; index++) frame();
+        expect(setCurrentLineIndex).toHaveBeenCalledTimes(1);
+        env.state.currentLineIndex = -1;
+        frame();
+        expect(env.state.currentLineIndex).toBe(0);
+        expect(setCurrentLineIndex).toHaveBeenCalledTimes(2);
+    });
+
+    it('暂停音源的行号被复位后，同一行的seeked也恢复歌词', () => {
+        const dispatch = mediaEvents();
+        env.state.lyrics = { lines: [{ fullText: '暂停的首行', startTime: 0, endTime: 8, words: [] }] };
+        const deck = pausedAudio('https://audio.test/paused-reset', 2);
+        mount(deck); dispatch('seeked', deck);
+        expect(env.state.currentLineIndex).toBe(0);
+        env.state.currentLineIndex = -1;
+        dispatch('seeked', deck);
+        expect(env.state.currentLineIndex).toBe(0);
+    });
     it('aligns main and OBS at 31.5 s without changing the 2 s media position or 500 ms manual offset', () => {
         env.starts.set('https://audio.test/preview', 30000);
         mount(audio('https://audio.test/preview'));

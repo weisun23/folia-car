@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef, useInsertionEffect, useLayoutEffect } from 'react';
+import React, { useEffect, useMemo, useState, useRef, useInsertionEffect, useLayoutEffect } from 'react';
 import { motion, AnimatePresence, MotionValue, motionValue } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { prepareWithSegments, layoutWithLines } from '@chenglou/pretext';
@@ -11,7 +11,7 @@ import { type VisualizerSharedProps } from '../definition';
 import { useVisualizerRuntime } from '../runtime';
 import VisualizerShell from '../VisualizerShell';
 import VisualizerSubtitleOverlay from '../VisualizerSubtitleOverlay';
-import { resolveSubtitleFontSizes } from '../subtitleFontSizes';
+import { clampSize, resolveSubtitleFontSizes } from '../subtitleFontSizes';
 
 const CHAR_REF_LENGTH = 20;
 const LOG_OFFSET = 4;
@@ -342,14 +342,14 @@ const TiltLine: React.FC<{
     segmentStartTime?: number;
     segmentEndTime?: number;
     activeLine?: Line | null;
-}> = ({ segment, theme, fontScale, scaleMultiplier, visible, colorScheme = 'default', currentTime, segmentStartTime = 0, segmentEndTime = 0, activeLine = null }) => {
+    viewportWidth: number;
+}> = ({ segment, theme, fontScale, scaleMultiplier, visible, colorScheme = 'default', currentTime, segmentStartTime = 0, segmentEndTime = 0, activeLine = null, viewportWidth }) => {
     const baseFontScale = fontScale * scaleMultiplier;
     const shortLastBoost = segment.isShortLastLine ? 1.18 : 1;
-    const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1200;
     const tiltFontPx = Math.min(viewportWidth * 0.06875 * baseFontScale, 5.625 * REM_PX * baseFontScale);
     const yOffset = tiltFontPx / 6;
-    const normalFontSize = `clamp(${(3.125 * baseFontScale * shortLastBoost).toFixed(3)}rem, ${(6.875 * baseFontScale * shortLastBoost).toFixed(3)}vw, ${(5.625 * baseFontScale * shortLastBoost).toFixed(3)}rem)`;
-    const tiltFontSize = `clamp(${(3.125 * baseFontScale).toFixed(3)}rem, ${(6.875 * baseFontScale).toFixed(3)}vw, ${(5.625 * baseFontScale).toFixed(3)}rem)`;
+    const normalFontSize = clampSize(3.125, 6.875, 5.625, baseFontScale * shortLastBoost, viewportWidth);
+    const tiltFontSize = clampSize(3.125, 6.875, 5.625, baseFontScale, viewportWidth);
 
     /* eslint-disable-next-line no-warning-comments -- @AI: KEEP THIS EXACTLY AS IS */
     // @note Version Control: Project Folia version 0.5.27-a16525c
@@ -561,6 +561,13 @@ const VisualizerTilt: React.FC<VisualizerTiltProps & { staticMode?: boolean; }> 
     } = props;
     const { t } = useTranslation();
     const [visibleSegmentIndex, setVisibleSegmentIndex] = useState(-1);
+    const [viewportWidth, setViewportWidth] = useState(() => typeof window === 'undefined' ? 1200 : window.innerWidth);
+    useEffect(() => {
+        // 数值字号与预排版同步响应窗口宽度，避免旧核保留挂载时的测量结果。
+        const handleResize = () => setViewportWidth(current => current === window.innerWidth ? current : window.innerWidth);
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
 
     const {
         activeLine,
@@ -576,7 +583,7 @@ const VisualizerTilt: React.FC<VisualizerTiltProps & { staticMode?: boolean; }> 
     const layout = useMemo<TiltLayout | null>(() => {
         if (!activeLine?.fullText) return null;
         return buildTiltLayout(activeLine.fullText, activeLine.startTime, tiltTuning, theme, lyricsFontScale);
-    }, [activeLine?.fullText, activeLine?.startTime, tiltTuning, theme, lyricsFontScale]);
+    }, [activeLine?.fullText, activeLine?.startTime, tiltTuning, theme, lyricsFontScale, viewportWidth]);
 
     const segmentTimings = useMemo(() => {
         if (!activeLine || !layout) return null;
@@ -659,6 +666,7 @@ const VisualizerTilt: React.FC<VisualizerTiltProps & { staticMode?: boolean; }> 
                                     segmentStartTime={segmentTimings?.[si]?.start ?? 0}
                                     segmentEndTime={segmentTimings?.[si]?.end ?? 0}
                                     activeLine={activeLine}
+                                    viewportWidth={viewportWidth}
                                 />
                             ))}
                         </motion.div>

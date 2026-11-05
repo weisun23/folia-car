@@ -9,6 +9,8 @@ import { MONET_RAIL_BASE_MAX_HEIGHT_PX, MONET_RAIL_BASE_MAX_WIDTH_PX, clearMonet
 import { MONET_RAIL_MIN_ROWS, MONET_RAIL_SCROLL_EVENT_OPTIONS, MONET_SCROLL_IDLE_RESET_MS, MONET_SCROLL_STEP_PX, MONET_TOUCH_STEP_PX, type MonetLayoutCache, buildPositionedEntries, buildScrollableRailEntries, clamp, clampScrollSteps, getScrollDirection } from './monetRailLayout';
 import { useMonetRailSize } from './useMonetRailSize';
 import { MonetRailLine } from './MonetRailLine';
+import { isAndroidCar } from '../../../android/nativeBridge';
+import { clampSize } from '../subtitleFontSizes';
 
 // src/components/visualizer/monet/MonetLyricsRail.tsx
 // Renders Monet lyrics on fixed transform tracks so scrolling stays smooth without layout reflow jumps.
@@ -68,6 +70,15 @@ const MonetLyricsRail: React.FC<MonetLyricsRailProps> = ({
     const touchDirectionRef = useRef(0);
     const [manualScrollAnchorIndex, setManualScrollAnchorIndex] = useState<number | null>(null);
     const railSize = useMonetRailSize(railRef);
+    const [viewport, setViewport] = useState(() => ({ width: typeof window === 'undefined' ? 1200 : window.innerWidth, height: typeof window === 'undefined' ? 800 : window.innerHeight }));
+    const legacyClamp = isAndroidCar() && typeof CSS !== 'undefined' && !CSS.supports('height', 'clamp(280px, 52vh, 520px)');
+    useEffect(() => {
+        if (!legacyClamp) return;
+        // 全部歌词行均为绝对定位，旧核丢弃 clamp 高度会把 overflow-hidden 的栏裁成零高。
+        const handleResize = () => setViewport(current => current.width === window.innerWidth && current.height === window.innerHeight ? current : { width: window.innerWidth, height: window.innerHeight });
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, [legacyClamp]);
     const fontsEpoch = useFontsEpoch();
     const handledFontsEpochRef = useRef(0);
     const glowBufferPx = Math.round(lyricFontPx * 1.2);
@@ -278,7 +289,7 @@ const MonetLyricsRail: React.FC<MonetLyricsRailProps> = ({
             ref={railRef}
             className="relative select-none overflow-hidden"
             style={{
-                height: `clamp(280px, 52vh, ${railMaxHeightPx}px)`,
+                height: legacyClamp ? `${Number(Math.max(280, Math.min(viewport.height * 0.52, railMaxHeightPx)).toFixed(3))}px` : `clamp(280px, 52vh, ${railMaxHeightPx}px)`,
                 maxWidth: `${railMaxWidthPx}px`,
                 marginLeft: `-${glowBufferPx}px`,
                 marginRight: `-${glowBufferPx}px`,
@@ -319,7 +330,7 @@ const MonetLyricsRail: React.FC<MonetLyricsRailProps> = ({
                     className="absolute left-0 top-1/2 -translate-y-1/2"
                     style={{
                         color: theme.primaryColor,
-                        fontSize: 'clamp(1.8rem, 4.2vw, 3.2rem)',
+                        fontSize: clampSize(1.8, 4.2, 3.2, 1, viewport.width),
                         fontWeight: lyricFontWeight,
                         letterSpacing: 0,
                         opacity: 0.72,

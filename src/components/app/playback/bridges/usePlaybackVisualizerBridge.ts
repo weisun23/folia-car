@@ -47,7 +47,6 @@ export function usePlaybackVisualizerBridge({
     const duration = usePlaybackStore(state => state.duration);
     // The lyrics on screen, matching the deck getDisplayElement points at.
     const lyrics = usePlaybackStore(selectDisplayLyrics);
-    const currentLineIndexRef = useRef(-1);
     const displayOffsetMsRef = useRef(lyricTimelineOffsetMs);
     useEffect(() => {
         displayOffsetMsRef.current = lyricTimelineOffsetMs;
@@ -104,8 +103,7 @@ export function usePlaybackVisualizerBridge({
                 displayedLyrics?.lines,
             );
             lyricCurrentTime.set(clock.lyricTimeSec);
-            if (displayedLyrics && clock.lineIndex !== currentLineIndexRef.current) {
-                currentLineIndexRef.current = clock.lineIndex;
+            if (displayedLyrics && clock.lineIndex !== usePlaybackStore.getState().currentLineIndex) {
                 setCurrentLineIndex(clock.lineIndex);
             }
         };
@@ -119,8 +117,8 @@ export function usePlaybackVisualizerBridge({
 
     const updateLoop = useCallback(() => {
         const showLine = (index: number) => {
-            if (index === currentLineIndexRef.current) return;
-            currentLineIndexRef.current = index;
+            // 播放入口会复位 store 行号；跨歌保留的帧缓存会误判首行未变，导致整段歌词不显示。
+            if (index === usePlaybackStore.getState().currentLineIndex) return;
             setCurrentLineIndex(index);
         };
 

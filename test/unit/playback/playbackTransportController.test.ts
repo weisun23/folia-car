@@ -3,9 +3,10 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePlaybackTransportController } from '@/components/app/playback/bridges/usePlaybackTransportController';
+import { usePlaybackInteractionBridge } from '@/components/app/playback/bridges/usePlaybackInteractionBridge';
 import { onlineFailureOf } from '@/services/onlineMusic/failure/onlineFailureCase';
 import type { OnlineFailureCaseId, OnlineFailureDetail } from '@/types/onlineMusic';
-import { usePlaybackStore } from '@/stores/usePlaybackStore';
+import { startLoadingToPlay, usePlaybackStore } from '@/stores/usePlaybackStore';
 import { useStatusMessageStore } from '@/stores/useStatusMessageStore';
 import { PlayerState } from '@/types';
 
@@ -28,7 +29,7 @@ vi.mock('react-i18next', async importOriginal => ({
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | null = null;
 beforeEach(() => {
-    usePlaybackStore.setState({  audioSrc: 'fixture.mp3', playerState: PlayerState.PAUSED });
+    usePlaybackStore.setState({ audioSrc: 'fixture.mp3', playerState: PlayerState.PAUSED, isLoadingToPlay: false });
     useStatusMessageStore.setState({ message: null });
 });
 afterEach(() => {
@@ -61,12 +62,34 @@ function mount({ contextResume, audioPlay, refreshSource = false }: {
 
     };
     let actions!: ReturnType<typeof usePlaybackTransportController>;
-    function Probe() { actions = usePlaybackTransportController(params); return null; }
+    let interaction!: ReturnType<typeof usePlaybackInteractionBridge>;
+    function Probe() {
+        actions = usePlaybackTransportController(params);
+        interaction = usePlaybackInteractionBridge({ audioRef: params.audioRef, handleNextTrack: () => undefined, ...actions });
+        return null;
+    }
     root = createRoot(document.createElement('div'));
     act(() => root!.render(React.createElement(Probe)));
-    return { audio, recover, params, actions: () => actions };
+    return { audio, recover, params, actions: () => actions, interaction: () => interaction };
 }
 describe('transport pause during pending resume', () => {
+    it.each([
+        ['Retry等待起播', PlayerState.IDLE, true, true, true],
+        ['自动恢复等待取源', PlayerState.PLAYING, false, true, true],
+        ['正常播放', PlayerState.PLAYING, false, false, true],
+        ['正常暂停', PlayerState.PAUSED, false, true, false],
+    ] as const)('%s时按钮执行当前显示的播放/暂停动作', async (_label, playerState, loading, paused, shouldPause) => {
+        const host = mount();
+        await act(async () => {
+            host.audio.paused = paused;
+            if (loading) startLoadingToPlay(); else usePlaybackStore.getState().setPlayerState(playerState);
+            host.interaction().togglePlay();
+        });
+        expect(host.audio.pause).toHaveBeenCalledTimes(shouldPause ? 1 : 0);
+        expect(host.audio.play).toHaveBeenCalledTimes(shouldPause ? 0 : 1);
+        expect(usePlaybackStore.getState().playerState).toBe(shouldPause ? PlayerState.PAUSED : PlayerState.PLAYING);
+        expect(usePlaybackStore.getState().isLoadingToPlay).toBe(false);
+    });
     it('does not start audio when a pause interrupts AudioContext.resume', async () => {
         const context = deferred();
         const host = mount({ contextResume: context.promise });

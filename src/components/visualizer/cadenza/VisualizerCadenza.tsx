@@ -8,7 +8,7 @@ import { prepareActiveAndUpcoming, useVisualizerRuntime } from '../runtime';
 import { type VisualizerSharedProps } from '../definition';
 import VisualizerShell from '../VisualizerShell';
 import VisualizerSubtitleOverlay from '../VisualizerSubtitleOverlay';
-import { resolveSubtitleFontSizes } from '../subtitleFontSizes';
+import { clampSize, resolveSubtitleFontSizes } from '../subtitleFontSizes';
 import type {
     AnimatedPlacementState,
     OverlayWordNodes,
@@ -40,6 +40,7 @@ import {
     splitGraphemes,
 } from './cadenzaEnvelopes';
 import { buildPreparedState } from './cadenzaPreparedState';
+import { rememberBounded } from '../textMeasureCache';
 
 // This is the heavy layout mode.
 // The line does not just show up and animate; we first prebuild the active/upcoming lines,
@@ -54,12 +55,15 @@ type VisualizerProps = VisualizerSharedProps;
 
 /** Words are drawn waiting first and active last, so the word being sung sits on top. */
 const STATUS_DRAW_ORDER = ['waiting', 'passed', 'active'] as const;
+// 只保留近期行的重型布局；长歌和反复换歌不能无限持有预排版及词时标。
+const PREPARED_STATE_CACHE_LIMIT = 32;
 
 const VisualizerCadenza: React.FC<VisualizerProps> = (props) => {
     const {
         currentTime,
         currentLineIndex,
         lines,
+        seed,
         theme,
         subtitleTheme,
         audioPower,
@@ -84,8 +88,8 @@ const VisualizerCadenza: React.FC<VisualizerProps> = (props) => {
     const overlayNodesRef = useRef<Map<string, OverlayWordNodes>>(new Map());
     const textCanvasRef = useRef<HTMLCanvasElement>(null);
     const animatedPlacementRef = useRef<Map<string, AnimatedPlacementState>>(new Map());
-    const preparedStateCacheRef = useRef<Map<string, PreparedState>>(new Map());
-    const preparedStateCacheContextKeyRef = useRef<string>('');
+    const preparedStateCacheRef = useRef<Map<Line, PreparedState>>(new Map());
+    const preparedStateCacheContextRef = useRef({ key: '', lines, seed });
     const lastFrameTimeRef = useRef<number | null>(null);
 
     const {
@@ -100,7 +104,7 @@ const VisualizerCadenza: React.FC<VisualizerProps> = (props) => {
         getLineEndTime: getLineRenderEndTime,
     });
     const tuning = cadenzaTuning;
-    const emptyFontSize = `clamp(${(1.5 * lyricsFontScale).toFixed(3)}rem, ${(3.5 * lyricsFontScale).toFixed(3)}vw, ${(2.25 * lyricsFontScale).toFixed(3)}rem)`;
+    const emptyFontSize = clampSize(1.5, 3.5, 2.25, lyricsFontScale);
     const { translationFontSize, upcomingFontSize } = resolveSubtitleFontSizes(lyricsFontScale);
 
     const preparedStateContext = useMemo<PreparedStateCacheContext>(() => ({
@@ -149,17 +153,11 @@ const VisualizerCadenza: React.FC<VisualizerProps> = (props) => {
         viewport.width,
     ]);
 
-    if (preparedStateCacheContextKeyRef.current !== preparedStateContextKey) {
+    const previousCacheContext = preparedStateCacheContextRef.current;
+    if (previousCacheContext.key !== preparedStateContextKey || previousCacheContext.lines !== lines || previousCacheContext.seed !== seed) {
         preparedStateCacheRef.current.clear();
-        preparedStateCacheContextKeyRef.current = preparedStateContextKey;
+        preparedStateCacheContextRef.current = { key: preparedStateContextKey, lines, seed };
     }
-
-    const getPreparedStateCacheKey = (line: Line) => [
-        line.startTime,
-        line.endTime,
-        line.fullText,
-        line.words.length,
-    ].join('|');
 
     useEffect(() => {
         const element = containerRef.current;
@@ -184,15 +182,15 @@ const VisualizerCadenza: React.FC<VisualizerProps> = (props) => {
                 return null;
             }
 
-            const cacheKey = getPreparedStateCacheKey(line);
-            const cached = preparedStateCacheRef.current.get(cacheKey);
+            // 准备态持有词对象和字素时标，必须按行对象区分相同文本的不同时间版本。
+            const cached = preparedStateCacheRef.current.get(line);
             if (cached) {
                 return cached;
             }
 
             const nextState = buildPreparedState(line, preparedStateContext);
             if (nextState) {
-                preparedStateCacheRef.current.set(cacheKey, nextState);
+                rememberBounded(preparedStateCacheRef.current, line, nextState, PREPARED_STATE_CACHE_LIMIT);
             }
             return nextState;
         };
@@ -207,7 +205,7 @@ const VisualizerCadenza: React.FC<VisualizerProps> = (props) => {
             upcomingLine,
             prepareLine: getOrPrepareState,
         });
-    }, [activeLine, preparedStateContext, upcomingLine, showText, viewport.height, viewport.width]);
+    }, [activeLine, preparedStateContext, upcomingLine, showText, viewport.height, viewport.width, lines, seed]);
 
     useEffect(() => {
         const textCanvas = textCanvasRef.current;

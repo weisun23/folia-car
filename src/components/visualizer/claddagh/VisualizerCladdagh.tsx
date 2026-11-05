@@ -10,6 +10,7 @@ import { useVisualizerRuntime } from '../runtime';
 import { colorWithAlpha, mixColors } from '../colorMix';
 import VisualizerShell from '../VisualizerShell';
 import VisualizerSubtitleOverlay from '../VisualizerSubtitleOverlay';
+import { clampSize } from '../subtitleFontSizes';
 import { adjustCladdaghTimeline } from './claddaghTimeline';
 import { buildMeasuredSpacingInfo } from './claddaghLayout';
 import { RingLine } from './CladdaghRingLine';
@@ -312,8 +313,8 @@ const VisualizerCladdagh: React.FC<VisualizerSharedProps> = (props) => {
                     nextLines={nextLines}
                     theme={theme}
                     subtitleTheme={subtitleTheme}
-                    translationFontSize="clamp(1.1rem, 2.2vw, 1.45rem)"
-                    upcomingFontSize="clamp(0.95rem, 1.8vw, 1.2rem)"
+                    translationFontSize={clampSize(1.1, 2.2, 1.45, 1)}
+                    upcomingFontSize={clampSize(0.95, 1.8, 1.2, 1)}
                     subtitleOverlayOpacity={subtitleOverlayOpacity}
                     subtitleOverlayBackground={subtitleOverlayBackground}
                     subtitleUpcomingLyricsBlur={subtitleUpcomingLyricsBlur}

@@ -17,6 +17,7 @@ import {
     resolvePartitaTuning,
 } from './partitaLayout';
 import { PartitaChunk } from './PartitaChunk';
+import { clampSize } from '../subtitleFontSizes';
 
 // This one is still word-driven, but unlike Classic it needs to pre-build a column/chunk structure first.
 // The flow is basically: ask runtime for the active line, optionally preheat the upcoming line,
@@ -55,13 +56,14 @@ const VisualizerPartita: React.FC<VisualizerPartitaProps> = (props) => {
         subtitleContentMode,
     } = props;
     const { t } = useTranslation();
-    const [windowHeight, setWindowHeight] = useState(800);
+    const [viewport, setViewport] = useState(() => ({ width: typeof window === 'undefined' ? 1200 : window.innerWidth, height: typeof window === 'undefined' ? 800 : window.innerHeight }));
+    const windowHeight = viewport.height;
     const resolvedPartitaTuning = useMemo(() => resolvePartitaTuning(partitaTuning), [partitaTuning]);
     const layoutCacheRef = useRef<Map<string, PartitaSequentialLayout>>(new Map());
 
     useEffect(() => {
-        setWindowHeight(window.innerHeight);
-        const handleResize = () => setWindowHeight(window.innerHeight);
+        // 同一尺寸的重复 resize 不触发 React 更新；字号与分栏各使用对应维度。
+        const handleResize = () => setViewport(current => current.width === window.innerWidth && current.height === window.innerHeight ? current : { width: window.innerWidth, height: window.innerHeight });
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
     }, []);
@@ -107,10 +109,10 @@ const VisualizerPartita: React.FC<VisualizerPartitaProps> = (props) => {
     });
 
     const densityScale = sequentialLayout.totalGraphemes > 40 ? 0.8 : 1;
-    const mainFontSize = `clamp(${(2.5 * densityScale * lyricsFontScale).toFixed(3)}rem, ${(5.5 * densityScale * lyricsFontScale).toFixed(3)}vw, ${(4.5 * densityScale * lyricsFontScale).toFixed(3)}rem)`;
-    const emptyFontSize = `clamp(${(1.2 * lyricsFontScale).toFixed(3)}rem, ${(2.8 * lyricsFontScale).toFixed(3)}vw, ${(1.9 * lyricsFontScale).toFixed(3)}rem)`;
-    const translationFontSize = `clamp(${(1.05 * lyricsFontScale).toFixed(3)}rem, ${(2.2 * lyricsFontScale).toFixed(3)}vw, ${(1.2 * lyricsFontScale).toFixed(3)}rem)`;
-    const upcomingFontSize = `clamp(${(0.875 * lyricsFontScale).toFixed(3)}rem, ${(1.8 * lyricsFontScale).toFixed(3)}vw, ${(1 * lyricsFontScale).toFixed(3)}rem)`;
+    const mainFontSize = clampSize(2.5, 5.5, 4.5, densityScale * lyricsFontScale, viewport.width);
+    const emptyFontSize = clampSize(1.2, 2.8, 1.9, lyricsFontScale, viewport.width);
+    const translationFontSize = clampSize(1.05, 2.2, 1.2, lyricsFontScale, viewport.width);
+    const upcomingFontSize = clampSize(0.875, 1.8, 1, lyricsFontScale, viewport.width);
 
     const layoutVariants = buildGlowWordLayoutVariants(theme.animationIntensity);
     const bodyVariants = glowWordBodyVariants;

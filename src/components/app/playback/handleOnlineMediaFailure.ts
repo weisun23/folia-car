@@ -1,8 +1,9 @@
-import type { SongResult } from '../../../types';
+import { PlayerState, type SongResult } from '../../../types';
+import { endLoadingToPlay, startLoadingToPlay, usePlaybackStore } from '../../../stores/usePlaybackStore';
 import { distrustCachedSongAudio } from '../../../services/playbackRecovery/mediaCacheGuard';
 import { logOnlineFailure, mediaFailureOf, type OnlineFailure } from '../../../services/onlineMusic/failure/onlineFailureCase';
 import { getOnlineProviderIdForSong, getPlaybackSongKey } from '../../../utils/appPlaybackGuards';
-import { startOfAskedSong } from './currentSong';
+import { askedSongKeyRef, startOfAskedSong } from './currentSong';
 import type { OnlineRecovery, OnlineRecoveryOptions } from './restore/createOnlineRecoveryController';
 import type { PlaybackFailureSkipOptions } from './start/usePlaybackQueueController';
 
@@ -20,6 +21,8 @@ export interface OnlineMediaFailureInput {
     // An online song (not a local, Navidrome or stage one).
     song: SongResult;
     autoplay: boolean;
+    /** 取地址期间用户仍可暂停，提交音源时重新读取播放意图。 */
+    shouldAutoplay?: () => boolean;
     recoverOnlinePlaybackSource: (options: OnlineRecoveryOptions) => Promise<OnlineRecovery>;
     skipAfterPlaybackFailure: (shown?: OnlineFailure, options?: PlaybackFailureSkipOptions) => void;
 }
@@ -29,6 +32,7 @@ export const handleOnlineMediaFailure = async ({
     failedSrc,
     song,
     autoplay,
+    shouldAutoplay,
     recoverOnlinePlaybackSource,
     skipAfterPlaybackFailure,
 }: OnlineMediaFailureInput): Promise<void> => {
@@ -50,16 +54,33 @@ export const handleOnlineMediaFailure = async ({
     // The retry the listener can press: the address once more (the same file may be asked for again),
     // from where it failed. Failing again, the reason is told again, with this same retry.
     const retry = (): void => {
-        void recoverOnlinePlaybackSource({ force: true, autoplay: true, resumeAt, bypassMediaCache: isBlob })
+        if (askedSongKeyRef.current !== failedSongKey || startOfAskedSong() !== failedStart) return;
+        // 点击Retry是一次新的起播意图，旧PAUSED不能压制它；之后的Pause仍可同步撤销loading。
+        startLoadingToPlay();
+        void recoverOnlinePlaybackSource({
+            force: true, autoplay: true, resumeAt, bypassMediaCache: isBlob,
+            shouldAutoplay: () => {
+                const live = usePlaybackStore.getState();
+                return (live.isLoadingToPlay || live.playerState === PlayerState.PLAYING) && (shouldAutoplay?.() ?? true);
+            },
+        })
             .then(retried => {
-                if (!retried.recovered && !retried.stale) {
+                if (askedSongKeyRef.current !== failedSongKey || startOfAskedSong() !== failedStart) return;
+                // 只清理这次失败的loading，不覆盖用户随后Pause，也不清掉新歌曲/新点播的loading。
+                if (!retried.recovered) endLoadingToPlay();
+                // 用户已暂停就不再委派跳歌；队列失败处理会写IDLE，不能覆盖随后明确的Pause。
+                if (!retried.recovered && !retried.stale && usePlaybackStore.getState().playerState !== PlayerState.PAUSED) {
                     skipAfterPlaybackFailure(retried.failure ?? mediaFailure, { failedSongKey, failedStart, retry });
                 }
             });
     };
 
-    const recovery = await recoverOnlinePlaybackSource({ failedSrc, resumeAt, autoplay, bypassMediaCache: isBlob });
+    const recovery = await recoverOnlinePlaybackSource({
+        failedSrc, resumeAt, autoplay, bypassMediaCache: isBlob, ...(shouldAutoplay ? { shouldAutoplay } : {}),
+    });
     if (recovery.recovered || recovery.stale) return;
+    // 起播中的自动恢复已被后续Pause撤销，不再用失败跳歌覆盖它；原本未起播的错误仍照常提示。
+    if (autoplay && shouldAutoplay && !shouldAutoplay()) return;
     // An online song that cannot be played says why: what asking for its address again came to, or
     // else the media error's code.
     skipAfterPlaybackFailure(recovery.failure ?? mediaFailure, { failedSongKey, failedStart, retry });

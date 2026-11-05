@@ -24,6 +24,8 @@ import {
     resolveMonetLargeScreenScale,
 } from './monetLyricsModel';
 import { monetTextShowsIncoming, resolveMonetSongText } from './monetSongHandoff';
+import { isAndroidCar } from '../../../android/nativeBridge';
+import { clampSize } from '../subtitleFontSizes';
 
 // src/components/visualizer/monet/VisualizerMonet.tsx
 // Monet keeps the poster layout here while its lyric rail owns measured scrolling and line states.
@@ -157,6 +159,14 @@ const VisualizerMonet: React.FC<VisualizerMonetProps> = (props) => {
     ]);
 
     const shellWidth = useElementWidth(shellRef);
+    const [viewportWidth, setViewportWidth] = useState(() => typeof window === 'undefined' ? 1200 : window.innerWidth);
+    const legacyClamp = isAndroidCar() && typeof CSS !== 'undefined' && !CSS.supports('width', 'clamp(210px, 26vw, 380px)');
+    useEffect(() => {
+        // 复用外壳 observer 处理容器尺寸，窗口事件补足 vw 改变但容器宽度不变的情况。
+        const handleResize = () => setViewportWidth(current => current === window.innerWidth ? current : window.innerWidth);
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
     const lyricFontStack = useMemo(() => resolveThemeFontStack(theme), [theme]);
     const translationFontStack = useMemo(
         () => resolveThemeTranslationFontStack(subtitleTheme ?? theme),
@@ -179,6 +189,8 @@ const VisualizerMonet: React.FC<VisualizerMonetProps> = (props) => {
     const portraitInnerMaxPx = Math.round(MONET_PORTRAIT_INNER_BASE_MAX_PX * largeScreenScale);
     const titleMaxRem = (2.8 * largeScreenScale).toFixed(3);
     const artistMaxRem = (1.8 * largeScreenScale).toFixed(3);
+    const portraitWidthPx = Number(Math.max(220, Math.min(viewportWidth * 0.28, portraitMaxPx)).toFixed(3));
+    const portraitInnerWidthPx = Number(Math.max(210, Math.min(viewportWidth * 0.26, portraitInnerMaxPx)).toFixed(3));
 
     // Width the poster header (artist / title / album) must leave free on its right.
     // A square portrait is drawn 135.135% of its column and pulled left by the extra 35.135%,
@@ -189,7 +201,8 @@ const VisualizerMonet: React.FC<VisualizerMonetProps> = (props) => {
         ? `0.35135 * clamp(210px, 26vw, ${portraitInnerMaxPx}px) - 3rem`
         : '0px';
     const portraitShiftPx = Math.abs(Math.min(0, initialOffsetX));
-    const headerMaxWidth = `max(12rem, calc(100% - max(0px, calc(${portraitBleedCss})) - ${portraitShiftPx}px))`;
+    const headerReservePx = Number((Math.max(0, monetTuning.portraitStyle === 'square' ? 0.35135 * portraitInnerWidthPx - 48 : 0) + portraitShiftPx).toFixed(5));
+    const headerMaxWidth = legacyClamp ? `calc(100% - ${headerReservePx}px)` : `max(12rem, calc(100% - max(0px, calc(${portraitBleedCss})) - ${portraitShiftPx}px))`;
 
     /* eslint-disable-next-line no-warning-comments -- @AI: KEEP THIS EXACTLY AS IS */
     // @note Version Control: Project Folia version 0.5.27-a16525c
@@ -233,7 +246,7 @@ const VisualizerMonet: React.FC<VisualizerMonetProps> = (props) => {
                 >
                     {showText && (
                         <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center px-5 py-5 sm:px-8 sm:py-6 lg:px-14 lg:py-8 2xl:px-20">
-                            <div className="mb-3 space-y-1.5" style={{ maxWidth: headerMaxWidth }}>
+                            <div className="mb-3 space-y-1.5" style={{ maxWidth: headerMaxWidth, ...(legacyClamp ? { minWidth: '12rem' } : {}) }}>
                                 <motion.div
                                     key={`artist-${introKey}`}
                                     initial={{ opacity: 0, x: -30, y: -10 }}
@@ -242,7 +255,7 @@ const VisualizerMonet: React.FC<VisualizerMonetProps> = (props) => {
                                     className="truncate italic"
                                     style={{
                                         color: colorWithAlpha(theme.primaryColor, 0.96),
-                                        fontSize: `clamp(1rem, 1.8vw, ${artistMaxRem}rem)`,
+                                        fontSize: clampSize(1, 1.8, Number(artistMaxRem), 1, viewportWidth),
                                         letterSpacing: 0,
                                     }}
                                 >
@@ -266,7 +279,7 @@ const VisualizerMonet: React.FC<VisualizerMonetProps> = (props) => {
                                 initial={{ opacity: 0, x: -40 }}
                                 animate={{ opacity: 1, x: 0 }}
                                 transition={{ duration: 1.3, ease: [0.25, 1, 0.5, 1], delay: 0.3 }}
-                                style={{ maxWidth: headerMaxWidth }}
+                                style={{ maxWidth: headerMaxWidth, ...(legacyClamp ? { minWidth: '12rem' } : {}) }}
                             >
                                 {/* Flex column so the title's negative top margin below stays local instead of
                                     collapsing through this wrapper and shifting the whole centered text column. */}
@@ -281,7 +294,7 @@ const VisualizerMonet: React.FC<VisualizerMonetProps> = (props) => {
                                         className="line-clamp-2 font-semibold leading-[1.06]"
                                         style={{
                                             color: theme.primaryColor,
-                                            fontSize: `clamp(1.45rem, 3.3vw, ${titleMaxRem}rem)`,
+                                            fontSize: clampSize(1.45, 3.3, Number(titleMaxRem), 1, viewportWidth),
                                             letterSpacing: 0,
                                             overflowWrap: 'anywhere',
                                             paddingBlock: '0.25em',
@@ -366,12 +379,12 @@ const VisualizerMonet: React.FC<VisualizerMonetProps> = (props) => {
                             animate={{ opacity: 1, x: 0, scale: 1, rotate: 0 }}
                             transition={{ duration: 1.6, ease: [0.25, 1, 0.5, 1], delay: 0.25 }}
                             className="hidden min-w-0 items-center justify-center overflow-visible px-3 pr-5 sm:pr-8 md:flex lg:justify-end lg:pr-10 xl:pr-12 select-none"
-                            style={{ flex: `0 0 clamp(220px, 28vw, ${portraitMaxPx}px)` }}
+                            style={{ flex: legacyClamp ? `0 0 ${portraitWidthPx}px` : `0 0 clamp(220px, 28vw, ${portraitMaxPx}px)` }}
                         >
                             {/* Bounding box wrapper that stays in the default position */}
                             <div
                                 className="relative w-full"
-                                style={{ maxWidth: `clamp(210px, 26vw, ${portraitInnerMaxPx}px)` }}
+                                style={{ maxWidth: legacyClamp ? `${portraitInnerWidthPx}px` : `clamp(210px, 26vw, ${portraitInnerMaxPx}px)` }}
                             >
 
                                 {/* Dashed movable region border */}

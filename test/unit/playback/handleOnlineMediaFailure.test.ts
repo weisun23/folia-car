@@ -10,6 +10,8 @@ import {
 } from '@/services/playbackRecovery/mediaCacheGuard';
 import { getPlaybackSongKey } from '@/utils/appPlaybackGuards';
 import type { SongResult } from '@/types';
+import { PlayerState } from '@/types';
+import { selectDisplayPlayerState, startLoadingToPlay, usePlaybackStore } from '@/stores/usePlaybackStore';
 
 // test/unit/playback/handleOnlineMediaFailure.test.ts
 
@@ -50,6 +52,7 @@ describe('handleOnlineMediaFailure', () => {
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         askForSong(song);
         start = startOfAskedSong();
+        usePlaybackStore.setState({ currentSong: song, playerState: PlayerState.PAUSED, isLoadingToPlay: false });
     });
 
     it('ignores an aborted load', async () => {
@@ -117,6 +120,24 @@ describe('handleOnlineMediaFailure', () => {
         );
     });
 
+    it.each([true, false])('初始autoplay=%s时取源失败保留后续Pause与原提示语义', async autoplay => {
+        const deps = setup([]);
+        let finish!: () => void;
+        const pending = new Promise<void>(resolve => { finish = resolve; });
+        deps.recover.mockImplementationOnce(async () => { await pending; return { recovered: false }; });
+        usePlaybackStore.getState().setPlayerState(autoplay ? PlayerState.PLAYING : PlayerState.PAUSED);
+        const handling = handleOnlineMediaFailure({
+            audioElement: audioWithError(2, 95), failedSrc: streamUrl, song, autoplay,
+            shouldAutoplay: () => usePlaybackStore.getState().playerState !== PlayerState.PAUSED,
+            recoverOnlinePlaybackSource: deps.recover, skipAfterPlaybackFailure: deps.skip,
+        });
+        usePlaybackStore.getState().setPlayerState(PlayerState.PAUSED);
+        finish();
+        await handling;
+        expect(deps.skip).toHaveBeenCalledTimes(autoplay ? 0 : 1);
+        expect(usePlaybackStore.getState().playerState).toBe(PlayerState.PAUSED);
+    });
+
     it('retries with force and keeps offering the same retry from where it failed after a second failure', async () => {
         const firstFailure = failureOf('unknown');
         const secondFailure = failureOf('unreachable');
@@ -130,15 +151,60 @@ describe('handleOnlineMediaFailure', () => {
         retry!();
         await flush();
 
-        expect(deps.recover).toHaveBeenNthCalledWith(2, { force: true, autoplay: true, resumeAt: 7, bypassMediaCache: true });
+        expect(deps.recover).toHaveBeenNthCalledWith(2, {
+            force: true, autoplay: true, resumeAt: 7, bypassMediaCache: true, shouldAutoplay: expect.any(Function),
+        });
         expect(deps.skip).toHaveBeenCalledTimes(2);
         expect(deps.skip).toHaveBeenLastCalledWith(secondFailure, { failedSongKey: songKey, failedStart: start, retry });
 
         // The second toast's retry is the same one: forced again, and still back at 0:07 rather than from the start.
         deps.skip.mock.calls[1][1]!.retry!();
         await flush();
-        expect(deps.recover).toHaveBeenNthCalledWith(3, { force: true, autoplay: true, resumeAt: 7, bypassMediaCache: true });
+        expect(deps.recover).toHaveBeenNthCalledWith(3, {
+            force: true, autoplay: true, resumeAt: 7, bypassMediaCache: true, shouldAutoplay: expect.any(Function),
+        });
         expect(deps.skip).toHaveBeenCalledTimes(3);
+    });
+
+    it.each([false, true])('PAUSED下点击Retry建立新起播意图，随后Pause优先：%s', async pauseAfterRetry => {
+        const deps = setup([{ recovered: false }]);
+        let finish!: () => void;
+        const pending = new Promise<void>(resolve => { finish = resolve; });
+        let autoplayAtCommit = false;
+        deps.recover.mockImplementationOnce(async options => {
+            await pending;
+            autoplayAtCommit = options.autoplay && (options.shouldAutoplay?.() ?? true);
+            return { recovered: true };
+        });
+        await handleOnlineMediaFailure({
+            audioElement: audioWithError(2, 95), failedSrc: streamUrl, song, autoplay: false,
+            shouldAutoplay: () => usePlaybackStore.getState().playerState !== PlayerState.PAUSED,
+            recoverOnlinePlaybackSource: deps.recover, skipAfterPlaybackFailure: deps.skip,
+        });
+        deps.skip.mock.calls[0][1]!.retry!();
+        expect(selectDisplayPlayerState(usePlaybackStore.getState())).toBe(PlayerState.PLAYING);
+        if (pauseAfterRetry) usePlaybackStore.getState().setPlayerState(PlayerState.PAUSED);
+        finish();
+        await flush();
+        expect(autoplayAtCommit).toBe(!pauseAfterRetry);
+        expect(deps.recover.mock.calls[1][0].resumeAt).toBe(95);
+        expect(deps.skip).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['failed', 'paused', 'replayed'] as const)('Retry结束清loading但保留后续动作：%s', async nextAction => {
+        const deps = setup([{ recovered: false }]);
+        let finish!: (result: OnlineRecovery) => void;
+        deps.recover.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+        await handle(audioWithError(2), streamUrl, false, deps);
+        deps.skip.mock.calls[0][1]!.retry!();
+        expect(usePlaybackStore.getState().isLoadingToPlay).toBe(true);
+        if (nextAction === 'paused') usePlaybackStore.getState().setPlayerState(PlayerState.PAUSED);
+        if (nextAction === 'replayed') { askForSong(song); startLoadingToPlay(); }
+        finish(nextAction === 'replayed' ? { recovered: false, stale: true } : { recovered: false });
+        await flush();
+        expect(usePlaybackStore.getState().isLoadingToPlay).toBe(nextAction === 'replayed');
+        expect(usePlaybackStore.getState().playerState).toBe(nextAction === 'paused' ? PlayerState.PAUSED : PlayerState.IDLE);
+        expect(deps.skip).toHaveBeenCalledTimes(nextAction === 'failed' ? 2 : 1);
     });
 
     it('stays quiet when the forced retry recovers, or when the song moved on meanwhile', async () => {

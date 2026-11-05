@@ -49,6 +49,61 @@ const setup = (loadGate?: Promise<void>, overrides: Partial<FoliaCarPlugin> = {}
 };
 
 describe('Android 原生音频与官方音频元素契约', () => {
+    it('显式load只在当前请求出错后重载同源并保留95秒位置', async () => {
+        const { host, loads, update } = setup();
+        host.src = 'https://music.example/one.mp3';
+        await host.play();
+        update(loads[0].requestId, { position: 95 });
+        host.load();
+        await settle();
+        expect(loads).toHaveLength(1);
+        update(loads[0].requestId, { position: 95, error: 'ERROR_CODE_IO_NETWORK_CONNECTION_FAILED: 音频读取失败' });
+        host.load();
+        host.load();
+        await settle();
+        expect(loads).toHaveLength(2);
+        expect(loads[1].requestId).not.toBe(loads[0].requestId);
+        expect(host.currentTime).toBe(95);
+        expect(host.error).toBeNull();
+    });
+
+    it('持续错误状态只通知一次，清除、错误变化和重新加载后允许再通知', async () => {
+        const { host, loads, update } = setup();
+        host.src = 'https://music.example/one.mp3';
+        await host.play();
+        let errors = 0;
+        host.addEventListener('error', () => { errors++; });
+        const error = 'ERROR_CODE_IO_NETWORK_CONNECTION_FAILED: 音频读取失败';
+        update(loads[0].requestId, { stateSequence: 1, position: 95, error });
+        update(loads[0].requestId, { stateSequence: 2, position: 95, error });
+        expect(errors).toBe(1);
+        expect(host.currentTime).toBe(95);
+        update(loads[0].requestId, { stateSequence: 3, error: null });
+        update(loads[0].requestId, { stateSequence: 4, error });
+        expect(errors).toBe(2);
+        update(loads[0].requestId, { stateSequence: 5, error: 'ERROR_CODE_DECODING_FAILED: 解码失败' });
+        expect(errors).toBe(3);
+        host.src = 'https://music.example/two.mp3';
+        await host.play();
+        update(loads.at(-1)!.requestId, { stateSequence: 6, error });
+        expect(errors).toBe(4);
+    });
+
+    it.each([
+        ['ERROR_CODE_IO_NETWORK_CONNECTION_FAILED: 音频读取失败', 2],
+        ['ERROR_CODE_DECODING_FAILED: 音频读取失败', 3],
+        ['ERROR_CODE_PARSING_CONTAINER_MALFORMED: 音频读取失败', 3],
+        ['ERROR_CODE_DECODING_FORMAT_UNSUPPORTED: 音频读取失败', 4],
+        [{ code: 'ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE', message: '音频读取失败' }, 4],
+    ] as const)('原生错误保留网络、解码或格式分类 %j', async (error, expectedCode) => {
+        const { host, loads, update } = setup();
+        host.src = 'https://music.example/one.mp3';
+        await host.play();
+        update(loads[0].requestId, { error });
+        expect(host.error?.code).toBe(expectedCode);
+        expect(host.paused).toBe(true);
+    });
+
     it.each([
         ['folia-youtube://watch/dQw4w9WgXcQ', 'youtube-official', 12],
         ['https://music.example/one.mp3', 'media3', 17],
