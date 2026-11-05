@@ -17,6 +17,7 @@ import type { CommandPaletteContext } from '../../../src/components/command-pale
 import { useSettingsModalStore } from '../../../src/stores/useSettingsModalStore';
 import { DEFAULT_PINNED_COMMAND_IDS, PINNED_COMMANDS_STORAGE_KEY } from '../../../src/components/command-palette/pinnedCommandPreferences';
 import { omni } from '../../../src/services/onlineMusic/omni';
+import ReplayGainControl from '../../../src/components/panelTab/ReplayGainControl';
 
 // 同时验证实际页面与搜索可见性，防止只过滤索引而继续显示无效控件。
 const platform = vi.hoisted(() => ({ android: true }));
@@ -68,6 +69,11 @@ afterEach(() => {
 });
 
 describe('车机播放与显示设置的有效入口', () => {
+    it.each([true, false])('歌词来源页的音频增益与设置页使用相同原生能力（Android=%s）', android => {
+        platform.android = android;
+        const html = render(() => React.createElement(ReplayGainControl, { mode: 'off', onChangeMode: vi.fn() }));
+        expect(html.includes('localMusic.replayGainTitle')).toBe(!android);
+    });
     it('原生页面与搜索都隐藏被车机控制逻辑覆盖的项目，保留有效控件和旧偏好', () => {
         usePlayerChromeSettingsStore.setState({ autoHidePlayerChrome: true, playerBottomBarOffset: 96 });
         const html = render(PlayerPage);

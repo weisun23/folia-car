@@ -4,6 +4,7 @@ import type { ReplayGainInfo, ReplayGainMode } from '../../types';
 import { usePlaybackStore } from '../../stores/usePlaybackStore';
 import { PanelRow } from './shell/PanelRow';
 import { Segments } from './shell/Segments';
+import { isAndroidCar } from '../../android/nativeBridge';
 
 // Shared control keeps local and Navidrome ReplayGain presentation and mode selection in sync.
 // One row of the song's tab: off, auto, track or album, and under the name what the chosen mode does to the song.
@@ -25,6 +26,8 @@ const ReplayGainControl: React.FC<ReplayGainControlProps> = ({
     const { t } = useTranslation();
     const appliedDb = usePlaybackStore(state => state.replayGainAppliedDb);
     const estimated = usePlaybackStore(state => state.replayGainEstimated);
+    // 与播放设置一致：原生播放器不经过WebAudio增益链，歌词来源页也不能提供无效开关。
+    if (isAndroidCar()) return null;
     const labels: Record<ReplayGainMode, string> = {
         off: t('localMusic.replayGainOff'),
         auto: t('localMusic.replayGainAuto'),
