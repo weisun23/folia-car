@@ -34,10 +34,17 @@
 - 错误在真实服务监听边界注入，缓存使用合成字节与回环端口；这不等同真实音乐平台断流、真车导航或长时间连续播放验收。最初全工程AndroidTest额外构建无关Cordova空测试APK出现Kotlin重复类，未修改依赖；限定`:app:`的构建与测试通过。
 - 真实底栏组件在1280×720、720×1280、360×800、1280×400截图检查，四组既有触控用例通过：126px高度、司机侧顺序、标题截断、进度拖动、末端动作横滚、背景下拉及更多入口。
 - 桌面Edge隔离探针使用原创QRC和模拟AI主题，检查两种新样式横竖屏、暂停跳进度、真实WebGL上下文丢失后重建；无WebGL2或无HDR能力分支检查Classic回退。不是旧WebView74中新效果的实绘，也不是手机／实车帧率承诺。
+- 同一完整生产网页另构建临时`.car26smoke`包，在API29／WebView74.0.3729.185离线单次冷启动后进入首页，实际点击打开“车机与诊断”设置，无白屏。设备不支持WebGL2／HDR，没有验收新效果实绘；未登录或播放，临时包已卸载、无线状态已恢复、模拟器已关闭。烟测源码网页与正式APK相同，包名后缀用于隔离，不把它说成在车机上安装正式包验收。
 - 验证环境最初发生Vite冷启动超时及依赖未预捆绑的模块导出错误，未计为通过；限制探针入口、完成依赖优化后复跑，未因此修改生产依赖。
 
 本机截图和结构证据在忽略目录`release/qa/car26-ui-results/`、`car26-styles-final/`，原生红绿报告位于工具目录`car26-recovery-qa/`。隔离探针未连接真实账户或音乐平台。汽水手机版登录研究继续按用户要求暂停，正式汽水车机接入方式未改。
 
+原生回归可在临时Gradle init中为app设置`applicationIdSuffix='.recoveryqa'`和`testInstrumentationRunner='io.github.weisun23.foliacar.PlaybackRecoveryInstrumentation'`，构建`:app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest`后运行该测试包的instrumentation。测试类主动拒绝正式包名，仅清理自己创建的合成缓存；这两个QA配置不进入生产构建。
+
 ## 安装包
 
 版本`0.7.23-car.26`／versionCode 26，保留既有包名和测试签名，供覆盖安装；[私有Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.26)提供APK和SHA256。旧版本本轮保留，未执行删除。发布工件身份以Release附件和校验文件为准。
+
+- 构建源码：`3cfd4eae65f33b5e63b60459e0a6f38e5fbf2d4f`；网页构建、Capacitor同步、正式包编译与原生单测通过。
+- APK：21,403,180字节，SHA256 `255573170e60824310d558e234c7c0fd3d1fd4fa0658a107b48f46e72a8c4cc3`。
+- APK v2签名校验通过；证书SHA256 `c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`，与car.25一致；包名、版本号、两新样式运行时资源和内嵌源码／版本标识均核对通过。
