@@ -10,6 +10,10 @@ type NativeAudioOptions = {
 
 /** 每个真实 DOM 元素只绑定一次；React ref 再次交接不能重复创建订阅。 */
 const bindings = new WeakMap<HTMLAudioElement, () => Promise<void>>();
+const cacheRecovery = new WeakMap<HTMLAudioElement, (manualRetry: boolean) => boolean>();
+
+/** 仅原生缓存路径的解码／格式失败允许下一次同音质加载禁读缓存；普通网络错误不触发。 */
+export const bypassNativeAudioCacheAfterFailure = (element: HTMLAudioElement, manualRetry = false): boolean => cacheRecovery.get(element)?.(manualRetry) ?? false;
 // 应用控制标识不是连续音频流，时间只能来自实际原生后端状态。
 const observedOnlySource = (value: string): boolean => !/^(?:https?:|content:|file:|blob:|data:)/i.test(value);
 
@@ -46,6 +50,20 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
     let loop = getAttribute('loop') !== null;
     let mediaError: MediaError | null = null;
     let lastNativeError: string | null = null;
+    let lastNativeCode: string | undefined;
+    let loadedContext: Record<string, unknown> | undefined;
+    let bypassCacheKey: string | null = null;
+    let failedCacheKey: string | null = null;
+    cacheRecovery.set(element, manualRetry => {
+        const cacheKey = loadedContext?.cacheKey;
+        if (!/^https?:/i.test(source) || typeof cacheKey !== 'string' || !cacheKey) return false;
+        if (!manualRetry && ![3, 4].includes(mediaError?.code ?? 0)) return false;
+        if (manualRetry ? failedCacheKey !== cacheKey : !/^(ERROR_CODE_DECODING_|ERROR_CODE_PARSING_)/.test(lastNativeCode ?? '')
+            || loadedContext?.cacheReadEnabled === false) return false;
+        failedCacheKey = cacheKey;
+        bypassCacheKey = cacheKey;
+        return true;
+    });
     const emit = (name: string) => { if (!disposed) element.dispatchEvent(new Event(name)); };
     // 官方视频只能读取IFrame轮询位置；不把Media3的稳定时钟外推用于远程嵌入播放器。
     const currentPosition = () => Math.min(duration || Infinity, position + (playing && !observedOnlySource(source) ? Math.max(0, clock() - positionAt) / 1000 : 0));
@@ -80,6 +98,7 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
         if (state.error) {
             const message = typeof state.error === 'string' ? state.error : state.error.message ?? 'Native playback error';
             const nativeCode = (typeof state.error === 'string' ? message : String(state.error.code ?? '')).match(/^ERROR_CODE_[A-Z0-9_]+/)?.[0];
+            lastNativeCode = nativeCode;
             const signature = JSON.stringify([nativeCode, message]);
             // 原生每500ms会重发持久错误；同一请求的同一错误只进入一次恢复，错误清除后可再次报告。
             playing = false;
@@ -94,6 +113,7 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
             return;
         }
         lastNativeError = null;
+        lastNativeCode = undefined;
         mediaError = null;
         if (duration > 0 && readyState === 0) {
             readyState = 4;
@@ -121,8 +141,13 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
         const nextRequestId = `${identity}:${deckId}:${++sequence}`;
         requestId = nextRequestId;
         lastNativeError = null;
+        lastNativeCode = undefined;
         const intentAtLoad = playIntent;
-        const context = options.getContext?.();
+        let context = options.getContext?.();
+        // 标记只消费一次，且必须仍是原歌曲／音质；切歌不能把旧错误的禁读传给新曲。
+        if (bypassCacheKey && context?.cacheKey === bypassCacheKey) context = { ...context, cacheReadEnabled: false };
+        bypassCacheKey = null;
+        loadedContext = context;
         pending = (async () => {
             const nativeSource = await (options.resolveSource?.(sourceToLoad) ?? sourceToLoad);
             if (!isCurrent(sourceToLoad, nextRequestId)) return;
@@ -160,6 +185,7 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
         readyState = 0;
         mediaError = null;
         lastNativeError = null;
+        lastNativeCode = undefined;
         emit(next ? 'loadstart' : 'emptied');
         if (next) queueMicrotask(() => { if (!disposed && source === next) void loadSource().catch(() => undefined); });
         else if (hadLoadedSource) {
@@ -295,6 +321,7 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
         await (await subscription).remove();
         for (const name of browserEvents) element.removeEventListener(name, stopBrowserEvent, true);
         bindings.delete(element);
+        cacheRecovery.delete(element);
     };
     bindings.set(element, dispose);
     // 与浏览器音频元素一致：暂停恢复时也准备元数据，不必等用户再次按播放。

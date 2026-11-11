@@ -27,7 +27,7 @@ interface CarPlayerControlsProps {
     onNavigateToPlayer: () => void;
 }
 
-/** 车机播放栏：传输控制集中，当前页开关与既有命令共享真实能力判断。 */
+/** 车机播放栏：主要播放操作靠近左舵司机，当前页开关与既有命令共享真实能力判断。 */
 const CarPlayerControls: React.FC<CarPlayerControlsProps> = ({
     title, playerState, currentTime, duration, canTogglePlay, controlsDisabled, primaryColor, secondaryColor,
     isDaylight, slotContext, onTogglePlay, onSeek, onNavigateToPlayer,
@@ -47,16 +47,17 @@ const CarPlayerControls: React.FC<CarPlayerControlsProps> = ({
     return (
         <div data-car-player-shell="true" className={`w-full rounded-3xl border p-3 shadow-2xl backdrop-blur-xl ${isDaylight ? 'border-black/10 bg-white/85' : 'border-white/10 bg-black/65'}`} style={{ color: primaryColor }}>
             <div data-car-player-heading="true" className="flex min-w-0 items-center gap-3">
-                <button type="button" onClick={onNavigateToPlayer} className="min-w-0 flex-1 truncate px-2 text-left text-base font-semibold" title={title}>{title}</button>
+                {/* 主操作放在标题之前，长歌名和宽屏都不会把切歌按钮推到乘客侧。 */}
                 <div data-car-player-transport="true" className="flex shrink-0 items-center gap-2">
-                    <PlayerControlSlotButton {...slotProps} actionId="prev" className="flex h-12 w-12 items-center justify-center opacity-100" />
+                    <PlayerControlSlotButton {...slotProps} actionId="prev" className={`flex h-14 w-14 shrink-0 items-center justify-center opacity-100 disabled:opacity-35 ${isDaylight ? 'bg-black/5' : 'bg-white/10'}`} />
                     <button type="button" data-player-control="play-pause" aria-label={t(playerState === PlayerState.PLAYING ? 'player.pause' : 'player.play')}
                         disabled={!canTogglePlay || controlsDisabled} onClick={onTogglePlay}
-                        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full disabled:opacity-35" style={{ backgroundColor: primaryColor, color: 'var(--bg-color)' }}>
+                        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full disabled:opacity-35" style={{ backgroundColor: primaryColor, color: 'var(--bg-color)' }}>
                         {playerState === PlayerState.PLAYING ? <Pause size={28} fill="currentColor" /> : <Play size={28} fill="currentColor" />}
                     </button>
-                    <PlayerControlSlotButton {...slotProps} actionId="next" className="flex h-12 w-12 items-center justify-center opacity-100" />
+                    <PlayerControlSlotButton {...slotProps} actionId="next" className={`flex h-14 w-14 shrink-0 items-center justify-center opacity-100 disabled:opacity-35 ${isDaylight ? 'bg-black/5' : 'bg-white/10'}`} />
                 </div>
+                <button type="button" data-car-player-title="true" onClick={onNavigateToPlayer} className="min-w-0 flex-1 truncate px-2 text-left text-base font-semibold" title={title}>{title}</button>
                 <button type="button" data-car-action="more" aria-label={t('car.moreControls')} title={t('car.moreControls')} onClick={openMoreControls} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"><MoreHorizontal size={22} /></button>
             </div>
             {/* 进度与横滚动作共享第二行；更多固定在首行，窄屏也始终可达。 */}

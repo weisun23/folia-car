@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attachNativeAudio } from '../../../src/android/nativeAudio';
+import { attachNativeAudio, bypassNativeAudioCacheAfterFailure } from '../../../src/android/nativeAudio';
 import type { FoliaCarPlugin, NativePlaybackState } from '../../../src/android/nativeBridge';
 
 // 用真实事件和状态检查 Web 音频契约，原生边界以可控服务代替。
@@ -27,7 +27,7 @@ const deferred = <T,>() => {
 
 const settle = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 
-const setup = (loadGate?: Promise<void>, overrides: Partial<FoliaCarPlugin> = {}, resolveSource?: (source: string) => Promise<string>, clock?: () => number) => {
+const setup = (loadGate?: Promise<void>, overrides: Partial<FoliaCarPlugin> = {}, resolveSource?: (source: string) => Promise<string>, clock?: () => number, getContext?: () => Record<string, unknown>) => {
     const host = new AudioHost() as unknown as HTMLAudioElement;
     const loads: Array<{ source: string; requestId: string }> = [];
     const actions: string[] = [];
@@ -43,12 +43,69 @@ const setup = (loadGate?: Promise<void>, overrides: Partial<FoliaCarPlugin> = {}
         getState: async () => ({} as NativePlaybackState),
         ...overrides,
     } as unknown as FoliaCarPlugin;
-    const dispose = attachNativeAudio(host, 'A', bridge, { resolveSource, clock });
+    const dispose = attachNativeAudio(host, 'A', bridge, { resolveSource, clock, getContext });
     const update = (requestId: string, extra: Partial<NativePlaybackState> = {}) => listener({ deckId: 'A', requestId, source: host.src, position: 12, duration: 120, buffered: 20, playing: false, ended: false, ...extra });
     return { host, loads, actions, update, dispose };
 };
 
 describe('Android 原生音频与官方音频元素契约', () => {
+    it('手动Retry只为已确认的同音质坏缓存重新武装一次禁读', async () => {
+        const contexts: Array<Record<string, unknown> | undefined> = [];
+        const { host, loads, update, dispose } = setup(undefined, {
+            load: async request => { contexts.push(request.context); loads.push(request); return {} as NativePlaybackState; },
+        }, undefined, undefined, () => ({ cacheKey: 'fixture:high' }));
+        try {
+            host.src = 'https://music.example/one.mp3';
+            await host.play();
+            update(loads[0].requestId, { error: 'ERROR_CODE_DECODING_FAILED: synthetic' });
+            expect(bypassNativeAudioCacheAfterFailure(host)).toBe(true);
+            host.load();
+            await settle();
+            update(loads[1].requestId, { error: 'ERROR_CODE_IO_NETWORK_CONNECTION_FAILED: synthetic' });
+            expect(bypassNativeAudioCacheAfterFailure(host)).toBe(false);
+            expect(bypassNativeAudioCacheAfterFailure(host, true)).toBe(true);
+            host.load();
+            await settle();
+            expect(contexts.slice(1)).toEqual([
+                { cacheKey: 'fixture:high', cacheReadEnabled: false }, { cacheKey: 'fixture:high', cacheReadEnabled: false },
+            ]);
+            update(loads[2].requestId, { error: 'ERROR_CODE_IO_NETWORK_CONNECTION_FAILED: synthetic' });
+            host.load();
+            await settle();
+            expect(contexts[3]).toEqual({ cacheKey: 'fixture:high' });
+        } finally { await dispose(); }
+    });
+
+    it.each(['ERROR_CODE_IO_NETWORK_CONNECTION_FAILED', 'ERROR_CODE_IO_BAD_HTTP_STATUS', 'ERROR_CODE_FAILED_RUNTIME_CHECK'])(
+        '网络或运行时错误不把原生缓存判坏：%s', async code => {
+        const { host, loads, update, dispose } = setup(undefined, {}, undefined, undefined, () => ({ cacheKey: 'fixture:high' }));
+        try {
+            host.src = 'https://music.example/one.mp3';
+            await host.play();
+            update(loads[0].requestId, { error: `${code}: synthetic` });
+            expect(bypassNativeAudioCacheAfterFailure(host)).toBe(false);
+        } finally { await dispose(); }
+    });
+
+    it('等待恢复时切歌或改音质不能把旧缓存禁读传给新身份', async () => {
+        let cacheKey = 'fixture:high';
+        const requests: Array<Record<string, unknown> | undefined> = [];
+        const { host, loads, update, dispose } = setup(undefined, {
+            load: async request => { requests.push(request.context); loads.push(request); return {} as NativePlaybackState; },
+        }, undefined, undefined, () => ({ cacheKey }));
+        try {
+            host.src = 'https://music.example/one.mp3';
+            await host.play();
+            update(loads[0].requestId, { error: 'ERROR_CODE_DECODING_FAILED: synthetic' });
+            expect(bypassNativeAudioCacheAfterFailure(host)).toBe(true);
+            cacheKey = 'other:standard';
+            host.src = 'https://music.example/other.mp3';
+            await host.play();
+            expect(requests[1]).toEqual({ cacheKey: 'other:standard' });
+            expect(bypassNativeAudioCacheAfterFailure(host, true)).toBe(false);
+        } finally { await dispose(); }
+    });
+
     it('显式load只在当前请求出错后重载同源并保留95秒位置', async () => {
         const { host, loads, update } = setup();
         host.src = 'https://music.example/one.mp3';

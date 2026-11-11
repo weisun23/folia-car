@@ -1,4 +1,5 @@
 import { PlayerState, type SongResult } from '../../../types';
+import { bypassNativeAudioCacheAfterFailure } from '../../../android/nativeAudio';
 import { endLoadingToPlay, startLoadingToPlay, usePlaybackStore } from '../../../stores/usePlaybackStore';
 import { distrustCachedSongAudio } from '../../../services/playbackRecovery/mediaCacheGuard';
 import { logOnlineFailure, mediaFailureOf, type OnlineFailure } from '../../../services/onlineMusic/failure/onlineFailureCase';
@@ -50,6 +51,9 @@ export const handleOnlineMediaFailure = async ({
     // address is asked of the platform, past the cache.
     const isBlob = failedSrc.startsWith('blob:');
     if (isBlob) distrustCachedSongAudio(song);
+    // Android完整缓存仍是HTTP URL；下一次实际load须禁读，否则重取地址后仍会读相同坏字节。
+    const bypassNativeCache = bypassNativeAudioCacheAfterFailure(audioElement);
+    const bypassMediaCache = isBlob || bypassNativeCache;
 
     // The retry the listener can press: the address once more (the same file may be asked for again),
     // from where it failed. Failing again, the reason is told again, with this same retry.
@@ -57,8 +61,10 @@ export const handleOnlineMediaFailure = async ({
         if (askedSongKeyRef.current !== failedSongKey || startOfAskedSong() !== failedStart) return;
         // 点击Retry是一次新的起播意图，旧PAUSED不能压制它；之后的Pause仍可同步撤销loading。
         startLoadingToPlay();
+        // 手动Retry是新的有界尝试，重新武装同一坏缓存身份的一次禁读。
+        if (bypassNativeCache) bypassNativeAudioCacheAfterFailure(audioElement, true);
         void recoverOnlinePlaybackSource({
-            force: true, autoplay: true, resumeAt, bypassMediaCache: isBlob,
+            force: true, autoplay: true, resumeAt, bypassMediaCache,
             shouldAutoplay: () => {
                 const live = usePlaybackStore.getState();
                 return (live.isLoadingToPlay || live.playerState === PlayerState.PLAYING) && (shouldAutoplay?.() ?? true);
@@ -76,7 +82,7 @@ export const handleOnlineMediaFailure = async ({
     };
 
     const recovery = await recoverOnlinePlaybackSource({
-        failedSrc, resumeAt, autoplay, bypassMediaCache: isBlob, ...(shouldAutoplay ? { shouldAutoplay } : {}),
+        failedSrc, resumeAt, autoplay, bypassMediaCache, ...(shouldAutoplay ? { shouldAutoplay } : {}),
     });
     if (recovery.recovered || recovery.stale) return;
     // 起播中的自动恢复已被后续Pause撤销，不再用失败跳歌覆盖它；原本未起播的错误仍照常提示。

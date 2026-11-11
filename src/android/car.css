@@ -52,15 +52,17 @@ html[data-folia-car='true'] [data-car-search-workspace] {
 }
 .car-navigation [data-car-account] { margin-bottom: 8px !important; }
 .car-navigation button[aria-current='page'] { border-color: var(--car-nav-accent, currentColor) !important; font-weight: 700 !important; }
-html[data-folia-car='true'] [data-car-player-controls] { width: calc(100% - 32px) !important; max-width: 1120px !important; }
-/* 两行高度126px加底部16px占位；旧核工具类带四个ID权重，几何覆盖显式important。 */
-html[data-folia-car='true'] [data-car-player-shell] { background: var(--bg-color, #09090b) !important; backdrop-filter: none !important; padding: 8px !important; }
-html[data-folia-car='true'] [data-car-player-heading] { min-height: 56px; gap: 8px !important; }
+/* 按内容区铺开，宽屏也从司机侧起排，避开侧栏而不把主操作居中到屏幕深处。 */
+html[data-folia-car='true'] [data-car-player-controls] { width: 100% !important; max-width: none !important; }
+/* 64px主按钮与更紧的壳内边距保持两行126px高度，沿用既有底部占位。 */
+html[data-folia-car='true'] [data-car-player-shell] { background: var(--bg-color, #09090b) !important; backdrop-filter: none !important; padding: 4px !important; }
+html[data-folia-car='true'] [data-car-player-heading] { min-height: 64px; gap: 8px !important; }
 html[data-folia-car='true'] [data-car-player-heading] > button { min-width: 48px !important; min-height: 48px; font-size: 20px !important; }
-html[data-folia-car='true'] [data-car-player-heading] > button:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+html[data-folia-car='true'] [data-car-player-title] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 html[data-folia-car='true'] [data-car-player-transport] button,
 html[data-folia-car='true'] [data-car-player-actions] button { min-width: 48px !important; min-height: 48px !important; }
-html[data-folia-car='true'] button[data-player-control='play-pause'] { min-width: 56px !important; min-height: 56px !important; }
+html[data-folia-car='true'] button[data-player-control='play-pause'] { min-width: 64px !important; min-height: 64px !important; }
+html[data-folia-car='true'] [data-car-player-transport] svg { width: 26px !important; height: 26px !important; }
 html[data-folia-car='true'] [data-car-player-secondary] { margin-top: 4px !important; height: 48px; }
 html[data-folia-car='true'] [data-car-player-progress] { flex: 0 0 38%; min-width: 152px !important; max-width: 440px; }
 html[data-folia-car='true'] [data-car-player-progress] > div { gap: 8px !important; height: 48px; }
@@ -243,6 +245,11 @@ html[data-folia-car='true'][data-car-chrome-hidden='true'] [data-car-now-playing
     html[data-folia-car='true'] [data-car-panel-song-header] { display: none !important; }
     html[data-folia-car='true'] [data-car-player-panel-surface] > .st-t-unfold { min-height: 48px !important; }
 
+}
+
+@media (max-width: 480px) {
+    html[data-folia-car='true'] [data-car-player-transport] [data-player-slot] { width: 48px !important; height: 48px !important; }
+    html[data-folia-car='true'] [data-car-player-transport] button[data-player-control='play-pause'] { width: 56px !important; height: 56px !important; min-width: 56px !important; min-height: 56px !important; }
 }
 
 html[data-folia-car='true'] [data-car-collection-heading] { top: 8px !important; padding: 4px 8px !important; max-width: calc(100% - 128px); }

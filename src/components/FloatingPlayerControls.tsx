@@ -318,7 +318,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
     if (isCar) {
         return (
             <div data-car-player-controls="true" data-car-controls-hidden={controlsHidden ? 'true' : 'false'}
-                className="absolute bottom-4 left-1/2 z-60 w-full -translate-x-1/2 px-4"
+                className="absolute bottom-4 left-0 z-60 w-full px-4"
                 aria-hidden={controlsHidden} inert={controlsHidden}
                 style={{ opacity: controlsHidden ? 0 : 1, pointerEvents: controlsHidden ? 'none' : 'auto' }}
                 onClick={event => event.stopPropagation()}>

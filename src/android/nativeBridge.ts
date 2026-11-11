@@ -18,6 +18,9 @@ export interface NativePlaybackState {
     playing: boolean;
     ended: boolean;
     playWhenReady?: boolean;
+    playbackState?: number;
+    suppressionReason?: number;
+    playWhenReadyChangeReason?: number;
     buffering?: boolean;
     stateSequence?: number;
     resumeEligible?: boolean;

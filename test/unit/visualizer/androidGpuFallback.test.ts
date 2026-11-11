@@ -26,7 +26,7 @@ afterEach(() => { act(() => root?.unmount()); root = undefined; document.body.re
 const render = (element: React.ReactNode) => { const host = document.body.appendChild(document.createElement('div')); root = createRoot(host); act(() => root!.render(element)); return host; };
 
 describe('Android GPU能力判断', () => {
-    it.each(['diorama', 'hanabi', 'lumiere', 'sonnet', 'tempera'] as const)('无WebGL2时不创建%s，明确显示轻量回退状态', async mode => {
+    it.each(['diorama', 'hanabi', 'lumiere', 'machi', 'nebbia', 'sonnet', 'tempera'] as const)('无WebGL2时不创建%s，明确显示轻量回退状态', async mode => {
         vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
         const { default: Renderer } = await import('../../../src/components/visualizer/VisualizerRenderer');
         const host = render(React.createElement(Renderer, { ...props, mode }));
@@ -42,6 +42,58 @@ describe('Android GPU能力判断', () => {
         expect(state.styles).toHaveBeenCalledWith('diorama');
         expect(loseContext).toHaveBeenCalledTimes(1);
     });
+    it.each(['扩展缺失', 'FBO不完整', '完整', '先探测其他样式'] as const)('町景HDR探测：%s，并缓存与释放探针资源', async status => {
+        const supported = status === '完整' || status === '先探测其他样式';
+        const probeCount = status === '先探测其他样式' ? 2 : 1;
+        const texture = {}, framebuffer = {};
+        const loseContext = vi.fn();
+        const gl = {
+            TEXTURE_2D: 3553, FRAMEBUFFER: 36160, RGBA16F: 34842, RGBA: 6408, HALF_FLOAT: 5131,
+            COLOR_ATTACHMENT0: 36064, FRAMEBUFFER_COMPLETE: 36053, TEXTURE_MIN_FILTER: 10241,
+            TEXTURE_MAG_FILTER: 10240, TEXTURE_WRAP_S: 10242, TEXTURE_WRAP_T: 10243, NEAREST: 9728, CLAMP_TO_EDGE: 33071,
+            isContextLost: () => false,
+            getExtension: vi.fn((name: string) => name === 'WEBGL_lose_context' ? { loseContext } : status === '扩展缺失' ? null : {}),
+            createTexture: vi.fn(() => texture), createFramebuffer: vi.fn(() => framebuffer),
+            bindTexture: vi.fn(), texParameteri: vi.fn(), texImage2D: vi.fn(), bindFramebuffer: vi.fn(), framebufferTexture2D: vi.fn(),
+            checkFramebufferStatus: vi.fn(() => supported ? 36053 : 36054), deleteTexture: vi.fn(), deleteFramebuffer: vi.fn(),
+        };
+        const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(gl as never);
+        const { isAndroidVisualizerUnavailable } = await import('../../../src/android/visualizerSupport');
+        if (status === '先探测其他样式') {
+            expect(isAndroidVisualizerUnavailable('nebbia')).toBe(false);
+            expect(gl.createTexture).not.toHaveBeenCalled();
+        }
+        expect(isAndroidVisualizerUnavailable('machi')).toBe(!supported);
+        expect(isAndroidVisualizerUnavailable('machi')).toBe(!supported);
+        expect(context).toHaveBeenCalledTimes(probeCount);
+        expect(loseContext).toHaveBeenCalledTimes(probeCount);
+        for (const probeCanvas of context.mock.contexts as HTMLCanvasElement[]) expect([probeCanvas.width, probeCanvas.height]).toEqual([0, 0]);
+        if (status === '扩展缺失') {
+            expect(gl.createTexture).not.toHaveBeenCalled();
+            expect(gl.createFramebuffer).not.toHaveBeenCalled();
+        } else {
+            expect(gl.texImage2D).toHaveBeenCalledWith(gl.TEXTURE_2D, 0, gl.RGBA16F, 1, 1, 0, gl.RGBA, gl.HALF_FLOAT, null);
+            expect(gl.deleteTexture).toHaveBeenCalledExactlyOnceWith(texture);
+            expect(gl.deleteFramebuffer).toHaveBeenCalledExactlyOnceWith(framebuffer);
+            expect(gl.bindTexture).toHaveBeenLastCalledWith(gl.TEXTURE_2D, null);
+            expect(gl.bindFramebuffer).toHaveBeenLastCalledWith(gl.FRAMEBUFFER, null);
+        }
+        // 雾笺有自己的降级路径，不要求町景HDR能力，也复用已确定的WebGL2结果。
+        expect(isAndroidVisualizerUnavailable('nebbia')).toBe(false);
+        expect(context).toHaveBeenCalledTimes(probeCount);
+    });
+
+    it('町景HDR不足时在创建运行时之前回退Classic', async () => {
+        const loseContext = vi.fn();
+        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ isContextLost: () => false, getExtension: (name: string) => name === 'WEBGL_lose_context' ? { loseContext } : null } as never);
+        const { default: Renderer } = await import('../../../src/components/visualizer/VisualizerRenderer');
+        const host = render(React.createElement(Renderer, { ...props, mode: 'machi' }));
+        expect(state.styles).not.toHaveBeenCalledWith('machi');
+        expect(state.styles).toHaveBeenCalledWith('classic');
+        expect(host.querySelector('[data-car-visualizer-unavailable="machi"]')).not.toBeNull();
+        expect(loseContext).toHaveBeenCalledTimes(1);
+    });
+
     it('非Native不探测或改变原来的GPU样式', async () => {
         state.native = false;
         const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext');

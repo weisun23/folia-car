@@ -18,13 +18,18 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 720, height: 1280
                 const box = element.querySelector(selector)!.getBoundingClientRect();
                 return { x: box.x, y: box.y, width: box.width, height: box.height, bottom: box.bottom };
             };
-            return { shell: element.getBoundingClientRect().toJSON(), heading: bounds('[data-car-player-heading]'), progress: bounds('[data-car-player-progress]'), range: bounds('input[type="range"]'), actions: bounds('[data-car-player-actions]'), room: getComputedStyle(document.documentElement).getPropertyValue('--car-player-room').trim() };
+            return { shell: element.getBoundingClientRect().toJSON(), heading: bounds('[data-car-player-heading]'), transport: bounds('[data-car-player-transport]'), title: bounds('[data-car-player-title]'), progress: bounds('[data-car-player-progress]'), range: bounds('input[type="range"]'), actions: bounds('[data-car-player-actions]'), room: getComputedStyle(document.documentElement).getPropertyValue('--car-player-room').trim() };
         });
         console.log(`底栏尺寸 ${viewport.width}x${viewport.height}: ${JSON.stringify(geometry)}`);
         await testInfo.attach('geometry', { body: JSON.stringify(geometry, null, 2), contentType: 'application/json' });
         await page.screenshot({ path: testInfo.outputPath('player.png') });
         expect(geometry.shell.height).toBeLessThanOrEqual(130);
-        expect(geometry.heading.height).toBeLessThanOrEqual(56);
+        expect(geometry.heading.height).toBeLessThanOrEqual(64);
+        // 长标题不能把主要播放操作挤到乘客侧，也不能让底栏越过安全内容区。
+        expect(geometry.transport.x - geometry.shell.x).toBeLessThanOrEqual(8);
+        expect(geometry.transport.x + geometry.transport.width).toBeLessThanOrEqual(geometry.title.x);
+        expect(geometry.shell.x).toBeGreaterThanOrEqual(0);
+        expect(geometry.shell.right).toBeLessThanOrEqual(viewport.width);
         expect(Math.abs(geometry.progress.y - geometry.actions.y)).toBeLessThanOrEqual(1);
         expect(geometry.range.width).toBeGreaterThanOrEqual(80);
         expect(geometry.range.height).toBeGreaterThanOrEqual(48);

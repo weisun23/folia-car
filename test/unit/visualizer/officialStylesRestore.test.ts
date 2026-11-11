@@ -9,11 +9,25 @@ import { compressConfig, decompressConfig } from '../../../src/utils/appearanceC
 describe('官方歌词与背景恢复', () => {
     afterEach(() => vi.unstubAllGlobals());
 
-    it('完整注册十五种歌词和七种背景', () => {
+    it('完整注册十七种歌词和七种背景', () => {
         expect(VISUALIZER_REGISTRY.map(entry => entry.mode).sort()).toEqual([...BUILTIN_VISUALIZER_MODES].sort());
-        expect(VISUALIZER_REGISTRY).toHaveLength(15);
+        expect(VISUALIZER_REGISTRY).toHaveLength(17);
         expect(VISUALIZER_BACKGROUND_REGISTRY.map(entry => entry.mode).sort()).toEqual([...BUILTIN_VISUALIZER_BACKGROUND_MODES].sort());
         expect(VISUALIZER_BACKGROUND_REGISTRY).toHaveLength(7);
+    });
+
+    it('两种新增样式已注册，町景使用固定低画质默认', async () => {
+        const { DEFAULT_MACHI_TUNING } = await import('../../../src/components/visualizer/machi/types');
+        expect(DEFAULT_MACHI_TUNING.quality).toMatchObject({ renderScale: 0.75, antialias: 'off', shadows: 'off', reflections: 'off', glow: false, adaptive: false });
+        expect(VISUALIZER_REGISTRY.find(entry => entry.mode === 'nebbia')).toBeDefined();
+        expect(VISUALIZER_REGISTRY.find(entry => entry.mode === 'machi')).toBeDefined();
+    });
+
+    it('新增样式归一化保留历史调节并修复越界值', async () => {
+        const { normalizeMachiTuning } = await import('../../../src/components/visualizer/machi/machiTuning');
+        const { normalizeNebbiaTuning } = await import('../../../src/components/visualizer/nebbia/tuning');
+        expect(normalizeMachiTuning({ quality: { renderScale: 0.5, antialias: 'fxaa', shadows: 'low', adaptive: true }, motionSpeed: 99 })).toMatchObject({ quality: { renderScale: 0.5, antialias: 'fxaa', shadows: 'low', adaptive: true }, motionSpeed: 3 });
+        expect(normalizeNebbiaTuning({ appearMode: 'write', fadeMode: 'mix', resolution: 1.5, mist: -1 })).toMatchObject({ appear: ['write'], fade: ['fog', 'fingers'], render: { scale: 1.5 }, mist: 0.2 });
     });
 
     it('没有保存偏好时默认经典歌词和每秒三十帧', () => {

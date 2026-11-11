@@ -19,6 +19,8 @@ export default defineVisualizer({
     labelFallback: '花火',
     previewSeed: 'hanabi',
     previewStartOffset: 0,
+    // 同步官方稳定版修复：让花火消费统一的逐词分段，避免中文歌词整行参与逐词编排。
+    usesWordSegmentation: true,
     // 花火：一道升空尾迹，顶上开一朵花
     glyph: (
         <>

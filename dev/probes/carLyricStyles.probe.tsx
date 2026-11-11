@@ -10,7 +10,7 @@ import { isBuiltinVisualizerMode } from '../../src/types/visualizerModes';
 import type { AudioBands, VisualizerMode } from '../../src/types';
 import type { ProbeDefinition } from './definition';
 
-// 十五种歌词样式的隔离探针；只使用原创合成歌词，不加载账户、音频或在线歌曲。
+// 十七种歌词样式的隔离探针；只使用原创合成歌词，不加载账户、音频或在线歌曲。
 const SAMPLE_LINES = ['晨光点亮安静小路', '纸船慢慢经过石桥', '窗边风铃轻轻摇响', '远处云朵变成小岛', '沿着河流继续前行'];
 const LONG_LINE = '晨光沿着弯弯的小路经过安静的石桥，纸船载着彩色的梦慢慢漂向远方，窗边的风铃唱起轻柔的旋律，我们把每一片云朵都想象成天空中的小岛。';
 
@@ -49,7 +49,7 @@ const CarLyricStylesProbe = () => {
         return { mode: selectedMode, input: query.get('input') ?? 'lrc',
             scale: Number.isFinite(scale) ? Math.max(0.5, Math.min(scale, 2)) : 1,
             time: Number.isFinite(time) ? Math.max(0, Math.min(time, 39)) : 3,
-            playing: query.get('playing') === '1', android: query.get('android') !== '0', ai: query.get('ai') === '1' };
+            playing: query.get('playing') === '1', android: query.get('android') !== '0', ai: query.get('ai') === '1', opaque: query.get('opaque') === '1' };
     }, []);
     const lyrics = useMemo(() => {
         if (settings.input === 'qrc') {
@@ -188,10 +188,10 @@ const CarLyricStylesProbe = () => {
                 <VisualizerRenderer mode={settings.mode} currentTime={currentTime} currentLineIndex={currentLineIndex} lines={lyrics.lines} theme={theme}
                     audioPower={audioPower} audioBands={audioBands} seed="car-lyric-synthetic" duration={40} showText={showText} paused={paused}
                     staticMode={false} isPlayerChromeHidden hideTranslationSubtitle showSubtitleTranslation={false} showHarmonySubtitle={false}
-                    lyricsFontScale={settings.scale} subtitleFontScale={settings.scale} background={{ mode: 'common', transparent: true }} />
+                    lyricsFontScale={settings.scale} subtitleFontScale={settings.scale} background={{ mode: 'common', transparent: !settings.opaque }} />
             </StyleFrameContext.Provider>}
         </div>
     </div>;
 };
 
-export default { id: 'carLyricStyles', title: '车机十五种歌词实绘', description: '原创LRC/QRC、暂停3秒/播放、长句、字号和模拟AI配色；截图像素与回退证据检查。', Component: CarLyricStylesProbe } satisfies ProbeDefinition;
+export default { id: 'carLyricStyles', title: '车机十七种歌词实绘', description: '原创LRC/QRC、暂停3秒/播放、长句、字号和模拟AI配色；可用opaque=1检查样式自带场景。', Component: CarLyricStylesProbe } satisfies ProbeDefinition;

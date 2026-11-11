@@ -118,6 +118,59 @@ describe('online playback recovery bounds', () => {
         loadAudioSourceMock.mockReset();
     });
 
+    it.each(['ERROR_CODE_DECODING_FAILED', 'ERROR_CODE_PARSING_CONTAINER_MALFORMED', 'ERROR_CODE_DECODING_FORMAT_UNSUPPORTED'])(
+        '原生HTTP坏缓存恢复真实绕过相同音质cacheKey且只消费一次：%s', async nativeCode => {
+        const source = streamUrl('one');
+        const { controller, audioRef } = createController(source);
+        const audio = new RecoveryAudioHost() as unknown as HTMLAudioElement;
+        audioRef.current = audio;
+        const loads: NativeLoadRequest[] = [];
+        let state = {} as NativePlaybackState;
+        let listener!: (state: NativePlaybackState) => void;
+        const bridge = {
+            getState: async () => state,
+            load: async (request: NativeLoadRequest) => {
+                loads.push(request);
+                // 坏字节在磁盘边界；重新取相同URL或禁写都仍会读坏缓存，只有禁读能成功。
+                const badCopy = loads.length === 2 && request.context?.cacheReadEnabled !== false;
+                state = { ...request, duration: 240, buffered: 120, playing: false, ended: false,
+                    error: badCopy ? `${nativeCode}: 音频读取失败` : null };
+                return state;
+            },
+            play: async () => { state = { ...state, playing: !state.error, playWhenReady: true }; return state; },
+            pause: async () => { state = { ...state, playing: false, playWhenReady: false }; return state; },
+            seek: async () => undefined,
+            setVolume: async () => undefined,
+            addListener: async (_event: string, callback: typeof listener) => { listener = callback; return { remove: async () => undefined }; },
+        } as unknown as FoliaCarPlugin;
+        const dispose = attachNativeAudio(audio, 'A', bridge, {
+            clock: () => 0, getContext: () => ({ cacheKey: 'audio:qq:fixture:high', cacheEnabled: false }),
+        });
+        try {
+            audio.src = source;
+            await audio.play();
+            state = { ...state, position: 95, playing: false, playWhenReady: true, error: `${nativeCode}: 音频读取失败` };
+            listener(state);
+            loadAudioSourceMock.mockResolvedValue({ kind: 'ok', audioSrc: source });
+            const skip = vi.fn();
+            await handleOnlineMediaFailure({ audioElement: audio, failedSrc: source, song, autoplay: true,
+                recoverOnlinePlaybackSource: controller.recoverOnlinePlaybackSource, skipAfterPlaybackFailure: skip });
+            expect(audio.error).toBeNull();
+            expect(audio.paused).toBe(false);
+            expect(loads[1]).toMatchObject({ position: 95, context: { cacheKey: 'audio:qq:fixture:high', cacheEnabled: false, cacheReadEnabled: false } });
+            expect(loadAudioSourceMock).toHaveBeenCalledWith(song, 'high', null, expect.objectContaining({ bypassMediaCache: true }));
+            expect(skip).not.toHaveBeenCalled();
+            // 下一次显式重载不继承已消费的禁读标记；有界恢复控制器也不再次自动取源。
+            state = { ...state, error: `${nativeCode}: 音频读取失败` };
+            listener(state);
+            await expect(controller.recoverOnlinePlaybackSource({ failedSrc: source, autoplay: true })).resolves.toEqual({ recovered: false });
+            expect(loadAudioSourceMock).toHaveBeenCalledTimes(1);
+            audio.load();
+            await new Promise(resolve => setTimeout(resolve, 0));
+            expect(loads[2].context?.cacheReadEnabled).toBeUndefined();
+        } finally { await dispose(); }
+    });
+
     it('keys retries on the media path so a re-minted stream token cannot restart the loop', () => {
         expect(getOnlineRecoveryKey(streamUrl('one'))).toBe(getOnlineRecoveryKey(streamUrl('two')));
         expect(getOnlineRecoveryKey(streamUrl('one')))
@@ -230,8 +283,9 @@ describe('online playback recovery results', () => {
         expect(persistLastPlaybackCache).not.toHaveBeenCalled();
     });
 
-    it.each(['playing', 'paused-before-source', 'paused-during-native-load', 'reload-fails'] as const)(
-        '原生完整缓存返回同源后真实重载并从95秒恢复：%s', async (intent) => {
+    it.each((['playing', 'paused-before-source', 'paused-during-native-load', 'reload-fails'] as const)
+        .flatMap(intent => [{ intent, cacheFailure: false }, { intent, cacheFailure: true }]))(
+        '原生完整缓存返回同源后真实重载并从95秒恢复：$intent cacheFailure=$cacheFailure', async ({ intent, cacheFailure }) => {
         const failedSrc = streamUrl('one');
         const { controller, audioRef, pendingResumeTimeRef, shouldAutoPlayRef } = createController(failedSrc);
         const audio = new RecoveryAudioHost() as unknown as HTMLAudioElement;
@@ -263,7 +317,9 @@ describe('online playback recovery results', () => {
                 return { remove: async () => undefined };
             },
         } as unknown as FoliaCarPlugin;
-        const dispose = attachNativeAudio(audio, 'A', bridge, { clock: () => 0 });
+        const dispose = attachNativeAudio(audio, 'A', bridge, {
+            clock: () => 0, getContext: () => ({ cacheKey: 'fixture:high', cacheEnabled: false }),
+        });
         audio.addEventListener('loadedmetadata', () => {
             if (pendingResumeTimeRef.current === null) return;
             audio.currentTime = pendingResumeTimeRef.current;
@@ -281,7 +337,8 @@ describe('online playback recovery results', () => {
                 recoverOnlinePlaybackSource: controller.recoverOnlinePlaybackSource, skipAfterPlaybackFailure: skip,
             });
         });
-        state = { ...state, position: 95, playing: false, playWhenReady: false, error: 'ERROR_CODE_IO_NETWORK_CONNECTION_FAILED: 音频读取失败' };
+        state = { ...state, position: 95, playing: false, playWhenReady: true,
+            error: `${cacheFailure ? 'ERROR_CODE_DECODING_FAILED' : 'ERROR_CODE_IO_NETWORK_CONNECTION_FAILED'}: 音频读取失败` };
         listener(state);
         if (intent === 'paused-before-source') { wantsPlayback = false; audio.pause(); }
         load.finish({ kind: 'ok', audioSrc: failedSrc });
@@ -290,6 +347,7 @@ describe('online playback recovery results', () => {
         if (intent === 'paused-during-native-load') { wantsPlayback = false; audio.pause(); finishReload(); }
         await handling;
         expect(loads[1].position).toBe(95);
+        expect(loads[1].context?.cacheReadEnabled).toBe(cacheFailure ? false : undefined);
         expect(loads[1].requestId).not.toBe(loads[0].requestId);
         if (intent === 'reload-fails') {
             expect(loadAudioSourceMock).toHaveBeenCalledTimes(1);

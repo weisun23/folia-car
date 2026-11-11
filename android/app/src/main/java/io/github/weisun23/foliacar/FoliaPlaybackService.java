@@ -28,6 +28,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.database.StandaloneDatabaseProvider;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.datasource.cache.CacheDataSource;
 import androidx.media3.datasource.cache.ContentMetadata;
 import androidx.media3.datasource.cache.SimpleCache;
@@ -63,12 +64,15 @@ public class FoliaPlaybackService extends MediaSessionService {
     private Player.Listener playerListener;
     private DefaultMediaSourceFactory cachedMediaSourceFactory;
     private DefaultMediaSourceFactory readOnlyMediaSourceFactory;
+    private DefaultMediaSourceFactory uncachedMediaSourceFactory;
     private MediaSession mediaSession;
     private SimpleCache simpleCache;
     private ProtectedAudioCacheEvictor audioCacheEvictor;
     private SharedPreferences preferences;
     private String deckId = "main";
     private String error;
+    /** 只记录状态变化原因，定时快照不重复写诊断日志。 */
+    private int playWhenReadyChangeReason = -1;
     private float volume = 1f;
     private boolean muted;
     private boolean restoring;
@@ -103,6 +107,9 @@ public class FoliaPlaybackService extends MediaSessionService {
         DefaultDataSource.Factory sources = new DefaultDataSource.Factory(this, networkCache);
         cachedMediaSourceFactory = new DefaultMediaSourceFactory(sources);
         readOnlyMediaSourceFactory = new DefaultMediaSourceFactory(new DefaultDataSource.Factory(this, readOnlyCache));
+        // 故障恢复禁读必须完全不经过CacheDataSource；禁写工厂仍会命中旧缓存。
+        uncachedMediaSourceFactory = new DefaultMediaSourceFactory(new DefaultDataSource.Factory(this,
+                new DefaultHttpDataSource.Factory().setUserAgent("FoliaCar/1.0").setAllowCrossProtocolRedirects(true)));
         exoPlayer = new ExoPlayer.Builder(this).setMediaSourceFactory(cachedMediaSourceFactory).build();
         exoPlayer.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true);
@@ -110,7 +117,11 @@ public class FoliaPlaybackService extends MediaSessionService {
         attachPlayerListener(0);
         ForwardingPlayer sessionPlayer = new ForwardingPlayer(exoPlayer) {
             @Override public void play() { FoliaPlaybackService.this.play(); action("play"); }
-            @Override public void pause() { FoliaPlaybackService.this.pause(); action("pause"); }
+            @Override public void pause() { FoliaPlaybackService.this.pause("controller"); action("pause"); }
+            @Override public void setPlayWhenReady(boolean value) {
+                if (!value) Log.i(TAG, "暂停原生播放 origin=controller command=setPlayWhenReady");
+                super.setPlayWhenReady(value);
+            }
             @Override public void stop() { FoliaPlaybackService.this.stop(); action("pause"); }
             @Override public void seekToNext() { nextFromController(); }
             @Override public void seekToNextMediaItem() { nextFromController(); }
@@ -236,6 +247,7 @@ public class FoliaPlaybackService extends MediaSessionService {
         boolean sameSource = current != null && current.localConfiguration != null && uri.equals(current.localConfiguration.uri);
         error = null;
         boolean sameCacheMode = current != null && cacheEnabled(current) == cacheEnabled(replacement)
+                && cacheReadEnabled(current) == cacheReadEnabled(replacement)
                 && current.localConfiguration != null && java.util.Objects.equals(current.localConfiguration.customCacheKey,
                 replacement.localConfiguration == null ? null : replacement.localConfiguration.customCacheKey);
         if (sameSource && sameCacheMode) {
@@ -253,8 +265,9 @@ public class FoliaPlaybackService extends MediaSessionService {
         updateActiveCacheKeys();
         setLoop(data.optBoolean("loop", false));
         exoPlayer.prepare();
-        if (data.optBoolean("playWhenReady", false)) play(); else pause();
-        Log.i(TAG, String.format(Locale.ROOT, "加载音频 generation=%d local=%s reuse=%s", generation, isLocal(), sameSource));
+        if (data.optBoolean("playWhenReady", false)) play(); else pause("load");
+        Log.i(TAG, String.format(Locale.ROOT, "加载音频 generation=%d local=%s reuse=%s cacheRead=%s", generation, isLocal(),
+                sameSource && sameCacheMode, cacheReadEnabled(replacement)));
         persist();
         publish();
     }
@@ -299,7 +312,16 @@ public class FoliaPlaybackService extends MediaSessionService {
         persist();
     }
 
-    void pause() { playbackPolicy.userPause(); exoPlayer.pause(); persist(); publish(); }
+    void pause() { pause("bridge"); }
+
+    /** 暂停入口只记录固定来源，不记录曲目地址或控制器身份。 */
+    private void pause(String origin) {
+        playbackPolicy.userPause();
+        exoPlayer.pause();
+        persist();
+        publish();
+        Log.i(TAG, String.format(Locale.ROOT, "暂停原生播放 origin=%s state=%d", origin, exoPlayer.getPlaybackState()));
+    }
     void stop() {
         playbackPolicy.userStop();
         // ExoPlayer.stop 保留 playWhenReady，必须先明确暂停并落盘，避免服务重建把停止当作待续播。
@@ -337,6 +359,9 @@ public class FoliaPlaybackService extends MediaSessionService {
         result.put("buffered", exoPlayer.getBufferedPosition() / 1000d);
         result.put("playing", exoPlayer.isPlaying());
         result.put("playWhenReady", exoPlayer.getPlayWhenReady());
+        result.put("playbackState", exoPlayer.getPlaybackState());
+        result.put("suppressionReason", exoPlayer.getPlaybackSuppressionReason());
+        result.put("playWhenReadyChangeReason", playWhenReadyChangeReason);
         result.put("buffering", exoPlayer.getPlaybackState() == Player.STATE_BUFFERING);
         result.put("resumeEligible", playbackPolicy.resumeEligible(preferences.getBoolean("autoResume", false),
                 exoPlayer.getPlayWhenReady() || exoPlayer.isPlaying()));
@@ -388,16 +413,22 @@ public class FoliaPlaybackService extends MediaSessionService {
             }
             @Override public void onPlayerError(PlaybackException exception) {
                 if (!playbackPolicy.isSession(generation) || !currentEvent()) return;
-                error = String.format(Locale.ROOT, "%s: %s", exception.getErrorCodeName(),
+                Integer httpStatus = httpStatus(exception);
+                error = String.format(Locale.ROOT, "%s: %s%s", exception.getErrorCodeName(), httpStatus == null ? "" : "HTTP " + httpStatus + ": ",
                         isLocal() ? "本地文件不可访问，请检查 U 盘连接和目录授权" : "音频读取失败，请检查网络或重新获取播放地址");
-                playbackPolicy.userPause();
-                exoPlayer.pause();
-                Log.e(TAG, String.format(Locale.ROOT, "播放失败 code=%d local=%s", exception.errorCode, isLocal()));
+                // Media3错误转入IDLE时保留playWhenReady；错误不能冒充用户暂停，否则页面重建会丢失续播意图。
+                // 此处不重试、不重新申请焦点；显式Pause、永久focus loss和noisy仍由各自入口撤销意图。
+                Log.e(TAG, String.format(Locale.ROOT, "播放失败 code=%d httpStatus=%s local=%s state=%d playWhenReady=%s suppression=%d wantsPlayback=%s",
+                        exception.errorCode, httpStatus, isLocal(), exoPlayer.getPlaybackState(), exoPlayer.getPlayWhenReady(),
+                        exoPlayer.getPlaybackSuppressionReason(), playbackPolicy.wantsPlayback()));
                 publish();
                 persist();
             }
             @Override public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
                 if (!playbackPolicy.isSession(generation)) return;
+                playWhenReadyChangeReason = reason;
+                Log.i(TAG, String.format(Locale.ROOT, "播放意图变化 playWhenReady=%s reason=%d state=%d suppression=%d",
+                        playWhenReady, reason, exoPlayer.getPlaybackState(), exoPlayer.getPlaybackSuppressionReason()));
                 if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST && !restoring) {
                     if (playWhenReady) playbackPolicy.userPlay(); else playbackPolicy.userPause();
                 }
@@ -419,13 +450,28 @@ public class FoliaPlaybackService extends MediaSessionService {
             }
             @Override public void onPlaybackStateChanged(int state) {
                 if (!playbackPolicy.isSession(generation) || !currentEvent()) return;
+                Log.i(TAG, String.format(Locale.ROOT, "播放状态变化 state=%d playWhenReady=%s suppression=%d",
+                        state, exoPlayer.getPlayWhenReady(), exoPlayer.getPlaybackSuppressionReason()));
                 if (state == Player.STATE_ENDED) {
                     playbackPolicy.userPause();
                     // 未预备下一首时只发布 ended，Web 的既有 ended 处理负责推进一次队列。
                 }
             }
+            @Override public void onPlaybackSuppressionReasonChanged(int reason) {
+                if (!playbackPolicy.isSession(generation) || !currentEvent()) return;
+                Log.i(TAG, String.format(Locale.ROOT, "播放抑制变化 reason=%d playWhenReady=%s state=%d",
+                        reason, exoPlayer.getPlayWhenReady(), exoPlayer.getPlaybackState()));
+            }
         };
         exoPlayer.addListener(playerListener);
+    }
+
+    /** 只从异常链提取HTTP状态码，避免把带签名URL、响应体或请求头写入日志。 */
+    private static Integer httpStatus(Throwable failure) {
+        for (int depth = 0; failure != null && depth < 8; depth++, failure = failure.getCause()) {
+            if (failure instanceof HttpDataSource.InvalidResponseCodeException) return ((HttpDataSource.InvalidResponseCodeException) failure).responseCode;
+        }
+        return null;
     }
 
     private boolean currentEvent() {
@@ -484,7 +530,16 @@ public class FoliaPlaybackService extends MediaSessionService {
     }
 
     private DefaultMediaSourceFactory sourceFactory(MediaItem item) {
+        if (!cacheReadEnabled(item)) return uncachedMediaSourceFactory;
         return cacheEnabled(item) ? cachedMediaSourceFactory : readOnlyMediaSourceFactory;
+    }
+
+    /** 故障恢复只绕过本次来源的缓存读取，不清理其他歌曲，也不改变音质身份。 */
+    private boolean cacheReadEnabled(MediaItem item) {
+        Bundle extras = item.mediaMetadata.extras;
+        if (extras == null) return true;
+        try { return new JSONObject(extras.getString("context", "{}")).optBoolean("cacheReadEnabled", true); }
+        catch (JSONException exception) { return false; }
     }
 
     private boolean cacheEnabled(MediaItem item) {
