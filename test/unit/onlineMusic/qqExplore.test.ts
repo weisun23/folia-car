@@ -22,6 +22,7 @@ import { OnlineProviderError, type ProviderExploreSection } from '@/types/online
 
 const track = (mid: string, id: number) => ({ mid, id, name: `歌 ${mid}`, singer: [{ mid: 'singer-mid', name: '歌手' }], album: { mid: 'album-mid', name: '专辑' } });
 const tracks = (prefix: string, from: number, count: number) => Array.from({ length: count }, (_, index) => track(`${prefix}-${from + index}`, from + index));
+const playlists = (from: number, count: number) => Array.from({ length: count }, (_, index) => ({ tid: from + index, title: `探索歌单 ${from + index}`, picurl: 'https://img.example.test/playlist.jpg' }));
 const emptyAnswer = () => new OnlineProviderError('network', 'QQMusicApi request failed: 422', 'qq', { errorKey: 'resource.not-found' }, 422);
 
 const CATEGORIES = [1, 2, 3, 4, 5].map(id => ({ id: 100 + id, name: `分类 ${id}` }));
@@ -41,6 +42,8 @@ const answerAs = (overrides: Record<string, (params: any) => unknown> = {}) => {
             case 'recommend_radar': return { code: 200, page: params.page, songs: tracks(`radar${params.page}`, params.page * 100, 10), more: params.page < 3 };
             case 'user_daily_songs': return { code: 200, songs: tracks('daily', 500, 5) };
             case 'song_similar': return { code: 200, songs: tracks(`like${params.id}`, params.id * 1000, 6) };
+            case 'recommend_playlists': return { code: 200, playlists: playlists(7000, 30), more: true };
+            case 'song_related_playlists': return { code: 200, playlists: playlists(params.id * 100, 18) };
             case 'recommend_new_songs': return { code: 200, area: 5, songs: tracks('new', 2000, 30), areas: [] };
             case 'recommend_new_albums': return {
                 code: 200, area: 1,
@@ -80,6 +83,57 @@ const readWhole = async (explore: ReturnType<typeof createQqExplore>, heard = li
 };
 
 describe('QQ explore page', () => {
+    it('新增推荐歌单和单首听过歌曲的相关歌单，分批展示并复用已有数字歌曲种子', async () => {
+        answerAs();
+        const explore = createQqExplore();
+        const first = await explore.getFeed(undefined, listened);
+        const recommended = first.sections.find(section => section.id === 'qq-recommended-playlists');
+        const related = first.sections.find(section => section.id.startsWith('qq-related-playlists-'));
+        expect(recommended?.items).toHaveLength(12);
+        expect(related?.items).toHaveLength(12);
+        expect(related?.title).toBe(i18n.t('home.qqRelatedPlaylists', { name: '歌 heard-a' }));
+        expect(requestMock.mock.calls.filter(call => call[0] === 'song_related_playlists')).toEqual([['song_related_playlists', { id: 11 }]]);
+        expect(requestMock.mock.calls.filter(call => call[0] === 'user_daily_songs')).toHaveLength(1);
+        const more = await explore.getSectionItems!(related!.moreCursor!);
+        expect(more.items).toHaveLength(6);
+        expect(more.moreCursor).toBeUndefined();
+    });
+
+    it('匿名可浏览推荐歌单，相关歌单不偷偷请求或假装是公开数据', async () => {
+        transportState.hasSession = false;
+        answerAs();
+        const first = await createQqExplore().getFeed();
+        expect(ids(first.sections)).toContain('qq-recommended-playlists');
+        expect(operations()).not.toContain('song_related_playlists');
+    });
+
+    it('相关歌单失败不抹掉相似歌曲，推荐歌单过滤空条目并按id去重', async () => {
+        answerAs({
+            song_related_playlists: () => { throw new OnlineProviderError('network', 'fixture failure', 'qq'); },
+            recommend_playlists: () => ({ playlists: [...playlists(7000, 2), ...playlists(7000, 1), { title: '没有ID' }, { tid: 9000 }] }),
+        });
+        const first = await createQqExplore().getFeed(undefined, listened);
+        expect(first.sections.filter(section => section.id.startsWith('qq-similar-'))).toHaveLength(3);
+        expect(first.sections.filter(section => section.id.startsWith('qq-related-playlists-'))).toHaveLength(0);
+        expect(first.sections.find(section => section.id === 'qq-recommended-playlists')?.items).toHaveLength(2);
+    });
+
+    it('推荐更多只展开已取批次，换一批优先未展示歌单，旧游标不再有效', async () => {
+        transportState.hasSession = false;
+        answerAs();
+        const explore = createQqExplore();
+        const first = await explore.getFeed();
+        const shelf = first.sections.find(section => section.id === 'qq-recommended-playlists')!;
+        const more = await explore.getSectionItems!(shelf.moreCursor!);
+        expect(more.items).toHaveLength(12);
+        const shown = [...shelf.items, ...more.items].map(item => item.kind === 'collection' && item.collection.id);
+        const second = await explore.getFeed();
+        const next = second.sections.find(section => section.id === 'qq-recommended-playlists')!;
+        expect(next.items.slice(0, 6).every(item => item.kind === 'collection' && !shown.includes(item.collection.id))).toBe(true);
+        requestMock.mockClear();
+        expect(await explore.getSectionItems!(shelf.moreCursor!)).toEqual({ items: [] });
+        expect(requestMock).not.toHaveBeenCalled();
+    });
     beforeEach(() => {
         requestMock.mockReset();
         transportState.hasSession = true;
@@ -121,16 +175,17 @@ describe('QQ explore page', () => {
         const { sections } = await readWhole(createQqExplore());
 
         expect(ids(sections).slice(0, 4)).toEqual(['qq-radar', 'qq-similar-1', 'qq-similar-2', 'qq-similar-3']);
-        expect(ids(sections).slice(4, 8)).toEqual(['qq-charts', 'qq-chart-26', 'qq-new-songs', 'qq-new-albums']);
-        expect(titles(sections).slice(4, 8)).toEqual([i18n.t('home.qqCharts'), '热歌榜', i18n.t('home.qqNewSongs'), i18n.t('home.qqNewAlbums')]);
+        expect(ids(sections).slice(4, 6)).toEqual(['qq-related-playlists-4', 'qq-recommended-playlists']);
+        expect(ids(sections).slice(6, 10)).toEqual(['qq-charts', 'qq-chart-26', 'qq-new-songs', 'qq-new-albums']);
+        expect(titles(sections).slice(6, 10)).toEqual([i18n.t('home.qqCharts'), '热歌榜', i18n.t('home.qqNewSongs'), i18n.t('home.qqNewAlbums')]);
         // 热门那一组的分类，一次三个。
-        expect(titles(sections).slice(8, 11)).toEqual(['分类 1', '分类 2', '分类 3']);
+        expect(titles(sections).slice(10, 13)).toEqual(['分类 1', '分类 2', '分类 3']);
         // 电台：「最近」与空组不出，「猜你喜欢」（电台 99）不放，一次两组。
-        const radio = sections.slice(11);
+        const radio = sections.slice(13);
         expect(titles(radio)).toEqual(['热门', '心情']);
         expect(radio[0].items.map(item => item.kind === 'collection' && item.collection.name)).toEqual(['示例电台 A']);
         expect(radio[0].items.every(item => item.kind === 'collection' && item.isMix)).toBe(true);
-        expect(sections).toHaveLength(13);
+        expect(sections).toHaveLength(15);
     });
 
     it('makes chart cards that open the chart, and hands out one batch of a long list with a "more"', async () => {
@@ -188,7 +243,7 @@ describe('QQ explore page', () => {
             .map(item => item.kind === 'song' && item.song.qqMid);
         expect(songsOf(two).filter(mid => songsOf(one).includes(mid))).toEqual([]);
         // 每次重读，相似歌曲、分类、电台的栏都是新的栏。
-        expect(ids(two).filter(id => ids(one).includes(id))).toEqual(['qq-radar', 'qq-charts', 'qq-chart-26', 'qq-new-songs', 'qq-new-albums']);
+        expect(ids(two).filter(id => ids(one).includes(id))).toEqual(['qq-radar', 'qq-recommended-playlists', 'qq-charts', 'qq-chart-26', 'qq-new-songs', 'qq-new-albums']);
     });
 
     it('gives a guest the public shelves only', async () => {

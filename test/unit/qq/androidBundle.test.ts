@@ -26,6 +26,37 @@ beforeAll(async () => {
 afterEach(() => { nativeFetch.mockReset(); vi.unstubAllGlobals(); });
 
 describe('Android QQ 官方协议构建', () => {
+    it('新增相关歌单路由严格要求会话，并将数字歌曲id交给原生协议', async () => {
+        vi.stubGlobal('__qqNativeFixture', nativeFetch);
+        const missing = await requestQq(new Request('https://folia-android.invalid/song/related-playlists?id=123'), { QQ_SESSION_SECRET: secret });
+        expect(missing.status).toBe(401);
+        expect(nativeFetch).not.toHaveBeenCalled();
+        nativeFetch.mockImplementation(async (_url: string, init: RequestInit) => {
+            const rpc = JSON.parse(String(init.body));
+            expect(rpc.req_0.module).toBe('music.recommend.TrackRelationServer');
+            expect(rpc.req_0.method).toBe('GetRelatedPlaylist');
+            expect(rpc.req_0.param).toEqual({ songid: 123, vecPlaylist: [] });
+            return rpcResponse({ vecPlaylistNew: [{ playlists: [{ tid: 456, title: '收录示例歌曲', cover: 'https://img.example.test/456.jpg', songNum: 12, playCnt: '20', creator: '歌单作者' }] }] });
+        });
+        const response = await requestQq(new Request('https://folia-android.invalid/song/related-playlists?id=123', { headers: { 'X-QQ-Session': await fixtureToken() } }), { QQ_SESSION_SECRET: secret });
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({ playlists: [{ tid: 456, title: '收录示例歌曲', picurl: 'https://img.example.test/456.jpg', songnum: 12, creator: { nick: '歌单作者' } }] });
+        expect(nativeFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('探索推荐歌单仍用匿名原生路由，返回真实SDK归一化结构', async () => {
+        vi.stubGlobal('__qqNativeFixture', nativeFetch);
+        nativeFetch.mockImplementation(async (_url: string, init: RequestInit) => {
+            const rpc = JSON.parse(String(init.body));
+            expect(rpc.req_0.method).toBe('GetRecommendFeed');
+            expect(rpc.req_0.param.Size).toBe(60);
+            return rpcResponse({ List: [{ Playlist: { basic: { tid: 789, title: '推荐歌单', cover: { default_url: 'https://img.example.test/789.jpg' } } } }], HasMore: true });
+        });
+        const response = await requestQq(new Request('https://folia-android.invalid/recommend/playlists?limit=60'), { QQ_SESSION_SECRET: secret });
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({ playlists: [{ tid: 789, title: '推荐歌单' }], more: true });
+        expect(nativeFetch).toHaveBeenCalledTimes(1);
+    });
     it('匿名榜单、热歌与刷歌路由都通过原生 HTTP，不依赖扫码或账号', async () => {
         const browserFetch = vi.fn();
         vi.stubGlobal('fetch', browserFetch);

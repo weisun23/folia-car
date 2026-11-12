@@ -1583,6 +1583,8 @@ export default {
     "qqRadar": "Song radar",
     "qqNewSongs": "New songs",
     "qqNewAlbums": "New albums",
+    "qqRecommendedPlaylists": "Recommended playlists",
+    "qqRelatedPlaylists": "Playlists featuring “{{name}}”",
     "qqCharts": "Charts",
     "personalFm": "Personal FM",
     "dailyRecommendations": "Daily Recommendations",

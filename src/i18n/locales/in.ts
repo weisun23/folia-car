@@ -1583,6 +1583,8 @@ export default {
     "qqRadar": "Radar lagu",
     "qqNewSongs": "Lagu baru",
     "qqNewAlbums": "Album baru",
+    "qqRecommendedPlaylists": "Daftar putar rekomendasi",
+    "qqRelatedPlaylists": "Daftar putar berisi “{{name}}”",
     "qqCharts": "Tangga lagu",
     "personalFm": "FM Pribadi",
     "dailyRecommendations": "Rekomendasi Harian",

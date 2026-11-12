@@ -1583,6 +1583,8 @@ export default {
     "qqRadar": "刷歌模式",
     "qqNewSongs": "新歌速递",
     "qqNewAlbums": "新碟上架",
+    "qqRecommendedPlaylists": "推荐歌单",
+    "qqRelatedPlaylists": "收录《{{name}}》的歌单",
     "qqCharts": "排行榜",
     "personalFm": "私人FM",
     "dailyRecommendations": "每日推荐",

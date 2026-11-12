@@ -21,13 +21,14 @@ import { hasUsableQqSession, requestQq } from './qqTransport';
 //  1. 第一页：刷歌模式、排行榜卡片与热歌榜；后两项不再等下一页，打开探索即可找到。
 //     刷歌模式（`/recommend/radar`，客户端的「雷达」，一页约 10 首，没登录也有），
 //     登录后再加「与《某首歌》相似」（`/song/similar`，要登录）。问的歌先用听的人在应用里听过的，
-//     再用每日 30 首，一次读取最多做 3 栏。
+//     再用每日 30 首，一次读取最多做 3 栏相似歌曲。
 //     排行榜卡片读 `/recommend/toplists`，点开读那个榜的歌（见 qqLists.ts）。
+//     推荐歌单也在探索首屏；登录后用本次第一首种子读取收录它的歌单，最多新增一个关系请求。
 //  2. 新歌速递（`/recommend/new-songs`）和新碟上架（`/recommend/new-albums`）。
 //  3. 歌单分类：每次读取轮到 3 个分类，各一栏（`/recommend/categories`、`/recommend/category-playlists`）。
 //  4. 电台（要登录）：每次读取轮到 2 组，各一栏电台卡片，点开现给一批歌（`/radio/list`、`/radio/tracks`）。
 //     「猜你喜欢」（电台 99）就是电台页签的私人 FM，「最近」是账号自己的收听记录，都不放。
-// 每日 30 首和推荐歌单在电台页签，这里不重复。
+// 每日 30 首仍在电台页签；推荐歌单在电台和探索均可进入。
 // 「换一批」：大部分栏只有重读才换得了（分类、电台、相似歌曲的栏每次换一组），所以在第一页声明
 // `refreshReadsAnew`，每次换一批都从头重读；每栏一次读取交一批，交过什么记在 exploreReads.ts 的共用记忆里，
 // 下一次先交没交过的。一栏的游标只给「更多」用：把这一栏接着展开，不换内容。
@@ -60,6 +61,9 @@ const CATEGORY = 'category-';
 
 const NEW_SONGS_ID = 'qq-new-songs';
 const CHARTS_ID = 'qq-charts';
+const RECOMMENDED_PLAYLISTS = 'recommended-playlists';
+// 推荐歌单接口没有offset，最多取60张后本地每次交12张，不伪造服务端分页。
+const RECOMMENDED_PLAYLISTS_LIMIT = 60;
 // 交过什么记在这几个范围下（`handedOut`）：问过的歌、轮过的分类、轮过的电台组。
 const SEEDS = 'seeds';
 const CATEGORIES = 'categories';
@@ -97,6 +101,11 @@ const songsIn = (answer: any): UnifiedSong[] => (
     (Array.isArray(answer?.songs) ? answer.songs : []).map(normalizeQqSong).filter((song: UnifiedSong) => Boolean(song.qqMid))
 );
 const listOf = (value: unknown): any[] => (Array.isArray(value) ? value : []);
+/** 两条SDK歌单路由使用同一归一化结构，点开继续走既有歌单读取。 */
+const playlistItemsIn = (answer: any): ProviderExploreItem[] => listOf(answer?.playlists)
+    .map(playlist => normalizeQqCollection(playlist))
+    .filter(collection => collection.id !== '' && collection.name)
+    .map(collection => ({ kind: 'collection', collection }));
 
 // 422 是「上游成功但没有数据」：这一栏这次没有东西，不是失败。
 const isEmptyAnswer = (error: unknown): boolean => (
@@ -270,6 +279,18 @@ export const createQqExplore = (): OnlineExploreProvider => {
         }
     };
 
+    /** 只用一个已经选好的歌曲种子，不额外请求日推；空关系或单源故障不影响其他栏。 */
+    const relatedPlaylistShelf = async (read: Read, seed: Seed): Promise<ProviderExploreSection | null> => {
+        try {
+            const answer = await orEmpty(requestQq<any>('song_related_playlists', { id: Number(seed.id) }), null);
+            return listShelf(read, `related-playlists-${seed.id}`, i18n.t('home.qqRelatedPlaylists', { name: seed.name }),
+                playlistItemsIn(answer), `qq-related-playlists-${++shelvesMade}`);
+        } catch (error) {
+            console.warn('[QQ] 相关歌单读取失败，保留其他探索栏目', { code: error instanceof OnlineProviderError ? error.code : 'unknown' });
+            return null;
+        }
+    };
+
     const toplistsOf = (read: Read): Promise<any[]> => {
         if (!read.toplists) {
             read.toplists = orEmpty(requestQq<any>('recommend_toplists'), null)
@@ -360,14 +381,19 @@ export const createQqExplore = (): OnlineExploreProvider => {
         hadAccount = signedIn;
         const read = newRead(++reads, memory, signedIn);
         const failures: unknown[] = [];
-        const [radar, similar, charts] = await Promise.allSettled([
+        const [radar, similar, recommended, charts] = await Promise.allSettled([
             pagedShelf(read, RADAR, i18n.t('home.qqRadar')),
             signedIn
-                ? seedsOf(read, listened).then(async seeds => (await Promise.all(seeds.map(seed => similarShelf(read, seed)))).filter(present))
+                ? seedsOf(read, listened).then(async seeds => (await Promise.all([
+                    ...seeds.map(seed => similarShelf(read, seed)),
+                    seeds[0] ? relatedPlaylistShelf(read, seeds[0]) : Promise.resolve(null),
+                ])).filter(present))
                 : Promise.resolve([]),
+            orEmpty(requestQq<any>('recommend_playlists', { limit: RECOMMENDED_PLAYLISTS_LIMIT }), null)
+                .then(answer => listShelf(read, `qq-${RECOMMENDED_PLAYLISTS}`, i18n.t('home.qqRecommendedPlaylists'), playlistItemsIn(answer))),
             chartsPart(read),
         ]);
-        for (const answer of [radar, similar, charts]) {
+        for (const answer of [radar, similar, recommended, charts]) {
             if (answer.status !== 'rejected') continue;
             failures.push(answer.reason);
             console.warn(`[QQ] Explore page: part of the first page could not be read (${errorMessage(answer.reason)}); the page goes on without it`);
@@ -375,6 +401,7 @@ export const createQqExplore = (): OnlineExploreProvider => {
         const sections = [
             radar.status === 'fulfilled' ? radar.value : null,
             ...(similar.status === 'fulfilled' ? similar.value : []),
+            recommended.status === 'fulfilled' ? recommended.value : null,
             ...(charts.status === 'fulfilled' ? charts.value : []),
         ].filter(present);
         page = read;

@@ -8,6 +8,15 @@ const storage = new Map<string, string>();
 const CONFIRMED_COOKIE = 'qqmusic_session=opaque-token';
 
 describe('QQ Music Web transport', () => {
+    it('把新增相关歌单操作映射到SDK路由并保留数字歌曲参数', async () => {
+        const fetch = vi.fn(async (_input: string | URL | Request) => Response.json({ code: 200, playlists: [] }));
+        vi.stubGlobal('fetch', fetch);
+        const { requestQq } = await import('@/services/onlineMusic/qq/qqTransport');
+        await requestQq('song_related_playlists', { id: 123 });
+        const url = new URL(String(fetch.mock.calls[0][0]), 'https://fixture.invalid');
+        expect(url.pathname).toMatch(/\/song\/related-playlists$/);
+        expect(url.searchParams.get('id')).toBe('123');
+    });
     it.each([401, 404, 429, 502])('keeps HTTP %s separate from the backend body code', async (status) => {
         vi.stubGlobal('fetch', vi.fn(async () => Response.json({ code: 123, token: 'private-token' }, { status })));
         const { requestQq } = await import('@/services/onlineMusic/qq/qqTransport');
