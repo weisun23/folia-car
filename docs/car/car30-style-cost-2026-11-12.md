@@ -43,3 +43,5 @@ GPU能力和开销分开：镜台／商籁归中等仍要求WebGL2；町景还�
 - 独立源码审计／局部选择逻辑审查完成，未发现本轮重要问题。未做17样式在弱硬件上的FPS矩阵，未重试此前不可用的模拟器，不把源码档位称作真车实测。
 
 版本`0.7.23-car.30`／versionCode30，[私有Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.30)提供原签名覆盖包，旧版本保留。car.27／28／29既有验证边界保持。
+
+工件：源码`30d9d9409aa7cc221827f38572d60aea2cbd0e01`，APK21,409,028字节，SHA256 `b0c45b2ed24cce0464f56774e91bd65e0ec76b3bf5a6dd3f831dfcc9a957c1e8`。网页／Capacitor同步／APK构建通过，包名、版本、内嵌源码身份与既有测试签名一致均已核验。
