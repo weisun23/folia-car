@@ -153,6 +153,7 @@ export const PictureChecks = <T extends string>({
         event.currentTarget.querySelectorAll<HTMLElement>('[data-value]')[next].focus();
     };
 
+    // 完整展开时交给设置页滚动；只有限高弹层才隔离内部滚动，避免无滚动空间却吞掉手势。
     return (
         <div
             ref={rootRef}
@@ -175,7 +176,7 @@ export const PictureChecks = <T extends string>({
                 maxHeight,
                 ...(more ? { maskImage: FADE_MASK, WebkitMaskImage: FADE_MASK } : {}),
             }}
-            className={`st-scroll relative grid min-h-0 content-start gap-3 overflow-y-auto overscroll-contain p-1 [scrollbar-gutter:stable_both-edges] ${className}`}
+            className={`st-scroll relative grid min-h-0 content-start gap-3 ${maxHeight === undefined ? 'overflow-visible overscroll-auto' : 'overflow-y-auto overscroll-contain'} p-1 [scrollbar-gutter:stable_both-edges] ${className}`}
         >
             {options.map((option, index) => (
                 <Tile

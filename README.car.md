@@ -17,6 +17,8 @@
 
 ## 当前状态
 
+car.29修复当前样式选择区的滚动阻断：从卡片处拖动也能向下浏览设置，勾选行为保留，限高弹层继续独立滚动。原因与实际输入回归见 [car.29记录](docs/car/car29-settings-scroll-2026-11-12.md)。
+
 car.28新增QQ探索歌单栏目：推荐歌单在探索也可进入；登录后按最近听过的一首歌发现收录它的歌单，每次最多一个关系请求。首批各12张，更多只展开当前已取批次；没有新增全量场景分类或伪造推荐。见 [car.28记录](docs/car/car28-qq-explore-playlists-2026-11-12.md)。
 
 car.27提供人工启动自动播放暂停前歌曲的语义、直接可见的随机样式启停，以及独立的歌单／歌曲浏览方式。浏览页单行播放栏、详情大键和侧栏触按态已调整；QQ榜单／热歌榜进入探索首屏，登录异常不会轻易当成退出。SDK票据真实过期仍需重新扫码，不能保证两天不用始终在线。详见 [car.27记录](docs/car/car27-settings-interactions-2026-11-12.md)。
@@ -67,7 +69,7 @@ car.7 补测确认的搜索覆盖层缺失、暂停／结束后重新选歌只�
 
 ## 安装与使用
 
-本轮安装包：[car.28 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.28)，保留car.27及既有对照包。私有下载需有权限GitHub账号，附件含APK及SHA256，同签名可覆盖安装。未自动再删其他版本；旧归档见 [记录](docs/car/release-archive-2026-10-31.md)。
+本轮安装包：[car.29 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.29)，保留car.28及既有对照包。私有下载需有权限GitHub账号，附件含APK及SHA256，同签名可覆盖安装。未自动再删其他版本；旧归档见 [记录](docs/car/release-archive-2026-10-31.md)。
 
 car.4 保留原生启动诊断：若仍无法启动，可在诊断页读取实际 Android／WebView 信息。不要把尚未取得的实车信息推定为模拟器版本。
 
