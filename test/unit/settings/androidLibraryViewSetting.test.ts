@@ -26,6 +26,15 @@ const render = () => {
 };
 
 describe('设置中的默认曲库浏览方式', () => {
+    it('歌单目录与歌单内歌曲分别保存，修改目录不改变歌曲墙', () => {
+        const host = render();
+        const row = host.querySelector('[data-settings-row="androidDirectoryView"]');
+        expect(row).not.toBeNull();
+        const grid = Array.from(row!.querySelectorAll('button')).find(button => button.textContent === 'options.androidLibraryViewGrid')!;
+        act(() => grid.click());
+        expect(useHomeLayoutSettingsStore.getState().androidDirectoryView).toBe('grid');
+        expect(useHomeLayoutSettingsStore.getState().androidLibraryView).toBe('wall');
+    });
     it('Android可从四向墙改纵向，当前值与本机保存值同步', () => {
         const host = render();
         const row = host.querySelector('[data-settings-row="androidLibraryView"]');

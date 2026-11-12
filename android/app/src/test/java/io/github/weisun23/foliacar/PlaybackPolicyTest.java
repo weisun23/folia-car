@@ -5,6 +5,52 @@ import static org.junit.Assert.*;
 
 /** 验证恢复策略不会让暂停或旧请求重新控制声音。 */
 public class PlaybackPolicyTest {
+    @Test public void explicitNewLauncherStartIsConsumedOnlyOnce() {
+        PlaybackPolicy policy = new PlaybackPolicy();
+        policy.recordAppLaunch(false, true, false);
+        assertTrue(policy.consumeAppLaunch());
+        assertFalse(policy.consumeAppLaunch());
+    }
+
+    @Test public void activityRecreationAndBootWindowNeverBecomeUserLaunches() {
+        PlaybackPolicy policy = new PlaybackPolicy();
+        policy.recordAppLaunch(true, true, false);
+        assertFalse(policy.consumeAppLaunch());
+        policy.recordAppLaunch(false, true, true);
+        assertFalse(policy.consumeAppLaunch());
+        policy.recordAppLaunch(false, false, false);
+        assertFalse(policy.consumeAppLaunch());
+    }
+
+    @Test public void launcherReentryPlaysPausedSongOnceWhenEnabled() {
+        PlaybackPolicy policy = new PlaybackPolicy();
+        policy.recordAppLaunch(false, true, false);
+        assertTrue(policy.consumeAppLaunch());
+        policy.userPause();
+        policy.recordAppLaunch(false, true, false);
+        assertTrue(policy.consumeAppLaunchPlayback(true, true));
+        assertFalse(policy.consumeAppLaunchPlayback(true, true));
+        assertFalse(policy.consumeAppLaunch());
+    }
+
+    @Test public void disabledOrEmptyLauncherReentryCannotLeavePlaybackIntentPending() {
+        PlaybackPolicy policy = new PlaybackPolicy();
+        policy.recordAppLaunch(false, true, false);
+        assertFalse(policy.consumeAppLaunchPlayback(false, true));
+        assertFalse(policy.consumeAppLaunchPlayback(true, true));
+        policy.recordAppLaunch(false, true, false);
+        assertFalse(policy.consumeAppLaunchPlayback(true, false));
+        assertFalse(policy.consumeAppLaunchPlayback(true, true));
+    }
+
+    @Test public void nonLauncherAndBootReentryNeverRequestPlayback() {
+        PlaybackPolicy policy = new PlaybackPolicy();
+        policy.recordAppLaunch(false, false, false);
+        assertFalse(policy.consumeAppLaunchPlayback(true, true));
+        policy.recordAppLaunch(false, true, true);
+        assertFalse(policy.consumeAppLaunchPlayback(true, true));
+    }
+
     @Test public void pausedSessionNeverAutoResumes() {
         PlaybackPolicy policy = new PlaybackPolicy();
         assertFalse(policy.shouldRestore(true, false));

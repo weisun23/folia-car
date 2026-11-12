@@ -83,6 +83,8 @@ export function useSessionRestoreController({
             return;
         }
         hasInitializedRef.current = true;
+        // 一次启动只检查一次，即使开关关闭或缓存为空，也不能把人工启动许可留给后续重挂。
+        const canResumeOnLaunch = canResumeAndroidOnLaunch();
 
         const restoreSession = async () => {
             // A mod may replace the whole queue while the session is read (from its `activate`): its queue
@@ -163,7 +165,7 @@ export function useSessionRestoreController({
                 // Read at restore time rather than subscribed: this effect runs once, and the
                 // switch only ever has to answer for this one launch.
                 const autoPlayOnLaunch = useAudioSettingsStore.getState().autoPlayOnLaunch;
-                if (autoPlayOnLaunch && canResumeAndroidOnLaunch()) {
+                if (autoPlayOnLaunch && canResumeOnLaunch) {
                     // Arm before the source lands. The bridge's autoplay effect fires on the commit
                     // that gives the deck its src, and it spends this flag there; setting it after
                     // would miss that run and leave the deck buffered in silence.

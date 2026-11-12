@@ -206,7 +206,7 @@ describe('QQ Music Web transport', () => {
     });
 
     it('carries the login channel the caller passed and never invents one', async () => {
-        const fetchMock = vi.fn().mockImplementation(async () => Response.json({ code: 200 }));
+        const fetchMock = vi.fn().mockImplementation(async () => Response.json({ code: 200, data: {} }));
         vi.stubGlobal('fetch', fetchMock);
         const { requestQq } = await import('@/services/onlineMusic/qq/qqTransport');
 
@@ -277,7 +277,7 @@ describe('QQ Music Web transport', () => {
         // 同源部署（`VITE_QQ_API_BASE=/api/qq`）改走 header：sealed token 是密文本身，
         // query 是它唯一会被 CDN / edge access log 完整记下来的地方。
         vi.stubEnv('VITE_QQ_API_BASE', '/api/qq');
-        const fetchMock = vi.fn().mockImplementation(async () => Response.json({ code: 200 }));
+        const fetchMock = vi.fn().mockImplementation(async () => Response.json({ code: 200, data: {} }));
         vi.stubGlobal('fetch', fetchMock);
         storage.set('online_provider:qq:cookie', CONFIRMED_COOKIE);
         const { requestQq } = await import('@/services/onlineMusic/qq/qqTransport');
@@ -296,7 +296,7 @@ describe('QQ Music Web transport', () => {
 
     it('drops an unrecognised same-origin session instead of putting it in the URL', async () => {
         vi.stubEnv('VITE_QQ_API_BASE', '/api/qq');
-        const fetchMock = vi.fn().mockImplementation(async () => Response.json({ code: 200 }));
+        const fetchMock = vi.fn().mockImplementation(async () => Response.json({ code: 200, data: {} }));
         vi.stubGlobal('fetch', fetchMock);
         storage.set('online_provider:qq:cookie', 'not-a-session-cookie');
         const { requestQq } = await import('@/services/onlineMusic/qq/qqTransport');
@@ -524,6 +524,35 @@ describe('QQ Music Web transport', () => {
         expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/login/status'))).toHaveLength(1);
         await expect(requestQq('music_play', { songmid: 'c' })).rejects.toMatchObject({ code: 'auth-required' });
         expect(String(fetchMock.mock.calls.at(-1)?.[0])).not.toContain('cookie=');
+    });
+
+    it.each([null, {}, { code: 200 }, { code: 502, data: {} }, { code: 200, data: [] }])('keeps the session when a refusal recheck returns a malformed status: %j', async body => {
+        storage.set('online_provider:qq:cookie', CONFIRMED_COOKIE);
+        const fetchMock = vi.fn(async (url: string) => url.includes('/login/status') ? Response.json(body) : Response.json({ code: 401 }, { status: 401 }));
+        vi.stubGlobal('fetch', fetchMock);
+        const { requestQq } = await import('@/services/onlineMusic/qq/qqTransport');
+
+        await expect(requestQq('login_status')).rejects.toMatchObject({ code: 'invalid-response' });
+        await expect(requestQq('music_play', { songmid: 'fixture' })).rejects.toMatchObject({ code: 'auth-required' });
+        await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(storage.get('online_provider:qq:cookie')).toBe(CONFIRMED_COOKIE);
+    });
+
+    it.each(['network', 'http-error'])('keeps the session when the refusal recheck has a %s failure', async failure => {
+        storage.set('online_provider:qq:cookie', CONFIRMED_COOKIE);
+        const fetchMock = vi.fn(async (url: string) => {
+            if (!url.includes('/login/status')) return Response.json({ code: 401 }, { status: 401 });
+            if (failure === 'network') throw new TypeError('fixture connection unavailable');
+            return Response.json({ code: 502 }, { status: 502 });
+        });
+        vi.stubGlobal('fetch', fetchMock);
+        const { requestQq } = await import('@/services/onlineMusic/qq/qqTransport');
+
+        await expect(requestQq('music_play', { songmid: 'fixture' })).rejects.toMatchObject({ code: 'auth-required' });
+        await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(storage.get('online_provider:qq:cookie')).toBe(CONFIRMED_COOKIE);
     });
 
     // login_status 自己的 401 不再问；401 时存着的已经换成别的 session，也不问。

@@ -1,6 +1,7 @@
 package io.github.weisun23.foliacar;
 
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.PluginHandle;
 import android.os.Bundle;
 import android.os.Build;
 import android.view.View;
@@ -19,6 +20,7 @@ import androidx.media3.common.util.UnstableApi;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.text.TextUtils;
 import android.widget.Toast;
@@ -31,6 +33,11 @@ import java.util.regex.Pattern;
 /** 安装车机桥、保留原生启动诊断，并使用实际系统边距适配旋转和分屏。 */
 @OptIn(markerClass = UnstableApi.class)
 public class MainActivity extends BridgeActivity {
+    /** 开机显示窗口使用的内部标记，不作为新的设置或持久化键。 */
+    static final String BOOT_LAUNCH_EXTRA = "io.github.weisun23.foliacar.BOOT_LAUNCH";
+    private final PlaybackPolicy launchPlaybackPolicy = new PlaybackPolicy();
+    /** BridgeActivity 首次load也会调用onNewIntent，必须排除这次框架回调。 */
+    private boolean activityCreated;
     private static long lastRendererRecovery;
     private static int rendererRecoveries;
     /** 与 Android 兼容编译目标一致；更早内核保留原生诊断，不推断所有车机均已适配。 */
@@ -67,8 +74,13 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override public void onCreate(Bundle savedInstanceState) {
+        Intent launchIntent = getIntent();
+        boolean launcherIntent = isLauncherIntent(launchIntent);
+        launchPlaybackPolicy.recordAppLaunch(savedInstanceState != null, launcherIntent,
+                launchIntent != null && launchIntent.getBooleanExtra(BOOT_LAUNCH_EXTRA, false));
         registerPlugin(FoliaCarPlugin.class);
         super.onCreate(savedInstanceState);
+        activityCreated = true;
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() { handleSystemBack(); }
         });
@@ -110,6 +122,29 @@ public class MainActivity extends BridgeActivity {
                 return true;
             }
         });
+    }
+
+    /** 仅插件初始化消费一次；普通onResume不重新武装人工启动。 */
+    boolean consumeAppLaunch() { return launchPlaybackPolicy.consumeAppLaunch(); }
+
+    /** 已加载界面直接按当前原生偏好决定播放，不通过异步网页消息延后执行。 */
+    boolean consumeAppLaunchPlayback(boolean autoResume, boolean hasSource) {
+        return launchPlaybackPolicy.consumeAppLaunchPlayback(autoResume, hasSource);
+    }
+
+    /** 根返回保留Activity后，仅用户真正点击应用图标才视为重新进入软件。 */
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (!activityCreated || !isLauncherIntent(intent) || intent.getBooleanExtra(BOOT_LAUNCH_EXTRA, false)) return;
+        launchPlaybackPolicy.recordAppLaunch(false, true, false);
+        PluginHandle pluginHandle = getBridge() == null ? null : getBridge().getPlugin("FoliaCar");
+        if (pluginHandle != null && pluginHandle.getInstance() instanceof FoliaCarPlugin) {
+            ((FoliaCarPlugin) pluginHandle.getInstance()).resumeFromLauncher();
+        }
+    }
+
+    private static boolean isLauncherIntent(Intent intent) {
+        return intent != null && Intent.ACTION_MAIN.equals(intent.getAction()) && intent.hasCategory(Intent.CATEGORY_LAUNCHER);
     }
 
     /** 暂停时记录恢复绘制需求，原音频与计时器生命周期仍交给框架。 */

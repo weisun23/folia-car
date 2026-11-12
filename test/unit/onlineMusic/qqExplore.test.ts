@@ -98,13 +98,22 @@ describe('QQ explore page', () => {
         expect(first.sections[0]).toMatchObject({ id: 'qq-radar', title: i18n.t('home.qqRadar') });
         expect(first.sections[0].items).toHaveLength(10);
         // 听过的两首各做一栏，不够三首再用每日 30 首补一首。
-        expect(titles(first.sections.slice(1))).toEqual([
+        expect(titles(first.sections.slice(1, 4))).toEqual([
             i18n.t('home.exploreSimilar', { name: '歌 heard-a' }),
             i18n.t('home.exploreSimilar', { name: '歌 heard-b' }),
             i18n.t('home.exploreSimilar', { name: '歌 daily-500' }),
         ]);
-        expect(first.sections.slice(1).every(section => section.changesWithRead)).toBe(true);
+        expect(first.sections.slice(1, 4).every(section => section.changesWithRead)).toBe(true);
         expect(requestMock).toHaveBeenCalledWith('song_similar', { id: 11 });
+    });
+
+    it('shows chart cards and the hot chart on the first read without waiting for another feed cursor', async () => {
+        answerAs();
+        const first = await createQqExplore().getFeed();
+
+        expect(ids(first.sections)).toContain('qq-charts');
+        expect(ids(first.sections)).toContain('qq-chart-26');
+        expect(operations()).toContain('recommend_toplists');
     });
 
     it('lays the page out in the order of the client\'s pages, leaving out the account\'s own listening and the personal FM', async () => {
@@ -112,8 +121,8 @@ describe('QQ explore page', () => {
         const { sections } = await readWhole(createQqExplore());
 
         expect(ids(sections).slice(0, 4)).toEqual(['qq-radar', 'qq-similar-1', 'qq-similar-2', 'qq-similar-3']);
-        expect(ids(sections).slice(4, 8)).toEqual(['qq-new-songs', 'qq-new-albums', 'qq-charts', 'qq-chart-26']);
-        expect(titles(sections).slice(4, 8)).toEqual([i18n.t('home.qqNewSongs'), i18n.t('home.qqNewAlbums'), i18n.t('home.qqCharts'), '热歌榜']);
+        expect(ids(sections).slice(4, 8)).toEqual(['qq-charts', 'qq-chart-26', 'qq-new-songs', 'qq-new-albums']);
+        expect(titles(sections).slice(4, 8)).toEqual([i18n.t('home.qqCharts'), '热歌榜', i18n.t('home.qqNewSongs'), i18n.t('home.qqNewAlbums')]);
         // 热门那一组的分类，一次三个。
         expect(titles(sections).slice(8, 11)).toEqual(['分类 1', '分类 2', '分类 3']);
         // 电台：「最近」与空组不出，「猜你喜欢」（电台 99）不放，一次两组。
@@ -179,7 +188,7 @@ describe('QQ explore page', () => {
             .map(item => item.kind === 'song' && item.song.qqMid);
         expect(songsOf(two).filter(mid => songsOf(one).includes(mid))).toEqual([]);
         // 每次重读，相似歌曲、分类、电台的栏都是新的栏。
-        expect(ids(two).filter(id => ids(one).includes(id))).toEqual(['qq-radar', 'qq-new-songs', 'qq-new-albums', 'qq-charts', 'qq-chart-26']);
+        expect(ids(two).filter(id => ids(one).includes(id))).toEqual(['qq-radar', 'qq-charts', 'qq-chart-26', 'qq-new-songs', 'qq-new-albums']);
     });
 
     it('gives a guest the public shelves only', async () => {

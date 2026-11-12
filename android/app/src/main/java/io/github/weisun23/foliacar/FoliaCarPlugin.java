@@ -53,6 +53,8 @@ public class FoliaCarPlugin extends Plugin {
     private FoliaPlaybackService playbackService;
     private boolean bound;
     private boolean destroyed;
+    /** 首网页已读取启动意图后，图标重入才允许直接控制原生声音。 */
+    private boolean launchBridgeReady;
     private PlatformMusicHost platformMusicHost;
     private EncryptedAiSettings encryptedAiSettings;
     /** 两个后端共用一个出口序号，防止切换后接受旧引擎的迟到事件。 */
@@ -183,6 +185,34 @@ public class FoliaCarPlugin extends Plugin {
     }
     /** 页面重建时读取正在运行的声音状态。 */
     @PluginMethod public void getState(PluginCall call) { withService(call, service -> youtubeSelected ? officialYoutubePlayback.state() : service.state()); }
+    /** 人工新启动只交给第一个网页，渲染器重建不能借此恢复已暂停的音乐。 */
+    @PluginMethod public void consumeAppLaunch(PluginCall call) {
+        handler.post(() -> {
+            Activity activity = getActivity();
+            launchBridgeReady = true;
+            boolean explicitLaunch = activity instanceof MainActivity && ((MainActivity) activity).consumeAppLaunch();
+            JSObject result = new JSObject();
+            result.put("explicitLaunch", explicitLaunch);
+            call.resolve(result);
+            Log.i(FoliaPlaybackService.TAG, String.format(Locale.ROOT, "网页已消费本次人工启动意图 explicitLaunch=%s", explicitLaunch));
+        });
+    }
+    /** Activity主线程同步处理图标重入，后来的暂停、焦点丢失和noisy仍能撤销播放。 */
+    void resumeFromLauncher() {
+        if (destroyed || !launchBridgeReady || playbackService == null || !(getActivity() instanceof MainActivity)) return;
+        boolean autoResume = getContext().getSharedPreferences(FoliaPlaybackService.PREFS, Context.MODE_PRIVATE).getBoolean("autoResume", false);
+        JSObject state = youtubeSelected ? officialYoutubePlayback.state() : playbackService.state();
+        boolean hasSource = !state.optString("source", "").isEmpty();
+        boolean requested = ((MainActivity) getActivity()).consumeAppLaunchPlayback(autoResume, hasSource);
+        Log.i(FoliaPlaybackService.TAG, String.format(Locale.ROOT, "图标重入播放决策 enabled=%s hasSource=%s requested=%s youtube=%s", autoResume, hasSource, requested, youtubeSelected));
+        if (!requested) return;
+        try {
+            if (youtubeSelected) officialYoutubePlayback.play(getActivity()); else playbackService.play();
+        } catch (RuntimeException exception) {
+            // 视频仍遵守已有前台焦点要求，不绕过限制，也不留下自动重试。
+            Log.w(FoliaPlaybackService.TAG, "本次图标重入未能恢复播放，等待用户明确播放", exception);
+        }
+    }
     /** 更新 Android 通知和媒体会话中的歌曲信息。 */
     @PluginMethod public void setMetadata(PluginCall call) {
         withService(call, service -> {

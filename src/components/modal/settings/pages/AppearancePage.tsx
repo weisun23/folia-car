@@ -10,6 +10,7 @@ import { settingsAnchorSubview } from '../navigation/settingsAnchorModel';
 import AiProviderSettings, { AI_SETTINGS_OPTIONS } from './ai/AiProviderSettings';
 import { useSettingsPage } from './settingsPageContext';
 import { isAndroidCar } from '../../../../android/nativeBridge';
+import RandomPoolGroup from '../../../visualizer/random/RandomPoolGroup';
 
 // src/components/modal/settings/pages/AppearancePage.tsx
 // The 外观 page: which lyric animation the player uses, light or dark, the colour theme, how a
@@ -23,6 +24,7 @@ const SONG_THEME: SettingsGroupDef = { id: 'songTheme', titleKey: 'options.setti
 
 const O = {
     lyricsAnimation: option(LYRICS, 'lyricsAnimationAdjust', 'options.lyricsAnimationAdjust'),
+    randomStyles: option(LYRICS, 'carRandomStyles', 'options.randomStylesEnabled', { available: isAndroidCar }),
     daylight: option(THEME, 'daylightMode', 'options.daylightMode'),
     preset: option(THEME, 'themePreset', 'options.themePresets'),
     themePark: option(THEME, 'openThemePark', 'options.openThemePark'),
@@ -48,6 +50,7 @@ const AppearancePage: React.FC = () => {
     })));
     const visualizerMode = useVisualizerSettingsStore(state => state.visualizerMode);
     const randomEnabled = useVisualizerSettingsStore(state => state.randomVisualizerModePerSong);
+    const setRandomEnabled = useVisualizerSettingsStore(state => state.handleToggleRandomVisualizerModePerSong);
 
     return (
         <>
@@ -55,7 +58,12 @@ const AppearancePage: React.FC = () => {
                 <Row option={O.lyricsAnimation} hint={t('options.lyricsRendererDesc')} onClick={onOpenVisPlayground}>
                     <Value>{randomEnabled ? t('ui.visualizerRandom') : getVisualizerModeLabel(visualizerMode, t)}</Value>
                 </Row>
+                {isAndroidCar() && <Row option={O.randomStyles} hint={t('options.randomPoolDesc')}>
+                    <Toggle checked={randomEnabled} onChange={setRandomEnabled} />
+                </Row>}
             </Group>
+            {/* 候选池独立可见，尚未开启随机时也能提前排除不适合当前设备的样式。 */}
+            {isAndroidCar() && <RandomPoolGroup />}
 
             <Group def={THEME}>
                 <Row option={O.daylight} note={t('options.followSystemThemeDesc')}>

@@ -123,6 +123,13 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
     const isSearchOpen = useSearchNavigationStore(state => state.isSearchOpen);
     const controlsHidden = isCar ? (currentView === 'home' && isSearchOpen) || isHidden : isHidden;
 
+    // 只同步离散显隐，搜索与闲置隐藏时内容区立即收回底栏预算，不参与连续播放更新。
+    useEffect(() => {
+        if (!isCar) return;
+        document.documentElement.dataset.carControlsHidden = String(controlsHidden);
+        return () => { delete document.documentElement.dataset.carControlsHidden; };
+    }, [isCar, controlsHidden]);
+
     // const isDaylight = theme?.name === 'Daylight Default'; // Deprecated, passed as prop
     const glassBgExpanded = isDaylight ? 'bg-white/60 border border-white/20 shadow-xl' : 'bg-black/40 border border-white/5';
     const glassBgCollapsed = isDaylight ? 'bg-white/40 border border-white/20 shadow-lg hover:bg-white/50' : 'bg-black/20 border border-white/5 hover:bg-black/30';
@@ -322,7 +329,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                 aria-hidden={controlsHidden} inert={controlsHidden}
                 style={{ opacity: controlsHidden ? 0 : 1, pointerEvents: controlsHidden ? 'none' : 'auto' }}
                 onClick={event => event.stopPropagation()}>
-                <CarPlayerControls title={currentSong?.name || noTrackText} playerState={playerState} currentTime={currentTime}
+                <CarPlayerControls currentView={currentView} title={currentSong?.name || noTrackText} playerState={playerState} currentTime={currentTime}
                     duration={duration} canTogglePlay={canTogglePlay} controlsDisabled={controlsDisabled} primaryColor={primaryColor}
                     secondaryColor={secondaryColor} isDaylight={isDaylight} slotContext={resolvedSlotContext}
                     onTogglePlay={onTogglePlay} onSeek={onSeek} onNavigateToPlayer={onNavigateToPlayer} />

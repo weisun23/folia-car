@@ -31,6 +31,7 @@ const GRID: SettingsGroupDef = { id: 'gridViewCardSettings', titleKey: 'options.
 const GRID_ONLY = { available: isGridLibraryActive };
 
 const O = {
+    androidDirectoryView: option(HOME, 'androidDirectoryView', 'options.androidDirectoryView', { available: isAndroidCar }),
     androidLibraryView: option(HOME, 'androidLibraryView', 'options.androidLibraryView', { available: isAndroidCar }),
     tabs: option(HOME, 'homeTabsVisibility', 'options.homeTabsVisibility'),
     tabPlaylist: option(HOME, 'showHomeTabPlaylist', 'options.showHomeTabPlaylist'),
@@ -54,6 +55,8 @@ const HomePage: React.FC = () => {
     const { t } = useTranslation();
     const isGridActive = useIsGridLibraryActive();
     const home = useHomeLayoutSettingsStore(useShallow(state => ({
+        androidDirectoryView: state.androidDirectoryView,
+        setAndroidDirectoryView: state.handleSetAndroidDirectoryView,
         androidLibraryView: state.androidLibraryView,
         setAndroidLibraryView: state.handleSetAndroidLibraryView,
         tabPlaylist: state.showHomeTabPlaylist,
@@ -89,6 +92,15 @@ const HomePage: React.FC = () => {
     return (
         <>
             <Group def={HOME}>
+                {isAndroidCar() && (
+                    <Row option={O.androidDirectoryView} note={t('options.androidDirectoryViewDesc')}>
+                        <Segmented value={home.androidDirectoryView} options={[
+                            { value: 'grid', label: t('options.androidLibraryViewGrid') },
+                            { value: 'wall', label: t('options.androidLibraryViewWall') },
+                            { value: 'mosaic', label: t('options.androidLibraryViewMosaic') },
+                        ]} onChange={home.setAndroidDirectoryView} />
+                    </Row>
+                )}
                 {isAndroidCar() && (
                     <Row option={O.androidLibraryView} note={t('options.androidLibraryViewDesc')}>
                         <Segmented value={home.androidLibraryView} options={[

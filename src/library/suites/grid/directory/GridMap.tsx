@@ -289,7 +289,7 @@ export const GridMap: React.FC<GridMapProps> = ({
 }) => {
     const { t } = useTranslation();
     const isCar = isAndroidCar();
-    const androidLibraryView = useHomeLayoutSettingsStore(state => state.androidLibraryView);
+    const androidLibraryView = useHomeLayoutSettingsStore(state => state.androidDirectoryView);
     const useAndroidMosaic = isCar && androidLibraryView === 'mosaic';
     const bottomBarPanelBottomPx = useSidePanelBottomPx();
     const containerRef = useRef<HTMLDivElement>(null);

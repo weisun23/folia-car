@@ -11,6 +11,7 @@ import type { SettingsSubviewId } from '../../../../stores/useSettingsModalStore
 export const SETTINGS_ANCHOR_DEFINITIONS = {
     // pages/AppearancePage
     lyricsRenderer: { section: 'display' },
+    carRandomStyles: { section: 'display' },
     themePresets: { section: 'display' },
     electronSettings: { section: 'display' },
 
@@ -22,6 +23,7 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
 
     // pages/HomePage：只保留网格触控曲库的实际设置。
     androidLibraryView: { section: 'display' },
+    androidDirectoryView: { section: 'display' },
     homeTabsVisibility: { section: 'display' },
     grid3dCardStyle: { section: 'display' },
     rememberHomeCardPosition: { section: 'display' },

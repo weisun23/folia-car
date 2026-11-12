@@ -1,4 +1,6 @@
-import React from 'react';
+// @vitest-environment jsdom
+import React, { act, useEffect } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { motionValue } from 'framer-motion';
 import { describe, expect, it, vi } from 'vitest';
@@ -24,6 +26,9 @@ vi.mock('@/components/shared/CustomSelect', () => ({ CustomSelect: () => React.c
 import FloatingPlayerControls from '@/components/FloatingPlayerControls';
 import CarPlayerControls from '@/components/floating-player/CarPlayerControls';
 import { useAppViewStore } from '@/stores/useAppViewStore';
+import { useAppNavigation } from '@/hooks/useAppNavigation';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 type ActionElement = React.ReactElement<{ children?: React.ReactNode; 'data-car-action'?: string; onClick?: () => void; onChange?: (value: string) => void }>;
 const findAction = (node: React.ReactNode, id: string): ActionElement | undefined => {
@@ -33,9 +38,9 @@ const findAction = (node: React.ReactNode, id: string): ActionElement | undefine
     return React.Children.toArray(element.props.children).map(child => findAction(child, id)).find(Boolean);
 };
 
-const renderControls = (isHidden = false) => renderToStaticMarkup(React.createElement(FloatingPlayerControls, {
+const renderControls = (isHidden = false, currentView: 'home' | 'player' = 'player') => renderToStaticMarkup(React.createElement(FloatingPlayerControls, {
     currentSong: { name: '测试曲名' }, playerState: PlayerState.PLAYING, currentTime: motionValue(12), duration: 100,
-    loopMode: 'off', currentView: 'player', audioSrc: 'test.mp3', canTogglePlay: true, lyrics: null,
+    loopMode: 'off', currentView, audioSrc: 'test.mp3', canTogglePlay: true, lyrics: null,
     onSeek: vi.fn(), onTogglePlay: vi.fn(), onToggleLoop: vi.fn(), onNavigateToPlayer: vi.fn(), isDaylight: false, isHidden,
     slotPrimary: 'loop', slotSecondary: 'queue', onCommitBottomBarOffset: vi.fn(),
     trackNavigation: { currentTrackKey: 'song-1', onPrev: vi.fn(), onNext: vi.fn(), canPrev: false, canNext: true, prevTitle: null, nextTitle: '下一首', prevLabel: '上一首', nextLabel: '下一首' },
@@ -43,6 +48,54 @@ const renderControls = (isHidden = false) => renderToStaticMarkup(React.createEl
 }));
 
 describe('车机播放页常驻操作栏', () => {
+    it('首页点击更多先通过真实导航进入详情，再打开控制面板，重复点击不重复导航', async () => {
+        localStorage.removeItem('open_player_on_launch');
+        useAppViewStore.setState({ view: 'home', isPanelOpen: false, panelTab: 'cover' });
+        const container = document.createElement('div');
+        const root = createRoot(container);
+        const togglePlay = vi.fn();
+        const navigated = vi.fn();
+        function Probe() {
+            const navigation = useAppNavigation();
+            const isPanelOpen = useAppViewStore(state => state.isPanelOpen);
+            useEffect(() => {
+                // 复现App的真实退出保护，避免单独测setIsPanelOpen漏掉首页立即关闭的问题。
+                if (navigation.currentView !== 'player' && isPanelOpen) useAppViewStore.getState().setIsPanelOpen(false);
+            }, [navigation.currentView, isPanelOpen]);
+            return React.createElement(CarPlayerControls, {
+                currentView: navigation.currentView, title: '曲名', playerState: PlayerState.PLAYING, currentTime: motionValue(12), duration: 100,
+                canTogglePlay: true, controlsDisabled: false, primaryColor: 'white', secondaryColor: 'gray', isDaylight: false,
+                onTogglePlay: togglePlay, onSeek: vi.fn(), onNavigateToPlayer: () => { navigated(); navigation.navigateToPlayer(); },
+                slotContext: { loopMode: 'off', onToggleLoop: vi.fn(), canPrev: false, canNext: true, onPrev: vi.fn(), onNext: vi.fn(),
+                    onShuffle: vi.fn(), canShuffle: true, onLike: vi.fn(), isLiked: false, likeDisabled: false, invokeCommandById: vi.fn(), canInvokeCommandById: () => true },
+            });
+        }
+        try {
+            await act(async () => root.render(React.createElement(Probe)));
+            await act(async () => container.querySelector<HTMLButtonElement>('[data-car-action="more"]')!.click());
+            expect(useAppViewStore.getState()).toMatchObject({ view: 'player', panelTab: 'controls', isPanelOpen: true });
+            expect(window.location.hash).toBe('#player');
+            expect(navigated).toHaveBeenCalledOnce();
+            await act(async () => container.querySelector<HTMLButtonElement>('[data-car-action="more"]')!.click());
+            expect(navigated).toHaveBeenCalledOnce();
+            expect(togglePlay).not.toHaveBeenCalled();
+        } finally {
+            await act(async () => root.unmount());
+            useAppViewStore.setState({ view: 'home', isPanelOpen: false, panelTab: 'cover' });
+        }
+    });
+
+    it('浏览页只保留单行主操作、曲名、队列与更多，当前视图决定布局而不改变播放状态', () => {
+        const compact = renderControls(false, 'home');
+        expect(compact).toContain('data-car-player-layout="compact"');
+        expect(compact).toContain('data-car-player-title="true"');
+        expect(compact).toContain('data-player-slot="queue"');
+        expect(compact).toContain('data-car-action="more"');
+        expect(compact).not.toContain('data-car-player-secondary');
+        expect(compact).not.toContain('data-car-action="ai-theme"');
+        expect(renderControls()).toContain('data-car-player-layout="detail"');
+    });
+
     it('将进度和常用动作合为第二行且只保留一个固定更多入口', () => {
         const html = renderControls();
         expect(html).toMatch(/data-car-player-secondary="true"[\s\S]*data-car-player-progress="true"[\s\S]*data-car-player-actions="true"/);
@@ -72,7 +125,7 @@ describe('车机播放页常驻操作栏', () => {
         const invokeCommandById = vi.fn();
         // selector 与翻译由本文件替代，直接检查当前布局绑定的操作，不启动浏览器动画。
         const tree = CarPlayerControls({
-            title: '曲名', playerState: PlayerState.PLAYING, currentTime: motionValue(12), duration: 100, canTogglePlay: true,
+            currentView: 'player', title: '曲名', playerState: PlayerState.PLAYING, currentTime: motionValue(12), duration: 100, canTogglePlay: true,
             controlsDisabled: false, primaryColor: 'white', secondaryColor: 'gray', isDaylight: false,
             onTogglePlay: vi.fn(), onSeek: vi.fn(), onNavigateToPlayer: vi.fn(),
             slotContext: { loopMode: 'off', onToggleLoop: vi.fn(), canPrev: false, canNext: true, onPrev: vi.fn(), onNext: vi.fn(),

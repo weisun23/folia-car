@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { isAndroidCar } from '../android/nativeBridge';
-import { useSpring, useTransform, type MotionValue } from 'framer-motion';
+import { useMotionValue, useSpring, useTransform, type MotionValue } from 'framer-motion';
 import { playerBottomBarLiveOffset } from '../stores/motionSignals';
 import { usePlayerChromeSettingsStore } from '../stores/usePlayerChromeSettingsStore';
 import { useIsPlayerBottomBarHost, usePreviewBottomBarOffset } from '../components/floating-player/PlayerBottomBarLayoutContext';
@@ -60,6 +60,8 @@ const SUBTITLE_PRESENCE_SPRING = { stiffness: 280, damping: 28 } as const;
  */
 export const usePlayerSubtitleBottomPx = (isPlayerChromeHidden: boolean): MotionValue<number> => {
     const isBottomBarHost = useIsPlayerBottomBarHost();
+    const isCarHost = isAndroidCar() && isBottomBarHost;
+    const carSubtitleBottom = useMotionValue(32);
     const previewOffset = usePreviewBottomBarOffset();
     const isControlBarHidden = usePlayerChromeSettingsStore(state => state.hidePlayerProgressBar);
     // 底栏被整条关掉只对播放页成立；预览里那个全局开关和它无关。
@@ -71,11 +73,27 @@ export const usePlayerSubtitleBottomPx = (isPlayerChromeHidden: boolean): Motion
         controlBarPresence.set(isControlBarAbsent ? 0 : 1);
     }, [controlBarPresence, isControlBarAbsent]);
 
-    return useTransform(
+    useLayoutEffect(() => {
+        if (!isCarHost) return;
+        // CSS持有紧凑/详情、横竖屏与沉浸净空；只监听这些离散输入，避免字幕仍套桌面80px净空。
+        const element = document.documentElement;
+        const syncCarClearance = () => {
+            const room = parseFloat(getComputedStyle(element).getPropertyValue('--car-player-room')) || 16;
+            carSubtitleBottom.set(Math.max(32, room + 8));
+        };
+        syncCarClearance();
+        const observer = new MutationObserver(syncCarClearance);
+        observer.observe(element, { attributes: true, attributeFilter: ['data-car-player-layout', 'data-car-has-player', 'data-car-controls-hidden', 'data-car-chrome-hidden', 'data-car-gallery-fullscreen'] });
+        window.addEventListener('resize', syncCarClearance, { passive: true });
+        return () => { observer.disconnect(); window.removeEventListener('resize', syncCarClearance); };
+    }, [carSubtitleBottom, isCarHost]);
+
+    const defaultSubtitleBottom = useTransform(
         [controlBarPresence, playerBottomBarLiveOffset],
         ([presence, offset]: number[]) => resolvePlayerSubtitleBottomFromPresence(
             isBottomBarHost ? isAndroidCar() ? 16 : offset : previewOffset,
             presence,
         ),
     );
+    return isCarHost ? carSubtitleBottom : defaultSubtitleBottom;
 };

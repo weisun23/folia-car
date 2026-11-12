@@ -6,7 +6,7 @@ html[data-folia-car='true'] {
     --car-inset-left: env(safe-area-inset-left, 0px);
     --car-nav-width: 88px;
     --car-nav-height: 0px;
-    --car-player-room: 142px;
+    --car-player-room: 88px;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
 }
@@ -26,11 +26,11 @@ html[data-folia-car='true'] [data-car-search-workspace] {
     top: 0 !important; right: auto !important; bottom: 0 !important; left: 0 !important;
     z-index: 70 !important;
     display: flex !important;
-    width: 88px !important;
+    width: calc(88px + var(--car-inset-left)) !important;
     flex-direction: column !important;
     justify-content: center !important;
     gap: 8px !important;
-    padding: 8px !important;
+    padding: calc(8px + var(--car-inset-top)) 8px calc(8px + var(--car-inset-bottom)) calc(8px + var(--car-inset-left)) !important;
     background: var(--car-nav-bg, #09090b) !important;
     color: var(--car-nav-text, #fff) !important;
     overflow-y: auto !important;
@@ -45,24 +45,42 @@ html[data-folia-car='true'] [data-car-search-workspace] {
     justify-content: center !important;
     flex-direction: column !important;
     gap: 4px !important;
-    border: 2px solid transparent !important;
+    border: 0 !important;
     border-radius: 12px !important;
     font-size: 13px !important;
     touch-action: manipulation;
+    background: transparent !important;
+    opacity: .72;
+    transition: transform 140ms ease-out, opacity 140ms ease-out !important;
 }
 .car-navigation [data-car-account] { margin-bottom: 8px !important; }
-.car-navigation button[aria-current='page'] { border-color: var(--car-nav-accent, currentColor) !important; font-weight: 700 !important; }
+.car-navigation [data-car-nav-icon] { position: relative; display: flex; width: 52px; height: 32px; align-items: center; justify-content: center; overflow: visible; }
+.car-navigation [data-car-nav-icon]::before { content: ''; position: absolute; inset: 0; border-radius: 12px; background: currentColor; opacity: 0; }
+.car-navigation button[aria-current='page'] { color: var(--car-nav-accent, currentColor); opacity: 1; font-weight: 700 !important; }
+.car-navigation button[aria-current='page'] [data-car-nav-icon]::before { opacity: .18; }
+.car-navigation button[aria-current='page'] svg { stroke-width: 2.5; }
+.car-navigation button:active { transform: scale(.95); opacity: 1; }
+.car-navigation button:focus-visible { outline: 2px solid var(--car-nav-accent, currentColor); outline-offset: -2px; opacity: 1; }
 /* 按内容区铺开，宽屏也从司机侧起排，避开侧栏而不把主操作居中到屏幕深处。 */
-html[data-folia-car='true'] [data-car-player-controls] { width: 100% !important; max-width: none !important; }
-/* 64px主按钮与更紧的壳内边距保持两行126px高度，沿用既有底部占位。 */
-html[data-folia-car='true'] [data-car-player-shell] { background: var(--bg-color, #09090b) !important; backdrop-filter: none !important; padding: 4px !important; }
-html[data-folia-car='true'] [data-car-player-heading] { min-height: 64px; gap: 8px !important; }
-html[data-folia-car='true'] [data-car-player-heading] > button { min-width: 48px !important; min-height: 48px; font-size: 20px !important; }
+html[data-folia-car='true'] [data-car-player-controls] { width: 100% !important; max-width: none !important; bottom: 12px !important; padding: 0 12px !important; transition: opacity 140ms ease-out; }
+/* 浏览栏72px，详情栏156px；加离底12px及4–8px内容间隔，由同一状态预算留位。 */
+html[data-folia-car='true'][data-car-player-layout='detail'] { --car-player-room: 176px; }
+html[data-folia-car='true'] [data-car-player-shell] { --car-transport-size: 48px; --car-play-size: 56px; background: var(--bg-color, #09090b) !important; backdrop-filter: none !important; box-shadow: none !important; padding: 7px !important; border-radius: 24px !important; }
+html[data-folia-car='true'] [data-car-player-shell][data-car-player-layout='detail'] { --car-transport-size: 64px; --car-play-size: 88px; }
+html[data-folia-car='true'] [data-car-player-heading] { min-height: var(--car-play-size); gap: 8px !important; }
+html[data-folia-car='true'] [data-car-player-heading] > button { min-width: 48px !important; min-height: 48px; font-size: 18px !important; }
 html[data-folia-car='true'] [data-car-player-title] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+html[data-folia-car='true'] [data-car-player-transport] { gap: 8px !important; }
 html[data-folia-car='true'] [data-car-player-transport] button,
 html[data-folia-car='true'] [data-car-player-actions] button { min-width: 48px !important; min-height: 48px !important; }
-html[data-folia-car='true'] button[data-player-control='play-pause'] { min-width: 64px !important; min-height: 64px !important; }
+html[data-folia-car='true'] [data-car-player-transport] .car-player-skip { width: var(--car-transport-size) !important; height: var(--car-transport-size) !important; border-radius: 18px !important; padding: 0 !important; background: transparent !important; opacity: .85 !important; }
+html[data-folia-car='true'] [data-car-player-transport] .car-player-play { width: var(--car-play-size) !important; height: var(--car-play-size) !important; min-width: var(--car-play-size) !important; min-height: var(--car-play-size) !important; border-radius: 38% !important; }
 html[data-folia-car='true'] [data-car-player-transport] svg { width: 26px !important; height: 26px !important; }
+html[data-folia-car='true'] [data-car-player-shell][data-car-player-layout='detail'] .car-player-play svg { width: 36px !important; height: 36px !important; }
+html[data-folia-car='true'] [data-car-player-shell] button { touch-action: manipulation; transition: transform 140ms ease-out, opacity 140ms ease-out !important; }
+html[data-folia-car='true'] [data-car-player-shell] button:active:not(:disabled) { transform: scale(.94); opacity: .65 !important; }
+html[data-folia-car='true'] [data-car-player-shell] button:disabled { opacity: .3 !important; }
+html[data-folia-car='true'] [data-car-player-shell] button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 html[data-folia-car='true'] [data-car-player-secondary] { margin-top: 4px !important; height: 48px; }
 html[data-folia-car='true'] [data-car-player-progress] { flex: 0 0 38%; min-width: 152px !important; max-width: 440px; }
 html[data-folia-car='true'] [data-car-player-progress] > div { gap: 8px !important; height: 48px; }
@@ -214,20 +232,23 @@ html[data-folia-car='true'] [data-car-now-playing] {
 }
 html[data-folia-car='true'] [role='dialog'] { max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); }
 html[data-folia-car='true'][data-car-chrome-hidden='true'],
-html[data-folia-car='true'][data-car-gallery-fullscreen='true'] { --car-nav-width: 0px; --car-nav-height: 0px; --car-player-room: 16px; }
+html[data-folia-car='true'][data-car-gallery-fullscreen='true'] { --car-nav-width: 0px; --car-nav-height: 0px; }
 html[data-folia-car='true'][data-car-chrome-hidden='true'] .car-navigation,
 html[data-folia-car='true'][data-car-gallery-fullscreen='true'] .car-navigation { visibility: hidden !important; pointer-events: none !important; }
 html[data-folia-car='true'][data-car-gallery-fullscreen='true'] [data-car-player-controls],
 html[data-folia-car='true'][data-car-chrome-hidden='true'] [data-car-now-playing] { display: none !important; }
 @media (max-width: 720px) {
     html[data-folia-car='true'] { --car-nav-width: 0px; --car-nav-height: 80px; }
-    .car-navigation { top: auto !important; right: 0 !important; bottom: 0 !important; left: 0 !important; width: auto !important; height: 80px !important; flex-direction: row !important; gap: 2px !important; padding: 6px !important; }
+    .car-navigation { top: auto !important; right: 0 !important; bottom: 0 !important; left: 0 !important; width: auto !important; height: calc(80px + var(--car-inset-bottom)) !important; flex-direction: row !important; gap: 2px !important; padding: 6px calc(6px + var(--car-inset-right)) calc(6px + var(--car-inset-bottom)) calc(6px + var(--car-inset-left)) !important; }
     .car-navigation button { flex: 1 !important; font-size: 11px !important; gap: 2px !important; }
     .car-navigation [data-car-account] { margin-bottom: 0 !important; }
     .car-navigation svg { width: 23px; height: 23px; }
     html[data-folia-car='true'] [data-car-player-heading] { flex-direction: row !important; gap: 4px !important; }
     html[data-folia-car='true'] [data-car-player-heading] > button { font-size: 16px !important; }
     html[data-folia-car='true'] [data-car-player-transport] { gap: 4px !important; }
+    html[data-folia-car='true'] [data-car-player-shell][data-car-player-layout='detail'] { --car-transport-size: 56px; --car-play-size: 80px; }
+    html[data-folia-car='true'][data-car-player-layout='detail'] { --car-player-room: 168px; }
+    html[data-folia-car='true'] [data-car-compact-queue] { display: none; }
     /* 窄屏滚动视口仅118px，图标动作和背景选择必须能完整滚入，不能只露出半个触控入口。 */
     html[data-folia-car='true'] [data-car-player-actions] > button[data-car-action] > span { display: none !important; }
     html[data-folia-car='true'] [data-car-player-actions] [data-car-action='background'] { width: 112px !important; min-width: 112px !important; max-width: 100%; }
@@ -237,7 +258,7 @@ html[data-folia-car='true'][data-car-chrome-hidden='true'] [data-car-now-playing
     html[data-folia-car='true'] .st-window .st-row pre { max-width: 100%; }
 }
 @media (max-height: 480px) and (min-width: 721px) {
-    .car-navigation { gap: 2px !important; padding: 4px !important; justify-content: space-evenly !important; }
+    .car-navigation { gap: 2px !important; padding: calc(4px + var(--car-inset-top)) 4px calc(4px + var(--car-inset-bottom)) calc(4px + var(--car-inset-left)) !important; justify-content: space-evenly !important; }
     .car-navigation button { height: 48px !important; min-height: 48px !important; font-size: 11px !important; }
     .car-navigation [data-car-account] { margin-bottom: 0 !important; }
     .car-navigation svg { width: 20px; height: 20px; }
@@ -248,8 +269,8 @@ html[data-folia-car='true'][data-car-chrome-hidden='true'] [data-car-now-playing
 }
 
 @media (max-width: 480px) {
-    html[data-folia-car='true'] [data-car-player-transport] [data-player-slot] { width: 48px !important; height: 48px !important; }
-    html[data-folia-car='true'] [data-car-player-transport] button[data-player-control='play-pause'] { width: 56px !important; height: 56px !important; min-width: 56px !important; min-height: 56px !important; }
+    html[data-folia-car='true'] [data-car-player-shell][data-car-player-layout='detail'] { --car-transport-size: 48px; --car-play-size: 72px; }
+    html[data-folia-car='true'][data-car-player-layout='detail'] { --car-player-room: 160px; }
 }
 
 html[data-folia-car='true'] [data-car-collection-heading] { top: 8px !important; padding: 4px 8px !important; max-width: calc(100% - 128px); }
@@ -257,4 +278,13 @@ html[data-folia-car='true'] [data-library-surface='collection'] > button { min-w
 .car-navigation button > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.1; }
 @media (max-height: 480px) and (min-width: 721px) { .car-navigation [data-car-account] > span:last-child { display: none; } }
 
-html[data-folia-car='true'][data-car-has-player='false'] { --car-player-room: 16px; }
+/* 覆盖紧凑/详情断点；无歌曲、搜索遮挡、闲置沉浸和全屏均不保留旧栏高度。 */
+html[data-folia-car='true'][data-car-has-player='false'],
+html[data-folia-car='true'][data-car-controls-hidden='true'],
+html[data-folia-car='true'][data-car-chrome-hidden='true'],
+html[data-folia-car='true'][data-car-gallery-fullscreen='true'] { --car-player-room: 16px; }
+@media (prefers-reduced-motion: reduce) {
+    .car-navigation button,
+    html[data-folia-car='true'] [data-car-player-controls],
+    html[data-folia-car='true'] [data-car-player-shell] button { transition: none !important; }
+}

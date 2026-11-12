@@ -21,6 +21,7 @@ import type { OnlineFailureCaseId } from '@/types/onlineMusic';
 // service to stop the track an earlier window left playing in mpv.
 
 const env = vi.hoisted(() => ({
+    android: false,
     note: (_label: string) => {},
     effects: [] as Array<() => unknown>,
     cache: new Map<string, unknown>(),
@@ -54,6 +55,11 @@ const env = vi.hoisted(() => ({
     released: [] as string[],
     /** How often the HiFi service was installed (it then takes its first look at mpv). */
     hifiInstalls: 0,
+}));
+
+vi.mock('@capacitor/core', () => ({
+    Capacitor: { isNativePlatform: () => env.android, getPlatform: () => env.android ? 'android' : 'web' },
+    registerPlugin: () => ({}),
 }));
 
 vi.mock('react', () => ({
@@ -148,6 +154,7 @@ const { usePlaybackStore } = await import('@/stores/usePlaybackStore');
 const { askedSongKeyRef, askForSong, dropPlaysInFlight, makeSongCurrent, startRestore } = await import('@/components/app/playback/currentSong');
 const { useStatusMessageStore } = await import('@/stores/useStatusMessageStore');
 const { useAudioSettingsStore } = await import('@/stores/useAudioSettingsStore');
+const { setAndroidResumeEligibility, canResumeAndroidOnLaunch } = await import('@/android/nativeBridge');
 const { prefetchNearbySongs } = await import('@/services/prefetchService');
 const { clearPlaybackRepresentationsForTests, registerPlaybackRepresentation } = await import('@/services/playbackRecovery/representationRegistry');
 const { buildLocalSourceRevision } = await import('@/services/playbackRecovery/sourceRevision');
@@ -180,6 +187,8 @@ const navidromeSong = {
 } as unknown as SongResult;
 
 beforeEach(() => {
+    env.android = false;
+    setAndroidResumeEligibility(false);
     resetPlaybackStore();
     env.effects.length = 0;
     env.cache.clear();
@@ -369,6 +378,57 @@ describe('restoring the last session and the current song', () => {
         // The effect that reads the remembered song from the cache: the only one that names it.
         return effectNaming('last_song');
     };
+
+    it.each([
+        [true, false, true, true],
+        [true, true, true, true],
+        [false, false, true, false],
+        [false, true, true, false],
+        [true, false, false, false],
+        [true, true, false, true],
+    ])('Android启动恢复：开关=%s 原生可续播=%s 人工新启动=%s 自动播放=%s', async (enabled, resumeEligible, explicitLaunch, expected) => {
+        env.android = true;
+        setAndroidResumeEligibility(resumeEligible, explicitLaunch);
+        const { refs, setLyrics } = watchWithRefs();
+        useAudioSettingsStore.setState({ autoPlayOnLaunch: enabled });
+
+        restoreLastSession(refs, setLyrics)();
+        await settle();
+
+        expect(usePlaybackStore.getState().audioSrc).toBe('https://audio.test/x1');
+        expect(refs.shouldAutoPlay.current).toBe(expected);
+        if (explicitLaunch && !resumeEligible) expect(canResumeAndroidOnLaunch()).toBe(false);
+    });
+
+    it('人工启动没有可恢复歌曲时也消费许可，不把许可留给之后的恢复', async () => {
+        env.android = true;
+        setAndroidResumeEligibility(false, true);
+        const { refs, setLyrics } = watchWithRefs();
+        const restore = restoreLastSession(refs, setLyrics);
+        env.cache.delete('last_song');
+        useAudioSettingsStore.setState({ autoPlayOnLaunch: true });
+
+        restore();
+        await settle();
+
+        expect(refs.shouldAutoPlay.current).toBe(false);
+        expect(canResumeAndroidOnLaunch()).toBe(false);
+    });
+
+    it('人工启动恢复等待音源时的新暂停意图不会在恢复完成后再次武装', async () => {
+        env.android = true;
+        setAndroidResumeEligibility(false, true);
+        const { refs, setLyrics } = watchWithRefs();
+        useAudioSettingsStore.setState({ autoPlayOnLaunch: true });
+        env.reached = wait => { if (wait.startsWith('wait audio source')) refs.shouldAutoPlay.current = false; };
+
+        restoreLastSession(refs, setLyrics)();
+        await settle();
+
+        expect(usePlaybackStore.getState().audioSrc).toBe('https://audio.test/x1');
+        expect(refs.shouldAutoPlay.current).toBe(false);
+        expect(canResumeAndroidOnLaunch()).toBe(false);
+    });
 
     it('gives up when a song was asked for while the remembered one was being read', async () => {
         const { refs, watch, setLyrics } = watchWithRefs();

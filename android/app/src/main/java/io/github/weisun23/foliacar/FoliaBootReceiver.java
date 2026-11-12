@@ -23,7 +23,7 @@ public class FoliaBootReceiver extends BroadcastReceiver {
         if (preferences.getBoolean("showOnStart", false) && Build.VERSION.SDK_INT < 29) {
             Intent launcher = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
             if (launcher != null) {
-                try { context.startActivity(launcher.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                try { context.startActivity(launcher.putExtra(MainActivity.BOOT_LAUNCH_EXTRA, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
                 catch (RuntimeException exception) { Log.w(FoliaPlaybackService.TAG, "系统拒绝开机显示界面"); }
             }
         }

@@ -4,8 +4,18 @@ import type { PluginListenerHandle } from '@capacitor/core';
 // Android 专用设备边界；普通 Web 和 Electron 不安装任何原生行为。
 export const isAndroidCar = (): boolean => Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 let resumeEligible = false;
-export const setAndroidResumeEligibility = (eligible: boolean): void => { resumeEligible = eligible; };
-export const canResumeAndroidOnLaunch = (): boolean => !isAndroidCar() || resumeEligible;
+let explicitLaunchPending = false;
+/** 原生续播与人工新启动分开记录，暂停快照只在这一次人工启动中允许自动播放。 */
+export const setAndroidResumeEligibility = (eligible: boolean, explicitLaunch = false): void => {
+    resumeEligible = eligible;
+    explicitLaunchPending = explicitLaunch;
+};
+/** 启动意图只供首次会话恢复消费，页面重挂或恢复失败不能重复强制起播。 */
+export const canResumeAndroidOnLaunch = (): boolean => {
+    const explicitLaunch = explicitLaunchPending;
+    explicitLaunchPending = false;
+    return !isAndroidCar() || explicitLaunch || resumeEligible;
+};
 
 export interface NativePlaybackState {
     backend?: 'media3' | 'youtube-official';
@@ -88,6 +98,7 @@ export interface FoliaCarPlugin {
     setVolume(options: { volume: number; muted: boolean }): Promise<unknown>;
     setLoop(options: { loop: boolean }): Promise<unknown>;
     getState(): Promise<NativePlaybackState>;
+    consumeAppLaunch(): Promise<{ explicitLaunch: boolean }>;
     setNext(options: { source: string; requestId: string; deckId?: string; title?: string; artist?: string; album?: string; artwork?: string; context?: Record<string, unknown> }): Promise<unknown>;
     setMetadata(options: { title: string; artist: string; album: string; artwork?: string }): Promise<unknown>;
     getPreferences(): Promise<CarPreferences>;

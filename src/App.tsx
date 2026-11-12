@@ -1607,8 +1607,9 @@ export default function App() {
     useEffect(() => {
         if (!isAndroidCar()) return;
         document.documentElement.dataset.carHasPlayer = String(hasCarPlayerControls);
+        document.documentElement.dataset.carPlayerLayout = currentView === 'player' ? 'detail' : 'compact';
         document.documentElement.dataset.carPanelOpen = String(isPanelOpen && currentView === 'player');
-        return () => { delete document.documentElement.dataset.carHasPlayer; delete document.documentElement.dataset.carPanelOpen; };
+        return () => { delete document.documentElement.dataset.carHasPlayer; delete document.documentElement.dataset.carPanelOpen; delete document.documentElement.dataset.carPlayerLayout; };
     }, [hasCarPlayerControls, isPanelOpen, currentView]);
     const settingsDialog = useSettingsDialogModel({
         themeController,

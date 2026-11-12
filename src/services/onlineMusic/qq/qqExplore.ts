@@ -18,13 +18,14 @@ import { hasUsableQqSession, requestQq } from './qqTransport';
 // QQ 音乐的探索页。QQ 没有一条能直接用的推荐页接口（它的首页 feed 登录后只给 3 栏、卡片分不出类型，
 // qq-music-api 3.3.3 没有接），所以栏都是这里用 3.3.3 的路由拼出来的，
 // 顺序照 QQ 音乐客户端的推荐、乐馆、雷达三页：个人化的在前，公开的在后。
-//  1. 第一页：刷歌模式（`/recommend/radar`，客户端的「雷达」，一页约 10 首，没登录也有），
+//  1. 第一页：刷歌模式、排行榜卡片与热歌榜；后两项不再等下一页，打开探索即可找到。
+//     刷歌模式（`/recommend/radar`，客户端的「雷达」，一页约 10 首，没登录也有），
 //     登录后再加「与《某首歌》相似」（`/song/similar`，要登录）。问的歌先用听的人在应用里听过的，
 //     再用每日 30 首，一次读取最多做 3 栏。
+//     排行榜卡片读 `/recommend/toplists`，点开读那个榜的歌（见 qqLists.ts）。
 //  2. 新歌速递（`/recommend/new-songs`）和新碟上架（`/recommend/new-albums`）。
-//  3. 排行榜：全部榜的卡片（`/recommend/toplists`，点开读那个榜的歌，见 qqLists.ts），和热歌榜的歌。
-//  4. 歌单分类：每次读取轮到 3 个分类，各一栏（`/recommend/categories`、`/recommend/category-playlists`）。
-//  5. 电台（要登录）：每次读取轮到 2 组，各一栏电台卡片，点开现给一批歌（`/radio/list`、`/radio/tracks`）。
+//  3. 歌单分类：每次读取轮到 3 个分类，各一栏（`/recommend/categories`、`/recommend/category-playlists`）。
+//  4. 电台（要登录）：每次读取轮到 2 组，各一栏电台卡片，点开现给一批歌（`/radio/list`、`/radio/tracks`）。
 //     「猜你喜欢」（电台 99）就是电台页签的私人 FM，「最近」是账号自己的收听记录，都不放。
 // 每日 30 首和推荐歌单在电台页签，这里不重复。
 // 「换一批」：大部分栏只有重读才换得了（分类、电台、相似歌曲的栏每次换一组），所以在第一页声明
@@ -329,7 +330,7 @@ export const createQqExplore = (): OnlineExploreProvider => {
             .filter(present);
     };
 
-    const PARTS = [newPart, chartsPart, categoriesPart, radioPart];
+    const PARTS = [newPart, categoriesPart, radioPart];
 
     // 从第 `from` 部分起，第一个有栏的部分。读不到的部分略过，失败记进 `failures`。
     const madeHere = async (read: Read, from: number, failures: unknown[] = []): Promise<ProviderExplorePage> => {
@@ -359,13 +360,14 @@ export const createQqExplore = (): OnlineExploreProvider => {
         hadAccount = signedIn;
         const read = newRead(++reads, memory, signedIn);
         const failures: unknown[] = [];
-        const [radar, similar] = await Promise.allSettled([
+        const [radar, similar, charts] = await Promise.allSettled([
             pagedShelf(read, RADAR, i18n.t('home.qqRadar')),
             signedIn
                 ? seedsOf(read, listened).then(async seeds => (await Promise.all(seeds.map(seed => similarShelf(read, seed)))).filter(present))
                 : Promise.resolve([]),
+            chartsPart(read),
         ]);
-        for (const answer of [radar, similar]) {
+        for (const answer of [radar, similar, charts]) {
             if (answer.status !== 'rejected') continue;
             failures.push(answer.reason);
             console.warn(`[QQ] Explore page: part of the first page could not be read (${errorMessage(answer.reason)}); the page goes on without it`);
@@ -373,6 +375,7 @@ export const createQqExplore = (): OnlineExploreProvider => {
         const sections = [
             radar.status === 'fulfilled' ? radar.value : null,
             ...(similar.status === 'fulfilled' ? similar.value : []),
+            ...(charts.status === 'fulfilled' ? charts.value : []),
         ].filter(present);
         page = read;
         console.log(`[QQ] Explore page: ${sections.length} shelves, ${countOf(sections)} entries; ${signedIn ? 'signed in' : 'a guest: no similar songs and no radio'}`);

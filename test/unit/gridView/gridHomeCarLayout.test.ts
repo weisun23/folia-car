@@ -9,7 +9,7 @@ import { DEFAULT_THEME } from '../../../src/services/baseThemes';
 // 验证车机目录工具栏按自然流占位，按钮变大后也不再覆盖封面。
 const platform = vi.hoisted(() => ({ native: true, view: 'grid' as 'wall' | 'grid' }));
 vi.mock('../../../src/android/nativeBridge', () => ({ isAndroidCar: () => platform.native }));
-vi.mock('../../../src/stores/useHomeLayoutSettingsStore', () => ({ useHomeLayoutSettingsStore: (select: (state: object) => unknown) => select({ androidLibraryView: platform.view }) }));
+vi.mock('../../../src/stores/useHomeLayoutSettingsStore', () => ({ useHomeLayoutSettingsStore: (select: (state: object) => unknown) => select({ androidDirectoryView: platform.view, androidLibraryView: 'wall' }) }));
 vi.mock('../../../src/hooks/useReducedMotionFor', () => ({ useReducedMotionFor: () => true }));
 vi.mock('../../../src/hooks/useHomeCardPosition', () => ({ useHomeCardPosition: (_scope: unknown, _items: unknown, focusedIndex: number, onFocusedIndexChange: unknown) => ({ focusedIndex, onFocusedIndexChange }) }));
 vi.mock('../../../src/library/core/collection/useHiddenCollections', () => ({ useHiddenCollections: () => ({ hiddenIds: [], toggleHidden: vi.fn() }) }));

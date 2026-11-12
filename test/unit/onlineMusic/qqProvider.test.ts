@@ -1372,6 +1372,14 @@ describe('qqProvider', () => {
         ]);
     });
 
+    it('reads another owner\'s dirId 201 as a public playlist instead of the signed-in liked list', async () => {
+        requestMock.mockResolvedValueOnce({ response: { cdlist: [{ disstid: '888', dissname: '收藏的红心歌单', songlist: [SEARCH_ITEM], total_song_num: 1 }] } });
+        const collection = normalizeQqCollection({ tid: 888, dirId: 201, name: '收藏的红心歌单', songnum: 1 });
+
+        await expect(qqProvider.catalog!.getPlaylistTracks!(888, 50, 0, collection)).resolves.toMatchObject({ total: 1, items: [expect.objectContaining({ qqMid: SEARCH_ITEM.mid })] });
+        expect(requestMock).toHaveBeenCalledExactlyOnceWith('song_list_detail', { disstid: '888' });
+    });
+
     // 读不出来的一页不能当成“没有喜欢的歌”，没读到底的列表不能当成整份。
     it('fails the liked-song read on an answer without the list, and says a list that stops short is not whole', async () => {
         requestMock.mockResolvedValueOnce({ code: 200 });

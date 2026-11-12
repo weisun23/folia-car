@@ -195,7 +195,8 @@ const getPlaylistTracks = async (
 
     // 我喜欢留在它自己那条早就可用的路由上：换到新路由只会让一个本来就正常的功能去承担
     // 新后端的风险，而它要解决的问题（读不到不公开的自建歌单）在这里根本不存在。
-    if (dirId === 201) {
+    // 收藏别人的目录也可能带 201：只有本人目录才读自己的红心，避免替换成另一个账号的内容。
+    if (owned && dirId === 201) {
         const { tracks, total, more } = await loadRawLikedTracks(safeLimit, safeOffset);
         const items = tracks.map(normalizeQqSong);
         const nextOffset = offset + items.length;

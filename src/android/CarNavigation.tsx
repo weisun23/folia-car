@@ -44,7 +44,7 @@ export default function CarNavigation({ active, theme, onOpenPlayer, onOpenFavor
                     if (id !== 'settings') useSettingsModalStore.getState().closeSettings();
                     onClick();
                 }}>
-                    <Icon size={26} aria-hidden="true" />
+                    <span data-car-nav-icon aria-hidden="true"><Icon size={26} /></span>
                     <span>{t(label)}</span>
                 </button>
             ))}

@@ -306,6 +306,10 @@ const readNode = (body: any, path: string[]): any => (
 );
 
 const assertUpstreamAccepted = (operation: QqOperation, body: any): void => {
+    // 登录状态只有正常的 code 200 + data 对象才有“未登录”的含义，损坏或中转错误不能抹掉有效会话。
+    if (operation === 'login_status' && (Number(body?.code) !== 200 || !body?.data || typeof body.data !== 'object' || Array.isArray(body.data))) {
+        throw new OnlineProviderError('invalid-response', 'QQMusicApi returned an invalid login_status body', 'qq');
+    }
     for (const path of CATALOG_STATUS_NODES[operation] ?? []) {
         const node = readNode(body, path);
         const code = Number(node?.code);

@@ -29,7 +29,12 @@ export async function installAndroid(): Promise<void> {
         import('../components/app/playback/persistPlaybackCache'), import('../utils/appPlaybackGuards'),
     ]);
     const snapshot = await FoliaCar.getState();
-    setAndroidResumeEligibility(snapshot.resumeEligible ?? Boolean(snapshot.playWhenReady ?? snapshot.playing));
+    // Activity 的一次性人工启动标记不随网页重载重建；开机拉起窗口也不产生此标记。
+    const { explicitLaunch } = await FoliaCar.consumeAppLaunch().catch(error => {
+        console.warn('[AndroidPlayback] 读取人工启动意图失败，保留原生续播限制', error);
+        return { explicitLaunch: false };
+    });
+    setAndroidResumeEligibility(snapshot.resumeEligible ?? Boolean(snapshot.playWhenReady ?? snapshot.playing), explicitLaunch);
     rememberNativePlayback(snapshot);
     const nativeSong = snapshot.context?.song;
     if (nativeSong && typeof nativeSong === 'object' && 'id' in nativeSong && 'name' in nativeSong && snapshot.source) {

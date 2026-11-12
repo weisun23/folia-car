@@ -11,6 +11,17 @@ beforeEach(() => { localStorage.clear(); vi.resetModules(); });
 const loadStore = async () => (await import('../../../src/stores/useHomeLayoutSettingsStore')).useHomeLayoutSettingsStore;
 
 describe('Android默认曲库浏览方式', () => {
+    it('旧歌曲墙选择不再决定歌单目录；目录首次默认纵向网格', async () => {
+        localStorage.setItem('android_library_view', 'mosaic');
+        const store = await loadStore();
+        expect(store.getState().androidLibraryView).toBe('mosaic');
+        expect(store.getState().androidDirectoryView).toBe('grid');
+        store.getState().handleSetAndroidDirectoryView('wall');
+        expect(store.getState().androidLibraryView).toBe('mosaic');
+        expect(localStorage.getItem('android_directory_view')).toBe('wall');
+        vi.resetModules();
+        expect((await loadStore()).getState().androidDirectoryView).toBe('wall');
+    });
     it.each([null, '', 'carousel', 'unknown'])('未设置或非法值%s时使用四向墙', async value => {
         if (value !== null) localStorage.setItem('android_library_view', value);
         const store = await loadStore();

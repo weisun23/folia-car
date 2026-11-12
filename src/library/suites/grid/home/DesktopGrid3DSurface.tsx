@@ -77,7 +77,7 @@ export const DesktopGrid3DSurface: React.FC<DesktopGrid3DSurfaceProps> = ({
     batchConfig,
 }) => {
     const isCar = isAndroidCar();
-    const androidLibraryView = useHomeLayoutSettingsStore(state => state.androidLibraryView);
+    const androidLibraryView = useHomeLayoutSettingsStore(state => state.androidDirectoryView);
     const useAndroidGrid = isCar && androidLibraryView === 'grid';
     const useAndroidWall = isCar && !useAndroidGrid;
     // GridMap 就是网格里「打开着的目录」（core 的目录会话 store 记着打开的是哪个，见 useLibraryDirectorySessionStore）：

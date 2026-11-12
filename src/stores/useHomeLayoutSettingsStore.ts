@@ -31,7 +31,10 @@ const readStoredGrid3dCardStyle = (): 'image' | 'card' => {
 };
 
 export type HomeLayoutSettingsState = {
-    /** Android本机浏览界面选择；性能较弱的设备可改为纵向网格，不强制同步给其他设备。 */
+    /** 歌单目录独立默认纵向网格，不跟随歌单内的歌曲墙选择。 */
+    androidDirectoryView: 'wall' | 'grid' | 'mosaic';
+    handleSetAndroidDirectoryView: (view: 'wall' | 'grid' | 'mosaic') => void;
+    /** Android歌曲集合的本机浏览选择；保留已发布的键和用户旧值。 */
     androidLibraryView: 'wall' | 'grid' | 'mosaic';
     handleSetAndroidLibraryView: (view: 'wall' | 'grid' | 'mosaic') => void;
     rememberHomeCardPosition: boolean;
@@ -54,6 +57,16 @@ export type HomeLayoutSettingsState = {
 };
 
 export const useHomeLayoutSettingsStore = create<HomeLayoutSettingsState>((set, get) => ({
+    androidDirectoryView: (() => {
+        const saved = getStoredString('android_directory_view', 'grid');
+        return saved === 'wall' || saved === 'mosaic' ? saved : 'grid';
+    })(),
+    handleSetAndroidDirectoryView: view => {
+        if (get().androidDirectoryView === view) return;
+        setStoredString('android_directory_view', view);
+        set({ androidDirectoryView: view });
+        console.info('[LibraryView] 已保存Android歌单目录浏览方式', { view });
+    },
     androidLibraryView: (() => {
         const saved = getStoredString('android_library_view', 'wall');
         return saved === 'grid' || saved === 'mosaic' ? saved : 'wall';

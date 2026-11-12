@@ -8,6 +8,26 @@ final class PlaybackPolicy {
     private long next = -1;
     private boolean restoreChecked;
     private boolean wantsPlayback;
+    /** 仅本次人工启动或图标重入持有，不写持久化，独立于后台服务的 wasPlaying。 */
+    private boolean appLaunchPending;
+
+    /** 系统重建、WebView 崩溃恢复与开机显示窗口都不代表用户重新启动软件。 */
+    void recordAppLaunch(boolean restoredActivity, boolean launcherIntent, boolean bootLaunch) {
+        appLaunchPending = !restoredActivity && launcherIntent && !bootLaunch;
+    }
+
+    /** 消费后不能因网页重载、设置返回或重试恢复而再次强制播放。 */
+    boolean consumeAppLaunch() {
+        boolean pending = appLaunchPending;
+        appLaunchPending = false;
+        return pending;
+    }
+
+    /** 已加载页面重入时同步消费，开关关闭或没有歌曲也不能留下迟到播放请求。 */
+    boolean consumeAppLaunchPlayback(boolean autoResume, boolean hasSource) {
+        boolean requested = consumeAppLaunch();
+        return requested && autoResume && hasSource;
+    }
 
     boolean shouldRestore(boolean autoResume, boolean wasPlaying) {
         if (restoreChecked) return false;
