@@ -7,6 +7,7 @@ const VisualizerStill = React.lazy(() => import('./VisualizerStill'));
 // Registers the static low-resource visualizer mode.
 export default defineVisualizer({
     mode: 'still',
+    performanceTier: 'light', // 静态DOM歌词，按行更新且不挂背景。
     order: 130,
     labelKey: 'ui.visualizerStill',
     labelFallback: 'Still',

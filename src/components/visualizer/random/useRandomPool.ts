@@ -6,7 +6,8 @@ import type { VisualizerMode } from '../../../types';
 import { useVisualizerSettingsStore } from '../../../stores/useVisualizerSettingsStore';
 import { setStatusMessage } from '../../../stores/useStatusMessageStore';
 import { pickRandomVisualizerMode } from '../../../utils/randomVisualizerModes';
-import { getVisualizerModeLabel, VISUALIZER_REGISTRY } from '../registry';
+import { getVisualizerModeLabel, getVisualizerRegistryEntry, VISUALIZER_REGISTRY } from '../registry';
+import { VISUALIZER_PERFORMANCE_TIERS } from '../definition';
 
 // src/components/visualizer/random/useRandomPool.ts
 // The random pool as its two pickers show it (the lyric style window's page and the player panel's
@@ -29,10 +30,30 @@ export const useRandomPool = () => {
             .map(entry => ({ value: entry.mode, label: getVisualizerModeLabel(entry.mode, t) }))
     ), [t]);
     const allOn = modes.length === BUILTIN_VISUALIZER_MODES.length;
+    const groups = VISUALIZER_PERFORMANCE_TIERS.map(tier => {
+        const entries = VISUALIZER_REGISTRY.filter(entry => entry.performanceTier === tier && BUILTIN_MODES.has(entry.mode));
+        const ids = new Set(entries.map(entry => entry.mode));
+        const outside = modes.filter(mode => !ids.has(mode));
+        return {
+            tier,
+            options: options.filter(option => ids.has(option.value)),
+            modes: modes.filter(mode => ids.has(mode)),
+            least: outside.length > 0 ? 0 : 1,
+            // 每组控件只返回本组候选，合并时必须保留其他组，并继续使用原store归一化与持久化。
+            setModes: (next: readonly VisualizerMode[]) => {
+                if (outside.length + next.length === 0) {
+                    setStatusMessage({ type: 'info', text: t('options.randomVisualizerAtLeastOne') });
+                    return;
+                }
+                setModes([...outside, ...next]);
+            },
+        };
+    });
 
     return {
         options,
         modes: modes as readonly VisualizerMode[],
+        groups,
         setModes: (next: readonly VisualizerMode[]) => setModes(next),
         allOn,
         /**
@@ -48,6 +69,7 @@ export const useRandomPool = () => {
         countLabel: t('options.randomPoolCount', { selected: modes.length, total: BUILTIN_VISUALIZER_MODES.length }),
         /** The style this song drew. */
         currentLabel: getVisualizerModeLabel(mode, t),
+        currentPerformanceLabel: t(`options.visualizerCost_${getVisualizerRegistryEntry(mode).performanceTier}`),
         /** Said when the last style that is on is pressed: the pool keeps one at least. */
         refuse: () => setStatusMessage({ type: 'info', text: t('options.randomVisualizerAtLeastOne') }),
         /** The pool holds a style other than this song's. */

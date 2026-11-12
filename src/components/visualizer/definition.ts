@@ -168,8 +168,14 @@ export interface VisualizerQuickControlsProps<T = any> {
     settings: VisualizerTuningSettings;
 }
 
+/** 默认歌词效果的源码开销估计，不代表实测帧率；背景和用户加强特效另计。 */
+export const VISUALIZER_PERFORMANCE_TIERS = ['light', 'balanced', 'heavy'] as const;
+export type VisualizerPerformanceTier = typeof VISUALIZER_PERFORMANCE_TIERS[number];
+
 export interface VisualizerRegistryEntry {
     mode: VisualizerMode;
+    /** 随样式登记，确保新增样式同时给出档位，不把GPU兼容性等同于开销。 */
+    performanceTier: VisualizerPerformanceTier;
     order: number;
     labelKey: string;
     labelFallback: string;

@@ -21,6 +21,7 @@ const OUTER_FRAME_LABEL_KEYS: Record<SonnetOuterFrameMode, string> = {
 
 export default defineVisualizer({
     mode: 'sonnet',
+    performanceTier: 'balanced', // Pixi图文动效，默认整屏后处理关闭。
     order: 10,
     labelKey: 'ui.visualizerSonnet',
     labelFallback: '商籁',

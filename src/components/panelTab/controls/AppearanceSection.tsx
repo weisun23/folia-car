@@ -91,11 +91,11 @@ const AppearanceSection: React.FC<AppearanceSectionProps> = ({
         () => [
             ...VISUALIZER_REGISTRY.map(entry => ({
                 value: entry.mode,
-                label: getVisualizerModeLabel(entry.mode, t),
+                label: isCar ? `${getVisualizerModeLabel(entry.mode, t)} · ${t(`options.visualizerCost_${entry.performanceTier}`)}` : getVisualizerModeLabel(entry.mode, t),
             })),
             { value: RANDOM_VISUALIZER_CHOICE, label: t('ui.visualizerRandom') },
         ],
-        [t],
+        [t, isCar],
     );
     const visualizerModes = useMemo(() => visualizerOptions.map(option => option.value), [visualizerOptions]);
     const stepVisualizerMode = useVisualizerModeStepper(visualizerModes);

@@ -18,6 +18,7 @@ const COLOR_MODE_LABEL_KEYS: Record<TemperaColorMode, string> = {
 
 export default defineVisualizer({
     mode: 'tempera',
+    performanceTier: 'heavy', // 高分辨率文字与整屏后处理。
     order: 20,
     labelKey: 'ui.visualizerTempera',
     labelFallback: 'Tempera',

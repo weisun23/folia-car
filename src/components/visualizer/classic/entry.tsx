@@ -11,6 +11,7 @@ const Visualizer = React.lazy(() => import('./Visualizer'));
 // Registers the classic visualizer mode.
 export default defineVisualizer({
     mode: 'classic',
+    performanceTier: 'light', // 当前行DOM逐词动效，无持续GPU场景。
     order: 30,
     labelKey: 'ui.visualizerClassic',
     labelFallback: 'Luminous',

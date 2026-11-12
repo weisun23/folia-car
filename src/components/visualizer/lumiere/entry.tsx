@@ -12,6 +12,7 @@ const VisualizerLumiere = React.lazy(() => import('./VisualizerLumiere'));
 // Registers 绘光, the stage-lighting lyric director: volumetric light, fog, line art and lyrics lit by the beams.
 export default defineVisualizer({
     mode: 'lumiere',
+    performanceTier: 'heavy', // 烟雾光场着色器与多级辉光。
     order: 25,
     labelKey: 'ui.visualizerLumiere',
     labelFallback: '绘光',

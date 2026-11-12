@@ -12,6 +12,7 @@ const VisualizerDiorama = React.lazy(() => import('./VisualizerDiorama'));
 // its tuning panel (camera speed / motion amount / geometry visibility and response / particles).
 export default defineVisualizer({
     mode: 'diorama',
+    performanceTier: 'balanced', // 3D点云与文字纹理，有缓存且无整屏bloom。
     order: 120,
     labelKey: 'ui.visualizerDiorama',
     labelFallback: '镜台',

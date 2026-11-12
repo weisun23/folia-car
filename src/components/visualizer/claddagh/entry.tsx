@@ -11,6 +11,7 @@ const VisualizerCladdagh = React.lazy(() => import('./VisualizerCladdagh'));
 
 export default defineVisualizer({
     mode: 'claddagh',
+    performanceTier: 'heavy', // 多环逐字3D投影及不限帧定位。
     order: 80,
     labelKey: 'ui.visualizerCladdagh',
     labelFallback: 'Claddagh',

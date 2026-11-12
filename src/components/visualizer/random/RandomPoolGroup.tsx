@@ -30,20 +30,25 @@ const RandomPoolGroup: React.FC = () => {
             foot={t('options.randomPoolDesc')}
         >
             <Row label={t('options.randomVisualizerCurrentStyle')}>
-                <Value>{pool.currentLabel}</Value>
+                <Value>{pool.currentLabel} · {pool.currentPerformanceLabel}</Value>
             </Row>
+            <p className="px-4 py-3 text-xs leading-5 text-[color:var(--st-t2)]">{t('options.visualizerCostNote')}</p>
             <div ref={gridRef} className="pb-3 pt-1">
-                <PictureChecks
-                    value={pool.modes}
-                    options={pool.options}
-                    picture={drawRandomPoolChoice}
-                    columns={4}
-                    compact
-                    onChange={pool.setModes}
-                    least={1}
-                    onRefuse={pool.refuse}
-                    label={t('options.randomPool')}
-                />
+                {pool.groups.map(group => <div key={group.tier} data-visualizer-cost={group.tier} className="mb-4 px-2 last:mb-0">
+                    <h3 className="px-1 text-sm font-semibold text-[color:var(--st-t1)]">{t(`options.visualizerCost_${group.tier}`)}</h3>
+                    <p className="px-1 pb-2 pt-1 text-xs leading-5 text-[color:var(--st-t2)]">{t(`options.visualizerCostHint_${group.tier}`)}</p>
+                    <PictureChecks
+                        value={group.modes}
+                        options={group.options}
+                        picture={drawRandomPoolChoice}
+                        columns={4}
+                        compact
+                        onChange={group.setModes}
+                        least={group.least}
+                        onRefuse={pool.refuse}
+                        label={`${t('options.randomPool')} · ${t(`options.visualizerCost_${group.tier}`)}`}
+                    />
+                </div>)}
             </div>
         </Group>
     );

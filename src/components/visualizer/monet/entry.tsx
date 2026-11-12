@@ -11,6 +11,7 @@ const VisualizerMonet = React.lazy(() => import('./VisualizerMonet'));
 // Registers the Monet poster visualizer and its mode-owned settings panel.
 export default defineVisualizer({
     mode: 'monet',
+    performanceTier: 'balanced', // 人物背景与Canvas波形，预处理有缓存。
     order: 90,
     labelKey: 'ui.visualizerMonet',
     labelFallback: 'Monet',

@@ -18,6 +18,7 @@ const GEAR_DECOR_LABEL_KEYS: Record<PendoloTuning['showGearDecor'], string> = {
 
 export default defineVisualizer({
     mode: 'pendolo',
+    performanceTier: 'balanced', // 时计WebGL2或Canvas2D回退。
     order: 100,
     labelKey: 'ui.visualizerPendolo',
     labelFallback: 'Pendolo',

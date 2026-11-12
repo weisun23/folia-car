@@ -20,6 +20,7 @@ const AVATAR_SOURCE_LABEL_KEYS: Record<CappellaAvatarSource, string> = {
 
 export default defineVisualizer({
     mode: 'cappella',
+    performanceTier: 'balanced', // 聊天气泡、头像表情和逐词过渡。
     order: 110,
     labelKey: 'ui.visualizerCappella',
     labelFallback: 'Cappella',

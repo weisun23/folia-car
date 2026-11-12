@@ -18,6 +18,7 @@ const COLOR_SCHEME_LABEL_KEYS: Record<TiltColorScheme, string> = {
 
 export default defineVisualizer({
     mode: 'tilt',
+    performanceTier: 'balanced', // 多行倾斜排版与逐字动效。
     order: 70,
     labelKey: 'ui.visualizerTilt',
     labelFallback: 'Tilt',

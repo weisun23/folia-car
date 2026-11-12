@@ -23,6 +23,7 @@ const renderCadenza = ({
 
 export default defineVisualizer({
     mode: 'cadenza',
+    performanceTier: 'heavy', // 逐帧逐字辉光和模糊写入。
     order: 40,
     labelKey: 'ui.visualizerCadenze',
     labelFallback: 'Mindscape',

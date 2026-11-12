@@ -14,6 +14,7 @@ const VisualizerHanabi = React.lazy(() => import('./VisualizerHanabi'));
 // stickers bloom along the words, and the whole world keeps rising shot after shot like a fireworks show.
 export default defineVisualizer({
     mode: 'hanabi',
+    performanceTier: 'heavy', // 烟花粒子与多级双重辉光。
     order: 26,
     labelKey: 'ui.visualizerHanabi',
     labelFallback: '花火',

@@ -39,6 +39,7 @@ const MachiCameraBarButton: React.FC<{ label: string }> = ({ label }) => {
 
 export default defineVisualizer({
     mode: 'machi',
+    performanceTier: 'heavy', // 低画质仍有3D场景、HDR与景深通道。
     order: 27,
     labelKey: 'ui.visualizerMachi',
     labelFallback: '町景',

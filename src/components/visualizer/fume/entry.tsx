@@ -18,6 +18,7 @@ const CAMERA_TRACKING_LABEL_KEYS: Record<FumeTuning['cameraTrackingMode'], strin
 
 export default defineVisualizer({
     mode: 'fume',
+    performanceTier: 'balanced', // 整屏Canvas2D，已缓存等待和完成文本。
     order: 60,
     labelKey: 'ui.visualizerFume',
     labelFallback: 'Fume',

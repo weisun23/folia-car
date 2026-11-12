@@ -35,6 +35,7 @@ const presetIndex = (presets: { labelKey: string }[], pick: (i: number) => reado
 
 export default defineVisualizer({
     mode: 'nebbia',
+    performanceTier: 'heavy', // 雨窗折射、多缓冲雾效及场景合成。
     order: 29,
     labelKey: 'ui.visualizerNebbia',
     labelFallback: '雾笺',

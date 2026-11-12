@@ -1,8 +1,10 @@
 # Visualizer 代码地图
 
-车机恢复全部 15 种官方歌词和 6 种官方背景及当前歌曲封面背景，默认继续使用 `classic`、静态 `common` 背景和 30 FPS。历史保存的官方模式可以继续选择；未知模式回退到 Classic / Common，读取与导入不会删除已有主题或图片存储。
+车机提供17种官方歌词和6种官方背景及当前歌曲封面背景，默认继续使用`classic`、静态`common`背景和30 FPS。历史保存的官方模式可以继续选择；未知模式回退到Classic／Common，读取与导入不会删除已有主题或图片存储。
 
 ## 渲染入口
+
+每种样式在自己的`entry.tsx`登记`performanceTier: 'light' | 'balanced' | 'heavy'`，描述当前默认效果的源码开销估计。`definition.ts`声明固定档位，随机候选按该元数据分组，手选保留原顺序并标注档位；没有新增持久化配置或运行时探针。背景、帧率、用户调高特效及GPU兼容性不由此标签推断。完整依据见[car.30记录](../../../docs/car/car30-style-cost-2026-11-12.md)。
 
 `VisualizerRenderer.tsx` 通过 `registry.tsx` 找到歌词模式，由 `VisualizerBackdrop.tsx` 统一挂载背景。模式仍按 `entry.tsx` 自动发现，元数据同步注册，渲染器与参数面板使用 `React.lazy` 按需加载，普通模式切换与换歌背景过渡沿用 `styleTransition/`。未选中的 Shader、Pixi 和 Three.js 效果不会初始化运行时。
 

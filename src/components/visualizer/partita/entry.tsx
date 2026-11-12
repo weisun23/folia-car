@@ -11,6 +11,7 @@ const VisualizerPartita = React.lazy(() => import('./VisualizerPartita'));
 // Registers Partita and its preview tuning panel.
 export default defineVisualizer({
     mode: 'partita',
+    performanceTier: 'light', // 当前行DOM分栏逐词，无整屏GPU绘制。
     order: 50,
     labelKey: 'ui.visualizerPartita',
     labelFallback: '云阶',
