@@ -25,3 +25,7 @@
 - 独立源码审查未发现本轮critical／important问题。页面布局与播放业务未改，不重复全项目截图或真实播放测试；car.27的既有恢复测试基线失败、旧安卓入口实测未验收边界保持，见[记录](car27-settings-interactions-2026-11-12.md)。
 
 版本`0.7.23-car.28`／versionCode28，[私有Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.28)提供同签名覆盖安装包及SHA256。旧版本保留，汽水手机版研究继续暂停。
+
+- 构建源码：`a9fa13b515a36d97fd3fc852aaebeca9b364d2b7`，网页／Capacitor同步／APK构建通过；内嵌源码与版本标识已核对。
+- APK：21,406,668字节；SHA256 `15f9e3975f12a973f427d7253cc47c0835ff8be2e6bd3eef15dc25375588d378`。
+- v2签名校验通过，证书SHA256 `c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`与旧版一致。
