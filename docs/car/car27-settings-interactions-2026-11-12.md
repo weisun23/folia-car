@@ -31,7 +31,12 @@
 - **保留的基线失败**：`currentSongRestoreRoutes.test.ts`中“makes the remembered song current, so the online recovery takes a fresh address for it”仍返回recovered:false／case:unknown。以4d2e479c的原controller、原nativeBridge和原测试隔离重跑同样失败，生产源码哈希前后未变，临时副本已删除；没有删断言或将其记作通过。相关262项恢复／Android测试为261通过、1个上述既有失败。
 - 真实底栏组件在1280×720、720×1280、360×800、1280×400两轮有界检查，涵盖compact／detail、标题、回调、进度、末端入口、紧凑“更多”导航与隐藏预算。设置真实组件另在1280和412宽度截图检查：随机候选和两浏览选择可见，无脚本错误或横向溢出。
 - 仅使用原创夹具、匿名公开接口或隔离组件，无真实账号／会员实测，不将桌面截图或模拟器检查称为实车长期播放验收。汽水手机版研究继续暂停。
+- **本轮旧安卓入口实测未验收**：已构建独立`.car27smoke`壳，但API29模拟器启动器缺可执行文件；现有headless引擎适配后仍立即退出、adb无设备，因此没有安装或启动烟测包，未验证真实设备上的冷启／图标重入／reload。未下载新模拟器或继续修环境，未读取正式包或旧数据；这不计作通过。该入口当前证据为生产编译、43项原生策略／功能测试和8项恢复测试。
 
 本机证据在忽略目录`release/qa/car27/`、`car27-ui-results/`及`android/app/build/reports/car27-launch-autoplay-baseline/`。验证夹具最初漏配AI设置上下文与引用后缀，另有一次Edge进程启动失败，均未计为通过；修正隔离夹具后真实页面检查通过，未为此修改生产依赖。
 
 安装包版本`0.7.23-car.27`／versionCode 27，保留包名与测试签名，提供覆盖安装。[私有Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.27)包含APK及SHA256，本轮保留旧版本。
+
+- 构建源码`fda1eeae0bb9652d2b3ebb701cdeccabdc94c774`，网页构建／Capacitor同步／生产APK构建通过。
+- APK为21,406,956字节，SHA256 `df7baf5937a749637816811d3b185fb8b3014bed576ae2eea131ef672e79835c`；包名、versionCode 27、内嵌源码／版本标识均核对。
+- APK v2签名通过，证书SHA256 `c43707afef73a728587ae48aed05a1ace79ee20c0e4493e4d316527aca921aac`与既有版本一致。
