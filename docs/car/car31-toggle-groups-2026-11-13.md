@@ -25,3 +25,5 @@
 - 未使用真实账号／音乐网络，也未重试已记录不可用的模拟器；尚未真车复测，不宣称所有厂商WebView均已验收。
 
 本机证据在忽略目录`release/qa/car31/`及`car31-switch-results/`。版本`0.7.23-car.31`／versionCode31，[私有Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.31)提供同签名覆盖包，旧版本保留。QQ登录寿命、内容及其他既有验证边界未改变。
+
+工件：源码`0b5f656ad0dcb419b6c650bde7c0cad9d8db237a`，APK21,407,756字节，SHA256 `a81d120a13c9c917564fa445cdd9b23bfb5850ae06a92bd4d0241edbaf8fc835`。网页／同步／APK构建通过；原签名、包名、versionCode31、内嵌源码与版本标识已核验。
