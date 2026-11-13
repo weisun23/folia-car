@@ -17,6 +17,8 @@
 
 ## 当前状态
 
+car.31修正车机开关轨道下沉的兼容写法，固定轨道／旋钮并直接居中定位；三档随机候选增加总开关，旁边显示已选数量。组内任意选中时总开关为开，关闭清空、重新开启全选，不强制更换当前歌词。见 [car.31记录](docs/car/car31-toggle-groups-2026-11-13.md)。
+
 car.30在显示与主题的随机候选区按轻量／中等／高开销分组，车机手选样式也标注档位。低配优先静止、流光、云阶；分类基于默认实现的估计，未保证任意设备流畅，不自动改变已选候选或参数。见 [car.30分类依据](docs/car/car30-style-cost-2026-11-12.md)。
 
 car.29修复当前样式选择区的滚动阻断：从卡片处拖动也能向下浏览设置，勾选行为保留，限高弹层继续独立滚动。原因与实际输入回归见 [car.29记录](docs/car/car29-settings-scroll-2026-11-12.md)。
@@ -71,7 +73,7 @@ car.7 补测确认的搜索覆盖层缺失、暂停／结束后重新选歌只�
 
 ## 安装与使用
 
-本轮安装包：[car.30 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.30)，保留car.29及既有对照包。私有下载需有权限GitHub账号，附件含APK及SHA256，同签名可覆盖安装。未自动再删其他版本；旧归档见 [记录](docs/car/release-archive-2026-10-31.md)。
+本轮安装包：[car.31 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.31)，保留car.30及既有对照包。私有下载需有权限GitHub账号，附件含APK及SHA256，同签名可覆盖安装。未自动再删其他版本；旧归档见 [记录](docs/car/release-archive-2026-10-31.md)。
 
 car.4 保留原生启动诊断：若仍无法启动，可在诊断页读取实际 Android／WebView 信息。不要把尚未取得的实车信息推定为模拟器版本。
 

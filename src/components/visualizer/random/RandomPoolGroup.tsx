@@ -1,6 +1,6 @@
-import React, { useRef } from 'react';
+import React, { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Group, PictureChecks, Row, Value, type SettingsGroupDef } from '../../modal/settings/kit';
+import { Button, Group, PictureChecks, Row, Toggle, Value, type SettingsGroupDef } from '../../modal/settings/kit';
 import { drawRandomPoolChoice } from './lyricStyleChoices';
 import { useRandomPool } from './useRandomPool';
 
@@ -17,6 +17,7 @@ const RandomPoolGroup: React.FC = () => {
     const { t } = useTranslation();
     const pool = useRandomPool();
     const gridRef = useRef<HTMLDivElement>(null);
+    const groupId = useId();
 
     return (
         <Group
@@ -35,7 +36,18 @@ const RandomPoolGroup: React.FC = () => {
             <p className="px-4 py-3 text-xs leading-5 text-[color:var(--st-t2)]">{t('options.visualizerCostNote')}</p>
             <div ref={gridRef} className="pb-3 pt-1">
                 {pool.groups.map(group => <div key={group.tier} data-visualizer-cost={group.tier} className="mb-4 px-2 last:mb-0">
-                    <h3 className="px-1 text-sm font-semibold text-[color:var(--st-t1)]">{t(`options.visualizerCost_${group.tier}`)}</h3>
+                    <div className="flex items-center justify-between gap-3 px-1">
+                        <h3 id={`${groupId}-${group.tier}`} className="text-sm font-semibold text-[color:var(--st-t1)]">{t(`options.visualizerCost_${group.tier}`)}</h3>
+                        <span className="flex items-center gap-1.5">
+                            <span className="text-xs text-[color:var(--st-t3)]">{t('options.randomPoolCount', { selected: group.modes.length, total: group.options.length })}</span>
+                            {/* 部分选中仍开启，旁边的计数说明实际范围；写入沿用本组候选守护。 */}
+                            <Toggle
+                                checked={group.modes.length > 0}
+                                onChange={enabled => group.setModes(enabled ? group.options.map(option => option.value) : [])}
+                                labelledBy={`${groupId}-${group.tier}`}
+                            />
+                        </span>
+                    </div>
                     <p className="px-1 pb-2 pt-1 text-xs leading-5 text-[color:var(--st-t2)]">{t(`options.visualizerCostHint_${group.tier}`)}</p>
                     <PictureChecks
                         value={group.modes}

@@ -30,6 +30,7 @@ export const useRandomPool = () => {
             .map(entry => ({ value: entry.mode, label: getVisualizerModeLabel(entry.mode, t) }))
     ), [t]);
     const allOn = modes.length === BUILTIN_VISUALIZER_MODES.length;
+    const refuse = () => setStatusMessage({ type: 'info', text: t('options.randomVisualizerAtLeastOne') });
     const groups = VISUALIZER_PERFORMANCE_TIERS.map(tier => {
         const entries = VISUALIZER_REGISTRY.filter(entry => entry.performanceTier === tier && BUILTIN_MODES.has(entry.mode));
         const ids = new Set(entries.map(entry => entry.mode));
@@ -42,7 +43,7 @@ export const useRandomPool = () => {
             // 每组控件只返回本组候选，合并时必须保留其他组，并继续使用原store归一化与持久化。
             setModes: (next: readonly VisualizerMode[]) => {
                 if (outside.length + next.length === 0) {
-                    setStatusMessage({ type: 'info', text: t('options.randomVisualizerAtLeastOne') });
+                    refuse();
                     return;
                 }
                 setModes([...outside, ...next]);
@@ -71,7 +72,7 @@ export const useRandomPool = () => {
         currentLabel: getVisualizerModeLabel(mode, t),
         currentPerformanceLabel: t(`options.visualizerCost_${getVisualizerRegistryEntry(mode).performanceTier}`),
         /** Said when the last style that is on is pressed: the pool keeps one at least. */
-        refuse: () => setStatusMessage({ type: 'info', text: t('options.randomVisualizerAtLeastOne') }),
+        refuse,
         /** The pool holds a style other than this song's. */
         canReroll: modes.some(entry => entry !== mode),
         /** Another style from the pool for this song, never the one it has; random stays on. */
