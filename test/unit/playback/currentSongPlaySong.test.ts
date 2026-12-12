@@ -21,7 +21,7 @@ const env = vi.hoisted(() => ({
     /** What the audio source answers for a song id; a plain http address when nothing is set. */
     audioResultFor: new Map<string, unknown>(),
     prefetchedFor: new Map<string, unknown>(),
-    coverFor: new Map<string, string>(),
+    coverFor: new Map<string, string | Promise<string>>(),
     /** Song ids whose lyric load is held until the promise resolves. */
     lyricsGate: new Map<string, Promise<unknown>>(),
     /** How often a load that ended without lyrics asked a mod for some. */
@@ -168,6 +168,40 @@ const deferred = <T,>() => {
 };
 
 describe('playSong and the current song (online)', () => {
+
+    it('连续命中封面缓存只保留当前地址，重复设置和清空不会回收错图', async () => {
+        const { queue } = mount();
+        vi.spyOn(console, 'log').mockImplementation(() => {});
+        const revoked = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+        for (let index = 0; index < 128; index += 1) {
+            const song = index % 2 ? songB : songA;
+            env.coverFor.set(String(song.id), `blob:album-${index}`);
+            await queue.playSong(song, [songA, songB]);
+        }
+        const { cachedCoverUrl, setCachedCoverUrl } = usePlaybackStore.getState();
+        expect(cachedCoverUrl).toBe('blob:album-127');
+        setCachedCoverUrl(previous => previous);
+        expect(revoked).toHaveBeenCalledTimes(127);
+        expect(revoked).not.toHaveBeenCalledWith(cachedCoverUrl);
+        setCachedCoverUrl('https://cover.test/remote');
+        setCachedCoverUrl(null);
+        expect(revoked.mock.calls).toEqual(Array.from({ length: 128 }, (_, index) => [`blob:album-${index}`]));
+    });
+
+    it('已切歌后才读出的独占封面当场回收，保留正在展示的封面', async () => {
+        const { watch, queue } = mount();
+        const revoked = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+        const cover = deferred<string>();
+        env.coverFor.set('1', cover.promise);
+        env.coverFor.set('2', 'blob:current');
+        const first = queue.playSong(songA, [songA, songB]);
+        await vi.waitFor(() => expect(watch.log).toContain(`wait cover 1 | song=A key=${keyA}`));
+        await queue.playSong(songB, [songA, songB]);
+        cover.resolve('blob:late');
+        await first;
+        expect(usePlaybackStore.getState().cachedCoverUrl).toBe('blob:current');
+        expect(revoked.mock.calls).toEqual([['blob:late']]);
+    });
 
     it('asks for the song before it waits for the lyrics state, and shows it after', async () => {
         const { refs, watch, queue } = mount();

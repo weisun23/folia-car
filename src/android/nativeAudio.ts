@@ -11,6 +11,18 @@ type NativeAudioOptions = {
 /** 每个真实 DOM 元素只绑定一次；React ref 再次交接不能重复创建订阅。 */
 const bindings = new WeakMap<HTMLAudioElement, () => Promise<void>>();
 const cacheRecovery = new WeakMap<HTMLAudioElement, (manualRetry: boolean) => boolean>();
+const interruptedFailures = new WeakSet<HTMLAudioElement>();
+const pendingResume = new WeakMap<HTMLAudioElement, { source: string; position: number }>();
+
+/** 原生错误状态持续发布期间，失焦或外部暂停仍可撤回原来的播放意图。 */
+export const isNativeRecoveryInterrupted = (element: HTMLAudioElement): boolean => interruptedFailures.has(element);
+
+/** 仅给当前元素下一次换源传递断点，避免新签名先从头取流再等待元数据跳转。 */
+export function prepareNativeRecoveryPosition(element: HTMLAudioElement, source: string, position: number): void {
+    if (bindings.has(element) && /^https?:/i.test(source) && Number.isFinite(position) && position > 0) {
+        pendingResume.set(element, { source, position });
+    }
+}
 
 /** 仅原生缓存路径的解码／格式失败允许下一次同音质加载禁读缓存；普通网络错误不触发。 */
 export const bypassNativeAudioCacheAfterFailure = (element: HTMLAudioElement, manualRetry = false): boolean => cacheRecovery.get(element)?.(manualRetry) ?? false;
@@ -50,6 +62,7 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
     let loop = getAttribute('loop') !== null;
     let mediaError: MediaError | null = null;
     let lastNativeError: string | null = null;
+    let failedPlayWhenReady = false;
     let lastNativeCode: string | undefined;
     let loadedContext: Record<string, unknown> | undefined;
     let bypassCacheKey: string | null = null;
@@ -96,6 +109,15 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
         wantsPlay = state.playWhenReady ?? state.playing;
         ended = state.ended;
         if (state.error) {
+            // 错误会清掉本地 wantsPlay；仍要识别之后同一错误快照里的原生暂停，不能重新抢焦点。
+            if ((state.playWhenReady === false && (wantedPlay || wasPlaying || failedPlayWhenReady))
+                || (state.suppressionReason ?? 0) > 0) {
+                interruptedFailures.add(element);
+            } else if (state.playWhenReady === true && state.suppressionReason === 0) {
+                // 短暂的焦点抑制已解除且原生仍想播，保留这次恢复。
+                interruptedFailures.delete(element);
+            }
+            failedPlayWhenReady = state.playWhenReady === true;
             const message = typeof state.error === 'string' ? state.error : state.error.message ?? 'Native playback error';
             const nativeCode = (typeof state.error === 'string' ? message : String(state.error.code ?? '')).match(/^ERROR_CODE_[A-Z0-9_]+/)?.[0];
             lastNativeCode = nativeCode;
@@ -113,6 +135,7 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
             return;
         }
         lastNativeError = null;
+        failedPlayWhenReady = false;
         lastNativeCode = undefined;
         mediaError = null;
         if (duration > 0 && readyState === 0) {
@@ -141,6 +164,7 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
         const nextRequestId = `${identity}:${deckId}:${++sequence}`;
         requestId = nextRequestId;
         lastNativeError = null;
+        failedPlayWhenReady = false;
         lastNativeCode = undefined;
         const intentAtLoad = playIntent;
         let context = options.getContext?.();
@@ -155,7 +179,9 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
             if (!isCurrent(sourceToLoad, nextRequestId)) return;
             const reconnecting = current.source === nativeSource;
             const restoredPosition = reconnecting && Number.isFinite(current.position) ? current.position : position;
-            const keepPlaying = reconnecting && intentAtLoad === playIntent && Boolean(current.playWhenReady ?? current.playing);
+            // 出错后的重载由恢复控制器按最新意图决定是否 play，不能沿用出错时的 playWhenReady。
+            const keepPlaying = reconnecting && !current.error && intentAtLoad === playIntent
+                && Boolean(current.playWhenReady ?? current.playing);
             const state = await bridge.load({ deckId, requestId: nextRequestId, source: nativeSource, position: restoredPosition, playWhenReady: keepPlaying, loop, context });
             if (isCurrent(sourceToLoad, nextRequestId, intentAtLoad) && state?.requestId) acceptState(state);
         })().catch(error => {
@@ -175,7 +201,10 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
         requestId = `${identity}:cleared:${++sequence}`;
         loadedSource = '';
         pending = null;
-        position = 0;
+        const resume = pendingResume.get(element);
+        position = resume?.source === next ? resume.position : 0;
+        pendingResume.delete(element);
+        interruptedFailures.delete(element);
         positionAt = clock();
         duration = 0;
         buffered = 0;
@@ -275,6 +304,7 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
     };
     element.play = async () => {
         if (!source) throw new DOMException('No native audio source', 'NotSupportedError');
+        interruptedFailures.delete(element);
         const intent = ++playIntent;
         const intendedSource = source;
         const loading = loadSource();
@@ -322,6 +352,8 @@ export function attachNativeAudio(element: HTMLAudioElement, deckId: string, bri
         for (const name of browserEvents) element.removeEventListener(name, stopBrowserEvent, true);
         bindings.delete(element);
         cacheRecovery.delete(element);
+        pendingResume.delete(element);
+        interruptedFailures.delete(element);
     };
     bindings.set(element, dispose);
     // 与浏览器音频元素一致：暂停恢复时也准备元数据，不必等用户再次按播放。

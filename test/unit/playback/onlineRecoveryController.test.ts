@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const loadAudioSourceMock = vi.hoisted(() => vi.fn());
 const setAudioSrcMock = vi.hoisted(() => vi.fn());
 const setPlayQueueMock = vi.hoisted(() => vi.fn());
-const playbackState = vi.hoisted(() => ({ playQueue: [] as unknown[] }));
+const playbackState = vi.hoisted(() => ({ playQueue: [] as unknown[], playerState: '', setPlayerState: vi.fn() }));
 
 vi.mock('@/services/onlinePlayback', () => ({
     loadOnlineSongAudioSource: loadAudioSourceMock,
@@ -22,11 +22,11 @@ import {
     type OnlineRecovery,
 } from '@/components/app/playback/restore/createOnlineRecoveryController';
 import { onlineFailureOf } from '@/services/onlineMusic/failure/onlineFailureCase';
-import { askForSong } from '@/components/app/playback/currentSong';
+import { askForSong, dropPlaysInFlight, startPlay } from '@/components/app/playback/currentSong';
 import { handleOnlineMediaFailure } from '@/components/app/playback/handleOnlineMediaFailure';
 import { attachNativeAudio } from '@/android/nativeAudio';
 import type { FoliaCarPlugin, NativeLoadRequest, NativePlaybackState } from '@/android/nativeBridge';
-import type { SongResult } from '@/types';
+import { PlayerState, type SongResult } from '@/types';
 
 // test/unit/playback/onlineRecoveryController.test.ts
 
@@ -198,6 +198,35 @@ describe('online playback recovery bounds', () => {
         expect(loadAudioSourceMock).toHaveBeenCalledTimes(1);
     });
 
+    it('换到另一 CDN 仍只自动恢复一次，允许手动重试，真正播放后重新允许自动恢复', async () => {
+        const { controller, lastAudioRecoverySourceRef } = createController(streamUrl('expired'));
+        const renewed = 'https://backup.example/track.mp3?signature=fresh';
+        loadAudioSourceMock.mockResolvedValue({ kind: 'ok', audioSrc: renewed });
+        await expect(controller.recoverOnlinePlaybackSource({ autoplay: true })).resolves.toEqual({ recovered: true });
+        const retry = () => controller.recoverOnlinePlaybackSource({ failedSrc: renewed, autoplay: true });
+        await expect(retry()).resolves.toEqual({ recovered: false });
+        expect(loadAudioSourceMock).toHaveBeenCalledTimes(1);
+        const manual = controller.recoverOnlinePlaybackSource({ failedSrc: renewed, autoplay: true, force: true });
+        await expect(manual).resolves.toEqual({ recovered: true });
+        await expect(retry()).resolves.toEqual({ recovered: false });
+        expect(loadAudioSourceMock).toHaveBeenCalledTimes(2);
+        lastAudioRecoverySourceRef.current = null;
+        await expect(retry()).resolves.toEqual({ recovered: true });
+    });
+
+    it('网络恢复拿到的缓存副本解码失败，仍能绕开坏缓存取一次真实地址', async () => {
+        const { controller } = createController(streamUrl('expired'));
+        const blob = 'blob:folia/cached';
+        loadAudioSourceMock.mockResolvedValueOnce({ kind: 'ok', audioSrc: blob, blobUrl: blob })
+            .mockResolvedValueOnce({ kind: 'ok', audioSrc: streamUrl('renewed') });
+        await controller.recoverOnlinePlaybackSource({ autoplay: true });
+        const recovery = controller.recoverOnlinePlaybackSource({ failedSrc: blob, autoplay: true, bypassMediaCache: true });
+        await expect(recovery).resolves.toEqual({ recovered: true });
+        expect(loadAudioSourceMock.mock.calls[1][3].bypassMediaCache).toBe(true);
+        await expect(controller.recoverOnlinePlaybackSource({ failedSrc: streamUrl('renewed'), autoplay: true }))
+            .resolves.toEqual({ recovered: false });
+    });
+
     it('lets a forced (manual) retry bypass the per-file guard', async () => {
         const firstUrl = streamUrl('one');
         const { controller } = createController(firstUrl);
@@ -283,15 +312,19 @@ describe('online playback recovery results', () => {
         expect(persistLastPlaybackCache).not.toHaveBeenCalled();
     });
 
-    it.each((['playing', 'paused-before-source', 'paused-during-native-load', 'reload-fails'] as const)
+    it.each(([
+        'playing', 'new-url', 'lost-focus', 'suppressed', 'focus-returned',
+        'paused-before-source', 'paused-during-native-load', 'reload-fails',
+    ] as const)
         .flatMap(intent => [{ intent, cacheFailure: false }, { intent, cacheFailure: true }]))(
-        '原生完整缓存返回同源后真实重载并从95秒恢复：$intent cacheFailure=$cacheFailure', async ({ intent, cacheFailure }) => {
+        '原生音频出错后从95秒恢复：$intent cacheFailure=$cacheFailure', async ({ intent, cacheFailure }) => {
         const failedSrc = streamUrl('one');
         const { controller, audioRef, pendingResumeTimeRef, shouldAutoPlayRef } = createController(failedSrc);
         const audio = new RecoveryAudioHost() as unknown as HTMLAudioElement;
         audioRef.current = audio;
         const loads: NativeLoadRequest[] = [];
         const seekPositions: number[] = [];
+        playbackState.playerState = PlayerState.PLAYING;
         let plays = 0;
         let wantsPlayback = true;
         let finishReload!: () => void;
@@ -341,7 +374,30 @@ describe('online playback recovery results', () => {
             error: `${cacheFailure ? 'ERROR_CODE_DECODING_FAILED' : 'ERROR_CODE_IO_NETWORK_CONNECTION_FAILED'}: 音频读取失败` };
         listener(state);
         if (intent === 'paused-before-source') { wantsPlayback = false; audio.pause(); }
-        load.finish({ kind: 'ok', audioSrc: failedSrc });
+        if (intent === 'lost-focus') {
+            // 错误会持久发布；原生失焦时只有播放意图改变，页面不会收到另一次 error。
+            state = { ...state, playWhenReady: false, playWhenReadyChangeReason: 2 };
+            listener(state);
+        }
+        if (intent === 'suppressed' || intent === 'focus-returned') {
+            state = { ...state, suppressionReason: 1 };
+            listener(state);
+            if (intent === 'focus-returned') {
+                state = { ...state, suppressionReason: 0 };
+                listener(state);
+            }
+        }
+        const renewed = intent === 'new-url' ? streamUrl('renewed') : failedSrc;
+        if (intent === 'new-url') {
+            // 模拟 React 提交新签名和切源 effect；要求元数据返回之前就从断点加载。
+            setAudioSrcMock.mockImplementationOnce((src: string) => {
+                audio.src = src;
+                audio.pause();
+                audio.load();
+                if (shouldAutoPlayRef.current) { shouldAutoPlayRef.current = false; void audio.play(); }
+            });
+        }
+        load.finish({ kind: 'ok', audioSrc: renewed });
         await new Promise(resolve => setTimeout(resolve, 0));
         expect(loads).toHaveLength(2);
         if (intent === 'paused-during-native-load') { wantsPlayback = false; audio.pause(); finishReload(); }
@@ -351,15 +407,20 @@ describe('online playback recovery results', () => {
         expect(loads[1].requestId).not.toBe(loads[0].requestId);
         if (intent === 'reload-fails') {
             expect(loadAudioSourceMock).toHaveBeenCalledTimes(1);
-            expect(skip).toHaveBeenCalled();
+            expect(skip).toHaveBeenCalledTimes(1);
             expect(audio.error?.code).toBe(2);
             await dispose();
             return;
         }
         expect(seekPositions).toContain(95);
         expect(audio.currentTime).toBe(95);
-        expect(audio.paused).toBe(intent !== 'playing');
-        expect(plays).toBe(intent === 'playing' ? 2 : 1);
+        const resumed = intent === 'playing' || intent === 'new-url' || intent === 'focus-returned';
+        expect(audio.paused).toBe(!resumed);
+        expect(plays).toBe(resumed ? 2 : 1);
+        if (intent === 'lost-focus' || intent === 'suppressed') {
+            expect(loads[1].playWhenReady).toBe(false);
+            expect(playbackState.setPlayerState).toHaveBeenCalledWith(PlayerState.PAUSED);
+        }
         expect(skip).not.toHaveBeenCalled();
         expect(pendingResumeTimeRef.current).toBeNull();
         expect(shouldAutoPlayRef.current).toBe(false);
@@ -375,6 +436,21 @@ describe('online playback recovery results', () => {
         const result = await controller.recoverOnlinePlaybackSource({ failedSrc: streamUrl('one'), autoplay: true });
         expect(result).toMatchObject({ recovered: false, failure: { case: 'unknown', operation: 'audio', providerId: 'qq' } });
         expect(setPlayQueueMock).not.toHaveBeenCalled();
+    });
+
+    it.each(['pending-play', 'drop', 'new-element'] as const)('旧曲恢复过程中 %s 使重试与迟到结果一起失效', async action => {
+        const { controller, audioRef, pendingResumeTimeRef } = createController(streamUrl('one'));
+        const load = pendingLoad();
+        loadAudioSourceMock.mockImplementation(() => load.promise);
+        const recovery = controller.recoverOnlinePlaybackSource({ resumeAt: 95, autoplay: true });
+        if (action === 'pending-play') startPlay();
+        if (action === 'drop') dropPlaysInFlight();
+        if (action === 'new-element') audioRef.current = { currentSrc: streamUrl('other') } as HTMLAudioElement;
+        load.finish({ kind: 'ok', audioSrc: streamUrl('renewed') });
+        await expect(recovery).resolves.toEqual({ recovered: false, stale: true });
+        expect(loadAudioSourceMock.mock.calls[0][3].retry.isCurrent()).toBe(false);
+        expect(setAudioSrcMock).not.toHaveBeenCalled();
+        expect(pendingResumeTimeRef.current).toBeNull();
     });
 
     it('reports stale when the song changes while the refresh is in flight', async () => {

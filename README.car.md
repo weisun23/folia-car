@@ -6,6 +6,8 @@
 
 ## 功能记录
 
+car.36 改进在线音频中断后的恢复、QQ 登录续期和息屏唤醒，减少连续切歌时的内存占用。已开启的性能档位、歌词样式和自动播放偏好沿用原设置。平台已判定过期的账号仍需重新登录。[修复说明与验证范围](docs/car/car36-stability-2026-12-12.md)
+
 完整范围、建议默认值、待验证事项和验收清单见 [平板车机版功能需求](docs/car/requirements.md)。
 
 - 大屏触控、横竖屏旋转、分屏，以及简洁播放和沉浸歌词模式。
@@ -79,7 +81,7 @@ car.7 补测确认的搜索覆盖层缺失、暂停／结束后重新选歌只�
 
 ## 安装与使用
 
-本轮安装包见 [car.35 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.35)，保留 car.32 及既有对照包。私有下载需有权限的 GitHub 账号，附件含 APK 及 SHA256。[旧版归档记录](docs/car/release-archive-2026-10-31.md)
+本轮安装包见 [car.36 Release](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.36)，保留既有对照包。登录有权限的 GitHub 账号，下载 APK 即可安装，SHA256 文件用于核对下载是否完整。[旧版归档记录](docs/car/release-archive-2026-10-31.md)
 
 car.4 保留原生启动诊断：若仍无法启动，可在诊断页读取实际 Android／WebView 信息。不要把尚未取得的实车信息推定为模拟器版本。
 

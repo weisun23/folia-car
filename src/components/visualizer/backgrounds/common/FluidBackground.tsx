@@ -392,6 +392,7 @@ const FluidBackground: React.FC<FluidBackgroundProps> = memo(({ coverUrl, theme 
         image.decoding = 'async';
         image.src = coverUrl;
         image.decode().then(() => {
+            if (cancelled) return null;
             const fit = Math.min(1, COVER_SOURCE_MAX / Math.max(image.naturalWidth, image.naturalHeight));
             return createImageBitmap(image, {
                 resizeWidth: Math.max(1, Math.round(image.naturalWidth * fit)),
@@ -399,6 +400,7 @@ const FluidBackground: React.FC<FluidBackgroundProps> = memo(({ coverUrl, theme 
                 resizeQuality: 'high',
             });
         }).then((bitmap) => {
+            if (!bitmap) return;
             if (cancelled) {
                 bitmap.close();
                 return;
@@ -406,7 +408,8 @@ const FluidBackground: React.FC<FluidBackgroundProps> = memo(({ coverUrl, theme 
             openBitmapsRef.current.add(bitmap);
             setCoverLayers((prev) => {
                 const top = prev[prev.length - 1];
-                if (top && top.sourceCover === coverUrl) return prev;
+                // 中途封面失败或被跳过后切回原图，也要触发上方回收，关闭未进入图层的重复位图。
+                if (top?.image && top.sourceCover === coverUrl) return [...prev];
                 coverKeyRef.current += 1;
                 // Keep only the current top (to fade out beneath the newcomer) plus the newcomer.
                 return [...(top ? [top] : []), { image: bitmap, sourceCover: coverUrl, key: coverKeyRef.current }];

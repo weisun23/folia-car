@@ -1,4 +1,5 @@
-import React, { useDeferredValue, useLayoutEffect } from 'react';
+import React, { useDeferredValue, useEffect, useLayoutEffect } from 'react';
+import { clearCache as clearTextMeasurements } from '@chenglou/pretext';
 import { useTranslation } from 'react-i18next';
 import { type VisualizerMode } from '../../types';
 import { type VisualizerSharedProps } from './definition';
@@ -32,6 +33,10 @@ const VisualizerRenderer: React.FC<VisualizerRendererProps> = ({ mode, animateSt
     // render React keeps off screen until that code has come, so the style before stays until then;
     // the style is switched here, in one place, with the props tuned for it.
     const { t } = useTranslation();
+    // pretext 按字体和文本长期持有字宽。主播放页的 seed 来自歌曲 ID，换曲或卸载时释放，配色和样式变化不清空。
+    useEffect(() => {
+        if (!props.isPreviewMode && isAndroidCar()) return clearTextMeasurements;
+    }, [props.seed, props.isPreviewMode]);
     const requestedMode = useDeferredValue(mode);
     const gpuUnavailable = isAndroidVisualizerUnavailable(requestedMode);
     const shownMode = gpuUnavailable ? 'classic' : requestedMode;

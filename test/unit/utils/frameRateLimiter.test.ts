@@ -37,6 +37,83 @@ describe('frameRateLimiter', () => {
         expect(shouldProcessFrameAtRate(1042, 1000, 24)).toBe(true);
     });
 
+    it.each([[60, 24], [90, 60], [120, 24], [60, 30], [60, 120]] as const)(
+        '%i Hz 屏幕设置 %i FPS 后，十秒内不累积取整误差',
+        (refreshRate, cap) => {
+            let displayFrame!: FrameRequestCallback;
+            const limiter = createFrameRateLimitedRaf(callback => {
+                displayFrame = callback;
+                return 1;
+            }, () => undefined, cap);
+            const frames: number[] = [];
+            const draw = (time: number) => {
+                frames.push(time);
+                limiter.requestAnimationFrame(draw);
+            };
+            limiter.requestAnimationFrame(draw);
+            for (let tick = 0; tick < refreshRate * 10; tick++) displayFrame(1000 + tick * 1000 / refreshRate);
+            expect(frames).toHaveLength(Math.min(refreshRate, cap) * 10);
+            if (refreshRate === 60 && cap === 24) {
+                // 60 Hz 下每两帧或三帧绘一次，不能在卡顿后连续补画。
+                const gaps = frames.slice(1).map((time, index) => Math.round((time - frames[index]) * 60 / 1000));
+                expect(new Set(gaps)).toEqual(new Set([2, 3]));
+            }
+        },
+    );
+
+    it('暂停数分钟后第一帧直接恢复，跳过错过的帧，切换档位立即生效', () => {
+        let frame!: FrameRequestCallback;
+        const limiter = createFrameRateLimitedRaf(callback => {
+            frame = callback;
+            return 1;
+        }, () => undefined, 24);
+        const times: number[] = [];
+        const draw = (time: number) => {
+            times.push(time);
+            limiter.requestAnimationFrame(draw);
+        };
+        limiter.requestAnimationFrame(draw);
+        [1000, 1050, 301001, 301017, 301034, 301051].forEach(time => frame(time));
+        expect(times).toEqual([1000, 1050, 301001, 301051]);
+        limiter.setFrameRate(60);
+        frame(301067);
+        expect(times.at(-1)).toBe(301067);
+    });
+
+    it('WebView 恢复可见时重新请求丢失的帧，保留回调并支持取消', () => {
+        const previousWindow = globalThis.window;
+        const document = Object.assign(new EventTarget(), { visibilityState: 'hidden' });
+        const queue = new Map<number, FrameRequestCallback>();
+        let handle = 0;
+        const requestAnimationFrame = (callback: FrameRequestCallback) => {
+            queue.set(++handle, callback);
+            return handle;
+        };
+        const cancelAnimationFrame = (id: number) => queue.delete(id);
+        Object.defineProperty(globalThis, 'window', {
+            configurable: true, value: { document, requestAnimationFrame, cancelAnimationFrame },
+        });
+        try {
+            installGlobalVisualizerFrameRateLimiter(24);
+            const calls: string[] = [];
+            window.requestAnimationFrame(() => calls.push('before'));
+            const cancelled = window.requestAnimationFrame(() => calls.push('cancelled'));
+            document.dispatchEvent(new Event('visibilitychange'));
+            expect(handle).toBe(1);
+            queue.clear();
+            document.visibilityState = 'visible';
+            document.dispatchEvent(new Event('visibilitychange'));
+            window.cancelAnimationFrame(cancelled);
+            window.requestAnimationFrame(() => calls.push('after'));
+            expect(queue.size).toBe(1);
+            [...queue.values()][0](301000);
+            expect(calls).toEqual(['before', 'after']);
+        } finally {
+            setGlobalVisualizerFrameRate('off');
+            Object.defineProperty(globalThis, 'window', { configurable: true, value: previousWindow });
+        }
+    });
+
     it('flushes all queued callbacks together on allowed frames', () => {
         const nativeCallbacks: FrameRequestCallback[] = [];
         const limiter = createFrameRateLimitedRaf(

@@ -26,9 +26,13 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.database.StandaloneDatabaseProvider;
+import androidx.media3.datasource.DataSource;
+import androidx.media3.datasource.DataSourceException;
+import androidx.media3.datasource.DataSpec;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.HttpDataSource;
+import androidx.media3.datasource.TransferListener;
 import androidx.media3.datasource.cache.CacheDataSource;
 import androidx.media3.datasource.cache.ContentMetadata;
 import androidx.media3.datasource.cache.SimpleCache;
@@ -44,8 +48,11 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 
@@ -94,25 +101,56 @@ public class FoliaPlaybackService extends MediaSessionService {
     /** 仅供本应用插件绑定；外部媒体控制仍使用标准 MediaSession Binder。 */
     final class LocalBinder extends Binder { FoliaPlaybackService service() { return FoliaPlaybackService.this; } }
 
+    /** 必须在 CacheDataSource 前识别断流，否则它会把提前到达的 EOF 写成整首歌的实际长度。 */
+    static final class CheckedHttpSource implements DataSource {
+        private final HttpDataSource upstream;
+        /** 只跟踪本次 open 的范围，切歌、拖动或取消读取时不校验剩余字节。 */
+        private long remaining;
+
+        CheckedHttpSource(HttpDataSource upstream) { this.upstream = upstream; }
+
+        @Override public long open(DataSpec request) throws IOException {
+            remaining = upstream.open(request);
+            return remaining;
+        }
+
+        @Override public int read(byte[] buffer, int offset, int length) throws IOException {
+            int count = upstream.read(buffer, offset, length);
+            // 仅在定位恰好落在文件末尾时，Media3 才允许 416 成功打开并直接返回 EOF。
+            if (count == C.RESULT_END_OF_INPUT && remaining > 0 && upstream.getResponseCode() != 416) {
+                throw new DataSourceException(String.format(Locale.ROOT, "音频响应提前结束 remainingBytes=%d", remaining),
+                        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED);
+            }
+            if (count > 0 && remaining != C.LENGTH_UNSET) remaining -= count;
+            return count;
+        }
+
+        @Override public void addTransferListener(TransferListener listener) { upstream.addTransferListener(listener); }
+        @Override public Uri getUri() { return upstream.getUri(); }
+        @Override public Map<String, List<String>> getResponseHeaders() { return upstream.getResponseHeaders(); }
+        @Override public void close() throws IOException { upstream.close(); }
+    }
+
     @Override public void onCreate() {
         super.onCreate();
         preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
         audioCacheEvictor = new ProtectedAudioCacheEvictor(CACHE_LIMIT - AudioFiles.LIMIT);
         simpleCache = new SimpleCache(new File(getCacheDir(), "audio"), audioCacheEvictor, new StandaloneDatabaseProvider(this));
+        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
+                .setUserAgent("FoliaCar/1.0").setAllowCrossProtocolRedirects(true);
+        DataSource.Factory network = () -> new CheckedHttpSource(http.createDataSource());
         CacheDataSource.Factory networkCache = new CacheDataSource.Factory().setCache(simpleCache)
                 .setCacheWriteDataSinkFactory(() -> audioCacheEvictor.createDataSink(simpleCache))
-                .setUpstreamDataSourceFactory(new DefaultHttpDataSource.Factory().setUserAgent("FoliaCar/1.0").setAllowCrossProtocolRedirects(true))
-                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
+                .setUpstreamDataSourceFactory(network).setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
         CacheDataSource.Factory readOnlyCache = new CacheDataSource.Factory().setCache(simpleCache)
-                .setUpstreamDataSourceFactory(new DefaultHttpDataSource.Factory().setUserAgent("FoliaCar/1.0").setAllowCrossProtocolRedirects(true))
-                .setCacheWriteDataSinkFactory(null).setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
+                .setUpstreamDataSourceFactory(network).setCacheWriteDataSinkFactory(null)
+                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
         // DefaultDataSource 将 content/file 直接分发给本地读取器，只有网络请求经过缓存。
         DefaultDataSource.Factory sources = new DefaultDataSource.Factory(this, networkCache);
         cachedMediaSourceFactory = new DefaultMediaSourceFactory(sources);
         readOnlyMediaSourceFactory = new DefaultMediaSourceFactory(new DefaultDataSource.Factory(this, readOnlyCache));
         // 故障恢复禁读必须完全不经过CacheDataSource；禁写工厂仍会命中旧缓存。
-        uncachedMediaSourceFactory = new DefaultMediaSourceFactory(new DefaultDataSource.Factory(this,
-                new DefaultHttpDataSource.Factory().setUserAgent("FoliaCar/1.0").setAllowCrossProtocolRedirects(true)));
+        uncachedMediaSourceFactory = new DefaultMediaSourceFactory(new DefaultDataSource.Factory(this, network));
         exoPlayer = new ExoPlayer.Builder(this).setMediaSourceFactory(cachedMediaSourceFactory).build();
         exoPlayer.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true);

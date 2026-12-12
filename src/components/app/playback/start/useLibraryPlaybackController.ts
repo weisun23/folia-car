@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { MotionValue } from 'framer-motion';
 import { LyricParserFactory } from '../../../../utils/lyrics/LyricParserFactory';
 import { getFromCacheWithMigration, getLocalSong, getLocalSongs, removeFromCache, saveLocalSong, saveToCache } from '../../../../services/db';
-import { getCachedCoverUrl, loadCachedOrFetchCover } from '../../../../services/coverCache';
+import { loadCachedOrFetchCover } from '../../../../services/coverCache';
 import { ensureLocalSongCoverAsset } from '../../../../services/localMusicService';
 import { addSongsToLocalPlaylist, buildCanonicalLocalSongIdIndex, createLocalPlaylist, getLocalPlaylists, setLocalSongFavorite } from '../../../../services/localPlaylistService';
 import { applyLocalLibraryEntityDisplay, buildLocalQueue, buildNavidromeQueue, buildUnifiedLocalSong, buildUnifiedNavidromeSong, resolveLocalSongMetadata } from '../../../../services/playbackAdapters';
@@ -88,10 +88,6 @@ const shouldReportShiftedLyricFile = (localSong: LocalSong, lyricsSource: string
 const navidromeStarPresses = createLikePresses({ name: 'navidrome' });
 // The runs of like requests whose failure the heart has said already: one failure, one message.
 const failedLikeRunsSaid = new WeakSet<object>();
-
-const isBlobObjectUrl = (url: string | null | undefined): url is string => (
-    typeof url === 'string' && url.startsWith('blob:')
-);
 
 // A save takes a moment (a lyric match, uploaded lyrics), and the listener may have moved on when it
 // ends. What follows it, a replay of the song or a reload of its lyrics, is for the song the save
@@ -194,7 +190,6 @@ export function useLibraryPlaybackController({
     // The window for matching lyrics by hand: the key of the song it was opened for, or none. It
     // is open only while that song plays, and another song closes it for good.
     const [lyricMatchSongKey, setLyricMatchSongKey] = useState<string | null>(null);
-    const managedCachedCoverObjectUrlRef = useRef<string | null>(null);
     const resolveLocalSongRecord = useCallback((song: SongResult | null | undefined): LocalSong | undefined => {
         const songId = (song as SongResult & { localRef?: { songId: string } } | null | undefined)?.localRef?.songId;
         return songId ? localSongs.find(localSong => localSong.id === songId) : undefined;
@@ -224,39 +219,6 @@ export function useLibraryPlaybackController({
             return resolveLocalSongRecord(song);
         }
     }, [resolveLocalSongRecord]);
-
-    const revokeManagedCachedCoverObjectUrl = useCallback(() => {
-        if (managedCachedCoverObjectUrlRef.current) {
-            URL.revokeObjectURL(managedCachedCoverObjectUrlRef.current);
-            managedCachedCoverObjectUrlRef.current = null;
-        }
-    }, []);
-
-    const setManagedCachedCoverUrl = useCallback((nextUrl: string | null) => {
-        const previousUrl = managedCachedCoverObjectUrlRef.current;
-        if (previousUrl && previousUrl !== nextUrl) {
-            URL.revokeObjectURL(previousUrl);
-            managedCachedCoverObjectUrlRef.current = null;
-        }
-
-        if (isBlobObjectUrl(nextUrl)) {
-            managedCachedCoverObjectUrlRef.current = nextUrl;
-        }
-
-        setCachedCoverUrl(nextUrl);
-    }, [setCachedCoverUrl]);
-
-    useEffect(() => {
-        return () => {
-            revokeManagedCachedCoverObjectUrl();
-        };
-    }, [revokeManagedCachedCoverObjectUrl]);
-
-    useEffect(() => {
-        if (!isLocalPlaybackSong(currentSong)) {
-            revokeManagedCachedCoverObjectUrl();
-        }
-    }, [currentSong, revokeManagedCachedCoverObjectUrl]);
 
     const loadLocalSongs = useCallback(async () => {
         try {
@@ -732,14 +694,15 @@ export function useLibraryPlaybackController({
         showSong(initialMeta.unifiedSong);
         setAudioSrc(playbackUrl);
 
+        // 原封面和后续匹配的封面都交给播放状态管理，切歌期间迟到的独占地址在这里释放。
+        const applyLoadedCover = (url: string | null) => {
+            if (askedSongKeyRef.current === initialSongKey) setCachedCoverUrl(url);
+            else if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+        };
         if (initialMeta.coverUrl) {
-            loadCachedOrFetchCover(`cover_local_${preparedLocalSong.id}`, initialMeta.coverUrl).then((resolvedCoverUrl) => {
-                if (askedSongKeyRef.current === initialSongKey) {
-                    setManagedCachedCoverUrl(resolvedCoverUrl);
-                }
-            });
+            loadCachedOrFetchCover(`cover_local_${preparedLocalSong.id}`, initialMeta.coverUrl).then(applyLoadedCover);
         } else {
-            setManagedCachedCoverUrl(null);
+            setCachedCoverUrl(null);
         }
 
         setIsLyricsLoading(true);
@@ -800,13 +763,9 @@ export function useLibraryPlaybackController({
                 setIsLyricsLoading(false);
 
                 if (updatedMeta.coverUrl && updatedMeta.coverUrl !== initialMeta.coverUrl) {
-                    loadCachedOrFetchCover(`cover_local_${updatedLocalSong.id}`, updatedMeta.coverUrl).then((resolvedCoverUrl) => {
-                        if (askedSongKeyRef.current === initialSongKey) {
-                            setManagedCachedCoverUrl(resolvedCoverUrl);
-                        }
-                    });
+                    loadCachedOrFetchCover(`cover_local_${updatedLocalSong.id}`, updatedMeta.coverUrl).then(applyLoadedCover);
                 } else if (!updatedMeta.coverUrl) {
-                    setManagedCachedCoverUrl(null);
+                    setCachedCoverUrl(null);
                 }
 
                 void restoreCachedThemeForSong(updatedMeta.unifiedSong).catch((error) => {
@@ -835,7 +794,7 @@ export function useLibraryPlaybackController({
         restoreCachedThemeForSong,
         resolveLocalMetadataUI,
         setAudioSrc,
-        setManagedCachedCoverUrl,
+        setCachedCoverUrl,
         setCurrentLineIndex,
         setCurrentSong,
         setIsLyricsLoading,
@@ -1049,7 +1008,7 @@ export function useLibraryPlaybackController({
             setCurrentLineIndex(-1);
             currentTime.set(start.startAtSec);
             showSong(unifiedSong);
-            setManagedCachedCoverUrl(coverUrl ?? null);
+            setCachedCoverUrl(coverUrl ?? null);
             setAudioSrc(recoveredRepresentation?.url ?? audio.streamUrl);
             setIsLyricsLoading(false);
             // The lyrics came with the match data; a song without any may get some from a mod.
@@ -1092,7 +1051,7 @@ export function useLibraryPlaybackController({
         persistLastPlaybackCache,
         restoreCachedThemeForSong,
         setAudioSrc,
-        setManagedCachedCoverUrl,
+        setCachedCoverUrl,
         setCurrentLineIndex,
         setIsLyricsLoading,
         setLyrics,
@@ -1401,13 +1360,13 @@ export function useLibraryPlaybackController({
                     if (updatedSong.useOnlineCover && updatedSong.onlineMetadata?.coverUrl) {
                         try {
                             const resolvedCoverUrl = await loadCachedOrFetchCover(`cover_local_${updatedSong.id}`, updatedSong.onlineMetadata.coverUrl);
-                            setManagedCachedCoverUrl(resolvedCoverUrl || updatedSong.onlineMetadata.coverUrl);
+                            setCachedCoverUrl(resolvedCoverUrl || updatedSong.onlineMetadata.coverUrl);
                         } catch (error) {
                             console.warn('Failed to cache updated cover:', error);
-                            setManagedCachedCoverUrl(updatedSong.onlineMetadata.coverUrl);
+                            setCachedCoverUrl(updatedSong.onlineMetadata.coverUrl);
                         }
                     } else {
-                        setManagedCachedCoverUrl(resolvedUi.coverUrl);
+                        setCachedCoverUrl(resolvedUi.coverUrl);
                     }
 
                     setLyrics(resolvedUi.lyrics);
@@ -1416,7 +1375,7 @@ export function useLibraryPlaybackController({
                 }
             }
         }
-    }, [currentSong, loadLocalSongs, resolveLocalMetadataUI, resolveLocalSongRecord, setCurrentSong, setLyrics, setManagedCachedCoverUrl]);
+    }, [currentSong, loadLocalSongs, resolveLocalMetadataUI, resolveLocalSongRecord, setCurrentSong, setLyrics, setCachedCoverUrl]);
 
     const handleAutoMatchBestLyricForCurrentSong = useCallback(async (): Promise<boolean> => {
         if (!currentSong) {

@@ -35,6 +35,16 @@ const serve = ({ sessionMode = 'sealed', refresh, channels }: Backend) => {
 
 const refreshCalls = (fetchMock: ReturnType<typeof serve>) => fetchMock.mock.calls.filter(([url]) => String(url).includes('/login/refresh'));
 
+// 只拨快墙上时钟，模拟 WebView 休眠时定时器没有执行。
+const suspendablePage = () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    const page = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    const frame = new EventTarget();
+    vi.stubGlobal('document', page);
+    vi.stubGlobal('window', frame);
+    return { page, frame };
+};
+
 const load = async () => {
     const { qqProvider } = await import('@/services/onlineMusic/qq/qqProvider');
     const { readProviderSessionValue, writeProviderSessionValue } = await import('@/services/onlineMusic/providerStorage');
@@ -69,6 +79,116 @@ afterEach(() => {
 });
 
 describe('QQ session refresh on a serverless backend', () => {
+    it('休眠错过定时器后前台只补问一次，隔两天仍有效，进入最后六小时才换票', async () => {
+        const qq = await load();
+        const { page, frame } = suspendablePage();
+        const start = Date.now();
+        const expiresAt = start + 72 * HOUR;
+        const fetchMock = serve({ refresh: () => {
+            const data = Date.now() > expiresAt - 6 * HOUR
+                ? { rotated: true, token: 'new-token', expiresAt: Date.now() + 72 * HOUR }
+                : { rotated: false, token: 'old-token', expiresAt };
+            return Response.json({ code: 200, data });
+        } });
+        await qq.signedIn();
+        expect(refreshCalls(fetchMock)).toHaveLength(1);
+
+        page.visibilityState = 'hidden';
+        vi.setSystemTime(start + 48 * HOUR);
+        page.dispatchEvent(new Event('visibilitychange'));
+        frame.dispatchEvent(new Event('focus'));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(refreshCalls(fetchMock)).toHaveLength(1);
+
+        page.visibilityState = 'visible';
+        page.dispatchEvent(new Event('visibilitychange'));
+        frame.dispatchEvent(new Event('focus'));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(refreshCalls(fetchMock)).toHaveLength(2);
+        expect(qq.session()).toBe('qqmusic_session=old-token');
+
+        vi.setSystemTime(start + 66 * HOUR);
+        frame.dispatchEvent(new Event('focus'));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(refreshCalls(fetchMock)).toHaveLength(3);
+        expect(qq.session()).toBe('qqmusic_session=old-token');
+
+        // 恰好剩六小时还不能续，刚进入窗口又回到前台时不应被一小时间隔挡住。
+        vi.setSystemTime(start + 66 * HOUR + 1000);
+        page.dispatchEvent(new Event('visibilitychange'));
+        await vi.waitFor(() => expect(qq.session()).toBe('qqmusic_session=new-token'));
+        frame.dispatchEvent(new Event('focus'));
+        await qq.signedIn();
+        expect(refreshCalls(fetchMock)).toHaveLength(4);
+        await qq.logout();
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('休眠前未完成的请求不阻塞下一轮，恢复时与临近的旧定时器不重复请求', async () => {
+        const qq = await load();
+        const { frame } = suspendablePage();
+        let answer: ((response: Response) => void) | undefined;
+        const fetchMock = serve({ refresh: () => answer
+            ? Response.json({ code: 200, data: { rotated: false } })
+            : new Promise<Response>(resolve => { answer = resolve; }) });
+        await qq.signedIn();
+        const pending = qq.refreshQqSession();
+        await vi.advanceTimersByTimeAsync(HOUR - 1000);
+        vi.setSystemTime(Date.now() + 2 * HOUR);
+        frame.dispatchEvent(new Event('focus'));
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(refreshCalls(fetchMock)).toHaveLength(2);
+        answer!(Response.json({ code: 200, data: { rotated: true, token: 'late' } }));
+        await pending;
+        expect(qq.session()).toBe('qqmusic_session=old-token');
+        await qq.logout();
+    });
+
+    it('退出换号不等上次续期，旧响应也不能替换新会话或释放其请求', async () => {
+        const qq = await load();
+        const { frame } = suspendablePage();
+        const answers: Array<(response: Response) => void> = [];
+        const fetchMock = serve({ refresh: () => new Promise<Response>(resolve => answers.push(resolve)) });
+        const { writeProviderSessionValue } = await import('@/services/onlineMusic/providerStorage');
+        await qq.signedIn();
+        const first = qq.refreshQqSession();
+        await qq.logout();
+        vi.setSystemTime(Date.now() + 2 * HOUR);
+        frame.dispatchEvent(new Event('focus'));
+        writeProviderSessionValue('qq', 'cookie', 'qqmusic_session=another-account');
+        await qq.signedIn();
+        expect(refreshCalls(fetchMock)).toHaveLength(2);
+        const second = qq.refreshQqSession();
+        answers[0](Response.json({ code: 200, data: { rotated: true, token: 'late' } }));
+        await first;
+        expect(qq.session()).toBe('qqmusic_session=another-account');
+        expect(qq.refreshQqSession()).toBe(second);
+        answers[1](Response.json({ code: 200, data: { rotated: true, token: 'renewed' } }));
+        await second;
+        expect(qq.session()).toBe('qqmusic_session=renewed');
+        await qq.logout();
+    });
+
+    it('停用时撤下前台监听，未完成的续期不得写回或触发新请求', async () => {
+        const qq = await load();
+        const { page, frame } = suspendablePage();
+        let answer: (response: Response) => void = () => { };
+        const fetchMock = serve({ refresh: () => new Promise<Response>(resolve => { answer = resolve; }) });
+        const { useOnlineProviderAccountStore } = await import('@/stores/useOnlineProviderAccountStore');
+        await qq.signedIn();
+        const pending = qq.refreshQqSession();
+        useOnlineProviderAccountStore.setState({ disabledProviders: ['qq'] });
+        answer(Response.json({ code: 200, data: { rotated: true, token: 'late' } }));
+        await pending;
+        vi.setSystemTime(Date.now() + 2 * HOUR);
+        page.dispatchEvent(new Event('visibilitychange'));
+        frame.dispatchEvent(new Event('focus'));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(qq.session()).toBe('qqmusic_session=old-token');
+        expect(refreshCalls(fetchMock)).toHaveLength(1);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
     it('keeps the new token when the backend hands one out, sending the old one as a POST in the header', async () => {
         const fetchMock = serve({ refresh: () => Response.json({ code: 200, data: { token: 'new-token', rotated: true, expiresAt: 1 } }) });
         const qq = await load();

@@ -71,7 +71,7 @@ export const createFrameRateLimitedRaf = (
     let frameRate = initialFrameRate;
     let nextHandle = 1;
     let nativeFrameHandle: number | null = null;
-    let lastProcessedTimestamp = 0;
+    let nextFrameAt = 0;
     const callbacks = new Map<number, AnimationFrameCallback>();
 
     const scheduleNativeFrame = () => {
@@ -85,12 +85,16 @@ export const createFrameRateLimitedRaf = (
     const processNativeFrame = (timestamp: number) => {
         nativeFrameHandle = null;
 
-        if (!shouldProcessFrameAtRate(timestamp, lastProcessedTimestamp, frameRate)) {
+        if (timestamp + FRAME_INTERVAL_TOLERANCE_MS < nextFrameAt) {
             scheduleNativeFrame();
             return;
         }
 
-        lastProcessedTimestamp = timestamp;
+        // 按目标时刻推进，保留屏幕刷新造成的零头。60 Hz 下的 24 FPS 需要交替间隔 3 帧和 2 帧。
+        // 若已错过一整个周期（例如息屏），直接从当前帧重新计时，避免恢复后追帧。
+        const interval = frameRate === 'off' ? 0 : 1000 / frameRate;
+        const reset = shouldProcessFrameAtRate(timestamp, nextFrameAt, frameRate);
+        nextFrameAt = (reset ? timestamp : nextFrameAt) + interval;
         const frameHandles = Array.from(callbacks.keys());
 
         for (const handle of frameHandles) {
@@ -125,7 +129,7 @@ export const createFrameRateLimitedRaf = (
         },
         setFrameRate: (nextFrameRate) => {
             frameRate = nextFrameRate;
-            lastProcessedTimestamp = 0;
+            nextFrameAt = 0;
 
             if (nativeFrameHandle !== null) {
                 nativeCancelAnimationFrame(nativeFrameHandle);
@@ -138,6 +142,13 @@ export const createFrameRateLimitedRaf = (
 };
 
 let installedLimiter: FrameRateLimitedRaf | null = null;
+
+// 部分 WebView 休眠时可能丢失已申请的原生帧。只重挂已有的回调，不唤醒空闲的绘制循环。
+const resumePendingFrames = () => {
+    if (window.document.visibilityState === 'visible' && installedLimiter) {
+        installedLimiter.setFrameRate(installedLimiter.getFrameRate());
+    }
+};
 
 export const setGlobalVisualizerFrameRate = (frameRate: VisualizerFrameRate) => {
     if (typeof window === 'undefined') {
@@ -183,6 +194,7 @@ export const restoreGlobalVisualizerFrameRateLimiter = () => {
     if (frameWindow.__foliaNativeCancelAnimationFrame) {
         window.cancelAnimationFrame = frameWindow.__foliaNativeCancelAnimationFrame;
     }
+    frameWindow.document?.removeEventListener('visibilitychange', resumePendingFrames);
     installedLimiter = null;
 };
 
@@ -213,6 +225,7 @@ export const installGlobalVisualizerFrameRateLimiter = (overrideFrameRate?: Visu
         frameWindow.__foliaNativeCancelAnimationFrame?.call(window, handle);
     };
     installedLimiter = createFrameRateLimitedRaf(nativeRequestAnimationFrame, nativeCancelAnimationFrame, initialFrameRate);
+    frameWindow.document?.addEventListener('visibilitychange', resumePendingFrames);
 
     window.requestAnimationFrame = installedLimiter.requestAnimationFrame;
     window.cancelAnimationFrame = installedLimiter.cancelAnimationFrame;

@@ -99,7 +99,10 @@ vi.mock('@/services/localLibraryEntityRepository', () => ({
 }));
 vi.mock('@/services/coverCache', () => ({
     getCachedCoverUrl: async () => null,
-    loadCachedOrFetchCover: async (cacheKey: string, url: string) => { env.detail(`wait cover cache ${cacheKey}`); return `cached:${url}`; },
+    loadCachedOrFetchCover: vi.fn(async (cacheKey: string, url: string) => {
+        env.detail(`wait cover cache ${cacheKey}`);
+        return `cached:${url}`;
+    }),
 }));
 // The real hand-over of blob URLs, with a line for each call.
 vi.mock('@/services/playbackBlobUrls', async importOriginal => {
@@ -227,6 +230,26 @@ const deferred = () => {
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 
 describe('playing a local file and the current song', () => {
+    it('本地歌曲的封面迟到时释放新生成的地址，保持新曲目原样', async () => {
+        const { library } = mount();
+        const { loadCachedOrFetchCover } = await import('@/services/coverCache');
+        const pending = deferred();
+        const revoked = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+        vi.mocked(loadCachedOrFetchCover).mockImplementationOnce(async () => {
+            await pending.promise;
+            return 'blob:late-cover';
+        });
+        await library.onPlayLocalSong({
+            ...localOne, useOnlineCover: true,
+            onlineMetadata: { source: 'netease', artists: [], matchMode: 'auto', matchedAt: 1, coverUrl: 'https://cover.test/1' },
+        });
+        await library.onPlayLocalSong(localTwo);
+        pending.resolve();
+        await settle();
+        expect(revoked).toHaveBeenCalledWith('blob:late-cover');
+        expect(usePlaybackStore.getState().cachedCoverUrl).toBeNull();
+    });
+
     it('asks for the song before it writes the lyrics, the song and the audio source', async () => {
         const { refs, watch, library } = mount();
         await library.onPlayLocalSong(localOne);

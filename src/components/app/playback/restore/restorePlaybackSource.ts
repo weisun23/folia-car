@@ -127,6 +127,12 @@ export const restorePlaybackSourceForSong = async (
 ): Promise<RestorePlaybackSourceOutcome> => {
     let restoredSongKey = getPlaybackSongKey(song);
     const overtaken = () => !stillWanted() || askedSongKeyRef.current !== restoredSongKey;
+    // 恢复被新请求打断时，尚未交给播放状态的封面仍归本次读取，远程地址无需释放。
+    const coverOvertaken = (url: string | null) => {
+        if (!overtaken()) return false;
+        if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+        return true;
+    };
     // The queue to write (`write`, null for nothing) and to save once the restored song is in it: `own`,
     // or after a whole-queue write since the caller started, the store's queue of now (see queueWritesAtStart).
     const queueAfterRestore = (restoredSong: SongResult, own: () => SongResult[]): { write: SongResult[] | null; save: SongResult[] } => {
@@ -145,7 +151,7 @@ export const restorePlaybackSourceForSong = async (
     });
 
     const rememberedCoverUrl = await getCachedSongCoverUrl(song);
-    if (overtaken()) return 'stale';
+    if (coverOvertaken(rememberedCoverUrl)) return 'stale';
     setCachedCoverUrl(rememberedCoverUrl);
 
     if (isNavidromePlaybackSong(song)) {
@@ -271,11 +277,11 @@ export const restorePlaybackSourceForSong = async (
         const cachedCoverUrl = songToRestore.useOnlineCover
             ? await getCachedCoverUrl(cacheKey)
             : null;
-        if (overtaken()) return 'stale';
+        if (coverOvertaken(cachedCoverUrl)) return 'stale';
         if (cachedCoverUrl) setCachedCoverUrl(cachedCoverUrl);
         else if (songToRestore.useOnlineCover && songToRestore.onlineMetadata?.coverUrl) {
             const fetchedCoverUrl = await loadCachedOrFetchCover(cacheKey, songToRestore.onlineMetadata.coverUrl);
-            if (overtaken()) return 'stale';
+            if (coverOvertaken(fetchedCoverUrl)) return 'stale';
             setCachedCoverUrl(fetchedCoverUrl);
         } else if (localCoverUrl) {
             setCachedCoverUrl(localCoverUrl);

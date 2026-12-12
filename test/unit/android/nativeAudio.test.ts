@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attachNativeAudio, bypassNativeAudioCacheAfterFailure } from '../../../src/android/nativeAudio';
+import { attachNativeAudio, bypassNativeAudioCacheAfterFailure, prepareNativeRecoveryPosition } from '../../../src/android/nativeAudio';
 import type { FoliaCarPlugin, NativePlaybackState } from '../../../src/android/nativeBridge';
 
 // 用真实事件和状态检查 Web 音频契约，原生边界以可控服务代替。
@@ -49,6 +49,24 @@ const setup = (loadGate?: Promise<void>, overrides: Partial<FoliaCarPlugin> = {}
 };
 
 describe('Android 原生音频与官方音频元素契约', () => {
+    it.each([false, true])('换签后的首次 load 仅为匹配地址使用一次断点，中途切歌 %s', async switched => {
+        const positions: number[] = [];
+        const { host, dispose } = setup(undefined, {
+            load: async request => { positions.push(request.position); return {} as NativePlaybackState; },
+        });
+        try {
+            const refreshed = 'https://music.example/current.mp3?signature=renewed';
+            prepareNativeRecoveryPosition(host, refreshed, 95);
+            host.src = switched ? 'https://music.example/other.mp3' : refreshed;
+            await host.play();
+            host.src = 'https://music.example/next.mp3';
+            await host.play();
+            host.src = refreshed;
+            await host.play();
+            expect(positions).toEqual([switched ? 0 : 95, 0, 0]);
+        } finally { await dispose(); }
+    });
+
     it('手动Retry只为已确认的同音质坏缓存重新武装一次禁读', async () => {
         const contexts: Array<Record<string, unknown> | undefined> = [];
         const { host, loads, update, dispose } = setup(undefined, {

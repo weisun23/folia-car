@@ -86,7 +86,13 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     // 歌词规范化由createLyricsSetter完成，store只保存当前展示值。
     setLyricsState: (next) => set({ lyrics: resolve(next, get().lyrics) }),
     setActiveLocalLyricsSource: (next) => set({ activeLocalLyricsSource: resolve(next, get().activeLocalLyricsSource) }),
-    setCachedCoverUrl: (next) => set({ cachedCoverUrl: resolve(next, get().cachedCoverUrl) }),
+    setCachedCoverUrl: (next) => {
+        // 缓存每次命中都会创建独占的封面地址。所有播放入口共用这个位置，替换或清空时交还旧地址。
+        const previous = get().cachedCoverUrl;
+        const cachedCoverUrl = resolve(next, previous);
+        set({ cachedCoverUrl });
+        if (previous?.startsWith('blob:') && previous !== cachedCoverUrl) URL.revokeObjectURL(previous);
+    },
     setDuration: (next) => set({ duration: resolve(next, get().duration) }),
     setPlayerState: (next) => set({ playerState: resolve(next, get().playerState), isLoadingToPlay: false }),
     startLoadingToPlay: () => set({ playerState: PlayerState.IDLE, isLoadingToPlay: true }),

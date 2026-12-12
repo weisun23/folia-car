@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import React, { act } from 'react';
+import { prepareWithSegments } from '@chenglou/pretext';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Theme, VisualizerMode } from '@/types';
@@ -51,6 +52,24 @@ afterEach(() => {
 });
 
 describe('Android 随机歌词切换的单场景绘制', () => {
+    it('同曲换样式及 AI 配色沿用测量，切歌后不再保留旧歌词的字宽', () => {
+        const measureText = vi.fn((text: string) => ({ width: text.length * 14 }));
+        // 仅替换 pretext 使用的二维测量接口，避免把测试画布推断为最后一个 WebGPU 重载。
+        const canvas: { getContext(kind: '2d'): { measureText(text: string): { width: number } } | null } = HTMLCanvasElement.prototype;
+        vi.spyOn(canvas, 'getContext').mockReturnValue({ measureText });
+        const measure = () => prepareWithSegments('melody', '500 42px sans-serif');
+        show('classic', '#ffffff', 'song-a');
+        measure();
+        const calls = measureText.mock.calls.length;
+        expect(calls).toBeGreaterThan(0);
+        show('partita', '#ff9966', 'song-a');
+        measure();
+        expect(measureText).toHaveBeenCalledTimes(calls);
+        show('partita', '#ff9966', 'song-b');
+        measure();
+        expect(measureText.mock.calls.length).toBeGreaterThan(calls);
+    });
+
     it('连续上一首／下一首样式切换释放旧实例，AI 配色到达也不重建当前实例', () => {
         show('classic');
         for (const mode of ['partita', 'cappella', 'classic', 'partita'] as const) {

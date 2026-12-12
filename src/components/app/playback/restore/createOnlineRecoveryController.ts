@@ -1,4 +1,5 @@
 import type { MutableRefObject, RefObject } from 'react';
+import { prepareNativeRecoveryPosition } from '../../../../android/nativeAudio';
 import { applyOnlineAudioSourceMetadata } from '../../../../services/onlinePlayback';
 import type { SongResult } from '../../../../types';
 import type { AudioQualityPreference } from '../../../../types/onlineMusic';
@@ -12,7 +13,7 @@ import {
     replacePlaybackSongWhereQueued,
 } from '../../../../utils/appPlaybackGuards';
 import { setAudioSrc, setCurrentSong, setPlayQueue, usePlaybackStore } from '../../../../stores/usePlaybackStore';
-import { askedSongKeyRef, startOfAskedSong } from '../currentSong';
+import { askedSongKeyRef, playsStartedSoFar, startOfAskedSong, startRestore } from '../currentSong';
 import { loadOnlineSongAudio } from '../source/songAudioSource';
 import { onlineFailureOf, type OnlineFailure } from '../../../../services/onlineMusic/failure/onlineFailureCase';
 
@@ -133,6 +134,12 @@ export const createOnlineRecoveryController = ({
         const normalizedFailedSrc = getOnlineRecoveryKey(failedSrc || audioElement.currentSrc || audioSrc || null);
         const songKey = getPlaybackSongKey(song);
         const start = startOfAskedSong();
+        // 新点播先取地址，稍后才更新歌曲键；等待期间旧曲也不能继续重试或覆盖新播放。
+        const playsAtStart = playsStartedSoFar();
+        const stillRestoring = startRestore();
+        const isCurrent = () => stillRestoring() && playsAtStart === playsStartedSoFar()
+            && askedSongKeyRef.current === songKey && audioRef.current === audioElement;
+        if (!isCurrent()) return { recovered: false, stale: true };
         const recoveryKey = `${songKey}#${start}`;
         const pendingRecovery = onlinePlaybackRecoveryRef.current.get(recoveryKey);
         if (pendingRecovery) {
@@ -150,11 +157,8 @@ export const createOnlineRecoveryController = ({
 
             try {
                 // 复用取源层现有的有限退避；暂停只取消起播，切歌或同曲重新点播才取消旧请求的重试。
-                const audioResult = await loadOnlineSongAudio(song, audioQuality, null, {
-                    bypassMediaCache,
-                    retry: { isCurrent: () => askedSongKeyRef.current === songKey && startOfAskedSong() === start && Boolean(audioRef.current) },
-                });
-                if (askedSongKeyRef.current !== songKey || startOfAskedSong() !== start || !audioRef.current) {
+                const audioResult = await loadOnlineSongAudio(song, audioQuality, null, { bypassMediaCache, retry: { isCurrent } });
+                if (!isCurrent()) {
                     if (audioResult.kind === 'ok' && audioResult.blobUrl) {
                         URL.revokeObjectURL(audioResult.blobUrl);
                     }
@@ -194,33 +198,37 @@ export const createOnlineRecoveryController = ({
                     );
                 }
 
-                pendingResumeTimeRef.current = Math.max(0, resumeAt ?? audioRef.current.currentTime ?? 0);
+                pendingResumeTimeRef.current = Math.max(0, resumeAt ?? audioElement.currentTime ?? 0);
                 // A fresh address must not undo a pause pressed while it was asked for.
                 shouldAutoPlayRef.current = autoplay && (shouldAutoplay?.() ?? true);
                 currentOnlineAudioUrlFetchedAtRef.current = audioResult.fetchedAt;
-                const sameSource = audioResult.audioSrc === (audioRef.current.currentSrc || audioSrc);
+                const sameSource = audioResult.audioSrc === (audioElement.currentSrc || audioSrc);
+                if (!sameSource) prepareNativeRecoveryPosition(audioElement, audioResult.audioSrc, pendingResumeTimeRef.current);
+                // 换 CDN 仍属本次刷新。缓存副本若解码失败，须保留一次绕开缓存请求平台的机会。
+                if (/^https?:/i.test(audioResult.audioSrc)) {
+                    lastAudioRecoverySourceRef.current = getOnlineRecoveryKey(audioResult.audioSrc);
+                }
+                console.info('[Playback] 已重新取得在线音源', { sameSource, autoplay: shouldAutoPlayRef.current });
                 setAudioSrc(audioResult.audioSrc);
                 // 同值不会触发切源effect，必须通过现有媒体契约实际重载，metadata仍消费原位置。
                 if (sameSource) {
-                    const reloadingAudio = audioRef.current;
-                    reloadingAudio.load();
+                    audioElement.load();
                     if (shouldAutoPlayRef.current) {
                         shouldAutoPlayRef.current = false;
                         try {
-                            await reloadingAudio.play();
+                            await audioElement.play();
                         } catch (error) {
                             // 暂停或切歌取消了旧起播，不能把这次主动取消重新报为播放失败。
                             if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
                         }
                     }
-                    if (askedSongKeyRef.current !== songKey || startOfAskedSong() !== start || audioRef.current !== reloadingAudio) {
-                        return { recovered: false, stale: true };
-                    }
+                    if (!isCurrent()) return { recovered: false, stale: true };
                     // 原生play可能正常返回错误状态；新的真实错误不能被当前恢复任务吞成成功。
-                    if (reloadingAudio.error) return { recovered: false };
+                    if (audioElement.error) return { recovered: false };
                 }
                 return { recovered: true };
             } catch (error) {
+                if (!isCurrent()) return { recovered: false, stale: true };
                 console.error('[App] Failed to recover online playback source', { stage: 'recovery' });
                 const providerId = getOnlineProviderIdForSong(song) ?? undefined;
                 return { recovered: false, failure: onlineFailureOf({ operation: 'audio', providerId }, { error }) };

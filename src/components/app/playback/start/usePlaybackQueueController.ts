@@ -860,6 +860,8 @@ export function usePlaybackQueueController({
 
         const cachedCoverUrl = await getCachedSongCoverUrl(song);
         if (askedSongKeyRef.current !== songKey || startOfAskedSong() !== askedStart) {
+            // 迟到的缓存封面没有交给播放状态，仍由本次读取负责释放。
+            if (cachedCoverUrl?.startsWith('blob:')) URL.revokeObjectURL(cachedCoverUrl);
             giveBackUnusedCopy();
             return;
         }

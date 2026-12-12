@@ -40,6 +40,8 @@ const env = vi.hoisted(() => ({
     reached: (_wait: string) => {},
     /** The cover of a local file as the cover cache has it. */
     cachedLocalCover: null as string | null,
+    fetchedCover: null as string | null,
+    rememberedCover: null as string | null,
     /** The engine the HiFi service picks for a local or Navidrome song. */
     route: 'web' as 'web' | 'hifi',
     /** The songs the HiFi service was asked to route, as `<kind> <song key>`. */
@@ -88,7 +90,7 @@ vi.mock('@/services/db', () => ({
 }));
 vi.mock('@/services/coverCache', () => ({
     getCachedCoverUrl: async () => { env.reached('cover cache'); return env.cachedLocalCover; },
-    loadCachedOrFetchCover: async () => { env.reached('cover fetch'); return null; },
+    loadCachedOrFetchCover: async () => { env.reached('cover fetch'); return env.fetchedCover; },
 }));
 vi.mock('@/services/localMusicService', () => ({
     getAudioFromLocalSong: async (song: { id: string }) => {
@@ -140,7 +142,7 @@ vi.mock('@/services/onlineMusic/omni', () => ({
     },
 }));
 vi.mock('@/services/onlineMusic/resourceCache', () => ({
-    getCachedSongCoverUrl: async () => { env.reached('remembered cover'); return null; },
+    getCachedSongCoverUrl: async () => { env.reached('remembered cover'); return env.rememberedCover; },
     getSongCacheWithLegacyMigration: async () => { env.reached('cached lyrics'); return env.cachedLyrics; },
 }));
 vi.mock('@/services/onlineMusic/songMetadata', () => ({ getSongCoverUrl: () => null }));
@@ -202,6 +204,8 @@ beforeEach(() => {
     env.cachedLyrics = null;
     env.reached = () => {};
     env.cachedLocalCover = null;
+    env.fetchedCover = null;
+    env.rememberedCover = null;
     useAudioSettingsStore.setState({ autoPlayOnLaunch: false });
     vi.mocked(prefetchNearbySongs).mockClear();
     clearPlaybackRepresentationsForTests();
@@ -926,10 +930,14 @@ describe('a restore that is overtaken', () => {
         // With lyrics or a cover in the cache the restore would write them right after that read.
         env.cachedLyrics = wait === 'cached lyrics' ? { lines: [{ fullText: 'la', startTime: 0, endTime: 1, words: [] }] } : null;
         env.cachedLocalCover = wait === 'cover cache' ? 'blob:cached-cover' : null;
+        env.fetchedCover = wait === 'cover fetch' ? 'blob:fetched-cover' : null;
+        env.rememberedCover = wait === 'remembered cover' ? 'blob:remembered-cover' : null;
 
         const { restored, persistLastPlaybackCache, wrote } = await overtakenDuring(structuredClone(song) as SongResult, wait);
 
-        expect(wrote).toEqual([]);
+        // 中途切歌不能再写入任何状态，但读取刚生成的封面地址必须归还。
+        const lateCover = env.cachedLocalCover ?? env.fetchedCover ?? env.rememberedCover;
+        expect(wrote).toEqual(lateCover ? [`revoke ${lateCover}`] : []);
         expect(restored).toBe('stale');
         expect(persistLastPlaybackCache).not.toHaveBeenCalled();
     });
