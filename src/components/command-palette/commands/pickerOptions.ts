@@ -82,7 +82,7 @@ const buildOptions = (kind: 'visualizer' | 'background', context: CommandPalette
         })
 );
 
-const toCommand = (option: PickerOption, kind: 'visualizer' | 'background'): CommandPaletteCommand => ({
+const toCommand = (option: PickerOption, closeAfterExecute?: boolean): CommandPaletteCommand => ({
     id: option.id,
     group: 'visualizer',
     title: option.label,
@@ -90,6 +90,7 @@ const toCommand = (option: PickerOption, kind: 'visualizer' | 'background'): Com
     textSource: 'runtime',
     description: option.description,
     keywords: [option.mode],
+    closeAfterExecute,
     execute: (_input, context) => {
         option.apply(option.mode, context);
         return true;
@@ -104,6 +105,7 @@ export const buildPickerMatches = (
     query: string,
 ): CommandPaletteMatch[] => {
     const normalizedQuery = normalize(query);
+    const closeAfterExecute = kind === 'visualizer' ? !context.visualizer.visualizerPickerKeepOpen : undefined;
     return buildOptions(kind, context)
         .map((option, index) => {
             const haystacks = [normalize(option.label), normalize(option.mode)];
@@ -117,5 +119,5 @@ export const buildPickerMatches = (
             return best === undefined ? null : { option, score: 100 - best };
         })
         .filter((entry): entry is { option: PickerOption; score: number } => entry !== null)
-        .map(entry => ({ command: toCommand(entry.option, kind), score: entry.score, input: '' }));
+        .map(entry => ({ command: toCommand(entry.option, closeAfterExecute), score: entry.score, input: '' }));
 };

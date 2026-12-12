@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { MotionValue } from 'framer-motion';
 import { applyOnlineAudioSourceMetadata, loadOnlineSongLyrics } from '../../../../services/onlinePlayback';
 import { askPlayedSong, isSongUnavailable } from '../../../../services/onlineMusic/songAvailability';
 import { getSongResourceCacheKey } from '../../../../services/onlineMusic/resourceKeys';
 import { getPersonalFmSelection } from '../../../../stores/usePersonalFmModeStore';
+import { isSamePersonalFmSelection, toPersonalFmRequestOptions } from '../../../../services/onlineMusic/fmModes';
 import { omni } from '../../../../services/onlineMusic/omni';
 import { getCachedSongCoverUrl, hasCachedSongAudio } from '../../../../services/onlineMusic/resourceCache';
 import { getPrefetchedData, invalidateAndRefetch, prefetchNearbySongs, refreshPrefetchAfterQueueEdit } from '../../../../services/prefetchService';
@@ -13,7 +14,7 @@ import { retireBlobUrl } from '../../../../services/playbackBlobUrls';
 import type { ThemeCacheSongKey } from '../../../../services/themeCache';
 import { loadOnlineLyricsState } from '../../../../utils/onlineLyricsState';
 import { PlayerState } from '../../../../types';
-import type { LocalSong, QueueAddBehavior, SongResult, StatusMessage, UnifiedSong } from '../../../../types';
+import type { LocalPlaylist, LocalSong, QueueAddBehavior, SongResult, StatusMessage, UnifiedSong } from '../../../../types';
 import type { AudioQualityPreference, MediaId } from '../../../../types/onlineMusic';
 import type { NextTrackOptions, PlaybackNavigationOptions, UnavailableReplacementRequest } from '../../../../types/appPlayback';
 import type { NavidromeSong } from '../../../../types/navidrome';
@@ -28,7 +29,7 @@ import {
     resolveNavidromePlaybackCarrier,
     samePlaybackKeySequence,
 } from '../../../../utils/appPlaybackGuards';
-import { isQueueSongPlayable } from '../playableSong';
+import { enabledPlaybackQueue, isPlaybackSourceEnabled, isQueueSongPlayable } from '../playableSong';
 import {
     canShuffleQueue,
     fmNeedsTopUpAt,
@@ -44,7 +45,8 @@ import { freshFmSongs } from '../../../../utils/fmQueue';
 import { applyQueueAddBehavior } from '../../../../utils/queueAddBehavior';
 import { moveQueueItem } from '../../../../utils/queueReorder';
 import type { LocalLibraryDisplayCatalog } from '../../../../services/playbackAdapters';
-import type { SearchReturnView, SearchSource } from '../../../../stores/useSearchNavigationStore';
+import { createLocalSearchCollectionsReader } from '../../search/localSearchCollections';
+import type { SearchExecutorDeps, SearchKind, SearchReturnView, SearchSource } from '../../../../stores/useSearchNavigationStore';
 import { dispatchSearchTrackAction } from '../../search/searchTrackActions';
 import { playbackFade } from '../../../../services/playbackFade';
 import { getProviderSongMetadata } from '../../../../services/onlineMusic/songMetadata';
@@ -59,6 +61,7 @@ import { useTranslation } from 'react-i18next';
 import { currentTime } from '../../../../stores/motionSignals';
 import { setIsPanelOpen, setPanelTab } from '../../../../stores/useAppViewStore';
 import { useAudioSettingsStore } from '../../../../stores/useAudioSettingsStore';
+import { useOnlineProviderAccountStore } from '../../../../stores/useOnlineProviderAccountStore';
 import { useSearchNavigationStore } from '../../../../stores/useSearchNavigationStore';
 import { useStableActionSurface } from '../../../../hooks/useStableCallbacks';
 import { wholeQueueWritesSoFar } from '../../../../services/wholeQueueWrites';
@@ -73,27 +76,19 @@ type SearchDeps = {
     submitSearch: (args: {
         query: string;
         sourceTab: SearchSource;
-        deps: {
-            localSongs: LocalSong[];
-            localLibraryCatalog?: LocalLibraryDisplayCatalog;
-            t: (key: string, fallback?: string) => string;
-        };
+        kind?: SearchKind;
+        deps: SearchExecutorDeps;
         returnView?: SearchReturnView;
     }) => Promise<boolean>;
-    loadMoreSearchResults: (args: {
-        deps: {
-            localSongs: LocalSong[];
-            localLibraryCatalog?: LocalLibraryDisplayCatalog;
-            t: (key: string, fallback?: string) => string;
-        };
-    }) => Promise<void>;
+    loadMoreSearchResults: (args: { deps: SearchExecutorDeps }) => Promise<void>;
 };
 
 type UsePlaybackQueueControllerParams = {
 
     shouldNavigateToPlayerOnTrackChange: boolean;
     localSongs: LocalSong[];
-    localLibraryCatalog: LocalLibraryDisplayCatalog;
+    localPlaylists: LocalPlaylist[];
+    localLibraryCatalog: LocalLibraryDisplayCatalog & { ready?: boolean };
     userId?: MediaId;
     setLyrics: (nextLyrics: any) => void;
     setIsLyricsLoading: SetState<boolean>;
@@ -184,6 +179,7 @@ export function usePlaybackQueueController({
 
     shouldNavigateToPlayerOnTrackChange,
     localSongs,
+    localPlaylists,
     localLibraryCatalog,
     userId,
     setLyrics,
@@ -232,6 +228,18 @@ export function usePlaybackQueueController({
 
     const [pendingUnavailableReplacement, setPendingUnavailableReplacement] = useState<UnavailableReplacementRequest | null>(null);
 
+    // 同步更新运行队列，让原生播放器立即撤掉旧预备项和在途地址，当前音频继续播放。
+    useEffect(() => useOnlineProviderAccountStore.subscribe((state, previous) => {
+        if (state.disabledProviders === previous.disabledProviders) return;
+        const { currentSong, playQueue } = usePlaybackStore.getState();
+        const nextQueue = enabledPlaybackQueue(playQueue);
+        if (nextQueue === playQueue) return;
+        setPlayQueue(nextQueue);
+        refreshPrefetchAfterQueueEdit(currentSong, playQueue, nextQueue, audioQuality, userId);
+        void persistLastPlaybackCache(currentSong, nextQueue);
+        console.info('[PlaybackQueue] 已跳过停用音源的曲目', { removed: playQueue.length - nextQueue.length });
+    }), [audioQuality, persistLastPlaybackCache, userId]);
+
     const appendOnlineSongsToMainQueue = useCallback((songs: SongResult[], options?: { suppressToast?: boolean }) => {
         // The queue, the song and the add setting as the stores hold them now, not as this render saw
         // them: adds made one after another before the next render (a mod's enqueue in a loop, an add
@@ -246,7 +254,7 @@ export function usePlaybackQueueController({
         const queueAnchorSong = live.currentSong;
         const existingQueue = live.playQueue;
         const baseQueue = existingQueue.length > 0 ? existingQueue : (queueAnchorSong ? [queueAnchorSong] : []);
-        const queueableSongs = songs.filter(song => !isSongUnavailable(song));
+        const queueableSongs = songs.filter(song => isPlaybackSourceEnabled(song) && !isSongUnavailable(song));
         const { nextQueue, affectedSongs, changed } = applyQueueAddBehavior({
             queue: baseQueue,
             songs: queueableSongs,
@@ -412,6 +420,10 @@ export function usePlaybackQueueController({
         isFmCall: boolean = false,
         options: PlaybackNavigationOptions = {}
     ) => {
+        if (requestedSong && !isPlaybackSourceEnabled(requestedSong)) {
+            setStatusMsg({ type: 'info', text: t('car.sourceOff') });
+            return;
+        }
         // 新的点播请求使仍在等待平台转换或音源的旧请求失效。
         const playSongCallId = ++playSongCallIdRef.current;
         // A route that empties the player while this play waits drops it too (`dropPlaysInFlight`).
@@ -446,7 +458,8 @@ export function usePlaybackQueueController({
         // the blend's advance plays what it readied.
         const playedAs = askPlayedSong(allowedSong);
         const playedSong = playedAs ? await playedAs : null;
-        if (playSongCallIdRef.current !== playSongCallId || playsDroppedSoFar() !== droppedAtStart) {
+        if (playSongCallIdRef.current !== playSongCallId || playsDroppedSoFar() !== droppedAtStart
+            || !isPlaybackSourceEnabled(allowedSong)) {
             return;
         }
         if (playedSong) {
@@ -721,6 +734,14 @@ export function usePlaybackQueueController({
             return;
         }
 
+        // 停用可能发生在读缓存、取源或读歌词期间。迟到的结果不能换掉仍在播放的歌。
+        const canContinueOnlinePlay = () => {
+            if (!isLatestPlaybackRequest()) return false;
+            if (isPlaybackSourceEnabled(song)) return true;
+            restoreFmModeIfNotLanded();
+            setStatusMsg({ type: 'info', text: t('car.sourceOff') });
+            return false;
+        };
         prefetched = getPrefetchedData(song, audioQuality);
 
         const hasImmediatePrefetchedAudio = Boolean(
@@ -731,7 +752,7 @@ export function usePlaybackQueueController({
             ? null
             : await hasCachedSongAudio(song);
 
-        if (!isLatestPlaybackRequest()) {
+        if (!canContinueOnlinePlay()) {
             return;
         }
 
@@ -744,7 +765,7 @@ export function usePlaybackQueueController({
             // wanted, and says so.
             preloadedOnlineAudioResult = await loadOnlineSongAudio(song, audioQuality, prefetched, {
                 retry: {
-                    isCurrent: isLatestPlaybackRequest,
+                    isCurrent: () => isLatestPlaybackRequest() && isPlaybackSourceEnabled(song),
                     onRetrying: shown => {
                         if (isLatestPlaybackRequest()) {
                             setStatusMsg({ type: 'info', text: t('status.songRetrying'), ...(shown.providerId ? { providerId: shown.providerId } : {}) });
@@ -752,7 +773,7 @@ export function usePlaybackQueueController({
                     },
                 },
             });
-            if (!isLatestPlaybackRequest()) {
+            if (!canContinueOnlinePlay()) {
                 giveBackUnusedCopy();
                 return;
             }
@@ -764,7 +785,7 @@ export function usePlaybackQueueController({
                 return;
             }
         } catch (error) {
-            if (!isLatestPlaybackRequest()) {
+            if (!canContinueOnlinePlay()) {
                 return;
             }
             console.error('[App] Failed to fetch song URL:', error);
@@ -776,14 +797,13 @@ export function usePlaybackQueueController({
         const resolvedSong = preloadedOnlineAudioResult?.kind === 'ok'
             ? applyOnlineAudioSourceMetadata(song, preloadedOnlineAudioResult.replayGain)
             : song;
-        const resolvedQueue = replacePlaybackSongInQueue(newQueue, resolvedSong);
         askForSong(song);
         // Which start of the song this is: a newer play of this same song asks again under the same key.
         const askedStart = startOfAskedSong();
 
         const onlineLyricsState = await loadOnlineLyricsState(song);
         // Overtaken during that wait: nothing of this song is shown, and the queue stays as it is.
-        if (!isLatestPlaybackRequest()) {
+        if (!canContinueOnlinePlay()) {
             // The play that overtook this one may end without asking for a song of its own.
             withdrawAsk(song);
             giveBackUnusedCopy();
@@ -818,6 +838,7 @@ export function usePlaybackQueueController({
 
         // A whole-queue write came while this play waited: the new queue stays, with this song swapped in
         // where it holds it and left as it is where it does not.
+        const resolvedQueue = replacePlaybackSongInQueue(enabledPlaybackQueue(newQueue), resolvedSong);
         let landedQueue = resolvedQueue;
         if (queueRewritten()) {
             const live = usePlaybackStore.getState().playQueue;
@@ -953,7 +974,7 @@ export function usePlaybackQueueController({
     ]);
 
     const playOnlineQueueFromStart = useCallback((songs: SongResult[]) => {
-        const retainedSongs = getPlayableOnlineQueue(songs);
+        const retainedSongs = enabledPlaybackQueue(songs);
         const firstPlayableSong = retainedSongs.find(isQueueSongPlayable);
         if (!firstPlayableSong) {
             setStatusMsg({ type: 'error', text: t('status.noPlayableSongs') });
@@ -961,7 +982,7 @@ export function usePlaybackQueueController({
         }
 
         void playSong(firstPlayableSong, retainedSongs, false);
-    }, [getPlayableOnlineQueue, playSong, setStatusMsg, t]);
+    }, [playSong, setStatusMsg, t]);
 
     const handleQueueAddAndPlay = useCallback((song: SongResult) => {
         const existingIndex = queueIndexOf(playQueue, song);
@@ -974,52 +995,28 @@ export function usePlaybackQueueController({
         void playSong(song, nextQueue, false);
     }, [playQueue, playSong]);
 
-    const handleSearchOverlaySubmit = useCallback(async (requestedSource?: SearchSource) => {
+    const searchExecutorDeps = useMemo<SearchExecutorDeps>(() => ({
+        localSongs, localLibraryCatalog, t: (key, fallback) => t(key, fallback ?? ''),
+        readLocalCollections: createLocalSearchCollectionsReader(localSongs, localPlaylists, localLibraryCatalog, t),
+    }), [localLibraryCatalog, localPlaylists, localSongs, t]);
+
+    const handleSearchOverlaySubmit = useCallback(async (requestedSource?: SearchSource, kind?: SearchKind) => {
         const trimmedQuery = searchQuery.trim();
-        if (!trimmedQuery) {
-            return;
-        }
+        if (!trimmedQuery) return;
         const sourceTab = requestedSource ?? searchSourceTab;
-
         const didSearch = await searchDeps.submitSearch({
-            query: trimmedQuery,
-            sourceTab,
-            deps: {
-                localSongs,
-                localLibraryCatalog,
-                t: (key, fallback) => t(key, fallback ?? ''),
-            },
-            returnView: searchReturnView,
+            query: trimmedQuery, sourceTab, kind, deps: searchExecutorDeps, returnView: searchReturnView,
         });
-
         if (didSearch) {
             navigateToSearch({
-                query: trimmedQuery,
-                sourceTab,
-                replace: Boolean(window.history.state?.search),
-                returnView: searchReturnView,
+                query: trimmedQuery, sourceTab, replace: Boolean(window.history.state?.search), returnView: searchReturnView,
             });
         }
-    }, [
-        localLibraryCatalog,
-        localSongs,
-        navigateToSearch,
-        searchDeps,
-        searchQuery,
-        searchReturnView,
-        searchSourceTab,
-        t,
-    ]);
+    }, [navigateToSearch, searchDeps, searchExecutorDeps, searchQuery, searchReturnView, searchSourceTab]);
 
     const handleSearchLoadMore = useCallback(async () => {
-        await searchDeps.loadMoreSearchResults({
-            deps: {
-                localSongs,
-                localLibraryCatalog,
-                t: (key, fallback) => t(key, fallback ?? ''),
-            },
-        });
-    }, [localLibraryCatalog, localSongs, searchDeps, t]);
+        await searchDeps.loadMoreSearchResults({ deps: searchExecutorDeps });
+    }, [searchDeps, searchExecutorDeps]);
 
     const handleSearchResultPlay = useCallback((track: UnifiedSong) => {
         if (!isSongUnavailable(track)) {
@@ -1083,6 +1080,8 @@ export function usePlaybackQueueController({
     ]);
 
     const handleNextTrack = useCallback(async (options?: NextTrackOptions) => {
+        // 停用后界面可能还未重新渲染，方向盘切歌应直接按最新队列定位。
+        const playQueue = enabledPlaybackQueue(usePlaybackStore.getState().playQueue);
         // The FM top-up below waits for the radio: a whole-queue write during that wait has ended FM.
         const queueWritesAtStart = wholeQueueWritesSoFar();
 
@@ -1119,7 +1118,8 @@ export function usePlaybackQueueController({
             // over without playSong, and ends FM as it does.
             const playCallAtStart = playSongCallIdRef.current;
             try {
-                batch = await omni.getPersonalFm();
+                // 附加电台要沿用本次所选的模式，不能续成默认的私人 FM。
+                batch = selection.station ? await omni.getPersonalFm(toPersonalFmRequestOptions(selection)) : await omni.getPersonalFm();
             } catch (error) {
                 console.error('Failed to fetch FM tracks', error);
             }
@@ -1138,7 +1138,7 @@ export function usePlaybackQueueController({
             // FM stays on air, and those are steps on through, not reasons to stop at the end of this song.
             if (playSongCallIdRef.current !== playCallAtStart || !live.isFmMode
                 || (currentSong && !isSamePlaybackSong(live.currentSong, currentSong))
-                || selection.mode !== selectedNow.mode || selection.scene !== selectedNow.scene) return;
+                || !isSamePersonalFmSelection(selection, selectedNow)) return;
             // The queue as the store holds it now, with whatever was added or edited during the wait: this
             // render's may already be an older copy of it.
             const base = live.playQueue;
@@ -1172,9 +1172,10 @@ export function usePlaybackQueueController({
         } else if (options?.allowStopOnMissing) {
             stopAtQueueEnd();
         }
-    }, [audioRef, currentSong, isFmMode, loopMode, playQueue, playSong, setPlayQueue, setPlayerState, shouldNavigateToPlayerOnTrackChange]);
+    }, [audioRef, currentSong, isFmMode, loopMode, playSong, setPlayQueue, setPlayerState, shouldNavigateToPlayerOnTrackChange]);
 
     const handlePrevTrack = useCallback(() => {
+        const playQueue = enabledPlaybackQueue(usePlaybackStore.getState().playQueue);
         if (!currentSong || playQueue.length === 0) return;
 
         const currentIndex = queueIndexOf(playQueue, currentSong);
@@ -1186,7 +1187,7 @@ export function usePlaybackQueueController({
                 shouldNavigateToPlayer: shouldNavigateToPlayerOnTrackChange,
             });
         }
-    }, [currentSong, isFmMode, loopMode, playQueue, playSong, shouldNavigateToPlayerOnTrackChange]);
+    }, [currentSong, isFmMode, loopMode, playSong, shouldNavigateToPlayerOnTrackChange]);
 
     // A failure's buttons may be pressed long after: they call the newest handleNextTrack / playSong, with
     // the queue of that moment. The failures of playSong use it too; their closures read `.current` only

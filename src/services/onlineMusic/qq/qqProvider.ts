@@ -7,6 +7,8 @@ import type {
     ProviderLikedSongIds,
     ProviderLyricsResult,
     ProviderPage,
+    ProviderSongAvailability,
+    ProviderSongReplacement,
     ProviderUser,
     LoginDiagnosticLine,
     LoginMethod,
@@ -27,8 +29,8 @@ import { canRunLoginSelfCheck, runLoginSelfCheck } from '../loginSelfCheck';
 import { diagnosticLine, formatDiagnosticClock } from '../login/loginDiagnosticReport';
 import { collectQqLoginDiagnostics } from './qqLoginDiagnostics';
 import { getQqSongDetailById, getQqSongDetails, QQ_SONG_DETAILS_PER_REQUEST, requestQqSongDetail } from './qqSongDetail';
-import { qqRecommendations } from './qqRecommendations';
-import { resetQqSearchFallbackMemory, searchQqSongs } from './qqSearch';
+import { qqRecommendations, resetQqPersonalFmPage } from './qqRecommendations';
+import { resetQqSearchFallbackMemory, searchQqCollections, searchQqSongs } from './qqSearch';
 import { getQqSubscriptionStatus, qqMutations } from './qqMutations';
 import { describeQqLoginFailure, qqAccountHintNote, qqCheckFailure, qqHintFailure } from './qqLoginFailure';
 import { describeQqFailure } from './qqFailure';
@@ -181,6 +183,7 @@ export const resetQqProviderRuntimeCache = (): void => {
     resetQqVipMemory();
     resetQqSessionRefresh();
     resetQqSearchFallbackMemory();
+    resetQqPersonalFmPage();
 };
 
 /**
@@ -345,9 +348,7 @@ const hasQqCatalogRefs = (song: UnifiedSong): boolean => Boolean(
     && song.artists.every(artist => Boolean(artist.catalogRef)),
 );
 
-// 搜索复用的是 `utils/lyrics` 里那条 `u.y.qq.com` 歌词搜索，它只把数字 `album.id` /
-// `singer.id` 带出来，albummid 与 singermid 在那一层就被丢掉了。点专辑 / 歌手时补一次
-// `/getSongInfo` 取回 mid —— 与 kugou 补 KRM 元数据是同一套契约，只在真的要导航时才发请求。
+// 旧搜索缓存可能只有数字 album.id / singer.id。只在导航到专辑或歌手时才用 /getSongInfo 补齐 mid。
 export const resolveQqSongCatalogRefs = async (song: UnifiedSong): Promise<UnifiedSong> => {
     if (hasQqCatalogRefs(song)) return song;
 
@@ -370,6 +371,36 @@ export const resolveQqSongCatalogRefs = async (song: UnifiedSong): Promise<Unifi
             coverUrl: song.album.coverUrl || detail.album.coverUrl,
         },
     };
+};
+
+// 列表会逐行读取可用性。只有条目本身标注下架才会在播放前提示，运行时失败不回写。
+const QQ_TAKEN_DOWN = Object.freeze({ state: 'unavailable', reason: 'taken-down' } as const);
+const QQ_AVAILABILITY_UNKNOWN = Object.freeze({ state: 'unknown' } as const);
+const getQqSongAvailability = ({ sourceRef }: SongResult): ProviderSongAvailability => (
+    sourceRef?.kind === 'online' && sourceRef.providerId === 'qq' && sourceRef.providerData?.takenDown === true
+        ? QQ_TAKEN_DOWN : QQ_AVAILABILITY_UNKNOWN
+);
+
+/** 后端已按当前会话验证候选，交给现有弹窗选择。选中后仍用候选自己的 mid 按正常流程取链接。 */
+const getQqSongReplacement = async (song: SongResult): Promise<ProviderSongReplacement | null> => {
+    const mid = getQqSongMid(song);
+    if (!/^[A-Za-z0-9]{1,64}$/.test(mid) || !hasUsableQqSession()) return null;
+    let response: { song?: unknown; label?: unknown; reason?: unknown };
+    try {
+        response = await requestQq('song_replacement', { mid });
+    } catch (error) {
+        if (error instanceof OnlineProviderError && error.code === 'unsupported') return null;
+        throw error;
+    }
+    if (!response?.song || typeof response.song !== 'object') {
+        console.info('[QQProvider] replacement:none', { reason: typeof response?.reason === 'string' ? response.reason : undefined });
+        return null;
+    }
+    const found = normalizeQqSong(response.song);
+    if (!found.qqMid || found.qqMid === mid || getQqSongAvailability(found).state === 'unavailable') return null;
+    const label = typeof response.label === 'string' ? response.label.trim() : '';
+    console.info('[QQProvider] replacement:found', { labeled: Boolean(label) });
+    return { song: found, ...(label ? { label } : {}) };
 };
 
 // 3.3.0 起拿不到链接的条目带 `restriction`：`codes` 是条目里的安全整数（含义未确认，只进诊断），
@@ -444,10 +475,9 @@ const getAudioSource = async (song: SongResult, quality: AudioQualityPreference)
             });
             const playUrl = response?.data?.playUrl;
             const playUrlMap = playUrl && typeof playUrl === 'object' ? playUrl : {};
-            const direct = playUrlMap[songmid];
-            const fallback = Object.values(playUrlMap)[0] as any;
-            const entry = direct ?? fallback;
-            const url = toSafePlaybackUrl(String(direct?.url || fallback?.url || ''));
+            // 3.3.7 起后端总会给请求的 mid。即使这一项为空，也不能取回包里另一首的地址。
+            const entry = playUrlMap[songmid];
+            const url = toSafePlaybackUrl(String(entry?.url || ''));
             if (url) {
                 return {
                     url,
@@ -565,9 +595,10 @@ const getLoginStatus = async (): Promise<ProviderUser | null> => {
             console.info('[QQProvider] login-status:anonymous');
             return signedOutUnlessStoreUnreadable();
         }
+        // 续期只需确认登录有效。会员信息和扫码通道都可能响应缓慢，不能让它们阻塞临近到期的会话。
+        keepQqSessionFresh();
         const user = await withQqVipType(normalizeQqUser(profile));
-        // 登录还在：会话要在到期前续（qqSessionRefresh.ts）；续期的请求排在通道探测之后。
-        void refreshDeclaredChannels().then(keepQqSessionFresh);
+        void refreshDeclaredChannels();
         // The acceptance test account returned a profile without a display name, so the profile itself is the signal.
         noteLoginStatusCheck(diagnosticLine`signed in (user id ${user.id ? 'present' : 'missing'}, nickname ${user.nickname ? 'present' : 'missing'})`);
         console.info('[QQProvider] login-status:profile', {
@@ -590,6 +621,7 @@ const getLoginStatus = async (): Promise<ProviderUser | null> => {
 // The request takes the session as it is when it is made (`requestQq`); the session leaves the
 // page at once, before the first wait and whatever the backend answers.
 const logout = async (): Promise<void> => {
+    resetQqPersonalFmPage();
     stopQqSessionRefresh();
     const told = hasQqSession()
         ? requestQq('logout').catch(error => {
@@ -800,6 +832,7 @@ const checkLogin = async (key: string): Promise<LoginState> => {
         return { state: 'scanned' };
     }
     if (code === 803) {
+        resetQqPersonalFmPage();
         // Idempotent with the transport, which already stored the opaque session string on this response.
         if (typeof response?.cookie === 'string' && response.cookie) {
             writeProviderSessionValue('qq', 'cookie', response.cookie);
@@ -1099,6 +1132,7 @@ export const qqProvider: OnlineMusicProvider = {
         artists: true,
         // 推荐、歌单增删与收藏歌单是 qq-music-api 3.3.0 的路由，红心与收藏专辑是 3.3.1 的。
         recommendations: true,
+        historyRecommendations: true,
         mutations: true,
         playlistTrackMutations: true,
         playlistSubscription: true,
@@ -1123,8 +1157,16 @@ export const qqProvider: OnlineMusicProvider = {
         const songmid = String(song.qqMid || sourceRef?.providerData?.songMid || '').trim();
         return songmid ? `https://y.qq.com/n/ryqq/songDetail/${encodeURIComponent(songmid)}` : null;
     },
-    search: { searchSongs: searchQqSongs },
-    playback: { getSongDetail: getQqSongDetailById, getSongDetails: getQqSongDetails, songDetailsPerRequest: QQ_SONG_DETAILS_PER_REQUEST, getAudioSource },
+    search: {
+        searchSongs: searchQqSongs,
+        searchAlbums: (query, limit, offset) => searchQqCollections('album', query, limit, offset),
+        searchPlaylists: (query, limit, offset) => searchQqCollections('playlist', query, limit, offset),
+    },
+    playback: {
+        getSongDetail: getQqSongDetailById, getSongDetails: getQqSongDetails,
+        songDetailsPerRequest: QQ_SONG_DETAILS_PER_REQUEST, getAudioSource,
+        getAvailability: getQqSongAvailability, getReplacement: getQqSongReplacement,
+    },
     lyrics: { getLyrics },
     auth: {
         getLoginTexts: () => ({

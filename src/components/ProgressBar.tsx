@@ -8,6 +8,8 @@ import { getProgressFillStep, getProgressFillStepFraction } from './progressFill
 interface ProgressBarProps {
     currentTime: MotionValue<number>;
     duration: number;
+    /** 来源已标注的副歌起点，单位为音频播放秒。 */
+    chorusTime?: number | null;
     onSeek: (time: number) => void;
     onSeekStart?: () => void;
     onSeekEnd?: () => void;
@@ -29,6 +31,7 @@ const formatTime = (time: number) => {
 const ProgressBar: React.FC<ProgressBarProps> = ({
     currentTime,
     duration,
+    chorusTime = null,
     onSeek,
     onSeekStart,
     onSeekEnd,
@@ -47,6 +50,7 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
     const lastInputSecondRef = useRef<number | null>(null);
     const trackDeviceWidthRef = useRef(0);
     const lastFillStepRef = useRef<number | null>(null);
+    const chorusFraction = chorusTime !== null && duration > 0 ? chorusTime / duration : 0;
 
     // Keeps continuous progress on the compositor while coarse values update only when needed.
     const updateUI = useCallback((value: number, force = false, syncInput = true, bypassDrag = false) => {
@@ -187,6 +191,12 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
                         willChange: 'clip-path',
                     }}
                 />
+                {/* 两端各留 1%，刻度略高于轨道且不接收触摸，进度滑块继续独占整块命中区。 */}
+                {chorusFraction > 0.01 && chorusFraction < 0.99 && (
+                    <div data-chorus-marker="" aria-hidden="true"
+                        className="pointer-events-none absolute top-1/2 h-3.5 w-0.5 rounded-full bg-[var(--progress-fill)] opacity-75"
+                        style={{ left: `${(chorusFraction * 100).toFixed(3)}%`, transform: 'translate(-50%, -50%)' }} />
+                )}
                 <input
                     ref={inputRef}
                     type="range"

@@ -1,16 +1,19 @@
 import type { LocalSong } from '../../types';
 import { isBlob } from '../../utils/blobGuards';
+import { refreshLocalSongAlbumContextKey } from '../../utils/localLibraryNames';
 import { migrateLocalSongsRenderHints, migrateMatchedLyricsCarrierRenderHints } from '../../utils/lyrics/storageMigration';
 import { appDatabase } from '../appDatabase';
 
 // src/services/repositories/localSongRepository.ts
 // Stores sanitized local-song records while retaining the existing read-time lyric migrations.
 
+/** 重扫可能变更目录或专辑名，每次写入都按新标签重算索引。 */
 export const sanitizeLocalSongForStorage = (song: LocalSong): LocalSong => {
   const normalizedSong = migrateMatchedLyricsCarrierRenderHints(song).value ?? song;
   const { fileHandle, embeddedCover: _legacyCover, ...persistedSong } = normalizedSong as LocalSong & {
     embeddedCover?: unknown;
   };
+  refreshLocalSongAlbumContextKey(persistedSong);
   return persistedSong;
 };
 
@@ -51,9 +54,17 @@ const migrateStoredLocalSongs = (storedSongs: LocalSong[]): LocalSong[] => {
   return migration.value;
 };
 
-export const readLocalSongs = async (): Promise<LocalSong[]> => (
-  migrateStoredLocalSongs(await appDatabase.local_music.toArray())
-);
+/** 回退旧版再升级不会重新触发数据库迁移。利用完整读取的结果识别旧版新增或改名的歌曲，只修正这些键。 */
+export const readLocalSongs = async (): Promise<LocalSong[]> => {
+  const songs = await appDatabase.local_music.toArray();
+  const changedIds = songs.filter(refreshLocalSongAlbumContextKey).map(song => song.id);
+  if (changedIds.length) {
+    // 在写事务内按最新记录重算，避免覆盖读取后发生的编辑和封面迁移。
+    await appDatabase.local_music.where(':id').anyOf(changedIds).modify(refreshLocalSongAlbumContextKey);
+    console.info('[LocalLibrary] 已更新旧版写入的专辑索引', { count: changedIds.length });
+  }
+  return migrateStoredLocalSongs(songs);
+};
 
 // 按主键读一条记录，读时迁移与 readLocalSongs 一致；播放和匹配路径只关心一首歌时用它，不读整张表。
 export const readLocalSong = async (id: string): Promise<LocalSong | undefined> => {

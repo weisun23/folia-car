@@ -8,6 +8,8 @@ import type { CommandPaletteSurface } from './types';
 // matches the layout and no arrow handling is overridden here.
 
 const createPickerSurface = (kind: 'visualizer' | 'background'): CommandPaletteSurface => ({
+    // 切换效果就显示在面板后，保留正在播放的歌词和背景细节。
+    backdrop: 'clear',
     load: () => import('./PickerSurfaceView'),
     useLiveQuery: true,
     buildMatches: ({ context, query }) => buildPickerMatches(kind, context, query),
@@ -20,6 +22,10 @@ const createPickerSurface = (kind: 'visualizer' | 'background'): CommandPaletteS
         isDaylight,
         theme,
         isExecuting,
+        keepOpen: kind === 'visualizer' ? {
+            checked: context.visualizer.visualizerPickerKeepOpen,
+            onChange: context.visualizer.setVisualizerPickerKeepOpen,
+        } : null,
         currentMode: kind === 'visualizer'
             ? context.visualizer.visualizerMode
             : String(context.visualizer.visualizerBackgroundMode ?? DEFAULT_VISUALIZER_BACKGROUND_MODE),

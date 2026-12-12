@@ -4,6 +4,7 @@ import { formatSongName } from '../../../../utils/songNameFormatter';
 import type { GridItem } from '../shared/polaroidCardParts';
 import type { SongResult } from '../../../../types';
 import { formatEntryKey } from '../../../core/collection/collectionEntries';
+import i18n from '../../../../i18n/config';
 
 // src/library/suites/grid/collection/lazyGridItems.ts
 // 网格项的**惰性**塑形。抽出来是为了两件事：这一段的正确性很细（id 里的重复序号、增量缓存），
@@ -31,7 +32,8 @@ export const shapeGridItem = (
     ].filter(Boolean).join(' '),
     coverUrl: getSongCoverUrl(track),
     subtitle: String(index + 1).padStart(2, '0'),
-    description: track.artists?.map(artist => artist.name).join(', '),
+    description: track.listenCount === undefined ? track.artists?.map(artist => artist.name).join(', ')
+        : [i18n.t('home.listeningCount', { count: track.listenCount }), track.artists?.map(artist => artist.name).join(', ')].filter(Boolean).join(' · '),
     rawTrack: track,
     rawTrackIndex: index,
 });

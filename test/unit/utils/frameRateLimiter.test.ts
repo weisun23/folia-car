@@ -12,8 +12,8 @@ describe('frameRateLimiter', () => {
         expect(parseVisualizerFrameRate('90')).toBe(90);
         expect(parseVisualizerFrameRate('60')).toBe(60);
         expect(parseVisualizerFrameRate('30')).toBe(30);
+        expect(parseVisualizerFrameRate('24')).toBe(24);
         expect(parseVisualizerFrameRate('15')).toBe('off');
-        expect(parseVisualizerFrameRate('24')).toBe('off');
     });
 
     it('skips frames until the target interval has elapsed', () => {
@@ -30,6 +30,11 @@ describe('frameRateLimiter', () => {
         expect(shouldProcessFrameAtRate(1000, 0, 30)).toBe(true);
         expect(shouldProcessFrameAtRate(1016, 1000, 30)).toBe(false);
         expect(shouldProcessFrameAtRate(1033, 1000, 30)).toBe(true);
+    });
+
+    it('车机 24 FPS 上限会跳过尚未到达目标间隔的帧', () => {
+        expect(shouldProcessFrameAtRate(1033, 1000, 24)).toBe(false);
+        expect(shouldProcessFrameAtRate(1042, 1000, 24)).toBe(true);
     });
 
     it('flushes all queued callbacks together on allowed frames', () => {

@@ -1,4 +1,5 @@
 import { isLocalLibraryAutoScanSupported } from '../../../../../services/localLibraryAutoScan';
+import { isAndroidCar } from '../../../../../android/nativeBridge';
 import { option, type SettingsGroupDef } from '../../kit';
 
 // src/components/modal/settings/pages/storage/options.ts
@@ -10,6 +11,7 @@ export const CACHES: SettingsGroupDef = { id: 'cacheDetails', titleKey: 'options
 // Drawn only where the browser can watch a folder (FolderWatchGroup).
 export const WATCH: SettingsGroupDef = { id: 'localLibraryWatch', titleKey: 'options.localLibraryWatch', available: isLocalLibraryAutoScanSupported };
 export const BACKUP: SettingsGroupDef = { id: 'importExportTitle', titleKey: 'options.importExportTitle' };
+export const CAR_BACKUP: SettingsGroupDef = { id: 'carBackup', titleKey: 'options.carBackup', available: isAndroidCar };
 
 /** What the app keeps on disk, one row each, in the order they are drawn. */
 export const CACHE_ROWS = [
@@ -26,6 +28,9 @@ export const O = {
     cacheDirectory: option(MEDIA, 'cacheDirectory', 'options.cacheDirectory', { electronOnly: true }),
     cacheLimit: option(MEDIA, 'mediaCacheLimit', 'options.mediaCacheLimit', { electronOnly: true }),
     autoScan: option(WATCH, 'localLibraryAutoScan', 'options.localLibraryAutoScan'),
+    exportSettings: option(CAR_BACKUP, 'carExportSettings', 'options.carExportSettings'),
+    importSettings: option(CAR_BACKUP, 'carImportSettings', 'options.carImportSettings'),
+    resetSettings: option(CAR_BACKUP, 'carResetSettings', 'options.carResetSettings'),
     exportConfig: option(BACKUP, 'exportConfig', 'options.exportThemeLabel'),
     importConfig: option(BACKUP, 'importConfig', 'options.importBtn'),
 };

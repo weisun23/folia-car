@@ -59,6 +59,12 @@ export async function loadOnlineSongAudioSource(
     // means for this song's provider, or at an unknown one. A copy of another level is passed
     // over for a URL of the level asked for: the option decides what plays, cached or not.
     const providerId = getOnlineProviderIdForSong(song) ?? undefined;
+    // 停用优先于原生接管、媒体缓存和预取地址，不能走取源失败后的跨音质缓存回退。
+    if (providerId && useOnlineProviderAccountStore.getState().disabledProviders?.includes(providerId)) {
+        console.info('[OnlinePlayback] 已跳过停用音源', { providerId });
+        const failure = onlineFailureOf({ operation: 'audio', providerId }, { detail: { case: 'not-configured' } });
+        return { kind: 'unavailable', failure };
+    }
     const level = providerId ? omni.resolveAudioQuality(providerId, audioQuality) : undefined;
     if (isAndroidCar() && !options.bypassMediaCache && !isCachedSongAudioDistrusted(song)) {
         try {

@@ -76,7 +76,7 @@ export const resolveCollectionMutationBranches = (input: CollectionMutationBranc
     const canEditPlaylist = Boolean(
         canEditOwnedPlaylist
         || canEditProviderPlaylist
-        // 管理每日推荐就是逐首「不喜欢」：provider 没有 dislikeSong（QQ）时不给编辑，免得按钮点了必定失败。
+        // 管理今日推荐须支持逐首「不喜欢」，允许只移除且不补歌的平台（如 QQ）。
         || (isDailyRecommendationsCollection && !input.dailyDate && input.canDislikeCollectionSongs)
         || isLocalPlaylistCollection
         || isNavidromePlaylistCollection,

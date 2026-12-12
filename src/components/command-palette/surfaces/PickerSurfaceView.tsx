@@ -23,6 +23,9 @@ type PickerSurfaceViewProps = {
     isExecuting: boolean;
     theme: Theme;
     currentMode: string;
+    /** 背景选择器不提供连续选择。 */
+    keepOpen?: { checked: boolean; onChange: (enabled: boolean) => void } | null;
+    refocusInput?: () => void;
 };
 
 const HEADER = {
@@ -40,10 +43,16 @@ const PickerSurfaceView: React.FC<PickerSurfaceViewProps> = ({
     isExecuting,
     theme,
     currentMode,
+    keepOpen,
+    refocusInput,
 }) => {
     const { t } = useTranslation();
     const translate = (key: string, fallback?: string) => t(key, { defaultValue: fallback ?? key });
     const activeRowRef = useRef<HTMLButtonElement | null>(null);
+    // 触屏连选时不要弹出软键盘遮挡歌词。键鼠操作继续回到输入框筛选。
+    const restoreKeyboardFocus = () => {
+        if (!('ontouchstart' in window)) refocusInput?.();
+    };
 
     // Arrow keys move activeIndex through the shared match pipeline, so the list only has to keep
     // the highlighted row in view.
@@ -67,15 +76,27 @@ const PickerSurfaceView: React.FC<PickerSurfaceViewProps> = ({
 
     return (
         <div>
-            <div className="flex items-center gap-2 px-3 py-2 text-xs font-medium opacity-60">
-                <HeaderIcon size={14} />
-                <span>{translate(`commandPalette.commands.${header.commandId}.title`, header.title)}</span>
-                <span className="ml-auto min-w-0 truncate">
+            <div className="flex flex-wrap items-center gap-x-2 px-3 py-2 text-xs font-medium">
+                {!keepOpen && <HeaderIcon size={14} />}
+                {!keepOpen && <span>{translate(`commandPalette.commands.${header.commandId}.title`, header.title)}</span>}
+                <span className={`min-w-0 truncate opacity-70 ${keepOpen ? 'mr-auto' : 'ml-auto'}`}>
                     {t('commandPalette.pickerCurrent', {
                         defaultValue: 'Current: {{mode}}',
                         mode: getPickerModeLabel(kind, currentMode, translate),
                     })}
                 </span>
+                {keepOpen && (
+                    <label className="flex min-h-12 cursor-pointer items-center rounded-xl px-2 text-sm"
+                        title={t('ui.pickerKeepOpenHint')}>
+                        <input type="checkbox" checked={keepOpen.checked} disabled={isExecuting}
+                            className="mr-2 h-5 w-5 shrink-0 cursor-pointer" style={{ accentColor: theme.accentColor }}
+                            onChange={event => {
+                                keepOpen.onChange(event.currentTarget.checked);
+                                restoreKeyboardFocus();
+                            }} />
+                        {t('ui.pickerKeepOpen')}
+                    </label>
+                )}
             </div>
             {matches.map((match, index) => {
                 const isActive = index === activeIndex;
@@ -89,6 +110,7 @@ const PickerSurfaceView: React.FC<PickerSurfaceViewProps> = ({
                         data-picker-mode={mode}
                         data-picker-active={isActive ? 'true' : 'false'}
                         data-picker-selected={isSelected ? 'true' : 'false'}
+                        aria-pressed={isSelected}
                         disabled={isExecuting}
                         onMouseEnter={() => {
                             if (!isExecuting) {
@@ -98,7 +120,9 @@ const PickerSurfaceView: React.FC<PickerSurfaceViewProps> = ({
                         onClick={() => {
                             if (!isExecuting) {
                                 setActiveIndex(index);
-                                void executeMatch(index);
+                                void executeMatch(index).then(applied => {
+                                    if (applied && keepOpen?.checked) restoreKeyboardFocus();
+                                });
                             }
                         }}
                         className={`flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors disabled:pointer-events-none disabled:opacity-50 ${

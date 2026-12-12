@@ -3,7 +3,9 @@ import { isAndroidCar } from '../../../android/nativeBridge';
 import { List, type ListImperativeAPI } from 'react-window';
 import type { UnifiedSong } from '../../../types';
 import type { MediaId } from '../../../types/onlineMusic';
+import type { SearchCollection, SearchCollectionResult } from '../../../stores/useSearchNavigationStore';
 import SearchResultRow from './SearchResultRow';
+import SearchCollectionRow from './SearchCollectionRow';
 
 // src/components/app/search/SearchResultsList.tsx
 
@@ -12,6 +14,8 @@ const REACH_END_ROWS = 4;
 
 type SearchResultsListProps = {
     tracks: UnifiedSong[];
+    collections: SearchCollectionResult[] | null;
+    onOpenCollection: (collection: SearchCollection) => void;
     initialScrollTop: number;
     isDaylight: boolean;
     onScrollTopChange: (scrollTop: number) => void;
@@ -24,8 +28,11 @@ type SearchResultsListProps = {
 
 type RowProps = Omit<SearchResultsListProps, 'initialScrollTop' | 'onScrollTopChange' | 'onReachEnd'>;
 
-const Row = ({ index, style, tracks, ...props }: { index: number; style: React.CSSProperties } & RowProps) => (
-    <SearchResultRow track={tracks[index]} style={style} {...props} />
+const Row = ({ index, style, tracks, collections, onOpenCollection, ...props }: { index: number; style: React.CSSProperties } & RowProps) => (
+    collections ? (
+        <SearchCollectionRow collection={collections[index]} style={style} isDaylight={props.isDaylight}
+            onOpenArtist={props.onOpenArtist} onOpenCollection={onOpenCollection} />
+    ) : <SearchResultRow track={tracks[index]} style={style} {...props} />
 );
 
 const SearchResultsList: React.FC<SearchResultsListProps> = ({
@@ -34,7 +41,7 @@ const SearchResultsList: React.FC<SearchResultsListProps> = ({
     onReachEnd,
     ...rowProps
 }) => {
-    const rowCount = rowProps.tracks.length;
+    const rowCount = rowProps.collections?.length ?? rowProps.tracks.length;
     const latestScrollTopRef = useRef(initialScrollTop);
     const commitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const restoredRef = useRef(false);
@@ -61,7 +68,7 @@ const SearchResultsList: React.FC<SearchResultsListProps> = ({
         <List
             listRef={restoreScroll}
             rowCount={rowCount}
-            rowHeight={isAndroidCar() ? 128 : 76}
+            rowHeight={isAndroidCar() ? (rowProps.collections ? 88 : 128) : 76}
             rowComponent={Row as any}
             rowProps={rowProps}
             overscanCount={6}

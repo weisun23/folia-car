@@ -53,7 +53,7 @@ export type CollectionMutationOmni = {
     subscribe(collection: OmniCollection, subscribed: boolean): Promise<void>;
     likeSong(song: SongResult, liked: boolean): Promise<void>;
     updateCollectionTracks(collection: OmniCollection, operation: 'add' | 'del', tracks: SongResult[]): Promise<void>;
-    dislikeSong(song: SongResult): Promise<{ replacement?: SongResult; limitReached?: boolean }>;
+    dislikeSong(song: SongResult): Promise<{ replacement?: SongResult; limitReached?: boolean; removed?: boolean }>;
     getRecommendationHistoryDates(): Promise<string[]>;
     getRecommendationHistorySongs(date: string): Promise<SongResult[]>;
     getDailySongs(refresh?: boolean): Promise<SongResult[]>;
@@ -246,13 +246,17 @@ export const createCollectionMutationController = (
     // ---- 删条目 ----
 
     const removeDaily = async (entry: LibraryEntryRef): Promise<LibraryMutationResult> => {
+        const resource = inputs.resource;
         const result = await omni.dislikeSong(entry.track);
-        if (result?.replacement) {
-            const resource = inputs.resource;
+        // 有的平台只确认移除，不提供替换歌曲；切换集合后不能误删新列表里的同名条目。
+        if (result?.replacement || result?.removed) {
+            if (resource !== inputs.resource || dailyDate) return fail('stale');
             const tracks = resource?.getSnapshot().tracks ?? [];
             const index = resolveRawIndex(tracks, entry.entryKey);
             if (!resource || index < 0) return fail('stale');
-            return resource.replaceTrackAt(index, getPlaybackSongKey(entry.track), result.replacement) ? OK : fail('stale');
+            const key = getPlaybackSongKey(entry.track);
+            const changed = result.replacement ? resource.replaceTrackAt(index, key, result.replacement) : resource.removeAt(index, key);
+            return changed ? OK : fail('stale');
         }
         if (result?.limitReached) {
             dailyLimitReached = true;

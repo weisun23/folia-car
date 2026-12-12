@@ -12,14 +12,20 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** 活动歌曲缓存不得被容量淘汰，预算不足时关闭后续写入而非删除当前音频。 */
 @UnstableApi
 final class ProtectedAudioCacheEvictor implements CacheEvictor {
+    /** 与 nativeSongCacheKey 对齐，只认带平台、歌曲和音质的在线键，绝不从 URL 推断来源。 */
+    private static final Pattern ONLINE_AUDIO = Pattern.compile("audio_(online:([a-zA-Z0-9_-]+):\\S+):(standard|high|ultra|lossless|hires)");
     private final long maxBytes;
     private final TreeSet<CacheSpan> spans = new TreeSet<>((left, right) -> {
         int order = Long.compare(left.lastTouchTimestamp, right.lastTouchTimestamp);
@@ -33,6 +39,40 @@ final class ProtectedAudioCacheEvictor implements CacheEvictor {
 
     void setProtectedKeys(Cache cache, Set<String> keys) {
         synchronized (cache) { protectedKeys = new HashSet<>(keys); evictToFit(cache, 0); }
+    }
+
+    /** 只统计 Media3 已提交的分片，未下载完的歌曲按实际字节数计入。 */
+    Map<String, Long> providerBytes(Cache cache) {
+        Map<String, Long> bytes = new HashMap<>();
+        synchronized (cache) {
+            for (CacheSpan span : spans) {
+                Matcher match = ONLINE_AUDIO.matcher(span.key);
+                if (match.matches()) bytes.merge(match.group(2), span.length, Long::sum);
+            }
+        }
+        return bytes;
+    }
+
+    /** 只向网页返回所选平台的歌曲标识，过滤文件路径、签名地址和其他平台。 */
+    static String providerSongKey(String key, String providerId) {
+        Matcher match = ONLINE_AUDIO.matcher(key);
+        return match.matches() && match.group(2).equals(providerId) ? match.group(1) : null;
+    }
+
+    /** 清理选中平台的非活动资源，返回删除的键以同步移除离线地址映射。 */
+    Set<String> clearProvider(Cache cache, String providerId, Set<String> activeSongs) {
+        if (!providerId.matches("[a-zA-Z0-9_-]+")) throw new IllegalArgumentException("音乐平台标识无效");
+        Set<String> removed = new HashSet<>();
+        for (String key : cache.getKeys()) {
+            String song = providerSongKey(key, providerId);
+            if (song == null || activeSongs.contains(song)) continue;
+            synchronized (cache) {
+                if (protectedKeys.contains(key)) continue;
+                cache.removeResource(key);
+                removed.add(key);
+            }
+        }
+        return removed;
     }
 
     boolean reserve(Cache cache, long bytes) {

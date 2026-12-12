@@ -351,7 +351,8 @@ async function matchUnderArtist(
         if (!hasRenderableLyrics(processed.lyrics)) return null;
 
         const match: AutoMatchBestLyricMatch = {
-            lyrics: access.marksChorusOnFetch
+            // 已标记的歌词仍可能只有文字推测；当前平台有区间时交给解析器核对，已有来源标注保持不变。
+            lyrics: access.marksChorusOnFetch && activeProviderChorusRanges.length === 0
                 ? processed.lyrics
                 : await resolveMatchedLyrics(processed.lyrics, processed, source, song),
             source,

@@ -14,12 +14,15 @@ export const QQ_OPERATIONS = [
     'login_channels', 'login_refresh',
     'user_detail', 'user_playlist', 'user_albums', 'user_liked_songs', 'user_playlist_detail',
     'user_guess_you_like', 'user_daily_songs', 'recommend_playlists',
+    'user_personal_fm', 'user_daily_history_dates', 'user_daily_history', 'user_blacklist_add',
+    'user_listening_rank', 'user_guess_you_like_modes', 'user_guess_you_like_tracks', 'recommend_feed',
+    'user_recommendation_preferences', 'user_recommendation_preferences_update',
     'user_playlist_tracks', 'user_playlist_subscribe', 'user_subscription_status',
     'user_song_like', 'user_album_subscribe',
     'user_vip', 'user_cloud', 'user_playlist_create',
     'recommend_new_songs', 'recommend_new_albums', 'recommend_toplists', 'recommend_toplist',
     'recommend_categories', 'recommend_category_playlists', 'recommend_radar',
-    'radio_list', 'radio_tracks', 'song_similar', 'song_related_playlists',
+    'radio_list', 'radio_tracks', 'song_similar', 'song_related_playlists', 'song_replacement',
     'music_play', 'song_list_detail', 'song_info',
     'album_info', 'artist_albums', 'artist_songs',
     'search',
@@ -32,7 +35,7 @@ export type QqParams = Record<string, string | number | boolean | undefined>;
 const POST_OPERATIONS: ReadonlySet<QqOperation> = new Set<QqOperation>([
     'login_refresh',
     'user_playlist_tracks', 'user_playlist_subscribe', 'user_song_like', 'user_album_subscribe',
-    'user_playlist_create',
+    'user_playlist_create', 'user_blacklist_add', 'user_recommendation_preferences_update',
 ]);
 
 const ENDPOINTS: Record<QqOperation, string> = {
@@ -57,6 +60,17 @@ const ENDPOINTS: Record<QqOperation, string> = {
     // 旧后端一律 404，transport 照例报成 `unsupported`，由调用方决定回落还是报错。
     user_guess_you_like: '/user/guess-you-like',
     user_daily_songs: '/user/daily-songs',
+    // 3.3.6 起，私人 FM 自带页码，猜你喜欢按模式取歌。黑名单和偏好更新都只发一次。
+    user_personal_fm: '/user/personal-fm',
+    user_guess_you_like_modes: '/user/guess-you-like/modes',
+    user_guess_you_like_tracks: '/user/guess-you-like/tracks',
+    user_daily_history_dates: '/user/daily-songs/history/dates',
+    user_daily_history: '/user/daily-songs/history',
+    user_blacklist_add: '/user/blacklist/add',
+    user_listening_rank: '/user/listening-rank',
+    user_recommendation_preferences: '/user/recommendation-preferences',
+    user_recommendation_preferences_update: '/user/recommendation-preferences/update',
+    recommend_feed: '/recommend/feed',
     recommend_playlists: '/recommend/playlists',
     user_playlist_tracks: '/user/playlist/tracks',
     user_playlist_subscribe: '/user/playlist/subscribe',
@@ -81,6 +95,8 @@ const ENDPOINTS: Record<QqOperation, string> = {
     radio_tracks: '/radio/tracks',
     song_similar: '/song/similar',
     song_related_playlists: '/song/related-playlists',
+    // 3.3.9 可为下架歌查到当前账号能放的版本，旧后端没有这条路由。
+    song_replacement: '/song/replacement',
     music_play: '/getMusicPlay',
     song_list_detail: '/getSongListDetail',
     song_info: '/getSongInfo',
@@ -101,7 +117,7 @@ const LOGIN_REQUESTS: ReadonlySet<QqOperation> = new Set(['login_qr_key', 'login
 // their own, `QQ_MUSICU_REQUEST_LIMIT_MS`.
 const ONLINE_REQUESTS: ReadonlySet<QqOperation> = new Set([
     'music_play', 'song_list_detail', 'user_playlist_detail', 'user_liked_songs', 'album_info',
-    'user_cloud', 'recommend_toplist', 'radio_tracks',
+    'user_cloud', 'recommend_toplist', 'radio_tracks', 'song_replacement',
 ]);
 // Their limit, above the backend's own slowest answer. A signed-in play link is at worst four steps in a
 // row (qq-music-api, services/auth/qrLogin.js): GetVkey, a 5 s CDN probe, GetCdnDispatch and a second
@@ -462,10 +478,12 @@ export const requestQq = async <T = unknown>(
             if (operation !== 'login_status' && cookie) checkSessionAfterRefusal(cookie);
             throw new OnlineProviderError('auth-required', 'QQMusicApi login required', 'qq', body, response.status);
         }
-        // 404 是「这个后端没有这条路由」，不是网络故障 —— 用户可以自行部署任意版本的后端，
-        // 新路由在旧后端上必然 404。报成 `unsupported`，调用方才能据此回落到旧路径，
-        // 而不必去解析错误文案里的状态码。
-        if (response.status === 404) {
+        // 老 Serverless 只在这两种固定提示下表示缺路由。其他 501 仍保留原有配置错误语义。
+        const missingServerlessRoute = response.status === 501 && typeof body?.message === 'string' && (
+            body.message.endsWith(' is not implemented by the serverless runtime.')
+            || body.message.endsWith(' is not implemented by the serverless runtime. See /login/channels for what this deployment serves.')
+        );
+        if (response.status === 404 || missingServerlessRoute) {
             throw new OnlineProviderError(
                 'unsupported',
                 `QQMusicApi has no ${operation} route`,

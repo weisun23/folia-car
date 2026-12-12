@@ -1,6 +1,7 @@
 package io.github.weisun23.foliacar;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -35,6 +36,7 @@ import java.util.Map;
 import java.util.LinkedHashMap;
 import java.nio.charset.StandardCharsets;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -46,6 +48,8 @@ import java.util.concurrent.Executors;
 public class FoliaCarPlugin extends Plugin {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService directoryExecutor = Executors.newSingleThreadExecutor();
+    /** 留在本进程，避免 Capacitor 把大歌单连同活动状态写入系统 Bundle。 */
+    private volatile String pendingJsonDocument;
     private final ExecutorService musicHttpExecutor = Executors.newFixedThreadPool(3);
     /** AI生成可能持续数十秒，独立线程避免占满音乐请求。 */
     private final ExecutorService aiHttpExecutor = Executors.newSingleThreadExecutor();
@@ -224,6 +228,17 @@ public class FoliaCarPlugin extends Plugin {
     @PluginMethod public void getCacheInfo(PluginCall call) { withService(call, FoliaPlaybackService::cacheInfo); }
     /** 清理缓存时保护当前项和下一首。 */
     @PluginMethod public void clearCache(PluginCall call) { withService(call, FoliaPlaybackService::clearCache); }
+    /** 仅返回可确认平台的 Media3 缓存用量。 */
+    @PluginMethod public void getProviderCacheUsage(PluginCall call) { withService(call, FoliaPlaybackService::providerCacheUsage); }
+    /** 按指定平台清理，不允许在平台为空时退回全量清理。 */
+    @PluginMethod public void clearProviderCache(PluginCall call) {
+        withService(call, service -> {
+            JSONObject current = youtubeSelected ? officialYoutubePlayback.state().optJSONObject("context") : null;
+            JSONObject prepared = youtubeSelected ? officialYoutubePlayback.preparedContext()
+                    : nextYoutube == null ? null : nextYoutube.optJSONObject("context");
+            return service.clearProviderCache(call.getString("providerId", ""), current, prepared);
+        });
+    }
     /** 只有网络音频完整缓存后才向业务层报告离线可读。 */
     @PluginMethod public void getCachedSource(PluginCall call) {
         withService(call, service -> service.getCachedSource(call.getString("cacheKey", "")));
@@ -375,6 +390,61 @@ public class FoliaCarPlugin extends Plugin {
             result.put("bootStatus", getContext().getSharedPreferences(FoliaPlaybackService.PREFS, Context.MODE_PRIVATE)
                     .getString("bootStatus", "尚未接收到开机事件"));
             call.resolve(result);
+        });
+    }
+
+    /** 歌单和设置只可导出到用户本次在系统选择器中选定的新文档。 */
+    @PluginMethod public void saveJsonDocument(PluginCall call) {
+        String name = call.getString("name", "");
+        String json = call.getString("json", "");
+        if (!name.matches("[a-zA-Z0-9][a-zA-Z0-9._-]{0,120}\\.json") || json.isEmpty() || json.length() > 32 * 1024 * 1024) {
+            call.reject("文档名称或内容无效", "INVALID_DOCUMENT");
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("application/json").putExtra(Intent.EXTRA_TITLE, name);
+        if (pendingJsonDocument != null) {
+            call.reject("文档仍在保存", "DOCUMENT_BUSY");
+            return;
+        }
+        call.getData().remove("json");
+        pendingJsonDocument = json;
+        try {
+            startActivityForResult(call, intent, "jsonDocumentPicked");
+        } catch (ActivityNotFoundException | SecurityException exception) {
+            pendingJsonDocument = null;
+            Log.w(FoliaPlaybackService.TAG, String.format(Locale.ROOT, "系统文档选择器不可用 type=%s", exception.getClass().getSimpleName()));
+            call.reject("无法使用系统文档选择器", "DOCUMENT_PICKER_UNAVAILABLE");
+        }
+    }
+
+    @ActivityCallback private void jsonDocumentPicked(PluginCall call, ActivityResult result) {
+        String json = pendingJsonDocument;
+        pendingJsonDocument = null;
+        if (call == null) return;
+        JSObject response = new JSObject();
+        if (result.getResultCode() != Activity.RESULT_OK) {
+            response.put("saved", false);
+            call.resolve(response);
+            return;
+        }
+        Uri uri = result.getData() == null ? null : result.getData().getData();
+        if (json == null || uri == null || !"content".equals(uri.getScheme())) {
+            call.reject("无效文档位置", "INVALID_DOCUMENT");
+            return;
+        }
+        directoryExecutor.execute(() -> {
+            try (OutputStream output = getContext().getContentResolver().openOutputStream(uri, "wt")) {
+                if (output == null) throw new IllegalStateException("无法写入文档");
+                output.write(json.getBytes(StandardCharsets.UTF_8));
+            } catch (Exception exception) {
+                Log.e(FoliaPlaybackService.TAG, String.format(Locale.ROOT, "写入文档失败 type=%s", exception.getClass().getSimpleName()));
+                call.reject("写入文档失败", "DOCUMENT_WRITE_FAILED");
+                return;
+            }
+            Log.i(FoliaPlaybackService.TAG, "系统文档已保存");
+            response.put("saved", true);
+            call.resolve(response);
         });
     }
 

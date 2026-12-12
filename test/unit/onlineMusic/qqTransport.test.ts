@@ -8,6 +8,21 @@ const storage = new Map<string, string>();
 const CONFIRMED_COOKIE = 'qqmusic_session=opaque-token';
 
 describe('QQ Music Web transport', () => {
+    it('替代版本按原曲 mid 查询，同源会话只放在请求头', async () => {
+        vi.stubEnv('VITE_QQ_API_BASE', '/api/qq');
+        storage.set('online_provider:qq:cookie', CONFIRMED_COOKIE);
+        const fetchMock = vi.fn().mockImplementation(async () => Response.json({ code: 200, song: null }));
+        vi.stubGlobal('fetch', fetchMock);
+        const { requestQq } = await import('@/services/onlineMusic/qq/qqTransport');
+        await requestQq('song_replacement', { mid: 'Original01' });
+        const [[target, init]] = fetchMock.mock.calls;
+        const url = new URL(target, 'https://fixture.invalid');
+        expect(url.pathname).toBe('/api/qq/song/replacement');
+        expect(url.searchParams.get('mid')).toBe('Original01');
+        expect(url.searchParams.has('cookie')).toBe(false);
+        expect(init.headers).toEqual({ 'X-QQ-Session': 'opaque-token' });
+    });
+
     it('把新增相关歌单操作映射到SDK路由并保留数字歌曲参数', async () => {
         const fetch = vi.fn(async (_input: string | URL | Request) => Response.json({ code: 200, playlists: [] }));
         vi.stubGlobal('fetch', fetch);
@@ -638,6 +653,13 @@ describe('QQ Music Web transport', () => {
         });
     });
 
+    it.each(['', ' See /login/channels for what this deployment serves.'])('旧 Serverless 缺路由允许私人 FM 回退 %s', async suffix => {
+        const message = `GET /user/personal-fm is not implemented by the serverless runtime.${suffix}`;
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ message }, { status: 501 })));
+        const { requestQq } = await import('@/services/onlineMusic/qq/qqTransport');
+        await expect(requestQq('user_personal_fm', { page: 1 })).rejects.toMatchObject({ code: 'unsupported', httpStatus: 501 });
+    });
+
     // 旧后端没有新加的路由，回 404。那是「没有声明这个能力」，调用方要能回落而不是报网络错。
     it('maps a missing route to unsupported rather than a network failure', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ error: 'Not Found' }, { status: 404 })));
@@ -773,6 +795,42 @@ describe('QQ Music Web transport', () => {
         await expect(requestQq('user_song_like')).rejects.toMatchObject({ code: 'invalid-response' });
         await expect(requestQq('user_album_subscribe')).rejects.toMatchObject({ code: 'invalid-response' });
         expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('推荐的读取路径、查询参数和两条 POST 写入都由 transport 组装', async () => {
+        vi.stubEnv('VITE_QQ_API_BASE', '/api/qq');
+        storage.set('online_provider:qq:cookie', CONFIRMED_COOKIE);
+        const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ code: 200 }));
+        vi.stubGlobal('fetch', fetchMock);
+        const { requestQq } = await import('@/services/onlineMusic/qq/qqTransport');
+        await requestQq('user_personal_fm', { page: 8 });
+        await requestQq('user_guess_you_like_modes');
+        await requestQq('user_guess_you_like_tracks', { pool: '1000' });
+        await requestQq('user_daily_history_dates');
+        await requestQq('user_daily_history', { date: '2026-09-01' });
+        await requestQq('user_listening_rank', { range: 'year' });
+        await requestQq('user_recommendation_preferences');
+        await requestQq('recommend_feed');
+        await requestQq('user_blacklist_add', {}, { songs: ['45'] });
+        await requestQq('user_recommendation_preferences_update', {}, { profiles: [{ key: '10008', score: 25 }] });
+        const sent = fetchMock.mock.calls.map(([target, init]) => {
+            const url = new URL(target, 'https://example.test');
+            url.searchParams.delete('timestamp');
+            expect(init.headers).toMatchObject({ 'X-QQ-Session': 'opaque-token' });
+            return [init.method || 'GET', url.pathname + url.search, init.body ? JSON.parse(String(init.body)) : null];
+        });
+        expect(sent).toEqual([
+            ['GET', '/api/qq/user/personal-fm?page=8', null],
+            ['GET', '/api/qq/user/guess-you-like/modes', null],
+            ['GET', '/api/qq/user/guess-you-like/tracks?pool=1000', null],
+            ['GET', '/api/qq/user/daily-songs/history/dates', null],
+            ['GET', '/api/qq/user/daily-songs/history?date=2026-09-01', null],
+            ['GET', '/api/qq/user/listening-rank?range=year', null],
+            ['GET', '/api/qq/user/recommendation-preferences', null],
+            ['GET', '/api/qq/recommend/feed', null],
+            ['POST', '/api/qq/user/blacklist/add', { songs: ['45'] }],
+            ['POST', '/api/qq/user/recommendation-preferences/update', { profiles: [{ key: '10008', score: 25 }] }],
+        ]);
     });
 
     it('sends a same-origin write with the session header and no session in the URL', async () => {

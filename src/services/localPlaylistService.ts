@@ -1,5 +1,7 @@
 import { LocalPlaylist, LocalSong } from '../types';
 import { getFromCache, getLocalSongs, saveToCache } from './db';
+import { appDatabase } from './appDatabase';
+import { getCacheTableName, putCacheEntry, readCacheEntry } from './repositories/cacheRepository';
 
 const LOCAL_PLAYLISTS_CACHE_KEY = 'local_playlists';
 const FAVORITE_PLAYLIST_NAME = 'Liked Songs';
@@ -371,13 +373,30 @@ export const removeSongsFromLocalPlaylist = async (playlistId: string, songIds: 
     }));
 };
 
-export const reorderLocalPlaylistSongs = async (
-    playlistId: string,
-    songIds: string[]
-): Promise<LocalPlaylist | null> => updateLocalPlaylist(playlistId, playlist => ({
-    ...playlist,
-    songIds: dedupeSongIds(songIds),
-}));
+/** 仅交换筛选命中的歌曲位置。保存时重读歌单，避免把后台新增的歌曲或未显示的条目覆盖掉。 */
+export const reorderLocalPlaylistSongs = async (playlistId: string, songIds: string[]): Promise<LocalPlaylist | null> => {
+    const moving = new Set(songIds);
+    if (!moving.size || moving.size !== songIds.length || moving.has('')) return null;
+
+    // 仅锁定歌单所在表，直接使用仓储写入让存储失败能反馈给编辑页。
+    const table = appDatabase.table(getCacheTableName(LOCAL_PLAYLISTS_CACHE_KEY));
+    return appDatabase.transaction('rw', table, async () => {
+        const playlists = await readCacheEntry<LegacyLocalPlaylist[]>(LOCAL_PLAYLISTS_CACHE_KEY);
+        if (!Array.isArray(playlists)) return null;
+        const index = playlists.findIndex(item => item.id === playlistId);
+        if (index < 0 || playlists[index].isFavorite) return null;
+        const playlist = normalizePlaylist(playlists[index]);
+        let position = 0;
+        const nextIds = playlist.songIds.map(id => moving.has(id) ? songIds[position++] : id);
+        // 编辑期间已有歌曲被删除时，不把过期的歌曲重新加入。
+        if (position !== songIds.length) return null;
+        if (nextIds.every((id, i) => id === playlist.songIds[i])) return playlist;
+        const updated = { ...playlist, songIds: nextIds, updatedAt: Date.now() };
+        playlists[index] = updated;
+        await putCacheEntry(LOCAL_PLAYLISTS_CACHE_KEY, playlists);
+        return updated;
+    });
+};
 
 export const getFavoriteLocalPlaylist = async (): Promise<LocalPlaylist> => {
     const playlists = await getLocalPlaylists();

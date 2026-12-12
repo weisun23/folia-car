@@ -172,6 +172,7 @@ describe('parserCore', () => {
         expect(line.agentId).toBe('v2');
         expect(line.songPart).toBe('Chorus');
         expect(line.isChorus).toBe(true);
+        expect(line.chorusOrigin).toBe('source');
         expect(line.blockIndex).toBe(1);
         expect(line.fullText).toBe('hurricane 風');
         expect(line.translation).toBe('飓风之风');

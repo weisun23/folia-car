@@ -24,6 +24,8 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
     // pages/HomePage：只保留网格触控曲库的实际设置。
     androidLibraryView: { section: 'display' },
     androidDirectoryView: { section: 'display' },
+    androidFollowPlaying: { section: 'display' },
+    androidSources: { section: 'account' },
     homeTabsVisibility: { section: 'display' },
     grid3dCardStyle: { section: 'display' },
     rememberHomeCardPosition: { section: 'display' },
@@ -50,6 +52,7 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
     carSettings: { section: 'car' },
     carCache: { section: 'car' },
     carCoverLoadConcurrency: { section: 'car' },
+    carPerformance: { section: 'car' },
 
     // pages/InteractionPage
     gridActionButton: { section: 'display' },

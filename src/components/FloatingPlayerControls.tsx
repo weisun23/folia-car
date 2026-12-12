@@ -16,6 +16,9 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { playerBottomBarLiveOffset } from '../stores/motionSignals';
 import { usePlayerBottomBarLayoutStore } from '../stores/usePlayerBottomBarLayoutStore';
 import { usePlayerChromeSettingsStore } from '../stores/usePlayerChromeSettingsStore';
+import { usePlaybackStore } from '../stores/usePlaybackStore';
+import { useLyricSettingsStore } from '../stores/useLyricSettingsStore';
+import { findSourceChorusStart } from '../utils/lyrics/chorusEffects';
 import { PLAYER_BOTTOM_BAR_BASE_OFFSET_PX, clampPlayerBottomBarOffset, resolvePlayerBottomBarMaxOffset } from '../utils/playerBottomBarLayout';
 import type { PlayerControlSlotActionId, PlayerControlSlotContext } from './floating-player/playerControlSlotActions';
 
@@ -124,6 +127,11 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
     const narrow = useMediaQuery('(max-width: 839px)');
     const isSearchOpen = useSearchNavigationStore(state => state.isSearchOpen);
     const controlsHidden = isCar ? (currentView === 'home' && isSearchOpen) || isHidden : isHidden;
+    // 歌词读头比音频时钟慢两个偏移量。只在歌词变化时找一次副歌，播放帧不扫描歌词。
+    const songOffsetMs = usePlaybackStore(state => state.lyricTimelineOffsetMs);
+    const globalOffsetMs = useLyricSettingsStore(state => state.globalLyricTimelineOffsetMs);
+    const chorusStart = useMemo(() => isCar ? findSourceChorusStart(lyrics) : null, [isCar, lyrics]);
+    const chorusTime = chorusStart === null ? null : chorusStart + (songOffsetMs + globalOffsetMs) / 1000;
 
     // 只同步离散显隐，搜索与闲置隐藏时内容区立即收回底栏预算，不参与连续播放更新。
     useEffect(() => {
@@ -333,7 +341,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                 onClick={event => event.stopPropagation()}>
                 <CarPlayerControls currentView={currentView} title={currentSong?.name || noTrackText} playerState={playerState} currentTime={currentTime}
                     artist={currentSong?.artists?.map(artist => artist.name).filter(Boolean).join(' / ')} compactProgress={!narrow && !controlsHidden}
-                    duration={duration} canTogglePlay={canTogglePlay} controlsDisabled={controlsDisabled} primaryColor={primaryColor}
+                    duration={duration} chorusTime={chorusTime} canTogglePlay={canTogglePlay} controlsDisabled={controlsDisabled} primaryColor={primaryColor}
                     secondaryColor={secondaryColor} isDaylight={isDaylight} slotContext={resolvedSlotContext}
                     onTogglePlay={onTogglePlay} onSeek={onSeek} onNavigateToPlayer={onNavigateToPlayer} />
             </div>

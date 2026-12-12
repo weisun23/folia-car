@@ -8,6 +8,7 @@ import { omni } from '../services/onlineMusic/omni';
 // The lyric sources on offer now: the tabs of the match dialogs and the choices of the priority
 // setting. A source that needs an account comes and goes with that account's sign-in.
 export const useLyricMatchSources = (): LyricProviderSource[] => {
+    const disabled = useOnlineProviderAccountStore(state => state.disabledProviders);
     const signedIn = useOnlineProviderAccountStore(state => (
         LYRIC_SOURCES.filter(source => source.needsAccount && state.accounts[source.id]?.user).map(source => source.id).join()
     ));
@@ -15,7 +16,8 @@ export const useLyricMatchSources = (): LyricProviderSource[] => {
     return useMemo(() => {
         const ready = signedIn.split(',');
         const available = configured.split(',');
-        return LYRIC_SOURCES.filter(source => (!source.needsAccount || ready.includes(source.id))
+        return LYRIC_SOURCES.filter(source => (!source.platform || !disabled?.includes(source.id))
+            && (!source.needsAccount || ready.includes(source.id))
             && (!source.needsConfiguredProvider || available.includes(source.id))).map(source => source.id);
-    }, [signedIn, configured]);
+    }, [signedIn, configured, disabled]);
 };

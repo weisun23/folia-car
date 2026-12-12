@@ -7,7 +7,7 @@ import { officialYoutubeSource } from './source';
 // 使用现有 youtubei.js 浏览器入口和官方已有目录归一化；从不取流、登录或执行远程播放器代码。
 type YoutubeModule = typeof import('youtubei.js/web');
 const sessions = new Map<string, Promise<import('youtubei.js/web').Innertube>>();
-const PUBLIC_OPERATIONS = new Set(['search_songs', 'song_detail', 'song_detail_en', 'song_detail_zh', 'album', 'artist', 'public_playlist', 'playlist', 'lyrics', 'mix']);
+const PUBLIC_OPERATIONS = new Set(['search_songs', 'search_albums', 'search_playlists', 'song_detail', 'song_detail_en', 'song_detail_zh', 'album', 'artist', 'public_playlist', 'playlist', 'lyrics', 'mix']);
 const PUBLIC_HOSTS = new Set(['music.youtube.com', 'www.youtube.com', 'youtubei.googleapis.com']);
 
 /** 库默认会传 credentials:include；匿名目录在这里明确覆盖并剥离所有账号授权头。 */
@@ -65,16 +65,20 @@ export async function requestAndroidYtm(operation: YtmOperation, params: YtmPara
         const [guest, { YTNodes }] = await Promise.all([guestSession(lang), library()]);
         let data: unknown;
         switch (operation) {
-            case 'search_songs': {
+            case 'search_songs': case 'search_albums': case 'search_playlists': {
                 if (!params.continuation && (!params.query?.trim() || params.query.length > 200)) {
                     throw new OnlineProviderError('invalid-response', 'Search query is missing or too long', 'ytm');
                 }
+                // 三类公开搜索复用匿名会话与同一张结果列表，续页仅发送平台给出的游标。
+                const type = operation === 'search_albums' ? 'album' : operation === 'search_playlists' ? 'playlist' : 'song';
                 const shelf = params.continuation
                     ? (await guest.actions.execute('/search', { continuation: params.continuation, client: 'YTMUSIC', parse: true })).continuation_contents
-                    : (await guest.music.search(params.query!.trim(), { type: 'song' })).contents?.find(section => section.type === 'MusicShelf');
+                    : (await guest.music.search(params.query!.trim(), { type })).contents?.find(section => section.type === 'MusicShelf');
                 const rows = shelf && 'contents' in shelf && Array.isArray(shelf.contents) ? shelf.contents : [];
                 const continuation = shelf && 'continuation' in shelf && typeof shelf.continuation === 'string' ? shelf.continuation : undefined;
-                data = { items: rows.map(item => catalog.songFromListItem(item)).filter(Boolean), ...(continuation ? { continuation } : {}) };
+                const normalize = type === 'album' ? catalog.albumFromSearchItem
+                    : type === 'playlist' ? catalog.playlistFromSearchItem : catalog.songFromListItem;
+                data = { items: rows.map(item => normalize(item)).filter(Boolean), ...(continuation ? { continuation } : {}) };
                 break;
             }
             case 'song_detail': case 'song_detail_en': case 'song_detail_zh': {

@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { AnimatePresence, motion, type MotionValue } from 'framer-motion';
 import { Music } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Theme } from '../../../types';
@@ -33,8 +33,8 @@ type NowPlayingToastProps = {
     timeoutSec?: number;
     /** 自动切歌预览的数据（下一首）；isNextUp 时整卡展示它 */
     nextUp?: NowPlayingToastSong | null;
-    /** 预览态：下一首内容 + 接下来播放标签 + 挂起 auto 隐藏计时 */
-    isNextUp?: boolean;
+    currentTime: MotionValue<number>;
+    duration: number;
     /** 描边取 accentColor，和全屏圆环同一个颜色 */
     theme?: Theme;
     /** 点卡片做什么；不给就还是个纯展示的卡片，不吃鼠标 */
@@ -50,12 +50,22 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
     mode = 'auto',
     timeoutSec = 10,
     nextUp = null,
-    isNextUp = false,
+    currentTime,
+    duration,
     theme,
     onActivate,
     activateLabel,
 }) => {
     const { t } = useTranslation();
+    // 曲末倒计时只影响这张卡。快照只在跨入或离开最后五秒时改变，进度刷新不再更新 App。
+    const canPreview = Boolean(nextUp && Number.isFinite(duration) && duration > 0);
+    const subscribe = useCallback((notify: () => void) => (
+        canPreview ? currentTime.on('change', notify) : () => {}
+    ), [currentTime, canPreview]);
+    const isNextUp = useSyncExternalStore(subscribe, () => {
+        const left = duration - currentTime.get();
+        return canPreview && left > 0 && left <= 5;
+    }, () => false);
 
     // 预览态内容收口：isNextUp 且给了 nextUp 时整卡展示下一首，否则常规
     const shown = isNextUp && nextUp ? nextUp : song;

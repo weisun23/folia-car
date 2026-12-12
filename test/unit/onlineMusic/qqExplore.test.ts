@@ -43,6 +43,7 @@ const answerAs = (overrides: Record<string, (params: any) => unknown> = {}) => {
             case 'user_daily_songs': return { code: 200, songs: tracks('daily', 500, 5) };
             case 'song_similar': return { code: 200, songs: tracks(`like${params.id}`, params.id * 1000, 6) };
             case 'recommend_playlists': return { code: 200, playlists: playlists(7000, 30), more: true };
+            case 'recommend_feed': return { code: 200, shelves: [] };
             case 'song_related_playlists': return { code: 200, playlists: playlists(params.id * 100, 18) };
             case 'recommend_new_songs': return { code: 200, area: 5, songs: tracks('new', 2000, 30), areas: [] };
             case 'recommend_new_albums': return {
@@ -83,6 +84,23 @@ const readWhole = async (explore: ReturnType<typeof createQqExplore>, heard = li
 };
 
 describe('QQ explore page', () => {
+    it('登录后将首页歌曲与歌单放进探索，去掉问候中的昵称，保留歌名和更多游标', async () => {
+        answerAs({ recommend_feed: () => ({ shelves: [
+            { titleTemplate: '{String} 为你精选', titleContent: '不展示昵称', items: [
+                { type: 'playlist', playlist: { id: 18, title: '示例歌单', subtitle: '简介' } },
+                { type: 'unsupported' }, ...tracks('f', 90, 12).map(song => ({ type: 'song', song })),
+            ] },
+            { titleTemplate: '喜欢《{String}》的人也会听', titleContent: '$&', items: [{ type: 'song', song: track('b', 2) }] },
+        ] }) });
+        const explore = createQqExplore();
+        const page = await explore.getFeed();
+        const shelves = page.sections.filter(section => section.id.startsWith('qq-feed-'));
+        expect(titles(shelves)).toEqual(['为你精选', '喜欢《$&》的人也会听']);
+        expect(shelves[0].items[0]).toMatchObject({ kind: 'collection', collection: { id: 18, name: '示例歌单' } });
+        expect(shelves[0].items).toHaveLength(12);
+        expect((await explore.getSectionItems!(shelves[0].moreCursor!)).items).toHaveLength(1);
+        expect(operations().filter(operation => operation === 'recommend_feed')).toHaveLength(1);
+    });
     it('新增推荐歌单和单首听过歌曲的相关歌单，分批展示并复用已有数字歌曲种子', async () => {
         answerAs();
         const explore = createQqExplore();
@@ -253,6 +271,7 @@ describe('QQ explore page', () => {
 
         expect(ids(sections).filter(id => id.startsWith('qq-similar') || id.startsWith('qq-radio'))).toEqual([]);
         expect(operations()).not.toContain('song_similar');
+        expect(operations()).not.toContain('recommend_feed');
         expect(operations()).not.toContain('user_daily_songs');
         expect(operations()).not.toContain('radio_list');
         expect(ids(sections)[0]).toBe('qq-radar');

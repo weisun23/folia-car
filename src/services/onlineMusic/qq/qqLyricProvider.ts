@@ -11,7 +11,7 @@ import { detectTimedLyricFormat } from '../../../utils/lyrics/formatDetection';
 import { qrcDecrypt } from './qrcDecrypt';
 import { applyDetectedChorusEffects, applyChorusRangesByTime } from '../../../utils/lyrics/chorusEffects';
 import type { ChorusRange } from '../../../utils/lyrics/chorusEffects';
-import { getOriginalCoverUrl } from '../../../utils/coverUrl';
+import { normalizeQqSong } from './qqNormalize';
 import { lyricProxyWebUrl } from '../../lyricProxy';
 
 const isElectron = typeof window !== 'undefined' && (window as any).electron;
@@ -118,30 +118,8 @@ export async function searchQQSongs(keyword: string, page = 1, pageSize = 20): P
   const data = await requestQQ("DoSearchForQQMusicLite", "music.search.SearchCgiService", param);
   const songs = data?.body?.item_song || [];
 
-  return songs.map((info: any) => {
-    const artists = (info.singer || []).map((s: any, idx: number) => ({
-      id: s.id || idx,
-      name: s.name || 'Unknown Artist',
-    }));
-
-    const albumMid = info.album?.mid;
-    const picUrl = albumMid
-      ? getOriginalCoverUrl(`https://y.gtimg.cn/music/photo_new/T002R300x300M000${albumMid}.jpg?max_age=2592000`)
-      : undefined;
-
-    return {
-      id: Number(info.id || 0),
-      name: info.title || 'Unknown Song',
-      artists,
-      album: {
-        id: Number(info.album?.id || 0),
-        name: info.album?.name || 'Unknown Album',
-        coverUrl: picUrl,
-      },
-      durationMs: (info.interval || 0) * 1000,
-      qqMid: info.mid,
-    };
-  });
+  // 匿名搜索同样返回原始歌曲条目，直接复用归一化，避免丢失下架标记和曲目 mid。
+  return songs.map(normalizeQqSong);
 }
 
 /**

@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { COVER_SIZE_STEPS, describeCoverUrl, getCoverIdentity, getOriginalCoverUrl, getSizedCoverUrl, resolveCoverSizeStep } from '@/utils/coverUrl';
+import {
+    COVER_MAX_SIZE, COVER_SIZE_STEPS, describeCoverUrl, getCoverIdentity, getOriginalCoverUrl, getSizedCoverUrl,
+    resolveCoverSizeStep,
+} from '@/utils/coverUrl';
 
 // test/unit/utils/coverUrl.test.ts
 const runtime = vi.hoisted(() => ({ android: false }));
@@ -21,6 +24,57 @@ describe('coverUrl utilities', () => {
     it('Web 与桌面继续保留上游封面协议', () => {
         expect(getSizedCoverUrl(playlistCover, 256)).toBe(playlistCover);
         expect(getOriginalCoverUrl(playlistCover)).toBe(playlistCover);
+    });
+
+    it('车机改用 HTTPS 后按歌单档位选图，遇到签名只升协议', () => {
+        runtime.android = true;
+        const secure = playlistCover.replace('http:', 'https:');
+        expect(getSizedCoverUrl(playlistCover, 512)).toBe(secure.replace('/300?', '/600?'));
+        const signed = playlistCover + '&sign=abc%2F%2B%3D#keep';
+        expect(getSizedCoverUrl(signed, 512)).toBe(signed.replace('http:', 'https:'));
+    });
+
+    it.each([
+        'https://p1.music.126.net/abc/1.jpg?param=240y240&token=a%2Fb%20C#art',
+        'https://y.gtimg.cn/music/photo_new/T002R300x300M000album.jpg?Signature=abc%3D',
+        'https://qpic.y.qq.com/music_cover/abc/150?auth_key=test',
+        'https://imge.kugou.com/soft/collection/150/1.jpg?X-Amz-Signature=abcd',
+        'https://img1.kwcdn.kuwo.cn/star/albumcover/240/1.jpg?sig=A+B',
+        'https://is1-ssl.mzstatic.com/image/thumb/abc/256x256bb.jpg?x-goog-signature=abc',
+        'https://lh3.googleusercontent.com/abc=w544-h544-l90-rj?x-signature=abc',
+        'https://p1.music.126.net.example.test/abc/1.jpg?param=240y240',
+        'https://example.test/a.jpg?ref=126.net',
+        'relative/p1.music.126.net/abc/1.jpg?param=240y240',
+        'https://qpic.y.qq.com:8080/music_cover/abc/150',
+        'https://user:password@qpic.y.qq.com/music_cover/abc/150',
+        'https://y.gtimg.cn/music/photo_new/T002R800x400M000banner.jpg',
+        'https://p1.music.126.net/abc/1.jpg?param=800y400',
+        'https://lh3.googleusercontent.com/abc=w1440-h600-p-l90-rj',
+        'https://is1-ssl.mzstatic.com/image/thumb/x/cover.jpg/1200x630bb.jpg',
+    ])('不改写签名、非方图和非标准 CDN 地址 %s', url => {
+        expect(getSizedCoverUrl(url, 1024)).toBe(url);
+        expect(getOriginalCoverUrl(url)).toBe(url);
+    });
+
+    it('网易云保留普通查询参数和锚点，伪装域名不匹配', () => {
+        const original = 'https://p1.music.126.net/abc/1.jpg?quality=85#keep';
+        const sized = 'https://p1.music.126.net/abc/1.jpg?quality=85&param=512y512#keep';
+        expect(getSizedCoverUrl(original, 512)).toBe(sized);
+        expect(getOriginalCoverUrl(sized)).toBe(original);
+        expect(describeCoverUrl('https://p1.music.126.net.example.test/abc/1.jpg?param=512y512')?.provider).toBe('other');
+    });
+
+    it.each([
+        'https://p1.music.126.net/abc/1.jpg',
+        'https://y.gtimg.cn/music/photo_new/T002M000album.jpg',
+        'https://imge.kugou.com/soft/collection/150/1.jpg',
+        'https://img1.kwcdn.kuwo.cn/star/albumcover/240/1.jpg',
+        'https://is1-ssl.mzstatic.com/image/thumb/abc/256x256bb.jpg',
+        'https://lh3.googleusercontent.com/abc=w544-h544-l90-rj',
+    ])('大尺寸缩略图限 1200，原图与不同档位共用封面标识 %s', url => {
+        expect(describeCoverUrl(getSizedCoverUrl(url, 4000))?.requestedSize).toBe(1200);
+        expect(describeCoverUrl(getSizedCoverUrl(url, resolveCoverSizeStep(1500)))?.requestedSize).toBe(1200);
+        expect(getCoverIdentity(getOriginalCoverUrl(url))).toBe(getCoverIdentity(getSizedCoverUrl(url, 256)));
     });
 
     it.each([
@@ -72,8 +126,9 @@ describe('coverUrl utilities', () => {
             .toBe('https://y.gtimg.cn/music/photo_new/T002R300x300M000album-mid.jpg?max_age=2592000');
         expect(getSizedCoverUrl(coverUrl, 512))
             .toBe('https://y.gtimg.cn/music/photo_new/T002R800x800M000album-mid.jpg?max_age=2592000');
+        // 专辑原图可能为 3000×3000，墙上最大只取 1200 档。
         expect(getSizedCoverUrl(coverUrl, 1024))
-            .toBe('https://y.gtimg.cn/music/photo_new/T002M000album-mid.jpg?max_age=2592000');
+            .toBe('https://y.gtimg.cn/music/photo_new/T002R1200x1200M000album-mid.jpg?max_age=2592000');
     });
 
     it('restores the canonical QQ Music original without a display-size sentinel', () => {
@@ -81,9 +136,18 @@ describe('coverUrl utilities', () => {
             .toBe('https://y.gtimg.cn/music/photo_new/T002M000album-mid.jpg?max_age=2592000');
     });
 
-    it('uses the original QQ Music singer image for large y.qq.com cover requests', () => {
+    it('caps large QQ Music singer image requests at the 1200 bucket', () => {
         expect(getSizedCoverUrl('https://y.qq.com/music/photo_new/T001R150x150M000singer-mid.jpg', 1024))
+            .toBe('https://y.qq.com/music/photo_new/T001R1200x1200M000singer-mid.jpg');
+        expect(getOriginalCoverUrl('https://y.qq.com/music/photo_new/T001R150x150M000singer-mid.jpg'))
             .toBe('https://y.qq.com/music/photo_new/T001M000singer-mid.jpg');
+    });
+
+    it('restores the Netease original by dropping the resize parameter', () => {
+        expect(getOriginalCoverUrl('https://p1.music.126.net/abc/109951.jpg?param=1024y1024'))
+            .toBe('https://p1.music.126.net/abc/109951.jpg');
+        expect(getOriginalCoverUrl('https://p1.music.126.net/abc/109951.jpg'))
+            .toBe('https://p1.music.126.net/abc/109951.jpg');
     });
 
     it('derives QQ Music thumbnails from an original cover URL', () => {
@@ -119,8 +183,12 @@ describe('coverUrl utilities', () => {
         expect(resolveCoverSizeStep(1024)).toBe(1024);
     });
 
-    it('leaves boxes past the top step without a bucket, so callers keep the provider asset', () => {
+    it('leaves boxes past the top step without a bucket, so callers ask for the cap', () => {
         expect(resolveCoverSizeStep(1025)).toBe(Number.POSITIVE_INFINITY);
+        expect(getSizedCoverUrl('https://p1.music.126.net/abc/109951.jpg', COVER_MAX_SIZE))
+            .toBe('https://p1.music.126.net/abc/109951.jpg?param=1200y1200');
+        expect(getSizedCoverUrl('https://y.gtimg.cn/music/photo_new/T002M000album-mid.jpg', COVER_MAX_SIZE))
+            .toBe('https://y.gtimg.cn/music/photo_new/T002R1200x1200M000album-mid.jpg');
     });
 
     it('keeps every step on a variant the providers actually serve', () => {
@@ -133,11 +201,11 @@ describe('coverUrl utilities', () => {
             'https://p1.music.126.net/abc/109951.jpg?param=512y512',
             'https://p1.music.126.net/abc/109951.jpg?param=1024y1024',
         ]);
-        // QQ has three assets, so the ladder collapses onto them instead of inventing a fourth.
+        // QQ 的 R1024 返回 404，向上取 1200 档可避免拉取原图。
         expect(COVER_SIZE_STEPS.map(step => getSizedCoverUrl(qq, step))).toEqual([
             'https://y.gtimg.cn/music/photo_new/T002R300x300M000album-mid.jpg',
             'https://y.gtimg.cn/music/photo_new/T002R800x800M000album-mid.jpg',
-            'https://y.gtimg.cn/music/photo_new/T002M000album-mid.jpg',
+            'https://y.gtimg.cn/music/photo_new/T002R1200x1200M000album-mid.jpg',
         ]);
         expect(COVER_SIZE_STEPS.map(step => getSizedCoverUrl(local, step))).toEqual([
             `${local}?size=512`,
@@ -207,5 +275,81 @@ describe('coverUrl utilities', () => {
             .not.toBe(getCoverIdentity('https://y.gtimg.cn/music/photo_new/T001R300x300M000a.jpg'));
         expect(getCoverIdentity('https://example.test/a.jpg')).not.toBe(getCoverIdentity('https://other.test/a.jpg'));
         expect(getCoverIdentity(undefined)).toBe('');
+    });
+
+    describe('size rules for the hosts measured on 2026-11-11', () => {
+        it('resizes KuGou playlist covers like song art', () => {
+            const cover = 'http://imge.kugou.com/soft/collection/150/20260414/20260414170554928435.png';
+            expect(getSizedCoverUrl(cover, 1024))
+                .toBe('http://imge.kugou.com/soft/collection/1024/20260414/20260414170554928435.png');
+            expect(getCoverIdentity(cover)).toBe(getCoverIdentity(getSizedCoverUrl(cover, 256)));
+        });
+
+        it('recognises the sycdn and kwcdn Kuwo hosts and serves 1024 and the cap past 800', () => {
+            expect(getSizedCoverUrl('http://img2.sycdn.kuwo.cn/star/albumcover/120/s3s22/95/1.jpg', 256))
+                .toBe('http://img2.sycdn.kuwo.cn/star/albumcover/240/s3s22/95/1.jpg');
+            expect(getSizedCoverUrl('http://img1.kwcdn.kuwo.cn/star/albumcover/240/s3s22/95/1.jpg', 1024))
+                .toBe('http://img1.kwcdn.kuwo.cn/star/albumcover/1024/s3s22/95/1.jpg');
+            expect(getSizedCoverUrl('https://img1.kuwo.cn/star/albumcover/240/s3s22/95/1.jpg', COVER_MAX_SIZE))
+                .toBe('https://img1.kuwo.cn/star/albumcover/1200/s3s22/95/1.jpg');
+            expect(getSizedCoverUrl('https://img1.kuwo.cn/star/albumcover/240/s3s22/95/1.jpg', 4000))
+                .toBe('https://img1.kuwo.cn/star/albumcover/1200/s3s22/95/1.jpg');
+        });
+
+        it('puts QQ playlist covers on their 150, 300 and 600 buckets', () => {
+            const cover = 'https://qpic.y.qq.com/music_cover/abcdef/300?n=1';
+            expect(COVER_SIZE_STEPS.map(step => getSizedCoverUrl(cover, step))).toEqual([
+                'https://qpic.y.qq.com/music_cover/abcdef/300?n=1',
+                'https://qpic.y.qq.com/music_cover/abcdef/600?n=1',
+                'https://qpic.y.qq.com/music_cover/abcdef/600?n=1',
+            ]);
+            expect(getSizedCoverUrl(cover, 120)).toBe('https://qpic.y.qq.com/music_cover/abcdef/150?n=1');
+            expect(describeCoverUrl(cover)).toEqual({ provider: 'qq', requestedSize: 300 });
+        });
+
+        it('writes the size into an Apple artwork file name, keeping its box and format', () => {
+            const cover = 'https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/90/79/ce/x/cover.jpg/512x512bb.jpg';
+            expect(getSizedCoverUrl(cover, 1024))
+                .toBe('https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/90/79/ce/x/cover.jpg/1024x1024bb.jpg');
+            expect(getSizedCoverUrl(cover.replace('bb.jpg', 'bb.webp'), 256))
+                .toBe('https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/90/79/ce/x/cover.jpg/256x256bb.webp');
+            expect(getCoverIdentity(cover)).toBe(getCoverIdentity(getSizedCoverUrl(cover, 256)));
+            expect(describeCoverUrl(cover)).toEqual({ provider: 'apple', requestedSize: 512 });
+        });
+
+        it('writes the size into a square Google picture ending and leaves wide ones alone', () => {
+            const cover = 'https://lh3.googleusercontent.com/abc_DEF-1=w544-h544-l90-rj';
+            expect(getSizedCoverUrl(cover, 1024)).toBe('https://lh3.googleusercontent.com/abc_DEF-1=w1024-h1024-l90-rj');
+            expect(getSizedCoverUrl('https://yt3.ggpht.com/abc=w60-h60', 256)).toBe('https://yt3.ggpht.com/abc=w256-h256');
+            const banner = 'https://lh3.googleusercontent.com/abc=w1440-h600-p-l90-rj';
+            expect(getSizedCoverUrl(banner, 512)).toBe(banner);
+            expect(getCoverIdentity(cover)).toBe(getCoverIdentity(getSizedCoverUrl(cover, 256)));
+            expect(describeCoverUrl(cover)).toEqual({ provider: 'google', requestedSize: 544 });
+        });
+
+        it('leaves look-alike paths it has no rule for untouched', () => {
+            const avatar = 'https://imge.kugou.com/kugouicon/165/20200101/a.jpg';
+            const wideApple = 'https://is1-ssl.mzstatic.com/image/thumb/x/cover.jpg/1200x630bb.jpg';
+            const suffixedApple = 'https://is1-ssl.mzstatic.com/image/thumb/x/cover.jpg/512x512bb-60.jpg';
+            const still = 'https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg';
+            const other = 'https://img1.kuwo.cn.example.test/star/albumcover/240/1.jpg';
+            for (const url of [avatar, wideApple, suffixedApple, still, other]) {
+                expect(getSizedCoverUrl(url, 1024)).toBe(url);
+            }
+        });
+
+        it('serves Kuwo singer pictures past 800 like album covers', () => {
+            expect(getSizedCoverUrl('https://img1.kuwo.cn/star/starheads/240/s4s1/1.jpg', 1024))
+                .toBe('https://img1.kuwo.cn/star/starheads/1024/s4s1/1.jpg');
+        });
+
+        it('reads the new hosts back to their originals', () => {
+            expect(getOriginalCoverUrl('https://is1-ssl.mzstatic.com/image/thumb/x/cover.jpg/512x512bb.jpg'))
+                .toBe('https://is1-ssl.mzstatic.com/image/thumb/x/cover.jpg/5000x5000bb.jpg');
+            expect(getOriginalCoverUrl('https://lh3.googleusercontent.com/abc=w544-h544-l90-rj'))
+                .toBe('https://lh3.googleusercontent.com/abc=s0');
+            expect(getOriginalCoverUrl('https://img1.kuwo.cn/star/albumcover/240/1.jpg'))
+                .toBe('https://img1.kuwo.cn/star/albumcover/1200/1.jpg');
+        });
     });
 });

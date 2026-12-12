@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { motionValue } from 'framer-motion';
 import { describe, expect, it, vi } from 'vitest';
-import { PlayerState } from '@/types';
+import { PlayerState, type LyricData } from '@/types';
 
 const settingActions = vi.hoisted(() => ({ subtitle: vi.fn(), opacity: vi.fn(), background: vi.fn() }));
 
@@ -20,12 +20,13 @@ vi.mock('@/stores/useTypographySettingsStore', () => ({
         hidePlayerTranslationSubtitle: false, handleToggleHidePlayerTranslationSubtitle: settingActions.subtitle,
     }),
 }));
-vi.mock('@/components/ProgressBar', () => ({ default: () => React.createElement('div', { 'data-test-progress': true }) }));
 vi.mock('@/components/shared/CustomSelect', () => ({ CustomSelect: () => React.createElement('button', { 'aria-label': 'car.background' }) }));
 
 import FloatingPlayerControls from '@/components/FloatingPlayerControls';
 import CarPlayerControls from '@/components/floating-player/CarPlayerControls';
 import { useAppViewStore } from '@/stores/useAppViewStore';
+import { useLyricSettingsStore } from '@/stores/useLyricSettingsStore';
+import { usePlaybackStore } from '@/stores/usePlaybackStore';
 import { useAppNavigation } from '@/hooks/useAppNavigation';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -38,14 +39,25 @@ const findAction = (node: React.ReactNode, id: string): ActionElement | undefine
     return React.Children.toArray(element.props.children).map(child => findAction(child, id)).find(Boolean);
 };
 
-const renderControls = (isHidden = false, currentView: 'home' | 'player' = 'player') => renderToStaticMarkup(React.createElement(FloatingPlayerControls, {
-    currentSong: { name: '测试曲名', artists: [{ name: '歌手甲' }, { name: '歌手乙' }] }, playerState: PlayerState.PLAYING, currentTime: motionValue(12), duration: 100,
-    loopMode: 'off', currentView, audioSrc: 'test.mp3', canTogglePlay: true, lyrics: null,
-    onSeek: vi.fn(), onTogglePlay: vi.fn(), onToggleLoop: vi.fn(), onNavigateToPlayer: vi.fn(), isDaylight: false, isHidden,
-    slotPrimary: 'loop', slotSecondary: 'queue', onCommitBottomBarOffset: vi.fn(),
-    trackNavigation: { currentTrackKey: 'song-1', onPrev: vi.fn(), onNext: vi.fn(), canPrev: false, canNext: true, prevTitle: null, nextTitle: '下一首', prevLabel: '上一首', nextLabel: '下一首' },
-    slotContext: { onShuffle: vi.fn(), canShuffle: false, onLike: vi.fn(), isLiked: false, likeDisabled: false, invokeCommandById: vi.fn(), canInvokeCommandById: () => false },
-}));
+const controls = (isHidden = false, currentView: 'home' | 'player' = 'player', lyrics: LyricData | null = null) => (
+    React.createElement(FloatingPlayerControls, {
+        currentSong: { name: '测试曲名', artists: [{ name: '歌手甲' }, { name: '歌手乙' }] },
+        playerState: PlayerState.PLAYING, currentTime: motionValue(12), duration: 100,
+        loopMode: 'off', currentView, audioSrc: 'test.mp3', canTogglePlay: true, lyrics,
+        onSeek: vi.fn(), onTogglePlay: vi.fn(), onToggleLoop: vi.fn(), onNavigateToPlayer: vi.fn(), isDaylight: false, isHidden,
+        slotPrimary: 'loop', slotSecondary: 'queue', onCommitBottomBarOffset: vi.fn(),
+        trackNavigation: {
+            currentTrackKey: 'song-1', onPrev: vi.fn(), onNext: vi.fn(), canPrev: false, canNext: true,
+            prevTitle: null, nextTitle: '下一首', prevLabel: '上一首', nextLabel: '下一首',
+        },
+        slotContext: {
+            onShuffle: vi.fn(), canShuffle: false, onLike: vi.fn(), isLiked: false, likeDisabled: false,
+            invokeCommandById: vi.fn(), canInvokeCommandById: () => false,
+        },
+    })
+);
+
+const renderControls = (...args: Parameters<typeof controls>) => renderToStaticMarkup(controls(...args));
 
 describe('车机播放页常驻操作栏', () => {
     it('首页点击更多先通过真实导航进入详情，再打开控制面板，重复点击不重复导航', async () => {
@@ -91,12 +103,52 @@ describe('车机播放页常驻操作栏', () => {
         expect(compact).toContain('data-car-player-title="true"');
         expect(compact).toContain('歌手甲 / 歌手乙');
         expect(compact).toContain('data-car-compact-progress');
-        expect(renderControls().match(/data-test-progress/g)).toHaveLength(1);
+        expect(renderControls().match(/aria-label="ui.progress"/g)).toHaveLength(1);
         expect(compact).toContain('data-player-slot="queue"');
         expect(compact).toContain('data-car-action="more"');
         expect(compact).not.toContain('data-car-player-secondary');
         expect(compact).not.toContain('data-car-action="ai-theme"');
         expect(renderControls()).toContain('data-car-player-layout="detail"');
+    });
+
+    it.each(['home', 'player'] as const)('在 %s 单条进度上按歌曲和全局偏移显示来源刻度，保留拖动输入', async view => {
+        const line = { fullText: '副歌', startTime: 20, endTime: 25, words: [], isChorus: true };
+        const container = document.createElement('div');
+        const root = createRoot(container);
+        try {
+            const bar = controls(false, view, { lines: [{ ...line, chorusOrigin: 'source' }] });
+            await act(async () => root.render(bar));
+            const marker = container.querySelector<HTMLElement>('[data-chorus-marker]')!;
+            expect(marker.style.left).toBe('20%');
+            expect(marker.classList.contains('pointer-events-none')).toBe(true);
+            await act(async () => {
+                usePlaybackStore.setState({ lyricTimelineOffsetMs: 750 });
+                useLyricSettingsStore.setState({ globalLyricTimelineOffsetMs: -250 });
+            });
+            expect(marker.style.left).toBe('20.5%');
+            expect(container.querySelectorAll('input[type=range]')).toHaveLength(1);
+            const slider = container.querySelector<HTMLInputElement>('input[type=range]')!;
+            slider.setPointerCapture = vi.fn();
+            slider.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+            slider.value = '20.5';
+            slider.dispatchEvent(new Event('input', { bubbles: true }));
+            expect(bar.props.onSeek).not.toHaveBeenCalled();
+            slider.dispatchEvent(new Event('pointerup', { bubbles: true }));
+            expect(bar.props.onSeek).toHaveBeenCalledExactlyOnceWith(20.5);
+            await act(async () => root.render(React.cloneElement(bar, { duration: 0 })));
+            expect(container.querySelector('[data-chorus-marker]')).toBeNull();
+            expect(renderControls(false, view, { lines: [line] })).not.toContain('data-chorus-marker');
+            expect(renderControls(false, view, { lines: [{ ...line, chorusOrigin: 'text' }] })).not.toContain('data-chorus-marker');
+        } finally {
+            await act(async () => root.unmount());
+            usePlaybackStore.setState({ lyricTimelineOffsetMs: 0 });
+            useLyricSettingsStore.setState({ globalLyricTimelineOffsetMs: 0 });
+        }
+    });
+
+    it.each([0, 1, 99, 100, 110, Number.NaN])('进度条边缘及无效位置不显示刻度（%s 秒）', startTime => {
+        const lyrics: LyricData = { lines: [{ fullText: '副歌', startTime, endTime: startTime + 5, words: [], isChorus: true, chorusOrigin: 'source' }] };
+        expect(renderControls(false, 'player', lyrics)).not.toContain('data-chorus-marker');
     });
 
     it('将进度和常用动作合为第二行且只保留一个固定更多入口', () => {

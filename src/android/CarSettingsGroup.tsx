@@ -7,6 +7,7 @@ import { useAudioSettingsStore } from '../stores/useAudioSettingsStore';
 import { useCarSettingsStore } from '../stores/useCarSettingsStore';
 import { formatByteSize } from '../utils/formatByteSize';
 import { isAndroidCar } from './nativeBridge';
+import CarPerformanceCheck from './CarPerformanceCheck';
 
 // 沿用官方设置的视觉与控件；原生数值只在用户打开本组时读取，不后台轮询。
 const CAR: SettingsGroupDef = { id: 'carSettings', titleKey: 'car.settings', available: isAndroidCar };
@@ -16,6 +17,7 @@ const O = {
     autoResume: option(CAR, 'carAutoResume', 'car.autoResume'),
     cache: option(CAR, 'carCache', 'car.cache'),
     coverLoading: option(CAR, 'carCoverLoadConcurrency', 'car.coverLoadConcurrency'),
+    performance: option(CAR, 'carPerformance', 'car.perfTitle'),
     diagnostics: option(CAR, 'carDiagnostics', 'car.diagnostics'),
 };
 export const CAR_OPTIONS = Object.values(O);
@@ -69,6 +71,7 @@ const CarSettingsGroup: React.FC = () => {
             <Row option={O.coverLoading} hint={t('car.coverLoadConcurrencyHint')}>
                 <Select value={String(coverLoadConcurrency)} options={Array.from({ length: 16 }, (_, index) => ({ value: String(index + 1), label: String(index + 1) }))} onChange={value => setCoverLoadConcurrency(Number(value))} />
             </Row>
+            <CarPerformanceCheck option={O.performance} />
             <Row option={O.cache} hint={errors.cache ? <span role="alert">{t('car.cacheError')}</span> : t('car.cacheHint')}>
                 <Value>{cacheInfo ? t('car.cacheUsage', { used: formatByteSize(cacheInfo.bytes), limit: formatByteSize(cacheInfo.limitBytes) }) : t('car.unavailable')}</Value>
                 <Button disabled={clearing || !cacheInfo} onClick={() => void confirmClearCache()}>

@@ -36,7 +36,10 @@ import { androidCenteredTransform } from '../../../android/compat/motionTransfor
 // waiting -> line already exists in the article, but the camera may not be on it yet and glyphs can stay unprinted.
 // active -> line becomes the main reading target, camera focuses in, and glyphs print with stronger glow/presence.
 // passed -> line becomes already-read text, keep some paper trace and fade it out with textHoldRatio instead of removing it instantly.
-type VisualizerProps = VisualizerSharedProps;
+type VisualizerProps = VisualizerSharedProps & {
+    /** 仅设备检测预览传入，收到实际歌词画布绘制完成的时间。 */
+    onPerformanceFrame?: (timeMs: number) => void;
+};
 
 // Article layouts by what they were laid out from, the one used last at the end. More than one is
 // kept: the playing page, the small pictures in the pickers and the sample in the settings window
@@ -319,7 +322,7 @@ const VisualizerFume: React.FC<VisualizerProps> = (props) => {
         },
     }), [audioBands, audioPower, currentTime]);
 
-    useFumeCanvasStage(canvasRef, stageScene, stageDriver, paused);
+    useFumeCanvasStage(canvasRef, stageScene, stageDriver, paused, props.onPerformanceFrame);
     // After the stage's effect, which draws the article's first frame.
     useEffect(() => {
         if (article) firstFrameDrawn();

@@ -4,6 +4,8 @@ import { ChevronLeft, Crosshair, Disc, Download, ImagePlus, Play, Plus, Loader2,
 import GridPanelToggleIndicator from '../shared/GridPanelToggleIndicator';
 import { useTranslation } from 'react-i18next';
 import { isAndroidCar } from '../../../../android/nativeBridge';
+import { openMixedPlaylists } from '../../../../components/mixedPlaylist/MixedPlaylistDialog';
+import { mixedOrigin } from '../../../../services/mixedPlaylist/mixedPlaylist';
 import { markAndroidLibraryMotion, releaseAndroidLibraryMotion } from '../../../../hooks/useAndroidCachedCover';
 import { SongResult, type LocalSong, type StatusMessage, Theme, type UnifiedSong } from '../../../../types';
 import { isSongUnavailable } from '../../../../services/onlineMusic/songAvailability';
@@ -48,9 +50,11 @@ import {
 } from '../transitions/morphGeometry';
 import ActiveGridMarker from '../shared/ActiveGridMarker';
 import { createLazyGridItems } from './lazyGridItems';
+import { LocalPlaylistOrderButton } from './LocalPlaylistOrderButton';
 import { AndroidCoverGrid } from '../shared/AndroidCoverGrid';
 import { AndroidMosaicWall } from '../shared/AndroidMosaicWall';
 import { useHomeLayoutSettingsStore } from '../../../../stores/useHomeLayoutSettingsStore';
+import { androidLibraryMoving } from '../../../../stores/motionSignals';
 import {
     applyHexCardFrameStyles,
     computeHexCardFrame,
@@ -65,6 +69,7 @@ import { SidePanelList, TrackListItem } from '../../../../components/shared/Side
 import { GridListSearchButton } from '../../../../components/shared/GridListSearchButton';
 import { LocalTrackSortDirectionButton, LocalTrackSortMenu } from '../../../../components/shared/LocalTrackSortMenu';
 import { CustomSelect } from '../../../../components/shared/CustomSelect';
+import { RecommendationPreferences } from '../../../../components/app/home/RecommendationPreferences';
 import { deriveProgressiveLoadingState } from '../shared/progressiveGrid';
 import { useProgressiveItemEntrance } from '../shared/useProgressiveItemEntrance';
 import { useLocalCoverPreloader } from '../../../../hooks/useLocalCoverPreloader';
@@ -1496,6 +1501,16 @@ export const GridView: React.FC<GridViewProps> = ({
     const pageKey = navigationKey ?? collectionKey(collection);
     const isLocateAsked = locateRequest !== null && mode === 'tracks' && locateRequest.collectionKey === pageKey;
     const locateOnThisPage = useCallback(() => locatePlayingSongOnPage(pageKey), [pageKey]);
+    const followPlaying = useHomeLayoutSettingsStore(state => state.androidFollowPlaying);
+    const previousSongKey = useRef(playingSongKey);
+    useEffect(() => {
+        const changed = previousSongKey.current !== playingSongKey;
+        previousSongKey.current = playingSongKey;
+        // 只在可见的原歌单里跟随，避免抢走手势、清空搜索或返回时跳走。
+        if (!changed || !isCar || !isActive || !followPlaying || !isPlayingSongHere || isLocateAsked
+            || hasSearchQuery || searchQuery || isDraggingRef.current || androidLibraryMoving.get()) return;
+        locateOnThisPage();
+    }, [playingSongKey, isCar, isActive, followPlaying, isPlayingSongHere, isLocateAsked, hasSearchQuery, searchQuery, locateOnThisPage]);
     // Counts the times the song was found: the list beside the grid goes to its row each time,
     // also when the grid already stood on its card.
     // The row of the focused card in that list. The list holds every track; under a filter the
@@ -1981,6 +1996,8 @@ export const GridView: React.FC<GridViewProps> = ({
                                                         />
                                                     </div>
                                                 )}
+                                                <RecommendationPreferences providerId={collectionProviderId}
+                                                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 hover:bg-white/10" />
                                                 <button
                                                     type="button"
                                                     onClick={() => void handleDailyRecommendationDateChange('', true)}
@@ -2079,6 +2096,21 @@ export const GridView: React.FC<GridViewProps> = ({
                                         ? t('playlist.addFilteredTracksToQueue', { count: contextActionTracks.length })
                                         : t('navidrome.addToQueue')}
                                 </button>
+                                {isCar && (isLocalCollection || isOnlineResource) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => openMixedPlaylists({
+                                            songs: tracks,
+                                            name: collectionName,
+                                            origin: isOnlineResource ? mixedOrigin(collection) : undefined,
+                                        })}
+                                        disabled={!tracks.length || loading || backgroundLoading || Boolean(loadError || backgroundLoadError)}
+                                        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-zinc-500/15 text-sm font-semibold disabled:opacity-40"
+                                    >
+                                        <ListPlus size={17} />
+                                        {t('car.mixedTransfer')}
+                                    </button>
+                                )}
                                 {canAddNavidromeToPlaylist && (
                                     <button
                                         onClick={() => setIsPlaylistPickerOpen(true)}
@@ -2271,6 +2303,10 @@ export const GridView: React.FC<GridViewProps> = ({
                     ) : undefined}
                     headerActions={(
                         <>
+                            {isCar && mutationBranches.isLocalPlaylistCollection && collection?.playlistId && (
+                                <LocalPlaylistOrderButton key={collection.playlistId} playlistId={collection.playlistId}
+                                    tracks={contextActionTracks} isDaylight={isDaylight} />
+                            )}
                             {/* The same question as the button over the grid: is the playing song on this page. */}
                             {playingSongKey !== null && collection && (
                                 <button

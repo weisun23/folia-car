@@ -211,6 +211,24 @@ describe('online audio ReplayGain plumbing', () => {
         );
     });
 
+    it('停用音源后，已有缓存和预取地址不能绕过平台开关', async () => {
+        const prefetched = {
+            songKey: 'online:kugou:online-song', songId: song.id, audioUrl: 'https://audio.test/prefetched.flac',
+            audioUrlFetchedAt: Date.now(), audioUrlQuality: 'high', lyrics: null, lyricRaw: null,
+            lyricPreferenceSource: null, coverUrl: null,
+        };
+        useOnlineProviderAccountStore.setState({ disabledProviders: ['kugou'] });
+        try {
+            await expect(loadOnlineSongAudioSource(song, 'high', prefetched)).resolves.toMatchObject({
+                kind: 'unavailable', failure: { providerId: 'kugou', case: 'not-configured' },
+            });
+            expect(cachedAudioMock).not.toHaveBeenCalled();
+            expect(sourceMock).not.toHaveBeenCalled();
+        } finally {
+            useOnlineProviderAccountStore.setState({ disabledProviders: [] });
+        }
+    });
+
     it('reuses prefetched metadata without asking the provider again', async () => {
         const prefetched = {
             audioUrl: 'https://audio.test/prefetched.flac',

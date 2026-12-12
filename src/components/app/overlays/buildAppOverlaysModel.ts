@@ -85,6 +85,7 @@ export type AppOverlaysDeps = {
     handleSearchResultAddToQueue: (track: UnifiedSong) => void;
     handleSearchResultArtistOpen: SearchOverlayProps['onOpenArtist'];
     handleSearchResultAlbumOpen: SearchOverlayProps['onOpenAlbum'];
+    handleSearchResultCollectionOpen: SearchOverlayProps['onOpenCollection'];
     /** 搜索结果按当前本地曲库目录重算展示（见 SearchWorkspace 的同名 prop）。 */
     resolveSearchResultDisplay: NonNullable<SearchOverlayProps['resolveTrackDisplay']>;
     devDebugSnapshot: any;
@@ -107,8 +108,6 @@ export type AppOverlaysDeps = {
     canInvokeCommandById: (commandId: string) => boolean;
     /** 自动切歌预览（下一首）；isNextUp 时整卡展示它 */
     stageNextUp: { title: string; artist: string | null; coverUrl: string | null } | null;
-    /** 预览态：接下来播放标签 + 挂起 auto 隐藏计时 */
-    stageIsNextUp: boolean;
     /** 当前页面 + 显示模式允许卡片在场（歌词页总是，首页看设置）；App 里算好的单一来源 */
     stageTrackPillOnScreen: boolean;
     /** 点卡片时展开右侧面板的歌曲卡片（切到 cover 页并打开） */
@@ -130,6 +129,7 @@ export const buildAppOverlaysModel = ({
     handleSearchResultAddToQueue,
     handleSearchResultArtistOpen,
     handleSearchResultAlbumOpen,
+    handleSearchResultCollectionOpen,
     resolveSearchResultDisplay,
     isDevDebugOverlayVisible,
     isMemoryMonitorVisible,
@@ -166,7 +166,6 @@ export const buildAppOverlaysModel = ({
     stageTrackPillMode,
     stageTrackPillTimeoutSec,
     stageNextUp,
-    stageIsNextUp,
     stageTrackPillOnScreen,
     openSongCardPanel,
     stageTrackPillOpenPlayerLabel,
@@ -191,7 +190,8 @@ export const buildAppOverlaysModel = ({
             mode: stageTrackPillMode,
             timeoutSec: stageTrackPillTimeoutSec,
             nextUp: stageNextUp,
-            isNextUp: stageIsNextUp,
+            currentTime,
+            duration,
             theme,
             onActivate: currentView === 'home'
                 ? navigateToPlayer
@@ -212,6 +212,7 @@ export const buildAppOverlaysModel = ({
             onAddTrackToQueue: handleSearchResultAddToQueue,
             onOpenArtist: handleSearchResultArtistOpen,
             onOpenAlbum: handleSearchResultAlbumOpen,
+            onOpenCollection: handleSearchResultCollectionOpen,
             resolveTrackDisplay: resolveSearchResultDisplay,
         }
         : null,

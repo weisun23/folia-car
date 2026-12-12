@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getSearchCacheKey, resolveCommandPaletteSearchSource, useSearchNavigationStore } from '@/stores/useSearchNavigationStore';
+import { getSearchCacheKey, getSearchKinds, resolveCommandPaletteSearchSource, useSearchNavigationStore } from '@/stores/useSearchNavigationStore';
 import { omni } from '@/services/onlineMusic/omni';
+import { useOnlineProviderAccountStore } from '@/stores/useOnlineProviderAccountStore';
 import { neteaseApi } from '@/services/onlineMusic/netease/netease';
 import { getNavidromeConfig, navidromeApi } from '@/services/navidromeService';
 import type { LocalSong, UnifiedSong } from '@/types';
+import type { OmniCollection, OmniPage } from '@/types/onlineMusic';
+import { createLocalSearchCollectionsReader } from '@/components/app/search/localSearchCollections';
+import { getMixedPlaylists } from '@/services/mixedPlaylist/mixedPlaylist';
+import type { TFunction } from 'i18next';
 import type { LocalLibraryAssignment, LocalLibraryEntity } from '@/types/localLibrary';
 
 vi.mock('@/services/onlineMusic/netease/netease', () => ({
@@ -13,10 +18,14 @@ vi.mock('@/services/onlineMusic/netease/netease', () => ({
     },
 }));
 
+vi.mock('@/services/mixedPlaylist/mixedPlaylist', () => ({ getMixedPlaylists: vi.fn(async () => []) }));
+
 vi.mock('@/services/navidromeService', () => ({
     getNavidromeConfig: vi.fn(() => null),
     navidromeApi: {
         search: vi.fn(),
+        getPlaylists: vi.fn(),
+        getCoverArtUrl: vi.fn((_config, id) => 'cover-' + id),
         toNavidromeSong: vi.fn(),
     },
 }));
@@ -35,18 +44,24 @@ describe('useSearchNavigationStore', () => {
         sourceRef: { kind: 'online', providerId: 'netease', mediaId: '1' },
     };
 
-    afterEach(() => vi.restoreAllMocks());
+    afterEach(() => {
+        useOnlineProviderAccountStore.setState(useOnlineProviderAccountStore.getInitialState());
+        vi.restoreAllMocks();
+    });
 
     beforeEach(() => {
         cloudSearchMock.mockReset();
         getNavidromeConfigMock.mockReset();
         getNavidromeConfigMock.mockReturnValue(null);
         navidromeSearchMock.mockReset();
+        vi.mocked(navidromeApi.getPlaylists).mockReset();
         toNavidromeSongMock.mockReset();
         useSearchNavigationStore.setState({
             homeViewTab: 'playlist',
             searchQuery: '',
             searchSourceTab: 'netease',
+            searchKind: 'song',
+            collectionResults: null,
             searchResults: null,
             searchReturnView: 'home',
             isSearchOpen: false,
@@ -325,6 +340,193 @@ describe('useSearchNavigationStore', () => {
         expect(navidromeSearchMock).toHaveBeenNthCalledWith(2, expect.anything(), 'test', 0, 0, 30, 30);
         expect(useSearchNavigationStore.getState()).toMatchObject({ offset: 35, hasMore: false });
         expect(useSearchNavigationStore.getState().searchResults?.[34].id).toBe('34');
+    });
+
+    it('按可搜索且能打开的分类切换，平台没有专辑检索就退回歌曲', async () => {
+        expect(getSearchKinds('local')).toEqual(['song', 'artist', 'album', 'playlist']);
+        expect(getSearchKinds('navidrome')).toEqual(['song', 'artist', 'album', 'playlist']);
+        expect(getSearchKinds('netease')).toEqual(['song', 'artist', 'album', 'playlist']);
+        expect(getSearchKinds('qishui')).toEqual(['song', 'artist', 'playlist']);
+        const songs = vi.spyOn(omni, 'searchProviderSongs').mockResolvedValue({ items: [], hasMore: false, nextOffset: 0 });
+        await useSearchNavigationStore.getState().submitSearch({ query: 'x', sourceTab: 'qishui', kind: 'album', deps });
+        expect(songs).toHaveBeenCalledWith('qishui', 'x', { limit: 30, offset: 0 });
+        expect(useSearchNavigationStore.getState().searchKind).toBe('song');
+    });
+
+    it('同词切换时失效的专辑续页不能覆盖歌单，切回恢复专辑页和独立位置', async () => {
+        const album = { providerId: 'netease', type: 'album', id: 'a', name: 'A' };
+        const playlist = { providerId: 'netease', type: 'playlist', id: 'p', name: 'P' };
+        let finish!: (page: OmniPage<OmniCollection>) => void;
+        const request = vi.spyOn(omni, 'searchProviderCollections')
+            .mockResolvedValueOnce({ items: [album], hasMore: true, nextOffset: 30 })
+            .mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
+            .mockResolvedValueOnce({ items: [playlist], hasMore: false, nextOffset: 1 });
+        const { submitSearch, loadMoreSearchResults, setSearchScrollTop } = useSearchNavigationStore.getState();
+        await submitSearch({ query: 'x', kind: 'album', sourceTab: 'netease', deps });
+        const pending = loadMoreSearchResults({ deps });
+        await submitSearch({ query: 'x', kind: 'playlist', sourceTab: 'netease', deps });
+        setSearchScrollTop(80, getSearchCacheKey('x', 'netease', 'album'));
+        finish({ items: [{ ...album, id: 'late' }], nextOffset: 31, hasMore: false });
+        await pending;
+        expect(useSearchNavigationStore.getState()).toMatchObject({ collectionResults: [playlist], offset: 1, scrollTop: 0 });
+        await submitSearch({ query: 'x', kind: 'album', sourceTab: 'netease', deps });
+        expect(useSearchNavigationStore.getState()).toMatchObject({ collectionResults: [album], offset: 30, scrollTop: 80 });
+        expect(request).toHaveBeenCalledTimes(3);
+        expect(request).toHaveBeenNthCalledWith(2, 'netease', 'album', 'x', { limit: 30, offset: 30 });
+    });
+
+    it('在线歌手从已加载歌曲去重，下一页沿用歌曲游标，并保留同名不同目录的歌手', async () => {
+        const track = { ...song, artists: [{ id: 'a', name: 'Singer' }, { id: 'b', name: 'Other' }] };
+        const request = vi.spyOn(omni, 'searchProviderSongs')
+            .mockResolvedValueOnce({ items: [track, track], hasMore: true, nextOffset: 20 })
+            .mockResolvedValueOnce({ items: [track, { ...track, artists: [{ id: 'c', name: 'Singer' }] }], hasMore: false, nextOffset: 40 });
+        const { submitSearch, loadMoreSearchResults } = useSearchNavigationStore.getState();
+        await submitSearch({ query: 'singer', sourceTab: 'netease', deps });
+        await submitSearch({ query: 'singer', sourceTab: 'netease', kind: 'artist', deps });
+        expect(request).toHaveBeenCalledOnce();
+        expect(useSearchNavigationStore.getState().collectionResults).toMatchObject([{ source: 'artistSong', id: 'a', track }]);
+        await loadMoreSearchResults({ deps });
+        expect(request).toHaveBeenLastCalledWith('netease', 'singer', { limit: 30, offset: 20 });
+        expect(useSearchNavigationStore.getState().collectionResults?.map(result => result.id)).toEqual(['a', 'c']);
+    });
+
+    it('本地分类沿用曲库分组，歌手匹配专辑，聚合歌单与本地同名歌单各自保留身份', async () => {
+        const localSong = {
+            id: '1', fileName: 'test.mp3', title: 'Test', addedAt: 1,
+            importedMetadata: { title: 'Test', titleSource: 'filename', artistNames: ['Singer'], albumName: 'Disc' },
+        } as LocalSong;
+        const playlists = [{ id: '1', name: 'Singer mix', songIds: ['1'], createdAt: 1, updatedAt: 1 }];
+        const catalog = { entities: [], assignments: [], ready: false };
+        const readLocalCollections = createLocalSearchCollectionsReader([localSong], playlists, catalog, ((key: string) => key) as TFunction);
+        const search = (kind: 'artist' | 'album' | 'playlist') => useSearchNavigationStore.getState().submitSearch({
+            query: 'singer', sourceTab: 'local', kind, deps: { ...deps, readLocalCollections },
+        });
+        await search('artist');
+        expect(useSearchNavigationStore.getState().collectionResults).toMatchObject([{ type: 'artist', name: 'Singer', songIds: ['1'] }]);
+        await search('album');
+        expect(useSearchNavigationStore.getState().collectionResults).toMatchObject([{ name: 'Disc', artists: [{ name: 'Singer' }] }]);
+        vi.mocked(getMixedPlaylists).mockResolvedValueOnce([{ ...playlists[0], tracks: [] }]);
+        await search('playlist');
+        expect(useSearchNavigationStore.getState().collectionResults).toMatchObject([
+            { source: 'local', playlistId: '1', trackCount: 1 }, { source: 'mixed', id: '1', trackCount: 0 },
+        ]);
+    });
+
+    it('Navidrome 歌手与专辑按各自偏移翻页，歌单整批查询一次后按名称与备注切页', async () => {
+        const config = { serverUrl: 'https://navi.test', username: 'test', passwordHash: '' };
+        getNavidromeConfigMock.mockReturnValue(config);
+        useSearchNavigationStore.setState({ limit: 1 });
+        const { submitSearch, loadMoreSearchResults } = useSearchNavigationStore.getState();
+        const search = (kind: 'artist' | 'album' | 'playlist') => submitSearch({ query: 'A', sourceTab: 'navidrome', kind, deps });
+        navidromeSearchMock.mockResolvedValueOnce({ artist: [{ id: 'ar', name: 'A', coverArt: 'art' }] }).mockResolvedValueOnce({});
+        await search('artist');
+        expect(useSearchNavigationStore.getState().collectionResults).toMatchObject([{ source: 'navidrome', type: 'artist', id: 'ar', coverUrl: 'cover-art' }]);
+        await loadMoreSearchResults({ deps });
+        expect(navidromeSearchMock).toHaveBeenLastCalledWith(config, 'A', 1, 0, 0, 0, 0, 1);
+        navidromeSearchMock.mockResolvedValueOnce({
+            album: [{ id: 'al', name: 'A', artist: 'Singer', artistId: 'ar', songCount: 1, duration: 2, created: '' }],
+        }).mockResolvedValueOnce({});
+        await search('album');
+        expect(useSearchNavigationStore.getState().collectionResults).toMatchObject([{ type: 'album', albumArtist: 'Singer', trackCount: 1 }]);
+        await loadMoreSearchResults({ deps });
+        expect(navidromeSearchMock).toHaveBeenLastCalledWith(config, 'A', 0, 1, 0, 0, 1);
+        vi.mocked(navidromeApi.getPlaylists).mockResolvedValueOnce([
+            { id: 'p1', name: 'A', songCount: 1, duration: 1 }, { id: 'p2', name: 'B', comment: 'a', songCount: 2, duration: 2 },
+            { id: 'p3', name: 'C', songCount: 3, duration: 3 },
+        ]);
+        await search('playlist');
+        expect(useSearchNavigationStore.getState().collectionResults?.map(result => result.id)).toEqual(['p1']);
+        await loadMoreSearchResults({ deps });
+        expect(useSearchNavigationStore.getState().collectionResults?.map(result => result.id)).toEqual(['p1', 'p2']);
+        expect(navidromeApi.getPlaylists).toHaveBeenCalledOnce();
+        expect(useSearchNavigationStore.getState().hasMore).toBe(false);
+    });
+
+    it('Navidrome 换账号后不恢复旧歌单、未展示页或封面，重新提交才读取新账号', async () => {
+        const first = { serverUrl: 'https://navi.test', username: 'first', passwordHash: 'first-secret' };
+        const second = { ...first, username: 'second', passwordHash: 'second-secret' };
+        getNavidromeConfigMock.mockReturnValue(first);
+        useSearchNavigationStore.setState({ limit: 1 });
+        const playlists = vi.mocked(navidromeApi.getPlaylists).mockResolvedValueOnce([
+            { id: 'a', name: 'Mix A', coverArt: 'private', songCount: 1, duration: 1 },
+            { id: 'a2', name: 'Mix A2', songCount: 2, duration: 1 },
+        ]).mockResolvedValueOnce([{ id: 'b', name: 'Mix B', songCount: 1, duration: 1 }]);
+        const { submitSearch, restoreSearch, invalidateSearchSource, loadMoreSearchResults } = useSearchNavigationStore.getState();
+        const search = { query: 'Mix', sourceTab: 'navidrome' as const, deps };
+        await submitSearch({ ...search, kind: 'playlist' });
+        const key = getSearchCacheKey('Mix', 'navidrome', 'playlist');
+        const cached = useSearchNavigationStore.getState().searchCache;
+        expect(Object.keys(cached)).toEqual(['navidrome:playlist:mix']);
+        expect(cached[key].allCollections).toHaveLength(2);
+        expect(cached[key].collections?.[0]).toMatchObject({ id: 'a', coverUrl: 'cover-private' });
+
+        getNavidromeConfigMock.mockReturnValue(second);
+        invalidateSearchSource('navidrome');
+        expect(useSearchNavigationStore.getState()).toMatchObject({
+            collectionResults: null, searchResults: null, hasMore: false, offset: 0, scrollTop: 0,
+        });
+        expect(Object.keys(useSearchNavigationStore.getState().searchCache)).toEqual([]);
+        restoreSearch({ ...search, kind: 'playlist' });
+        await loadMoreSearchResults({ deps });
+        expect(playlists).toHaveBeenCalledOnce();
+        expect(useSearchNavigationStore.getState().collectionResults).toBeNull();
+        navidromeSearchMock.mockResolvedValueOnce({});
+        await submitSearch(search);
+        await submitSearch({ ...search, kind: 'playlist' });
+        expect(playlists).toHaveBeenLastCalledWith(second, true);
+        expect(useSearchNavigationStore.getState().collectionResults).toMatchObject([{ id: 'b' }]);
+    });
+
+    it('清空 Navidrome 时旧续页迟到不写回，其他来源仍可恢复原列表', async () => {
+        const { submitSearch, restoreSearch, loadMoreSearchResults, invalidateSearchSource } = useSearchNavigationStore.getState();
+        const songRequest = vi.spyOn(omni, 'searchProviderSongs').mockResolvedValue({ items: [song], nextOffset: 1, hasMore: false });
+        await submitSearch({ query: 'same', sourceTab: 'netease', deps });
+        getNavidromeConfigMock.mockReturnValue({ serverUrl: 'https://navi.test', username: 'first', passwordHash: '' });
+        useSearchNavigationStore.setState({ limit: 1 });
+        let finish!: (response: Awaited<ReturnType<typeof navidromeApi.search>>) => void;
+        navidromeSearchMock.mockResolvedValueOnce({ artist: [{ id: 'a', name: 'First' }] })
+            .mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+        await submitSearch({ query: 'same', sourceTab: 'navidrome', kind: 'artist', deps });
+        const pending = loadMoreSearchResults({ deps });
+        getNavidromeConfigMock.mockReturnValue(null);
+        invalidateSearchSource('navidrome');
+        finish({ artist: [{ id: 'old', name: 'Late' }] });
+        await pending;
+        expect(useSearchNavigationStore.getState()).toMatchObject({
+            collectionResults: null, isSearching: false, isLoadingMore: false, hasMore: false, searchError: null,
+        });
+        expect(Object.keys(useSearchNavigationStore.getState().searchCache)).toEqual(['netease:song:same']);
+        restoreSearch({ query: 'same', sourceTab: 'netease' });
+        expect(useSearchNavigationStore.getState().searchResults).toEqual([song]);
+        expect(songRequest).toHaveBeenCalledOnce();
+    });
+
+    it('恢复停用来源时回到当前平台，无需访问已停用平台的能力或重新请求', () => {
+        const capabilities = vi.spyOn(omni, 'getProviderCapabilities');
+        const songs = vi.spyOn(omni, 'searchProviderSongs');
+        const collections = vi.spyOn(omni, 'searchProviderCollections');
+        useOnlineProviderAccountStore.setState({ activeProviderId: 'netease', disabledProviders: ['kugou'] });
+        expect(getSearchKinds('kugou')).toEqual(['song']);
+        useSearchNavigationStore.getState().restoreSearch({ query: 'same', sourceTab: 'kugou', kind: 'playlist' });
+        expect(useSearchNavigationStore.getState()).toMatchObject({
+            searchSourceTab: 'netease', searchKind: 'playlist', searchResults: null, collectionResults: null,
+        });
+        expect(capabilities).not.toHaveBeenCalledWith('kugou');
+        expect(songs).not.toHaveBeenCalled();
+        expect(collections).not.toHaveBeenCalled();
+    });
+
+    it('停用其他来源不会取消当前请求，主动重置后不能恢复已退出平台的结果', async () => {
+        const { submitSearch, resetRuntime, restoreSearch } = useSearchNavigationStore.getState();
+        let finish!: (page: OmniPage<UnifiedSong>) => void;
+        vi.spyOn(omni, 'searchProviderSongs').mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+        const pending = submitSearch({ query: 'same', sourceTab: 'netease', deps });
+        useSearchNavigationStore.getState().invalidateSearchSource('kugou');
+        finish({ items: [song], hasMore: false, nextOffset: 1 });
+        expect(await pending).toBe(true);
+        resetRuntime('qq');
+        restoreSearch({ query: 'same', sourceTab: 'netease' });
+        expect(useSearchNavigationStore.getState().searchResults).toBeNull();
     });
 
     it('attaches stable local artist and album entity ids to local results', async () => {

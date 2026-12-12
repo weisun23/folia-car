@@ -31,6 +31,27 @@ describe('Android car preferences', () => {
     afterEach(async () => {
         const { useCarSettingsStore } = await import('../../../src/stores/useCarSettingsStore');
         useCarSettingsStore.getState().dispose();
+        vi.unstubAllGlobals();
+    });
+
+    it('车机启动恢复缩放，切换档位立即持久化，限制无效档位且可恢复系统字号', async () => {
+        const style = { fontSize: '' };
+        const setItem = vi.fn();
+        vi.stubGlobal('document', { documentElement: { style } });
+        vi.stubGlobal('window', {});
+        vi.stubGlobal('localStorage', { getItem: (key: string) => key === 'car_ui_scale' ? '110' : null, setItem });
+        const { useCarSettingsStore } = await import('../../../src/stores/useCarSettingsStore');
+        const settings = useCarSettingsStore.getState();
+        await settings.initialize();
+        expect(style.fontSize).toBe('110%');
+        settings.setUiScale(85);
+        expect(setItem).not.toHaveBeenCalled();
+        settings.setUiScale(120);
+        expect(style.fontSize).toBe('120%');
+        expect(setItem).toHaveBeenLastCalledWith('car_ui_scale', '120');
+        settings.setUiScale(100);
+        expect(style.fontSize).toBe('');
+        expect(useCarSettingsStore.getState().uiScale).toBe(100);
     });
 
     it('restores native autoplay before initialization resolves and initializes only once', async () => {

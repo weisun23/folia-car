@@ -10,6 +10,7 @@ import { IconSwap } from './shell/IconSwap';
 import { LikeButton } from './shell/LikeButton';
 import { PanelButton } from './shell/PanelButton';
 import { PanelIconButton } from './shell/PanelIconButton';
+import { RecommendationPreferences } from '../app/home/RecommendationPreferences';
 
 // src/components/panelTab/FmTab.tsx
 // The panel's radio tab, shown in place of the queue while a personal FM plays: the mode the radio
@@ -25,7 +26,7 @@ interface FmTabProps {
     onNextTrack: () => void;
     onPrevTrack: () => void;
     onTrash: () => void;
-    /** provider 没有「不喜欢」时置灰（QQ、波点）。 */
+    /** 当前来源不支持“不喜欢”时保留按钮位置并置灰。 */
     trashDisabled?: boolean;
     onLike: () => void;
     isLiked: boolean;
@@ -54,6 +55,10 @@ const FmTab: React.FC<FmTabProps> = ({
         || getPlaybackSourceRef(state.currentSong).kind !== 'online'
         || omni.canLikeSong(state.currentSong));
     const isPlaying = playerState === PlayerState.PLAYING;
+    const providerId = usePlaybackStore(state => {
+        const source = state.currentSong && getPlaybackSourceRef(state.currentSong);
+        return source?.kind === 'online' ? source.providerId : undefined;
+    });
     const playLabel = isPlaying ? t('player.pause') : t('player.play');
 
     return (
@@ -69,6 +74,8 @@ const FmTab: React.FC<FmTabProps> = ({
                 </Tooltip>
             )}
 
+            <RecommendationPreferences providerId={providerId} showLabel
+                className="flex min-h-10 items-center gap-2 rounded-xl bg-[var(--st-fill)] px-3 text-sm hover:bg-[var(--st-raise)]" />
             {/* Three columns, so play stays in the middle of the line when there is no heart. */}
             <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center">
                 <PanelIconButton size="l" label={t('ui.trashDislike')} onClick={onTrash} disabled={trashDisabled} className="justify-self-start">

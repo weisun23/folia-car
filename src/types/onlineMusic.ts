@@ -343,12 +343,19 @@ export interface ProviderSearchContext {
     session?: string;
 }
 
+/** 平台可直接检索的类型，按 omni.getProviderSearchKinds 选择。 */
+export type ProviderSearchKind = 'song' | 'album' | 'playlist';
+
 export interface OnlineSearchProvider {
     /**
      * A provider that keeps what it read of a search between its pages keeps it apart for each
      * `context.session`; one that keeps nothing between pages ignores the context.
      */
     searchSongs(query: string, limit: number, offset: number, context?: ProviderSearchContext): Promise<ProviderPage<UnifiedSong>>;
+    /** 返回可通过 catalog.getAlbumTracks 打开的专辑。 */
+    searchAlbums?(query: string, limit: number, offset: number): Promise<ProviderPage<ProviderCollection>>;
+    /** 返回可通过 catalog.getPlaylistTracks 打开的歌单。 */
+    searchPlaylists?(query: string, limit: number, offset: number): Promise<ProviderPage<ProviderCollection>>;
 }
 
 export interface OnlinePlaybackProvider {
@@ -671,19 +678,33 @@ export interface OnlineCatalogProvider {
  * these, and a provider without the concept ignores them rather than failing the call.
  */
 export interface PersonalFmRequestOptions {
+    station?: string;
     mode?: string;
     submode?: string | null;
 }
 
+/** 账号音乐偏好。平台提供选项或比例范围，界面只提交与原值不同的项目。 */
+export type RecommendationPreference = {
+    key: string;
+    label: string;
+    value: number;
+    defaultValue: number;
+} & (
+    | { kind: 'choice'; options: { label: string; value: number }[] }
+    | { kind: 'ratio'; min: number; max: number; snapWithin: number }
+);
+
 export interface OnlineRecommendationProvider {
-    getPersonalFmCatalog?(): Promise<PersonalFmCatalog>;
+    getRecommendationPreferences?(): Promise<RecommendationPreference[]>;
+    saveRecommendationPreferences?(changes: Record<string, number>): Promise<{ confirmed: boolean }>;
+    getPersonalFmCatalog?(station?: string): Promise<PersonalFmCatalog>;
     getDailySongs?(refresh?: boolean): Promise<UnifiedSong[]>;
     getPersonalFm?(options?: PersonalFmRequestOptions): Promise<UnifiedSong[]>;
     getRecommendedCollections?(limit: number): Promise<ProviderCollection[]>;
     getHistoryEntries?(): Promise<ProviderHistoryEntry[]>;
     getHistoryDates?(): Promise<string[]>;
     getHistorySongs?(entry: ProviderHistoryEntry | string): Promise<UnifiedSong[]>;
-    dislikeSong?(id: MediaId): Promise<{ replacement?: UnifiedSong; limitReached?: boolean }>;
+    dislikeSong?(id: MediaId): Promise<{ replacement?: UnifiedSong; limitReached?: boolean; removed?: boolean }>;
 }
 
 /**
@@ -856,6 +877,7 @@ export type OmniExploreItem = ProviderExploreItem;
 export type OmniExploreSection = ProviderExploreSection;
 export type OmniExplorePage = ProviderExplorePage;
 export type OmniExploreItemsPage = ProviderExploreItemsPage;
+export type OmniSearchKind = ProviderSearchKind;
 export { OnlineProviderError as OmniError };
 
 /**

@@ -33,6 +33,7 @@ const GRID_ONLY = { available: isGridLibraryActive };
 const O = {
     androidDirectoryView: option(HOME, 'androidDirectoryView', 'options.androidDirectoryView', { available: isAndroidCar }),
     androidLibraryView: option(HOME, 'androidLibraryView', 'options.androidLibraryView', { available: isAndroidCar }),
+    androidFollowPlaying: option(HOME, 'androidFollowPlaying', 'car.followPlaying', { available: isAndroidCar }),
     tabs: option(HOME, 'homeTabsVisibility', 'options.homeTabsVisibility'),
     tabPlaylist: option(HOME, 'showHomeTabPlaylist', 'options.showHomeTabPlaylist'),
     tabRadio: option(HOME, 'showHomeTabRadio', 'options.showHomeTabRadio'),
@@ -59,6 +60,8 @@ const HomePage: React.FC = () => {
         setAndroidDirectoryView: state.handleSetAndroidDirectoryView,
         androidLibraryView: state.androidLibraryView,
         setAndroidLibraryView: state.handleSetAndroidLibraryView,
+        followPlaying: state.androidFollowPlaying,
+        setFollowPlaying: state.handleSetAndroidFollowPlaying,
         tabPlaylist: state.showHomeTabPlaylist,
         tabRadio: state.showHomeTabRadio,
         tabAlbums: state.showHomeTabAlbums,
@@ -108,6 +111,11 @@ const HomePage: React.FC = () => {
                             { value: 'grid', label: t('options.androidLibraryViewGrid') },
                             { value: 'mosaic', label: t('options.androidLibraryViewMosaic') },
                         ]} onChange={home.setAndroidLibraryView} />
+                    </Row>
+                )}
+                {isAndroidCar() && (
+                    <Row option={O.androidFollowPlaying} hint={t('car.followPlayingHint')}>
+                        <Toggle checked={home.followPlaying} onChange={home.setFollowPlaying} />
                     </Row>
                 )}
                 {/* The entries are one option: one row, a chip for each, named and ordered as the home screen has them. */}

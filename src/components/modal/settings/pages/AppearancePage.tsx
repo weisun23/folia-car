@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { getVisualizerModeLabel } from '../../../visualizer/registry';
 import { openSettings } from '../../../../stores/useSettingsModalStore';
 import { useThemeSettingsStore } from '../../../../stores/useThemeSettingsStore';
+import { CAR_UI_SCALES, useCarSettingsStore } from '../../../../stores/useCarSettingsStore';
 import { useVisualizerSettingsStore } from '../../../../stores/useVisualizerSettingsStore';
 import { Button, Group, Reveal, Row, Segmented, Toggle, Value, option, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
 import { settingsAnchorSubview } from '../navigation/settingsAnchorModel';
@@ -26,6 +27,7 @@ const O = {
     lyricsAnimation: option(LYRICS, 'lyricsAnimationAdjust', 'options.lyricsAnimationAdjust'),
     randomStyles: option(LYRICS, 'carRandomStyles', 'options.randomStylesEnabled', { available: isAndroidCar }),
     daylight: option(THEME, 'daylightMode', 'options.daylightMode'),
+    uiScale: option(THEME, 'carUiScale', 'options.carUiScale', { available: isAndroidCar }),
     preset: option(THEME, 'themePreset', 'options.themePresets'),
     themePark: option(THEME, 'openThemePark', 'options.openThemePark'),
     autoSwitch: option(SONG_THEME, 'autoSwitchSongTheme', 'options.autoSwitchSongTheme'),
@@ -49,6 +51,8 @@ const AppearancePage: React.FC = () => {
         setFollowSystemTheme: state.setFollowSystemTheme,
     })));
     const visualizerMode = useVisualizerSettingsStore(state => state.visualizerMode);
+    const uiScale = useCarSettingsStore(state => state.uiScale);
+    const setUiScale = useCarSettingsStore(state => state.setUiScale);
     const randomEnabled = useVisualizerSettingsStore(state => state.randomVisualizerModePerSong);
     const setRandomEnabled = useVisualizerSettingsStore(state => state.handleToggleRandomVisualizerModePerSong);
 
@@ -66,6 +70,12 @@ const AppearancePage: React.FC = () => {
             {isAndroidCar() && <RandomPoolGroup />}
 
             <Group def={THEME}>
+                {isAndroidCar() && (
+                    <Row option={O.uiScale} hint={t('options.carUiScaleHint')}>
+                        <Segmented value={String(uiScale)} onChange={value => setUiScale(Number(value))}
+                            options={CAR_UI_SCALES.map(step => ({ value: String(step), label: `${step}%` }))} />
+                    </Row>
+                )}
                 <Row option={O.daylight} note={t('options.followSystemThemeDesc')}>
                     <Segmented<DaylightChoice>
                         value={followSystemTheme ? 'system' : isDaylight ? 'light' : 'dark'}

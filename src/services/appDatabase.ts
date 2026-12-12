@@ -3,6 +3,7 @@ import type { LocalSong } from '../types';
 import type { LocalLibraryAssignment, LocalLibraryEntity } from '../types/localLibrary';
 import type { LocalCoverAsset } from '../types/localCover';
 import { migrateLegacyLocalSongRecords } from './localLibraryV8Migration';
+import { refreshLocalSongAlbumContextKey } from '../utils/localLibraryNames';
 
 // src/services/appDatabase.ts
 // Owns the complete typed Dexie schema for local songs, entities, and content-addressed cover assets.
@@ -96,6 +97,13 @@ export class AppDatabase extends Dexie {
       local_library_assignments: 'songId, *artistEntityIds, albumEntityId, artistOrigin, albumOrigin',
       local_cover_assets: 'id',
     });
+
+    // 手动整理后专辑归属可能不同于文件标签，须按原始目录和专辑名检索。只更新需要回填的歌曲。
+    this.version(1).stores({
+      local_music: 'id, localCoverAssetId, albumContextKey',
+    }).upgrade(transaction => (
+      transaction.table<LocalSong, string>('local_music').toCollection().modify(refreshLocalSongAlbumContextKey)
+    ));
 
     this.on('versionchange', event => {
       this.close();

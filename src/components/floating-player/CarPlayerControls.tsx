@@ -20,6 +20,8 @@ interface CarPlayerControlsProps {
     playerState: PlayerState;
     currentTime: MotionValue<number>;
     duration: number;
+    /** 已换算到音频时钟的首个副歌起点（秒）。 */
+    chorusTime?: number | null;
     canTogglePlay: boolean;
     controlsDisabled: boolean;
     primaryColor: string;
@@ -33,8 +35,8 @@ interface CarPlayerControlsProps {
 
 /** 车机播放栏：主要播放操作靠近左舵司机，当前页开关与既有命令共享真实能力判断。 */
 const CarPlayerControls: React.FC<CarPlayerControlsProps> = ({
-    currentView, title, artist, compactProgress, playerState, currentTime, duration, canTogglePlay, controlsDisabled, primaryColor, secondaryColor,
-    isDaylight, slotContext, onTogglePlay, onSeek, onNavigateToPlayer,
+    currentView, title, artist, compactProgress, playerState, currentTime, duration, chorusTime, canTogglePlay,
+    controlsDisabled, primaryColor, secondaryColor, isDaylight, slotContext, onTogglePlay, onSeek, onNavigateToPlayer,
 }) => {
     const { t } = useTranslation();
     const isDetail = currentView === 'player';
@@ -50,7 +52,8 @@ const CarPlayerControls: React.FC<CarPlayerControlsProps> = ({
     // 浏览与详情只挂载一条进度，沿用低频时间写入及松手后跳转。浅色主题也要能看清未播放区。
     const progress = (
         <div data-car-player-progress="true" data-car-compact-progress={!isDetail || undefined} className="min-w-0">
-            <ProgressBar currentTime={currentTime} duration={duration} onSeek={onSeek} primaryColor={primaryColor} secondaryColor={secondaryColor}
+            <ProgressBar currentTime={currentTime} duration={duration} chorusTime={chorusTime} onSeek={onSeek}
+                primaryColor={primaryColor} secondaryColor={secondaryColor}
                 trackColor={isDaylight ? 'rgba(0,0,0,.2)' : 'rgba(255,255,255,.24)'} disabled={controlsDisabled || !(duration > 0)} />
         </div>
     );

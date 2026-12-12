@@ -120,7 +120,7 @@ export const normalizePersonalFmSelection = (raw: unknown, catalog = DEFAULT_PER
 };
 
 export const isSamePersonalFmSelection = (left: PersonalFmSelection, right: PersonalFmSelection) => (
-    left.mode === right.mode && left.scene === right.scene
+    left.mode === right.mode && left.scene === right.scene && left.station === right.station
 );
 
 export const isDefaultPersonalFmSelection = (selection: PersonalFmSelection) => (
@@ -128,6 +128,7 @@ export const isDefaultPersonalFmSelection = (selection: PersonalFmSelection) => 
 );
 
 export const toPersonalFmRequestOptions = (selection: PersonalFmSelection): PersonalFmRequestOptions => ({
+    ...(selection.station ? { station: selection.station } : {}),
     mode: selection.mode,
     submode: selection.scene,
 });
@@ -141,5 +142,6 @@ export const getPersonalFmSelectionLabel = (
     const modeEntry = catalog.modes.find(entry => entry.id === selection.mode) ?? PERSONAL_FM_MODES[0];
     const modeLabel = personalFmEntryLabel(modeEntry, t);
     const sceneEntry = getPersonalFmSceneEntry(selection.scene, catalog);
-    return sceneEntry ? `${modeLabel} · ${personalFmEntryLabel(sceneEntry, t)}` : modeLabel;
+    const label = sceneEntry ? `${modeLabel} · ${personalFmEntryLabel(sceneEntry, t)}` : modeLabel;
+    return selection.station && catalog.stationNameKey ? `${t(catalog.stationNameKey)} · ${label}` : label;
 };

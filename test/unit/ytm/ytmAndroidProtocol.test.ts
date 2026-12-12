@@ -39,6 +39,24 @@ describe('Android YouTube官方前台模式', () => {
         await expect(mocks.platform.shim.eval({ output: 'remote()' })).rejects.toThrow();
     });
 
+    it.each([
+        ['search_albums', 'album', 'MPREb_album', 'MPREb_album'],
+        ['search_playlists', 'playlist', 'VLPLlist', 'PLlist'],
+    ] as const)('匿名分类检索 %s 归一化目录编号并保留续页', async (operation, type, id, expectedId) => {
+        const row = { type: 'MusicResponsiveListItem', item_type: type, id, title: '公开集合' };
+        mocks.search.mockResolvedValue({ contents: [{ type: 'MusicShelf', contents: [row], continuation: 'page-2' }] });
+        const { requestAndroidYtm } = await import('@/android/online/ytm/protocol');
+        expect(await requestAndroidYtm(operation, { query: '公开集合' })).toMatchObject({
+            ok: true, data: { items: [{ id: expectedId, type, name: '公开集合' }], continuation: 'page-2' },
+        });
+        expect(mocks.search).toHaveBeenCalledWith('公开集合', { type });
+        mocks.execute.mockResolvedValue({ continuation_contents: { contents: [row] } });
+        expect(await requestAndroidYtm(operation, { continuation: 'page-2' })).toMatchObject({
+            ok: true, data: { items: [{ id: expectedId, type }] },
+        });
+        expect(mocks.execute).toHaveBeenCalledWith('/search', { continuation: 'page-2', client: 'YTMUSIC', parse: true });
+    });
+
     it('登录状态始终未登录，私人库及Google扫码不伪造成功', async () => {
         const { requestAndroidYtm } = await import('@/android/online/ytm/protocol');
         expect(await requestAndroidYtm('login_status')).toEqual({ ok: true, data: null });

@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
-import type { LocalPlaylist, SongResult } from '../../types';
+import type { LocalPlaylist, LocalSong, SongResult } from '../../types';
+import { isAndroidCar } from '../../android/nativeBridge';
+import { MixedPlaylistDialogHost, openMixedPlaylists } from '../mixedPlaylist/MixedPlaylistDialog';
 import type { ProviderCollection } from '../../types/onlineMusic';
 import PlaylistSelectionDialog from '../shared/PlaylistSelectionDialog';
 import TextInputDialog from '../shared/TextInputDialog';
@@ -22,6 +24,8 @@ import { useAddToPlaylistStore } from '../../stores/useAddToPlaylistStore';
 
 type AddToPlaylistHostProps = {
     isDaylight: boolean;
+    localSongs?: LocalSong[];
+    onPlaySong?: (song: SongResult, queue: SongResult[]) => void;
     localPlaylists: LocalPlaylist[];
     onlinePlaylists: ProviderCollection[];
     // All six are handed the song the picker is about: the playback store's current song is
@@ -35,6 +39,7 @@ type AddToPlaylistHostProps = {
 };
 
 type PlaylistEntry = { id: string; name: string; description?: string };
+const MIXED_ENTRY = 'car:mixed-playlists';
 
 // What kind of song this is to the picker, and whether its source takes it into a playlist.
 const describeSong = (song: SongResult | null, hasOnlinePlaylists: boolean) => {
@@ -47,16 +52,19 @@ const describeSong = (song: SongResult | null, hasOnlinePlaylists: boolean) => {
     const canCreateOnline = Boolean(song && isOnline && omni.canCreatePlaylistForSong(song));
     return {
         isNavidrome, isLocal, isOnline, canAddOnlineSong, canCreateOnline,
+        providerId: playbackSourceRef?.kind === 'online' ? playbackSourceRef.providerId : undefined,
         onlineProviderLabel: playbackSourceRef?.kind === 'online' ? omni.getProviderLabel(playbackSourceRef.providerId) : '',
         isApplicable: Boolean(song && !isStage && (isLocal || isOnline || isNavidrome)),
         // Local, Navidrome and some online providers can make a playlist on the spot, so having
         // none is not a refusal there.
-        canAdd: isLocal || (isOnline && canAddOnlineSong && (hasOnlinePlaylists || canCreateOnline)) || isNavidrome,
+        canAdd: isLocal || (isOnline && (isAndroidCar() || (canAddOnlineSong && (hasOnlinePlaylists || canCreateOnline)))) || isNavidrome,
     };
 };
 
 export const AddToPlaylistHost: React.FC<AddToPlaylistHostProps> = ({
     isDaylight,
+    localSongs,
+    onPlaySong,
     localPlaylists,
     onlinePlaylists,
     onAddCurrentSongToLocalPlaylist,
@@ -91,7 +99,8 @@ export const AddToPlaylistHost: React.FC<AddToPlaylistHostProps> = ({
     // The dialogs are about the song they were asked for, whatever is playing by now.
     const currentSong = createFor ?? (isOpen ? askedSong : null) ?? shownSong;
     const shown = describeSong(shownSong, onlinePlaylists.length > 0);
-    const { isNavidrome, isLocal, isOnline, canCreateOnline, isApplicable, canAdd } = describeSong(currentSong, onlinePlaylists.length > 0);
+    const { isNavidrome, isLocal, isOnline, providerId, canAddOnlineSong, canCreateOnline, isApplicable, canAdd } =
+        describeSong(currentSong, onlinePlaylists.length > 0);
     const needsNavidromePlaylists = isNavidrome || shown.isNavidrome;
 
     const refreshNavidromePlaylists = useCallback(async () => {
@@ -129,7 +138,10 @@ export const AddToPlaylistHost: React.FC<AddToPlaylistHostProps> = ({
         }
 
         if (isOnline) {
-            return onlinePlaylists.map((playlist) => ({
+            // 混合队列可能正在播放非当前平台的歌，只显示这首歌实际可写的来源。
+            const targets = isAndroidCar()
+                ? onlinePlaylists.filter(item => canAddOnlineSong && item.providerId === providerId) : onlinePlaylists;
+            return targets.map((playlist) => ({
                 id: String(playlist.id),
                 name: playlist.name,
                 description: `${playlist.trackCount || 0} ${t('playlist.tracks')}`,
@@ -141,9 +153,9 @@ export const AddToPlaylistHost: React.FC<AddToPlaylistHostProps> = ({
         }
 
         return [];
-    }, [isLocal, isOnline, isNavidrome, localPlaylists, navidromePlaylists, onlinePlaylists, t]);
+    }, [isLocal, isOnline, isNavidrome, localPlaylists, navidromePlaylists, onlinePlaylists, providerId, canAddOnlineSong, t]);
 
-    const disabledReason = shown.isOnline && !shown.canAddOnlineSong
+    const disabledReason = shown.isOnline && !shown.canAddOnlineSong && !isAndroidCar()
         ? t('status.providerPlaylistMutationUnavailable', { provider: shown.onlineProviderLabel })
         : (!shown.canAdd ? t('localMusic.noPlaylistsFound') : undefined);
 
@@ -169,16 +181,22 @@ export const AddToPlaylistHost: React.FC<AddToPlaylistHostProps> = ({
                 isDaylight={isDaylight}
                 title={t('localMusic.addToPlaylist')}
                 description={t('home.playlists') || 'Playlists'}
-                playlists={availablePlaylists}
+                playlists={isAndroidCar() && (isOnline || isLocal)
+                    ? [{ id: MIXED_ENTRY, name: t('car.mixedTitle') }, ...availablePlaylists] : availablePlaylists}
                 onSelect={async (playlistId) => {
                     if (!currentSong) throw new Error('Selected playlist is unavailable');
+                    if (isAndroidCar() && playlistId === MIXED_ENTRY) {
+                        openMixedPlaylists({ songs: [currentSong] });
+                        return;
+                    }
                     if (isLocal) {
                         await onAddCurrentSongToLocalPlaylist(String(playlistId), currentSong);
                         return;
                     }
 
                     if (isOnline) {
-                        const playlist = onlinePlaylists.find(item => String(item.id) === String(playlistId));
+                        const playlist = onlinePlaylists.find(item => String(item.id) === String(playlistId)
+                            && (!isAndroidCar() || (canAddOnlineSong && item.providerId === providerId)));
                         if (!playlist) throw new Error('Selected playlist is unavailable');
                         await onAddCurrentSongToOnlinePlaylist(playlist, currentSong);
                         return;
@@ -196,6 +214,9 @@ export const AddToPlaylistHost: React.FC<AddToPlaylistHostProps> = ({
                 createLabel={t(isNavidrome ? 'navidrome.createPlaylist' : 'localMusic.createPlaylist')}
             />
 
+            {isAndroidCar() && onPlaySong && (
+                <MixedPlaylistDialogHost localSongs={localSongs ?? []} onPlaySong={onPlaySong} isDaylight={isDaylight} />
+            )}
             <TextInputDialog
                 isOpen={createFor !== null}
                 onClose={() => setCreateFor(null)}

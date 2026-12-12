@@ -9,6 +9,7 @@ import { bodianProvider } from './bodian/bodianProvider';
 import { ytmProvider } from './ytm/ytmProvider';
 import { spotifyProvider } from './spotify/spotifyProvider';
 import { qishuiProvider } from './qishui/qishuiProvider';
+import { useOnlineProviderAccountStore } from '../../stores/useOnlineProviderAccountStore';
 
 // src/services/onlineMusic/providerRegistry.ts
 
@@ -43,11 +44,31 @@ export const subscribeOnlineMusicProviderRegistry = (listener: () => void): (() 
     };
 };
 
+const isEnabled = (id: OnlineProviderId) => !useOnlineProviderAccountStore.getState().disabledProviders?.includes(id);
 export const getOnlineMusicProvider = (providerId: OnlineProviderId): OnlineMusicProvider | null => (
-    providers.get(providerId) || null
+    isEnabled(providerId) ? providers.get(providerId) ?? null : null
 );
 
-export const listOnlineMusicProviders = (): OnlineMusicProvider[] => Array.from(providers.values());
+export const listOnlineMusicProviders = (): OnlineMusicProvider[] => Array.from(providers.values()).filter(item => isEnabled(item.id));
+
+/** 设置中还需列出已停用的来源，读取名称不触发可用性检查或登录请求。 */
+export const listProviderSettings = () => Array.from(providers.values(), provider => ({
+    providerId: provider.id, displayName: provider.shortName || provider.displayName, enabled: isEnabled(provider.id),
+}));
+
+/** 停用保留账户和注册顺序，禁止关闭正在浏览的平台，避免隐式换源清空队列。 */
+export const setProviderEnabled = (id: OnlineProviderId, enabled: boolean): boolean => {
+    const provider = providers.get(id);
+    const store = useOnlineProviderAccountStore.getState();
+    if (!provider || (!enabled && store.activeProviderId === id)) return false;
+    if (isEnabled(id) === enabled) return true;
+    const disabled = store.disabledProviders.filter(item => item !== id);
+    if (!enabled) disabled.push(id);
+    store.setDisabledProviders(disabled);
+    announceRegistryChange();
+    console.info('[MusicSources] 已更新平台启用状态', { providerId: id, enabled });
+    return true;
+};
 
 export const requireOnlineMusicProvider = (providerId: OnlineProviderId): OnlineMusicProvider => {
     const provider = getOnlineMusicProvider(providerId);

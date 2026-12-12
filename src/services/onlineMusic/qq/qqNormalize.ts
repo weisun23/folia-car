@@ -89,6 +89,13 @@ const normalizeArtists = (raw: any): Artist[] => {
         .filter(artist => artist.name);
 };
 
+/** QQ 只用 action.switch 的第 27 位标注下架，其他权限位和空链接都不能据此判为下架。 */
+const hasQqTakenDownBit = (value: unknown): boolean => {
+    if (typeof value !== 'number' && (typeof value !== 'string' || !/^\d+$/.test(value))) return false;
+    const flags = Number(value);
+    return Number.isSafeInteger(flags) && flags >= 0 && (flags & 0x8000000) !== 0;
+};
+
 // Accepts the upstream `item_song` payload, the SongResult shape produced by the existing QQ search,
 // and a previously normalized song, so cached songs survive a round trip through this normalizer.
 export const normalizeQqSong = (raw: unknown): UnifiedSong => {
@@ -97,6 +104,8 @@ export const normalizeQqSong = (raw: unknown): UnifiedSong => {
         ? item.sourceRef
         : undefined;
     const providerData = record(sourceRef?.providerData);
+    // 队列和缓存会再次归一化，保留已识别的标记。
+    const takenDown = providerData.takenDown === true || hasQqTakenDownBit(item.action?.switch);
     const album = record(item.album);
     const file = record(item.file);
 
@@ -147,6 +156,7 @@ export const normalizeQqSong = (raw: unknown): UnifiedSong => {
                 ['songMid', songMid],
                 ['albumMid', albumMid],
                 ['mediaMid', mediaMid],
+                ['takenDown', takenDown ? true : undefined],
             ]),
         },
     };

@@ -40,6 +40,8 @@ export const settingsCommands: CommandPaletteCommand[] = [
     createSettingsAnchorCommand('settings-home-tabs', 'Home tab visibility', 'Choose which tabs the home screen shows', ['hide tabs', 'home tabs', '首页标签'], 'homeTabsVisibility'),
     createSettingsAnchorCommand('settings-directory-view', 'Playlist browsing', 'Choose how playlist directories are shown', ['playlist grid', '歌单浏览', '歌单网格'], 'androidDirectoryView', { isAvailable: () => isAndroidCar() }),
     createSettingsAnchorCommand('settings-library-view', 'Song browsing', 'Choose the cover wall or lighter vertical grid for songs', ['cover wall', 'vertical grid', 'four directions', '封面墙', '纵向网格'], 'androidLibraryView', { isAvailable: () => isAndroidCar() }),
+    createSettingsAnchorCommand('settings-follow-playing', 'Follow playback', 'Locate the playing song on a track change', ['follow playback', '切歌定位'], 'androidFollowPlaying', { isAvailable: () => isAndroidCar() }),
+    createSettingsAnchorCommand('settings-sources', 'Music sources', 'Manage music sources and their caches', ['platform cache', '平台开关', '平台缓存'], 'androidSources', { isAvailable: () => isAndroidCar() }),
     createToggleCommand(
         'home-card-position-toggle',
         'settings',

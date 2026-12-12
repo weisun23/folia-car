@@ -116,6 +116,8 @@ final class OfficialYoutubePlayback {
 
     void setLoop(boolean value) { loop = value; }
     void setNext(JSObject data) { next = data.optString("source", "").isEmpty() ? null : data; }
+    /** 视频播放期间预备的歌曲尚未进入 Media3 队列，清缓存时需要单独保护。 */
+    JSONObject preparedContext() { return next == null ? null : next.optJSONObject("context"); }
     void setMetadata(JSObject data) {
         OfficialYoutubeActivity current = activity.get();
         if (current != null) current.setTitle(data.optString("title", "YouTube"));

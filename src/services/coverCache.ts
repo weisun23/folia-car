@@ -16,7 +16,8 @@ interface StoredCoverDescriptor extends BinaryAssetWriteResult { }
 // 只合并正在下载的字节，各调用方仍得到独占 object URL，卸载互不影响。
 const pendingCoverDownloads = new Map<string, Promise<Blob>>();
 
-const isStoredCoverDescriptor = (value: unknown): value is StoredCoverDescriptor => {
+/** 读取文件大小和定向清理时共用封面写入格式，不将历史 Blob 误当作外部文件。 */
+export const isStoredCoverDescriptor = (value: unknown): value is StoredCoverDescriptor => {
     if (!value || typeof value !== 'object') return false;
     const candidate = value as Partial<StoredCoverDescriptor>;
     return (candidate.backend === 'opfs' || candidate.backend === 'electron')

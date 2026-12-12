@@ -183,8 +183,8 @@ describe('qqProvider', () => {
         resetQqProviderRuntimeCache();
     });
 
-    // 3.3.0 开放了推荐、歌单增删与收藏歌单，3.3.1 补上红心与收藏专辑；不喜欢与历史日推后端还没有，不能冒出来。
-    it('declares the 3.3.1 recommendations and mutations without the ones the backend lacks', () => {
+    // 额外电台使用自己的模式，私人 FM 本身不开放选模式。
+    it('声明新版推荐和已有歌单能力', () => {
         expect(qqProvider.capabilities).toMatchObject({
             userLibrary: true,
             playlists: true,
@@ -196,8 +196,11 @@ describe('qqProvider', () => {
             playlistSubscription: true,
         });
         expect(qqProvider.capabilities.personalFmModes).toBeFalsy();
-        expect(qqProvider.capabilities.historyRecommendations).toBeFalsy();
-        expect(Object.keys(qqProvider.recommendations ?? {}).sort()).toEqual(['getDailySongs', 'getPersonalFm', 'getRecommendedCollections']);
+        expect(qqProvider.capabilities.historyRecommendations).toBe(true);
+        expect(Object.keys(qqProvider.recommendations ?? {}).sort()).toEqual([
+            'dislikeSong', 'getDailySongs', 'getHistoryDates', 'getHistorySongs', 'getPersonalFm', 'getPersonalFmCatalog',
+            'getRecommendationPreferences', 'getRecommendedCollections', 'saveRecommendationPreferences',
+        ]);
         expect(Object.keys(qqProvider.mutations ?? {}).sort()).toEqual([
             'canAddToPlaylist', 'canEditPlaylistTracks', 'canSubscribe', 'createPlaylist', 'likeSong', 'subscribeAlbum', 'subscribePlaylist',
             'updatePlaylistTracks',
@@ -1339,8 +1342,73 @@ describe('qqProvider', () => {
             requestMock.mockResolvedValue(EMPTY_PLAY_LINK);
 
             expect((await caseOf(qqProvider.playback!.getAudioSource(SONG, 'hires')))?.case).toBe('no-audio');
-            // QQ 不声明歌曲级的静态可用性，运行时失败也不会回写到那里。
-            expect(qqProvider.playback?.getAvailability).toBeUndefined();
+            // 静态下架标记只看条目自带的位，运行时失败不回写。
+            expect(qqProvider.playback!.getAvailability!(SONG)).toEqual({ state: 'unknown' });
+        });
+
+        it('整曲和试听只认请求的 mid，自己的链接为空也不借用另一首', async () => {
+            const other = { '000OtherSongMid': { url: 'https://audio.example.test/other.mp3' } };
+            requestMock
+                .mockResolvedValueOnce({ data: { playUrl: other } })
+                .mockResolvedValueOnce({ data: { playUrl: { ...other, [SEARCH_ITEM.mid]: { url: '' } } } })
+                .mockResolvedValueOnce({ data: { playUrl: other } });
+
+            expect(await caseOf(qqProvider.playback!.getAudioSource(SONG, 'high'))).toEqual({ case: 'no-audio' });
+            expect(requestMock).toHaveBeenCalledTimes(3);
+            expect(requestMock).toHaveBeenLastCalledWith('music_play', expect.objectContaining({ songmid: SEARCH_ITEM.mid, preview: 1 }));
+        });
+
+        it('多条链接中选取原曲，即使原曲不在首位', async () => {
+            requestMock.mockResolvedValueOnce({ data: { playUrl: {
+                '000OtherSongMid': { url: 'https://audio.example.test/other.mp3' },
+                ...PLAYABLE.data.playUrl,
+            } } });
+            await expect(qqProvider.playback!.getAudioSource(SONG, 'high')).resolves.toMatchObject({
+                url: 'https://audio.example.test/song.mp3', quality: 'high',
+            });
+        });
+    });
+
+    describe('QQ 下架歌与替代版本', () => {
+        const original = normalizeQqSong({ ...SEARCH_ITEM, action: { switch: 141671807 } });
+        const version = { ...SEARCH_ITEM, id: 439482, mid: '003oOVln0os6Jo', action: { switch: 7421823 } };
+
+        it('仅用 action.switch 第 27 位判断下架，重复归一化后仍然保留', () => {
+            const availability = qqProvider.playback!.getAvailability!;
+            expect(availability(original)).toEqual({ state: 'unavailable', reason: 'taken-down' });
+            expect(availability(normalizeQqSong(original))).toEqual(availability(original));
+            for (const value of [7421823, 0x10001, '134283265x', -1, 1.5, null, [141671807]]) {
+                const song = normalizeQqSong({ ...SEARCH_ITEM, action: { switch: value } });
+                expect(availability(song)).toEqual({ state: 'unknown' });
+            }
+        });
+
+        it('将后端确认的其他版本和说明交给用户选择，不主动切歌或取链接', async () => {
+            requestMock.mockResolvedValueOnce({ code: 200, song: version, label: ' 现场版 ' });
+            const found = await qqProvider.playback!.getReplacement!(original);
+            expect(found).toMatchObject({
+                label: '现场版', song: { sourceRef: { providerId: 'qq', mediaId: version.mid } },
+            });
+            expect(requestMock).toHaveBeenCalledExactlyOnceWith('song_replacement', { mid: SEARCH_ITEM.mid });
+        });
+
+        it('没有会话或旧后端没有路由时不提供替代，网络错误仍交给播放流程', async () => {
+            const replacement = qqProvider.playback!.getReplacement!;
+            transportState.hasSession = false;
+            await expect(replacement(original)).resolves.toBeNull();
+            expect(requestMock).not.toHaveBeenCalled();
+            transportState.hasSession = true;
+            requestMock.mockRejectedValueOnce(new OnlineProviderError('unsupported', 'missing route', 'qq', undefined, 404));
+            await expect(replacement(original)).resolves.toBeNull();
+            requestMock.mockRejectedValueOnce(new OnlineProviderError('network', 'unreachable', 'qq'));
+            await expect(replacement(original)).rejects.toMatchObject({ code: 'network' });
+        });
+
+        it('空结果、原曲本身、缺少 mid 或同样下架的条目都不当作可播候选', async () => {
+            for (const song of [null, SEARCH_ITEM, { ...version, mid: '' }, { ...version, action: { switch: 141671807 } }]) {
+                requestMock.mockResolvedValueOnce({ code: 200, song });
+                await expect(qqProvider.playback!.getReplacement!(original)).resolves.toBeNull();
+            }
         });
     });
 

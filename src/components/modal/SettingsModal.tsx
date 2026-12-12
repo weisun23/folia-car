@@ -49,6 +49,7 @@ import { selectTypographySettingsSnapshot, useTypographySettingsStore } from '..
 import { selectThemeSettingsSnapshot, useThemeSettingsStore } from '../../stores/useThemeSettingsStore';
 import { selectDesktopSettingsSnapshot, useDesktopSettingsStore } from '../../stores/useDesktopSettingsStore';
 import { useSettingsModalStore } from '../../stores/useSettingsModalStore';
+import { useSearchNavigationStore } from '../../stores/useSearchNavigationStore';
 import { setNavidromeEnabledState, useLibraryStore } from '../../stores/useLibraryStore';
 import { isAndroidCar } from '../../android/nativeBridge';
 import { hasAndroidAiCredentials, readAndroidAiSettings, saveAndroidAiSettings } from '../../android/aiSettings';
@@ -591,6 +592,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         if (success) {
             // 先按手动配置立刻存下，不让预置请求挡住保存；填的正好是预置的话，预置返回后再改标。
             saveNavidromeConfig(config);
+            useSearchNavigationStore.getState().invalidateSearchSource('navidrome');
             setNavidromeConfigured(true);
             setNavidromeUsesPreset(false);
             setNavidromeTestStatus('success');
@@ -615,6 +617,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     // Clear Navidrome config
     const handleClearNavidrome = () => {
         clearNavidromeConfig();
+        useSearchNavigationStore.getState().invalidateSearchSource('navidrome');
         dismissNavidromeServerPreset();
         setNavidromeUrl('');
         setNavidromeUsername('');
@@ -635,6 +638,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             setNavidromeRestoreFailed(true);
             return;
         }
+        useSearchNavigationStore.getState().invalidateSearchSource('navidrome');
         setNavidromeUrl(config.serverUrl);
         setNavidromeUsername(config.username);
         setNavidromePassword('');
@@ -929,6 +933,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                 mediaCount,
                 onChooseCacheDirectory: handleChooseCacheDirectory,
                 onClear: handleClear,
+                onRefreshUsage: fetchCacheUsage,
             },
             desktop: {
                 model: {

@@ -28,7 +28,7 @@ vi.mock('../../../src/hooks/usePersonalFmCatalog', async () => {
 });
 
 const storeMock = vi.hoisted(() => ({
-    selection: { mode: 'DEFAULT', scene: null } as { mode: string; scene: string | null },
+    selection: { mode: 'DEFAULT', scene: null } as { mode: string; scene: string | null; station?: string },
     setSelection: vi.fn(),
     setProviderSelection: vi.fn(),
 }));
@@ -88,6 +88,15 @@ beforeEach(() => {
 });
 
 describe('usePersonalFmModeController', () => {
+    it('额外电台播放时可切场景，沿用该电台 ID，不误切到私人 FM', async () => {
+        storeMock.selection = { mode: 'DEFAULT', scene: null, station: 'station' };
+        const { controller, playSong } = createController();
+        expect(controller.isPersonalFmModeSupported).toBe(true);
+        await controller.setPersonalFmSelection({ mode: 'SCENE_RCMD', scene: 'SLEEP_HELP' });
+        expect(omniMock.getPersonalFm).toHaveBeenCalledWith({ station: 'station', mode: 'SCENE_RCMD', submode: 'SLEEP_HELP' });
+        expect(playSong).toHaveBeenCalledWith(SONGS[0], SONGS, true);
+        expect(createController({ isFmMode: false }).controller.isPersonalFmModeSupported).toBe(false);
+    });
     it('jumps straight to the first track of the new mode', async () => {
         const { controller, playSong } = createController();
 

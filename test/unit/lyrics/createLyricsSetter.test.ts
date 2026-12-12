@@ -3,6 +3,7 @@ import { createLyricsSetter, reworkShownLyrics } from '@/components/app/playback
 import type { LyricData, SongResult } from '@/types';
 import type { MutableRefObject } from 'react';
 import { lyricsBeforeRules, type LyricLineRule } from '@/utils/lyrics/lyricLineRules';
+import { applyChorusRangesByTime, findSourceChorusStart } from '@/utils/lyrics/chorusEffects';
 import type { PlaybackSnapshot } from '@/types/appPlayback';
 
 const written = (text: string): LyricLineRule[] => [{ id: 'legacy', on: true, shape: 'written', text }];
@@ -159,6 +160,24 @@ describe('createLyricsSetter', () => {
         // The second line is within [10s, 30s], so it should be marked as chorus based on cached ranges
         expect(result.lines[0].isChorus).toBeUndefined();
         expect(result.lines[1].isChorus).toBe(true);
+        expect(findSourceChorusStart(result)).toBeNull();
+    });
+
+    it('同曲换源保留来源区间起点并替换文字猜测，切到另一首歌时清空', () => {
+        const states = vi.fn();
+        const song = { id: 101, name: '歌曲', artists: [], album: { id: 201, name: '专辑' }, durationMs: 100000 };
+        const ref = { current: song };
+        const setter = createLyricsSetter(states, [], ref);
+        const data: LyricData = { lines: [
+            { fullText: '前一句', startTime: 10, endTime: 15, words: [] },
+            { fullText: '后一句', startTime: 15, endTime: 25, words: [] },
+        ] };
+        setter(applyChorusRangesByTime(data, [{ startTime: 17.2, endTime: 22 }]));
+        setter(applyChorusRangesByTime(data, [{ startTime: 10, endTime: 13 }], Math.random, 'text'));
+        expect(findSourceChorusStart(states.mock.calls[1][0])).toBe(17.2);
+        ref.current = { ...song, id: 102 };
+        setter(data);
+        expect(findSourceChorusStart(states.mock.calls[2][0])).toBeNull();
     });
 
     it('does not require a full LocalSong carrier for local playback snapshots', () => {

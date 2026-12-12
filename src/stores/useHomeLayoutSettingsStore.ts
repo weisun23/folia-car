@@ -21,6 +21,7 @@ const readStoredHomeLayoutStyle = (): 'carousel' | 'grid' => {
     return 'grid';
 };
 
+const FOLLOW_PLAYING_KEY = 'android_follow_playing';
 const readStoredGrid3dCardStyle = (): 'image' | 'card' => {
     if (typeof window === 'undefined') {
         return 'card';
@@ -37,6 +38,8 @@ export type HomeLayoutSettingsState = {
     /** Android歌曲集合的本机浏览选择；保留已发布的键和用户旧值。 */
     androidLibraryView: 'wall' | 'grid' | 'mosaic';
     handleSetAndroidLibraryView: (view: 'wall' | 'grid' | 'mosaic') => void;
+    androidFollowPlaying: boolean;
+    handleSetAndroidFollowPlaying: (follow: boolean) => void;
     rememberHomeCardPosition: boolean;
     handleToggleRememberHomeCardPosition: (remember: boolean) => void;
     grid3dCardStyle: 'image' | 'card';
@@ -76,6 +79,12 @@ export const useHomeLayoutSettingsStore = create<HomeLayoutSettingsState>((set, 
         if (get().androidLibraryView === view) return;
         set({ androidLibraryView: view });
         console.info('[LibraryView] 已保存Android默认浏览方式', { view });
+    },
+    androidFollowPlaying: getStoredBoolean(FOLLOW_PLAYING_KEY, false),
+    handleSetAndroidFollowPlaying: follow => {
+        setStoredBoolean(FOLLOW_PLAYING_KEY, follow);
+        set({ androidFollowPlaying: follow });
+        console.info('[LibraryView] 切歌时跟随当前歌曲', { follow });
     },
     rememberHomeCardPosition: getStoredBoolean('remember_home_card_position', true),
     handleToggleRememberHomeCardPosition: (remember) => {

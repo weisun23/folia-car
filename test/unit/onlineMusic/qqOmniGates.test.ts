@@ -7,7 +7,7 @@ import { canDislikeCurrentSong } from '@/utils/playerLikeAvailability';
 import type { UnifiedSong } from '@/types';
 
 // test/unit/onlineMusic/qqOmniGates.test.ts
-// QQ 能收藏歌单与专辑、能加删歌、能红心，却不能不喜欢：通用界面的门控按真 provider 走一遍。
+// QQ 收藏、红心与歌曲不喜欢的通用界面门控按实际 provider 验证。
 
 vi.mock('@/services/onlineMusic/providerAccountCache', () => ({ saveProviderAccountSnapshot: vi.fn() }));
 
@@ -50,8 +50,21 @@ describe('QQ collection gates', () => {
 describe('QQ personal FM dislike', () => {
     const qqSong = normalizeQqSong({ mid: 'mid-a', id: 1, name: 'a', singer: [], album: {} });
 
-    it('greys out the FM trash for a provider without dislike', () => {
-        expect(canDislikeCurrentSong(qqSong)).toBe(false);
+    it('音乐偏好只保存到打开面板时的账号，切号后旧草稿不可继续提交', async () => {
+        const account = useOnlineProviderAccountStore.getState();
+        account.setActiveProviderId('qq');
+        account.updateAccount('qq', { user: { id: 100, nickname: '虚构样本' } });
+        const recommendations = getOnlineMusicProvider('qq')!.recommendations!;
+        const save = vi.spyOn(recommendations, 'saveRecommendationPreferences').mockResolvedValue({ confirmed: true });
+        expect(omni.canEditRecommendationPreferences('qq')).toBe(true);
+        await expect(omni.saveRecommendationPreferences('qq', '100', { '10009': 50 })).resolves.toEqual({ confirmed: true });
+        account.updateAccount('qq', { user: { id: 200, nickname: '另一账号' } });
+        await expect(omni.saveRecommendationPreferences('qq', '100', { '10009': 75 })).rejects.toMatchObject({ name: 'AbortError' });
+        expect(save).toHaveBeenCalledExactlyOnceWith({ '10009': 50 });
+    });
+
+    it('QQ 开放私人 FM 不喜欢，空歌曲仍不可操作', () => {
+        expect(canDislikeCurrentSong(qqSong)).toBe(true);
         expect(canDislikeCurrentSong(null)).toBe(false);
         const neteaseSong: UnifiedSong = { id: 1, name: 'n', artists: [], album: { id: '', name: '' }, durationMs: 1,
             sourceRef: { kind: 'online', providerId: 'netease', mediaId: '1' } };

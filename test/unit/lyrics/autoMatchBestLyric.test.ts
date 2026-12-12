@@ -509,8 +509,8 @@ describe('autoMatchBestLyric', () => {
         ]);
         fetchQQLyricsMock.mockResolvedValue({
             lines: [
-                { fullText: 'Verse', startTime: 10, endTime: 20, words: [] },
-                { fullText: 'API Chorus', startTime: 40, endTime: 45, words: [], isChorus: true, chorusEffect: 'bars' }
+                { fullText: 'Verse', startTime: 10, endTime: 20, words: [], isChorus: true, chorusOrigin: 'text' },
+                { fullText: 'API Chorus', startTime: 40, endTime: 45, words: [] }
             ],
             isWordByWord: true
         });
@@ -537,7 +537,9 @@ describe('autoMatchBestLyric', () => {
         expect(result.lyrics.lines[0].isChorus).toBeUndefined();
         expect(result.lyrics.lines[0].chorusEffect).toBeUndefined();
         expect(result.lyrics.lines[1].isChorus).toBe(true);
-        expect(result.lyrics.lines[1].chorusEffect).toBe('bars');
+        expect(result.lyrics.lines[1].chorusOrigin).toBe('source');
+        expect(['bars', 'circles', 'beams']).toContain(result.lyrics.lines[1].chorusEffect);
+        expect(result.lyrics.sourceChorusRanges).toEqual([{ startTime: 34, endTime: 89 }]);
     });
 
     it('reuses a preprocessed NetEase candidate for the same song id', async () => {

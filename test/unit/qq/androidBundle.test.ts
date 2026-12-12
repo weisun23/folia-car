@@ -58,16 +58,25 @@ describe('Android QQ 官方协议构建', () => {
         expect(nativeFetch).toHaveBeenCalledTimes(1);
     });
 
-    it('匿名公开歌单的 0/4000 经车机 SDK 原样交给 provider 判断', async () => {
+    it.each([0, 1])('匿名歌单返回 0/4000 后只接收 SDK 核实公开的同一张歌单（dir_show=%i）', async dir_show => {
         vi.stubGlobal('__qqNativeFixture', nativeFetch);
-        nativeFetch.mockResolvedValueOnce(new Response(JSON.stringify({ code: 0, subcode: 4000 })));
+        nativeFetch.mockResolvedValueOnce(Response.json({ code: 0, subcode: 4000 })).mockResolvedValueOnce(rpcResponse({
+            dirinfo: { id: 8322594955, dir_show, title: '示例歌单', songnum: 1 },
+            songlist: [{ mid: 'fixtureSong', title: '示例歌曲' }],
+        }));
         const request = new Request('https://folia-android.invalid/getSongListDetail/8322594955');
         const response = await requestQq(request, { QQ_SESSION_SECRET: secret });
 
         expect(response.status).toBe(200);
-        expect(await response.json()).toMatchObject({ response: { code: 0, subcode: 4000 } });
-        expect(nativeFetch).toHaveBeenCalledTimes(1);
+        if (dir_show) {
+            expect(await response.json()).toMatchObject({ response: { code: 0, cdlist: [{ songlist: [{ mid: 'fixtureSong' }] }] } });
+        } else {
+            expect(await response.json()).toMatchObject({ response: { code: 0, subcode: 4000 } });
+        }
+        expect(nativeFetch).toHaveBeenCalledTimes(2);
         expect(new URL(nativeFetch.mock.calls[0][0]).searchParams.get('disstid')).toBe('8322594955');
+        const rpc = JSON.parse(nativeFetch.mock.calls[1][1].body);
+        expect(rpc.req_0).toMatchObject({ method: 'uniform_get_Dissinfo', param: { disstid: 8322594955, song_begin: 0 } });
     });
 
     it('匿名榜单、热歌与刷歌路由都通过原生 HTTP，不依赖扫码或账号', async () => {
@@ -174,6 +183,42 @@ describe('Android QQ 官方协议构建', () => {
         expect(browserFetch).not.toHaveBeenCalled();
         expect(nativeFetch).toHaveBeenCalledTimes(2);
     });
+    it('下架曲只对有效会话查询替代版本，按当前账号可播结果返回候选', async () => {
+        vi.stubGlobal('__qqNativeFixture', nativeFetch);
+        const route = 'https://folia-android.invalid/song/replacement?mid=Original01';
+        const anonymous = await requestQq(new Request(route), { QQ_SESSION_SECRET: secret });
+        expect(anonymous.status).toBe(401);
+        expect(nativeFetch).not.toHaveBeenCalled();
+
+        const played: string[][] = [];
+        nativeFetch.mockImplementation(async (_url: string, init: RequestInit) => {
+            if (new Headers(init.headers).has('range')) return new Response(new Uint8Array([1, 2, 3]), { status: 206 });
+            const { method, param } = JSON.parse(String(init.body)).req_0;
+            if (method === 'get_song_detail_yqq') return rpcResponse({ track_info: { action: { switch: 141671807 } } });
+            if (method === 'GetOtherVersionSongs') {
+                return rpcResponse({ versionList: [{ mid: 'Original01' }, { mid: 'Version02', title: '示例歌曲', subtitle: '现场版' }] });
+            }
+            expect(method).toBe('UrlGetVkey');
+            expect(new Headers(init.headers).get('cookie')).toContain('qm_keyst=fixture-key');
+            played.push(param.songmid);
+            const entry = param.songmid[0] === 'Original01'
+                ? { songmid: 'Original01', purl: '', result: 104003, subcode: 1 }
+                : { songmid: 'Version02', purl: 'M500Version02Version02.mp3?vkey=fixture-signature' };
+            return rpcResponse({ midurlinfo: [entry], sip: [] });
+        });
+        const request = new Request(route, { headers: { 'X-QQ-Session': await fixtureToken() } });
+        const response = await requestQq(request, { QQ_SESSION_SECRET: secret });
+        expect(response.status).toBe(200);
+        const body = await response.json();
+        expect(body).toMatchObject({
+            original: { mid: 'Original01', playable: false, hint: 'playback.maybe-taken-down' },
+            song: { mid: 'Version02' }, label: '现场版',
+        });
+        // 3.3.9 在原曲受限时还会用同一会话复核一次，确认仍无链接后才检查候选。
+        expect(played).toEqual([['Original01'], ['Original01'], ['Version02']]);
+        expect(JSON.stringify(body)).not.toContain('fixture-signature');
+    });
+
     it('播放上游拒绝凭据时仍回 401，不伪造空播放成功', async () => {
         vi.stubGlobal('__qqNativeFixture', nativeFetch);
         nativeFetch.mockImplementation(async () => rpcResponse({}, 1000));

@@ -60,7 +60,6 @@ interface WordSegment {
 }
 
 const CJK_REGEX = /[\u4e00-\u9fa5\u3040-\u30ff\uac00-\ud7af]/;
-const WHITESPACE_REGEX = /^\s+$/;
 const APOSTROPHE_ONLY_REGEX = /^['’]\s*$/;
 const CONTRACTION_SUFFIX_REGEX = /^(s|t|m|d|ll|re|ve|em)\s*$/i;
 const DIRECT_CONTRACTION_REGEX = /^['’](s|t|m|d|ll|re|ve|em)\s*$/i;
@@ -139,33 +138,55 @@ const hasInlineContraction = (unit: LyricLayoutUnit) => (
     && INLINE_CONTRACTION_REGEX.test(unit.text)
 );
 
-// Maps Intl.Segmenter output back onto parser words.
-// If any segment cannot be aligned exactly, callers fall back to one-word units instead of guessing.
+const stripWhitespace = (text: string) => text.replace(/\s+/g, '');
+
+/**
+ * 分词边界穿过计时词时，只合并到两者下一个共同边界，原词和时间不拆分（#1367）。
+ * 例如计时词「海风吹｜过｜远｜方」与分词「海风｜吹过｜远方」合为「海风吹过｜远方」。
+ * YRC/QRC 的空格可能随字计时或独立计时，比较时忽略空白（#990）。正文不一致才整行回退。
+ */
 const mapSegmentsToWords = (segments: WordSegment[], words: Word[]): LyricLayoutUnit[] | null => {
+    const keyedSegments = segments
+        .map(segment => ({ isWordLike: segment.isWordLike, key: stripWhitespace(segment.segment) }))
+        .filter(segment => segment.key);
+    const wordKeys = words.map(word => stripWhitespace(word.text));
+    if (keyedSegments.map(segment => segment.key).join('') !== wordKeys.join('')) {
+        return null;
+    }
+
     const units: LyricLayoutUnit[] = [];
     let wordIndex = 0;
+    let segmentIndex = 0;
 
-    for (const segment of segments) {
-        const segmentText = segment.segment;
-        if (!segmentText || WHITESPACE_REGEX.test(segmentText)) {
-            continue;
-        }
-
-        const startWordIndex = wordIndex;
-        let collectedText = '';
-
-        while (wordIndex < words.length && collectedText.length < segmentText.length) {
-            collectedText += words[wordIndex].text;
+    const absorbWhitespaceWords = () => {
+        const previous = units[units.length - 1];
+        // 独立计时的空白并入前一组，行首的空白由第一组接收。
+        while (previous && wordIndex < words.length && !wordKeys[wordIndex]) {
+            appendWordsToUnit(previous, words[wordIndex].text, [words[wordIndex]]);
             wordIndex += 1;
+        }
+    };
 
-            if (!segmentText.startsWith(collectedText)) {
-                return null;
+    while (segmentIndex < keyedSegments.length) {
+        absorbWhitespaceWords();
+        const startWordIndex = wordIndex;
+        // 正文已一致，两侧累计长度相同时即为共同边界。
+        let segmentLength = 0;
+        let wordLength = 0;
+        let glyphWordCount = 0;
+        let isWordLike = false;
+
+        do {
+            const segment = keyedSegments[segmentIndex];
+            segmentLength += segment.key.length;
+            isWordLike = isWordLike || Boolean(segment.isWordLike);
+            segmentIndex += 1;
+            while (wordIndex < words.length && wordLength < segmentLength) {
+                if (wordKeys[wordIndex]) glyphWordCount += 1;
+                wordLength += wordKeys[wordIndex].length;
+                wordIndex += 1;
             }
-        }
-
-        if (collectedText !== segmentText) {
-            return null;
-        }
+        } while (segmentLength !== wordLength && segmentIndex < keyedSegments.length);
 
         const segmentWords = words.slice(startWordIndex, wordIndex);
         const firstWord = segmentWords[0];
@@ -174,7 +195,9 @@ const mapSegmentsToWords = (segments: WordSegment[], words: Word[]): LyricLayout
             return null;
         }
 
-        if (!segment.isWordLike && units.length > 0) {
+        // 保留原词的空格。只有整个区段都为标点时才合到上一组。
+        const segmentText = segmentWords.map(word => word.text).join('');
+        if (!isWordLike && units.length > 0) {
             appendWordsToUnit(units[units.length - 1], segmentText, segmentWords);
             continue;
         }
@@ -184,10 +207,11 @@ const mapSegmentsToWords = (segments: WordSegment[], words: Word[]): LyricLayout
             words: segmentWords,
             startTime: firstWord.startTime,
             endTime: lastWord.endTime,
-            isSemantic: Boolean(segment.isWordLike && hasCjkText(segmentText) && segmentWords.length > 1),
+            isSemantic: isWordLike && hasCjkText(segmentText) && glyphWordCount > 1,
         });
     }
 
+    absorbWhitespaceWords();
     if (wordIndex !== words.length || units.length === 0) {
         return null;
     }

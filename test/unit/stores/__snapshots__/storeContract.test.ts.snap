@@ -3,6 +3,8 @@
 exports[`store contract > keeps every localStorage key the stores read or write 1`] = `
 [
   "active_online_provider_id",
+  "android_disabled_providers",
+  "android_follow_playing",
   "audio_output_device_id",
   "auto_hide_player_chrome",
   "background_opacity",
@@ -10,6 +12,7 @@ exports[`store contract > keeps every localStorage key the stores read or write 
   "cadenze_tuning",
   "cappella_tuning",
   "car_cover_load_concurrency",
+  "car_ui_scale",
   "claddagh_tuning",
   "classic_tuning",
   "default_audio_quality",
@@ -123,5 +126,6 @@ exports[`store contract > keeps every localStorage key the stores read or write 
   "visualizer_background_mode",
   "visualizer_mode",
   "visualizer_opacity",
+  "visualizer_picker_keep_open",
 ]
 `;

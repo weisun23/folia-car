@@ -58,3 +58,14 @@ export const getAlbumImportContextKey = (song: LocalSong, albumName: string): st
     normalizeLocalLibraryName(albumName),
   ].join('\u0000')
 );
+
+/** 只更新派生索引键。旧库缺少标签或路径时保留原记录，返回 false 让 Dexie 跳过无变化的行。 */
+export const refreshLocalSongAlbumContextKey = (song: LocalSong): boolean => {
+    const album = typeof song.importedMetadata?.albumName === 'string' ? getImportedAlbumName(song) : undefined;
+    const validFolder = song.folderName == null || typeof song.folderName === 'string';
+    const key = album && validFolder && typeof song.filePath === 'string' ? getAlbumImportContextKey(song, album) : undefined;
+    if (song.albumContextKey === key) return false;
+    if (key) song.albumContextKey = key;
+    else delete song.albumContextKey;
+    return true;
+};

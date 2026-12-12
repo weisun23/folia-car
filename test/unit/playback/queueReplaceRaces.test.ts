@@ -83,7 +83,7 @@ vi.mock('@/services/onlineMusic/omni', () => ({
     omni: {
         canPlaySong: () => true,
         getProviderLabel: (id: string) => id,
-        getPersonalFm: () => env.self.fmBatch ?? Promise.resolve([]),
+        getPersonalFm: vi.fn(() => env.self.fmBatch ?? Promise.resolve([])),
         getSongReplacement: async (song: { id: string }) => env.self.replacementFor.get(String(song.id)) ?? null,
         getSongDetail: async (_providerId: string, id: number) => {
             await env.self.detailGate;
@@ -130,6 +130,7 @@ const { resetPlaybackStore } = await import('./currentSongWatch');
 const { onlineFailureOf } = await import('@/services/onlineMusic/failure/onlineFailureCase');
 const { usePersonalFmModeStore } = await import('@/stores/usePersonalFmModeStore');
 const { useAudioSettingsStore } = await import('@/stores/useAudioSettingsStore');
+const { useOnlineProviderAccountStore } = await import('@/stores/useOnlineProviderAccountStore');
 const { queueStartsSoFar } = await import('@/components/app/playback/start/queueStarts');
 
 const online = (id: string): SongResult => ({
@@ -229,6 +230,66 @@ function mount() {
     const queue = render();
     return { queue, render, persistLastPlaybackCache };
 }
+
+describe('停用混合队列中的音源', () => {
+    const local: SongResult = { ...a, sourceRef: { kind: 'local', mediaId: 'a' } };
+    const other: SongResult = { ...b, sourceRef: { kind: 'online', providerId: 'qq', mediaId: 'b' } };
+    const playlist = [local, other, c];
+
+    afterEach(() => useOnlineProviderAccountStore.setState({ disabledProviders: [] }));
+
+    it('保留本地当前曲，立即改用 C 预取与切歌，原歌单不变', async () => {
+        playerWith(playlist, local);
+        usePlaybackStore.setState({ audioSrc: 'blob:local', playerState: PlayerState.PLAYING });
+        const { queue } = mount();
+        const cleanups = env.self.effects.map(effect => effect());
+        try {
+            useOnlineProviderAccountStore.setState({ disabledProviders: ['qq'] });
+            expect(store()).toMatchObject({ currentSong: local, audioSrc: 'blob:local', playerState: PlayerState.PLAYING });
+            expect(store().playQueue).toEqual([local, c]);
+            expect(playlist).toEqual([local, other, c]);
+            expect(prefetch.refreshPrefetchAfterQueueEdit).toHaveBeenCalledWith(
+                local, playlist, [local, c], expect.anything(), undefined,
+            );
+            await queue.playSong(other, playlist);
+            expect(store().audioSrc).toBe('blob:local');
+            await queue.handleNextTrack();
+            await settle();
+            expect(store().currentSong?.id).toBe('c');
+        } finally {
+            for (const cleanup of cleanups) if (typeof cleanup === 'function') cleanup();
+        }
+    });
+
+    it('在线播放等待期间停用了另一来源，迟到的队列副本不能把它加回去', async () => {
+        playerWith(playlist, local);
+        const { queue } = mount();
+        const release = holdAddress(c);
+        const pending = queue.playSong(c, playlist);
+        await settle();
+        useOnlineProviderAccountStore.setState({ disabledProviders: ['qq'] });
+        release();
+        await pending;
+        expect(keys(store().playQueue)).toEqual(keys([local, c]));
+        expect(store().currentSong?.id).toBe('c');
+    });
+
+    it('取源期间停用的歌曲不能接管当前音频，重新启用后可以从原歌单点播', async () => {
+        playerWith(playlist, local);
+        usePlaybackStore.setState({ audioSrc: 'blob:local' });
+        const { queue } = mount();
+        const release = holdAddress(other);
+        const pending = queue.playSong(other, playlist);
+        await settle();
+        useOnlineProviderAccountStore.setState({ disabledProviders: ['qq'] });
+        release();
+        await pending;
+        expect(store()).toMatchObject({ currentSong: local, audioSrc: 'blob:local' });
+        useOnlineProviderAccountStore.setState({ disabledProviders: [] });
+        await queue.playSong(other, playlist);
+        expect(store().currentSong?.id).toBe('b');
+    });
+});
 
 describe('a play that lands after the queue was replaced whole', () => {
     it('swaps itself into the new queue when that queue holds it, and saves and fetches around the new queue', async () => {
@@ -629,7 +690,21 @@ describe('the Personal FM top-up, with writes that are not a new queue', () => {
         expect(store().currentSong).toMatchObject({ id: 'f2' });
     });
 
+    it('续播时传递额外电台和当前场景', async () => {
+        const { omni } = await import('@/services/onlineMusic/omni');
+        usePersonalFmModeStore.setState({ providerSelections: { bodian: { station: 'sample', mode: 'SCENE_RCMD', scene: '33' } } });
+        playerWith([f1, f2], f1, true);
+        const { next, batch } = topUp();
+        await settle();
+        expect(omni.getPersonalFm).toHaveBeenLastCalledWith({ station: 'sample', mode: 'SCENE_RCMD', submode: '33' });
+        batch.resolve([f3]);
+        await next;
+        await settle();
+        expect(keys(store().playQueue)).toEqual(keys([f1, f2, f3]));
+    });
+
     it.each([
+        ['station', { station: 'sample', mode: 'DEFAULT', scene: null }],
         ['mode', { mode: 'FAMILIAR', scene: null }],
         ['scene', { mode: 'SCENE_RCMD', scene: 'night' }],
     ])('drops the batch when the %s changed while it came', async (_what, selection) => {

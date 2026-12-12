@@ -39,11 +39,14 @@ import androidx.media3.session.MediaSessionService;
 import com.getcapacitor.JSObject;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 /** 将声音、媒体会话、缓存和恢复状态放在独立服务中，页面重建仅重新绑定。 */
@@ -381,14 +384,47 @@ public class FoliaPlaybackService extends MediaSessionService {
         return result;
     }
 
-    JSObject clearCache() throws Exception {
+    private Set<String> playbackCacheKeys() {
         // 当前与预备项均可能被读取；保留整项而非释放缓存实例，避免破坏进行中的 DataSource。
-        java.util.HashSet<String> protectedKeys = new java.util.HashSet<>();
+        Set<String> protectedKeys = new HashSet<>();
         for (int i = 0; i < exoPlayer.getMediaItemCount(); i++) {
             MediaItem item = exoPlayer.getMediaItemAt(i);
             if (item.localConfiguration != null) protectedKeys.add(item.localConfiguration.customCacheKey == null
                     ? item.localConfiguration.uri.toString() : item.localConfiguration.customCacheKey);
         }
+        return protectedKeys;
+    }
+
+    /** 按平台返回已落盘的在线音频字节数，转存区的随机文件名没有可靠的平台信息。 */
+    JSObject providerCacheUsage() {
+        JSObject result = new JSObject();
+        audioCacheEvictor.providerBytes(simpleCache).forEach((id, bytes) -> result.put(id, bytes.longValue()));
+        return result;
+    }
+
+    /** 视频后端也可能预备了网络歌曲；同一次操作取出活动键供网页保护对应的封面和歌词。 */
+    JSObject clearProviderCache(String providerId, JSONObject videoContext, JSONObject preparedContext) {
+        Set<String> keys = playbackCacheKeys();
+        if (videoContext != null) keys.add(videoContext.optString("cacheKey", ""));
+        if (preparedContext != null) keys.add(preparedContext.optString("cacheKey", ""));
+        Set<String> protectedSongs = new HashSet<>();
+        for (String key : keys) {
+            String song = ProtectedAudioCacheEvictor.providerSongKey(key, providerId);
+            if (song != null) protectedSongs.add(song);
+        }
+        Set<String> removed = audioCacheEvictor.clearProvider(simpleCache, providerId, protectedSongs);
+        SharedPreferences.Editor editor = preferences.edit();
+        for (String key : removed) editor.remove("cacheSource:" + key);
+        editor.apply();
+        Log.i(TAG, String.format(Locale.ROOT, "清理平台音频缓存 provider=%s removed=%d protected=%d",
+                providerId, removed.size(), protectedSongs.size()));
+        JSObject result = new JSObject();
+        result.put("protectedSongs", new JSONArray(protectedSongs));
+        return result;
+    }
+
+    JSObject clearCache() throws Exception {
+        Set<String> protectedKeys = playbackCacheKeys();
         for (String key : simpleCache.getKeys()) if (!protectedKeys.contains(key)) simpleCache.removeResource(key);
         File[] bridgeFiles = bridgeRoot().listFiles();
         if (bridgeFiles != null) for (File file : bridgeFiles) {

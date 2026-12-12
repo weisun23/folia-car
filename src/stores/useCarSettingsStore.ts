@@ -8,6 +8,9 @@ type CarPreferences = Awaited<ReturnType<typeof FoliaCar.getPreferences>>;
 type CarCacheInfo = Awaited<ReturnType<typeof FoliaCar.getCacheInfo>>;
 type CarDeviceInfo = Awaited<ReturnType<typeof FoliaCar.getDeviceInfo>>;
 type CarSettingsState = {
+    /** 仅调整相对尺寸，不缩小固定的车机触控目标。 */
+    uiScale: number;
+    setUiScale: (percent: number) => void;
     /** 本机图库加载并发，与原生音频及启动偏好独立。 */
     coverLoadConcurrency: number;
     /** 保存 1～16 的并发上限；在途任务完成后按新值补位。 */
@@ -30,6 +33,9 @@ type CarSettingsState = {
 
 /** 已发布的本机封面队列设置键，独立于账号及跨设备外观配置。 */
 const COVER_LOAD_CONCURRENCY_KEY = 'car_cover_load_concurrency';
+const CAR_UI_SCALE_KEY = 'car_ui_scale';
+export const CAR_UI_SCALES = [100, 110, 120] as const;
+export const isCarUiScale = (value: unknown): value is number => CAR_UI_SCALES.some(step => step === value);
 let initialization: Promise<void> | null = null;
 let unsubscribeAudio: (() => void) | null = null;
 let writes: Promise<unknown> = Promise.resolve();
@@ -40,6 +46,13 @@ let latestAutoResumeIntent = 0;
 
 /** 存储损坏时保持默认两路，合法数字限制在触控设置允许的范围。 */
 const normalizeCoverLoadConcurrency = (value: number): number => Number.isFinite(value) ? Math.max(1, Math.min(16, Math.round(value))) : 2;
+
+/** 老 WebView 整页缩放会改变拖动坐标和固定栏占位。仅放大 rem，100% 时还原系统字号。 */
+const applyUiScale = (percent: number) => {
+    if (typeof document !== 'undefined') document.documentElement.style.fontSize = percent === 100 ? '' : `${percent}%`;
+};
+
+const storedUiScale = Number(getStoredString(CAR_UI_SCALE_KEY, '100'));
 
 /** 只通过既有动作更新续播，避免产生第二份前端持久化语义。 */
 const applyAutoResume = (enabled: boolean) => {
@@ -53,6 +66,14 @@ const applyAutoResume = (enabled: boolean) => {
 };
 
 export const useCarSettingsStore = create<CarSettingsState>((set, get) => ({
+    uiScale: isCarUiScale(storedUiScale) ? storedUiScale : 100,
+    setUiScale: percent => {
+        if (!isAndroidCar() || !isCarUiScale(percent) || get().uiScale === percent) return;
+        setStoredString(CAR_UI_SCALE_KEY, String(percent));
+        applyUiScale(percent);
+        set({ uiScale: percent });
+        console.info('[CarSettings] 已调整界面缩放', { percent });
+    },
     coverLoadConcurrency: normalizeCoverLoadConcurrency(Number(getStoredString(COVER_LOAD_CONCURRENCY_KEY, '2'))),
     setCoverLoadConcurrency: value => {
         const next = normalizeCoverLoadConcurrency(value);
@@ -72,6 +93,7 @@ export const useCarSettingsStore = create<CarSettingsState>((set, get) => ({
     initialize: () => {
         if (!isAndroidCar()) return Promise.resolve();
         if (initialization && !get().errors.preferences) return initialization;
+        applyUiScale(get().uiScale);
         unsubscribeAudio?.();
         unsubscribeAudio = null;
         initialization = (async () => {

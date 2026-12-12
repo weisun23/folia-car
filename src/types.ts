@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type { LineRenderHints } from './utils/lyrics/renderHints';
 import type { LyricProviderSource } from './utils/lyrics/lyricSources';
-import type { MediaId, OnlineProviderId, PlaybackSourceRef, ProviderCatalogRef } from './types/onlineMusic';
+import type { ChorusRange, MediaId, OnlineProviderId, PlaybackSourceRef, ProviderCatalogRef } from './types/onlineMusic';
 
 export interface LyricRuby {
   text: string;
@@ -71,6 +71,8 @@ export interface Line {
   renderHints?: LineRenderHints;
   isChorus?: boolean;
   chorusEffect?: 'bars' | 'circles' | 'beams';
+  /** 来源明确标注的副歌才能显示刻度。旧缓存缺少该字段时仅保留原动画。 */
+  chorusOrigin?: 'source' | 'text';
   // User-saved fine word boundaries for fullText, baked in upstream by the lyric setter.
   // join('') must equal fullText. When present it wins over every automatic segmentation.
   wordSegments?: string[];
@@ -82,6 +84,8 @@ export interface Line {
 
 export interface LyricData {
   lines: Line[];
+  /** 歌词时钟上的原始副歌区间（秒），逐行歌词可能在一行中途进入副歌。 */
+  sourceChorusRanges?: ChorusRange[];
   title?: string;
   artist?: string;
   isWordByWord?: boolean;
@@ -126,7 +130,7 @@ export type ThemeMode = 'default' | 'ai' | 'custom';
 
 export type BuiltinVisualizerMode = typeof import('./types/visualizerModes').BUILTIN_VISUALIZER_MODES[number];
 export type VisualizerMode = BuiltinVisualizerMode | (string & {});
-export type VisualizerFrameRate = 'off' | 120 | 90 | 60 | 30;
+export type VisualizerFrameRate = 'off' | 120 | 90 | 60 | 30 | 24;
 
 export type HomeViewTab = 'playlist' | 'local' | 'albums' | 'navidrome' | 'radio' | 'explore';
 
@@ -962,6 +966,8 @@ export interface ReplayGainInfo {
 }
 
 export interface SongResult {
+  /** 个人听歌排行中的播放次数，只随榜单条目展示。 */
+  listenCount?: number;
   id: MediaId;
   name: string;
   artists: Artist[];
@@ -1043,6 +1049,8 @@ export interface LocalSong {
   localCoverAssetId?: string; // Content-addressed preferred local cover stored in local_cover_assets
   localCoverSource?: import('./types/localCover').LocalCoverSourceKind;
   localCoverNeedsAssetMigration?: boolean; // Retries local cover hashing/persistence during the next rescan
+  /** 由文件夹和原始专辑名生成，供导入时区分同名专辑。 */
+  albumContextKey?: string;
   replayGain?: number; // ReplayGain track gain in dB
   replayGainTrackGain?: number; // ReplayGain track gain in dB
   replayGainTrackPeak?: number; // ReplayGain track peak ratio

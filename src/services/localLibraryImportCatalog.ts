@@ -1,13 +1,8 @@
 import type { LocalSong } from '../types';
-import type { LocalLibraryAssignment } from '../types/localLibrary';
-import {
-  getAlbumImportContextKey,
-  getImportedAlbumName,
-  getImportedArtistNames,
-  normalizeLocalLibraryName,
-} from '../utils/localLibraryNames';
+import type { LocalLibraryAssignment, LocalLibraryEntity } from '../types/localLibrary';
 import { appDatabase } from './appDatabase';
 import { resolveEntityNames } from './localLibraryCatalogInternals';
+import { prefetchImportAssignmentLookup } from './localLibraryImportLookup';
 import { sanitizeLocalSongForStorage } from './repositories/localSongRepository';
 import { isBlob } from '../utils/blobGuards';
 import {
@@ -18,70 +13,43 @@ import {
 // src/services/localLibraryImportCatalog.ts
 // Handles import/rescan assignment and the idempotent legacy bootstrap transaction.
 
+/** 在同一事务读取批前归属，按导入顺序解析并只写入本批变更。 */
 const assignImportedSongsInTransaction = async (
   songs: LocalSong[],
   preserveNonImportAssignments: boolean,
 ): Promise<string[]> => {
   if (songs.length === 0) return [];
-  const [entities, assignments, allSongs] = await Promise.all([
-    appDatabase.local_library_entities.toArray(),
-    appDatabase.local_library_assignments.toArray(),
-    appDatabase.local_music.toArray(),
-  ]);
-  const existingSongById = new Map(allSongs.map(song => [song.id, song]));
-  const replacedCoverAssetIds = songs.flatMap(song => {
-    const previousAssetId = existingSongById.get(song.id)?.localCoverAssetId;
+  const existingSongs = await appDatabase.local_music.bulkGet(songs.map(song => song.id));
+  const replacedCoverAssetIds = songs.flatMap((song, position) => {
+    const previousAssetId = existingSongs[position]?.localCoverAssetId;
     return previousAssetId && previousAssetId !== song.localCoverAssetId ? [previousAssetId] : [];
   });
-  const assignmentBySongId = new Map(assignments.map(assignment => [assignment.songId, assignment]));
-  const songById = new Map([...allSongs, ...songs].map(song => [song.id, song]));
-  const albumContext = new Map<string, string>();
-
-  assignments.forEach(assignment => {
-    if (!assignment.albumEntityId) return;
-    const song = songById.get(assignment.songId);
-    const albumName = song && getImportedAlbumName(song);
-    if (song && albumName) albumContext.set(getAlbumImportContextKey(song, albumName), assignment.albumEntityId);
-  });
-
+  const { tracks, index, albumContext, albumsByArtist, artistsByAlbum } =
+    await prefetchImportAssignmentLookup(songs, preserveNonImportAssignments);
+  const created: LocalLibraryEntity[] = [];
   const nextAssignments: LocalLibraryAssignment[] = [];
-  songs.forEach(song => {
-    const current = assignmentBySongId.get(song.id);
-    const preserveArtist = Boolean(preserveNonImportAssignments && current && current.artistOrigin !== 'import');
-    const preserveAlbum = Boolean(preserveNonImportAssignments && current && current.albumOrigin !== 'import');
-    const albumName = getImportedAlbumName(song);
+  tracks.forEach(track => {
+    const { song, artists, artistAliases, album, contextKey, previous: current, preserveArtist, preserveAlbum } = track;
     let albumId = preserveAlbum ? current?.albumEntityId : undefined;
-    if (!preserveAlbum && albumName) {
-      const contextKey = getAlbumImportContextKey(song, albumName);
-      const normalizedArtistNames = new Set(getImportedArtistNames(song).map(normalizeLocalLibraryName));
-      const artistOverlapAlbumIds = assignments.flatMap(assignment => {
-        if (!assignment.albumEntityId) return [];
-        const overlaps = assignment.artistEntityIds.some(entityId => {
-          const entity = entities.find(item => item.id === entityId);
-          return entity?.normalizedAliases.some(alias => normalizedArtistNames.has(alias));
-        });
-        return overlaps ? [assignment.albumEntityId] : [];
-      });
-      const uniqueOverlapAlbumIds = Array.from(new Set(artistOverlapAlbumIds));
-      const preferredId = albumContext.get(contextKey)
-        || current?.albumEntityId
-        || (uniqueOverlapAlbumIds.length === 1 ? uniqueOverlapAlbumIds[0] : undefined);
-      albumId = resolveEntityNames(entities, 'album', [albumName], preferredId ? [preferredId] : [])[0];
+    if (!preserveAlbum && album && contextKey) {
+      let preferredId = albumContext.get(contextKey) || current?.albumEntityId;
+      if (!preferredId && albumsByArtist.size) {
+        const overlaps = new Set<string>();
+        artistAliases.forEach(name => albumsByArtist.get(name)?.forEach(id => overlaps.add(id)));
+        if (overlaps.size === 1) preferredId = Array.from(overlaps)[0];
+      }
+      albumId = resolveEntityNames(created, 'album', [album], preferredId ? [preferredId] : [], index)[0];
       if (albumId) albumContext.set(contextKey, albumId);
     }
-    const albumArtistContext = albumId
-      ? [...assignments, ...nextAssignments]
-          .filter(assignment => assignment.albumEntityId === albumId)
-          .flatMap(assignment => assignment.artistEntityIds)
-      : [];
+    const members = albumId ? artistsByAlbum.get(albumId) ?? [] : [];
+    const preferredArtists = current?.artistEntityIds.length ? current.artistEntityIds : members;
     const artistIds = preserveArtist
       ? current?.artistEntityIds || []
-      : resolveEntityNames(
-          entities,
-          'artist',
-          getImportedArtistNames(song),
-          current?.artistEntityIds.length ? current.artistEntityIds : albumArtistContext,
-        );
+      : resolveEntityNames(created, 'artist', artists, preferredArtists, index);
+    if (albumId) {
+      members.push(...artistIds);
+      artistsByAlbum.set(albumId, members);
+    }
     nextAssignments.push({
       songId: song.id,
       artistEntityIds: artistIds,
@@ -92,9 +60,9 @@ const assignImportedSongsInTransaction = async (
     });
   });
 
-  const songsForStorage = songs.map(song => {
+  const songsForStorage = songs.map((song, position) => {
     const persisted = sanitizeLocalSongForStorage(song);
-    const existing = existingSongById.get(song.id) as (LocalSong & { embeddedCover?: unknown }) | undefined;
+    const existing = existingSongs[position] as (LocalSong & { embeddedCover?: unknown }) | undefined;
     return isBlob(existing?.embeddedCover) && (!song.localCoverAssetId || song.localCoverNeedsAssetMigration)
       ? { ...persisted, embeddedCover: existing.embeddedCover }
       : persisted;
@@ -102,12 +70,13 @@ const assignImportedSongsInTransaction = async (
 
   await Promise.all([
     appDatabase.local_music.bulkPut(songsForStorage),
-    appDatabase.local_library_entities.bulkPut(entities),
+    created.length ? appDatabase.local_library_entities.bulkPut(created) : undefined,
     appDatabase.local_library_assignments.bulkPut(nextAssignments),
   ]);
   return replacedCoverAssetIds;
 };
 
+/** 分批导入并保护手动、匹配和拆分归属；失败时回收本批未被引用的封面。 */
 export const assignImportedSongs = async (
   songs: LocalSong[],
   options: { preserveNonImportAssignments?: boolean } = {},
@@ -126,6 +95,7 @@ export const assignImportedSongs = async (
       () => assignImportedSongsInTransaction(songsWithValidatedCovers, options.preserveNonImportAssignments ?? true),
     );
   } catch (error) {
+    console.error('[LocalLibrary] 本批曲目导入失败', { count: songs.length }, error);
     await deleteUnreferencedLocalCoverAssets(songsWithValidatedCovers.flatMap(song => (
       song.localCoverAssetId ? [song.localCoverAssetId] : []
     )));
@@ -134,13 +104,18 @@ export const assignImportedSongs = async (
   await deleteUnreferencedLocalCoverAssets(replacedCoverAssetIds);
 };
 
-// Repairs only genuinely missing assignments; the v0.8 upgrade owns legacy conversion.
+/** 旧版转换由 v0.8 升级完成。初始化只对比主键，避免重复反序列化歌词和封面。 */
 export const ensureLocalLibraryInitialized = async (): Promise<void> => {
-  const [songs, assignments] = await Promise.all([
-    appDatabase.local_music.toArray(),
-    appDatabase.local_library_assignments.toArray(),
+  const [songIds, assignedIds] = await Promise.all([
+    appDatabase.local_music.toCollection().primaryKeys(),
+    appDatabase.local_library_assignments.toCollection().primaryKeys(),
   ]);
-  const assignedIds = new Set(assignments.map(assignment => assignment.songId));
-  const missing = songs.filter(song => !assignedIds.has(song.id));
-  if (missing.length > 0) await assignImportedSongs(missing, { preserveNonImportAssignments: false });
+  const assigned = new Set(assignedIds);
+  const missingIds = songIds.filter(id => !assigned.has(id));
+  if (!missingIds.length) return;
+  const rows = await appDatabase.local_music.bulkGet(missingIds);
+  const missing = rows.filter((song): song is LocalSong => Boolean(song));
+  if (!missing.length) return;
+  await assignImportedSongs(missing, { preserveNonImportAssignments: false });
+  console.info('[LocalLibrary] 已补齐缺失的曲目归属', { count: missing.length });
 };

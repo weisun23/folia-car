@@ -12,6 +12,8 @@ import { getPlaybackSongKey } from '../../utils/appPlaybackGuards';
 import { queueIndexOfKey } from '../../utils/playbackNeighbors';
 import { EmptyState } from './shell/EmptyState';
 import { PanelIconButton } from './shell/PanelIconButton';
+import { isAndroidCar } from '../../android/nativeBridge';
+import { openMixedPlaylists } from '../mixedPlaylist/MixedPlaylistDialog';
 
 // src/components/panelTab/QueueTab.tsx
 // The panel's queue tab: a line with the number of songs and the queue's own buttons, then the
@@ -247,6 +249,11 @@ const QueueTab: React.FC<QueueTabProps> = ({
                         {t('queue.title')}
                         <span className="ml-1.5 font-normal text-[color:var(--st-t3)]">{playQueue.length}</span>
                     </span>
+                    {isAndroidCar() && (
+                        <Button variant="quiet" onClick={() => openMixedPlaylists({ songs: playQueue })}>
+                            {t('car.mixedTitle')}
+                        </Button>
+                    )}
                     {canSaveLocalPlaylist && (
                         <Button variant="quiet" onClick={handleSavePlaylist}>
                             {t('localMusic.saveQueueAsPlaylist')}

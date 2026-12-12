@@ -76,6 +76,7 @@ export const useCommandPaletteContext = (
     const queue = usePlaybackStore(state => state.playQueue);
     const isFmMode = usePlaybackStore(state => state.isFmMode);
     const queuePaletteKeepOpen = useInteractionSettingsStore(state => state.queuePaletteKeepOpen);
+    const visualizerPickerKeepOpen = useInteractionSettingsStore(state => state.visualizerPickerKeepOpen);
     // What is on screen, transitions included: surfaces that publish lyrics (the mod runtime
     // snapshot) must send the rendered ones, not a guess rebuilt from the song's stored state.
     const lyrics = usePlaybackStore(selectDisplayLyrics);
@@ -191,7 +192,7 @@ export const useCommandPaletteContext = (
     }, [
         ...valueDeps,
         ambient,
-        queuePaletteKeepOpen,
+        queuePaletteKeepOpen, visualizerPickerKeepOpen,
         settingsSignals, chromeSignals,
         sleepTimerSignals, audioSignals, visualizerSignals,
         lyricStaffPolicy, lyricStaffAbsorbMode, personalFmSelection, personalFmCatalogs, providerFmSelections, activeProviderId, view, commandFilter, gridSurface, directorySurface, artistSurface, suiteChrome, canAddCurrentSongToPlaylist,

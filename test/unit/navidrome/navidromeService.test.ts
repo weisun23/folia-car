@@ -68,6 +68,17 @@ describe('navidromeService P0 endpoints', () => {
         expect(url.searchParams.get('songCount')).toBe('30');
     });
 
+    it('歌手与专辑请求只设置自己的偏移，歌单失败传回搜索页以便重试', async () => {
+        const fetchMock = vi.fn().mockResolvedValueOnce(okResponse(subsonicOk())).mockResolvedValueOnce(okResponse(subsonicOk()))
+            .mockResolvedValueOnce(okResponse(subsonicOk({ status: 'failed', error: { message: 'retry' } })));
+        vi.stubGlobal('fetch', fetchMock);
+        await navidromeApi.search(config, 'track', 30, 0, 0, 0, 0, 60);
+        await navidromeApi.search(config, 'track', 0, 30, 0, 0, 30);
+        expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get('artistOffset')).toBe('60');
+        expect(new URL(fetchMock.mock.calls[1][0]).searchParams.get('albumOffset')).toBe('30');
+        await expect(navidromeApi.getPlaylists(config, true)).rejects.toThrow('retry');
+    });
+
     it('分页失败交给搜索页重试，成功的空页才表示到头', async () => {
         const fetchMock = vi.fn()
             .mockResolvedValueOnce({ ok: false, status: 503 })

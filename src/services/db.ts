@@ -195,8 +195,8 @@ export const saveLocalSong = async (song: LocalSong): Promise<void> => {
   await assignImportedSongs([song]);
 };
 
+/** 全库查漏在首次加载和完整读取时执行，目录导入的每批只处理本批歌曲及其归属。 */
 export const saveLocalSongs = async (songs: LocalSong[]): Promise<void> => {
-  await ensureLocalLibraryInitialized();
   await assignImportedSongs(songs);
 };
 
@@ -212,7 +212,7 @@ export const getLocalSongs = async (): Promise<LocalSong[]> => {
 
 /**
  * 按 id 读一首本地歌曲的最新记录。
- * 不走 ensureLocalLibraryInitialized：那一步会把 local_music 和 assignments 整表读一遍，
+ * 不走 ensureLocalLibraryInitialized，那一步会读取 local_music 和 assignments 的全部主键，
  * 而这里只服务切歌、匹配写回这类「只关心一首」的热路径。读失败或记录不存在时返回 undefined。
  */
 export const getLocalSong = async (id: string): Promise<LocalSong | undefined> => {

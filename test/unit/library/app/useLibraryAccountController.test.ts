@@ -33,7 +33,7 @@ import { useLibraryAccountProviders } from '@/library/core/account/useLibraryAcc
 import type { LibraryAccountController } from '@/library/core/account/account.contract';
 import { registerOnlineMusicProvider, unregisterOnlineMusicProvider } from '@/services/onlineMusic/providerRegistry';
 import { useOnlineProviderAccountStore } from '@/stores/useOnlineProviderAccountStore';
-import { useSearchNavigationStore } from '@/stores/useSearchNavigationStore';
+import { getSearchCacheKey, useSearchNavigationStore } from '@/stores/useSearchNavigationStore';
 import type { OnlineMusicProvider, OnlineProviderId, ProviderAccountSummary } from '@/types/onlineMusic';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -169,6 +169,31 @@ describe('application account controller with Folium mod sources', () => {
 });
 
 describe('application account controller host tables', () => {
+    it.each(['切换账号', '登出', '停用'])('在线来源%s时清理搜索，普通资料刷新保留结果', action => {
+        const { updateAccount, clearAccount } = useOnlineProviderAccountStore.getState();
+        updateAccount('kugou', { user: { id: 'first', nickname: 'A' } });
+        mount();
+        const results = [modProvider.normalizeSong({})];
+        const key = getSearchCacheKey('mix', 'kugou');
+        useSearchNavigationStore.setState({
+            searchQuery: 'mix', searchSourceTab: 'kugou', searchResults: results, isLoadingMore: true, hasMore: true,
+            searchCache: { [key]: { results, offset: 1, hasMore: true, scrollTop: 8 } },
+        });
+        const requestId = useSearchNavigationStore.getState().requestId;
+        act(() => updateAccount('kugou', { user: { id: 'first', nickname: 'A2' } }));
+        expect(useSearchNavigationStore.getState().searchResults).toBe(results);
+        act(() => {
+            if (action === '切换账号') updateAccount('kugou', { user: { id: 'second', nickname: 'B' } });
+            else if (action === '登出') clearAccount('kugou');
+            else useOnlineProviderAccountStore.setState({ disabledProviders: ['kugou'] });
+        });
+        expect(useSearchNavigationStore.getState()).toMatchObject({
+            searchResults: null, requestId: requestId + 1, isLoadingMore: false, hasMore: false,
+        });
+        expect(useSearchNavigationStore.getState().searchCache[key]).toBeUndefined();
+        act(() => useOnlineProviderAccountStore.setState({ disabledProviders: [] }));
+    });
+
     it('keeps one controller across renders and asks through the newest table before signing out through it', async () => {
         useOnlineProviderAccountStore.getState().updateAccount('netease', {
             status: 'authenticated',

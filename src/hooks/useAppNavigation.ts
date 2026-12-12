@@ -82,6 +82,7 @@ const getSearchHistorySnapshot = (): NavigationHistoryState['search'] => {
         ? {
             query: searchState.searchQuery,
             sourceTab: searchState.searchSourceTab,
+            kind: searchState.searchKind,
             returnView: searchState.searchReturnView,
         }
         : null;
@@ -321,7 +322,9 @@ export function useAppNavigation() {
         returnView?: SearchReturnView;
     }) => {
         useCollectionNavigationStore.getState().clear();
-        const search = { query, sourceTab, returnView };
+        // 分类只随已提交的搜索写进历史，新打开的空白搜索回到歌曲。
+        const kind = query ? useSearchNavigationStore.getState().searchKind : 'song';
+        const search = { query, sourceTab, kind, returnView } as const;
         pushNavigationState({
             view: 'home',
             replace,

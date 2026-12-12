@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UnifiedSong } from '@/types';
 import SearchWorkspace from '@/components/app/search/SearchWorkspace';
+import { useMixedDialog } from '@/components/mixedPlaylist/MixedPlaylistDialog';
 import { DEFAULT_THEME } from '@/services/baseThemes';
 import { omni } from '@/services/onlineMusic/omni';
 import { useCollectionNavigationStore } from '@/stores/useCollectionNavigationStore';
@@ -42,6 +43,7 @@ afterEach(() => {
     act(() => root.unmount());
     document.body.replaceChildren();
     useSearchNavigationStore.setState(useSearchNavigationStore.getInitialState());
+    useMixedDialog.setState({ request: null });
     useSettingsModalStore.getState().closeSettings();
     useCollectionNavigationStore.getState().clear();
     vi.useRealTimers();
@@ -53,19 +55,58 @@ const mount = () => {
     const onLoadMore = vi.fn(() => useSearchNavigationStore.setState({ isLoadingMore: true }));
     const onSubmitSearch = vi.fn();
     const onAddTrackToQueue = vi.fn();
+    const onOpenCollection = vi.fn();
+    const onOpenArtist = vi.fn();
     act(() => root.render(React.createElement(SearchWorkspace, {
         theme: DEFAULT_THEME, isDaylight: false, onClose: vi.fn(), onSubmitSearch, onLoadMore,
-        onPlayTrack: vi.fn(), onAddTrackToQueue, onOpenArtist: vi.fn(), onOpenAlbum: vi.fn(),
+        onPlayTrack: vi.fn(), onAddTrackToQueue, onOpenArtist, onOpenCollection, onOpenAlbum: vi.fn(),
     })));
     const list = document.querySelector<HTMLElement>('[role="list"]')!;
     const scroll = (row: number) => act(() => {
         list.scrollTop = row * 128;
         list.dispatchEvent(new Event('scroll'));
     });
-    return { list, scroll, onLoadMore, onSubmitSearch, onAddTrackToQueue };
+    return { list, scroll, onLoadMore, onSubmitSearch, onAddTrackToQueue, onOpenArtist, onOpenCollection };
 };
 
 describe('车机歌曲搜索', () => {
+    it('有关键词时点击分类直接搜索，空词可先选分类再输入', () => {
+        const { onSubmitSearch } = mount();
+        const select = (kind: string) => act(() => document.querySelector<HTMLButtonElement>(`[data-search-kind="${kind}"]`)!.click());
+        select('album');
+        expect(onSubmitSearch).toHaveBeenCalledWith('local', 'album');
+        act(() => useSearchNavigationStore.getState().setSearchQuery(''));
+        select('artist');
+        expect(useSearchNavigationStore.getState().searchKind).toBe('artist');
+        expect(onSubmitSearch).toHaveBeenCalledOnce();
+        act(() => useSearchNavigationStore.getState().setSearchQuery('歌手'));
+        act(() => document.querySelector<HTMLButtonElement>('button[type="submit"]')!.click());
+        expect(onSubmitSearch).toHaveBeenLastCalledWith('local', 'artist');
+    });
+
+    it('集合行直接打开详情，聚合歌单保留本地搜索页并交给已有弹窗', () => {
+        const album = { id: 'album', name: '专辑', source: 'local' as const, type: 'album' as const, songIds: ['0'] };
+        useSearchNavigationStore.setState({ searchKind: 'album', collectionResults: [album], searchResults: [], hasMore: false });
+        const { onOpenCollection, onOpenArtist } = mount();
+        const open = () => act(() => document.querySelector<HTMLButtonElement>('[role="list"] button')!.click());
+        open();
+        expect(onOpenCollection).toHaveBeenCalledWith(album);
+        act(() => useSearchNavigationStore.setState({
+            searchKind: 'artist',
+            collectionResults: [{ source: 'artistSong', type: 'artist', id: 7, name: '歌手', track: tracks[0] }],
+        }));
+        open();
+        expect(onOpenArtist).toHaveBeenCalledWith(tracks[0], '歌手', 7);
+        act(() => useSearchNavigationStore.setState({
+            searchKind: 'playlist',
+            collectionResults: [{ source: 'mixed', type: 'playlist', id: 'mix', name: '跨平台', trackCount: 2 }],
+        }));
+        open();
+        expect(useMixedDialog.getState().request).toEqual({ initialId: 'mix' });
+        expect(useSearchNavigationStore.getState().isSearchOpen).toBe(true);
+        expect(onOpenCollection).toHaveBeenCalledOnce();
+    });
+
     it('滚动停稳仅写入缓存，离开时补记最后位置，返回不唤起输入框', () => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         const { scroll } = mount();

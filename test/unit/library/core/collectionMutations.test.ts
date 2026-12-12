@@ -377,6 +377,14 @@ describe('removing an entry from a Navidrome playlist', () => {
 describe('disliking a daily recommendation', () => {
     const dailyTracks = () => [onlineSong('d0'), onlineSong('d1'), onlineSong('d2')];
 
+    it('上游明确移除且没有替换曲目时，只移除选中的一行', async () => {
+        const { resource } = await onlineResource(daily, dailyTracks());
+        const omni = fakeOmni({ dislikeSong: vi.fn(async () => ({ removed: true })) });
+        const { controller } = setup({ descriptor: daily, resource, omni });
+        expect(await controller.removeEntry(entryIn(resource, 1))).toEqual({ ok: true });
+        expect(ids(resource.getSnapshot().tracks)).toEqual(['d0', 'd2']);
+    });
+
     it('replaces the disliked song in place', async () => {
         const { resource } = await onlineResource(daily, dailyTracks());
         const omni = fakeOmni({ dislikeSong: vi.fn(async () => ({ replacement: onlineSong('r') })) });

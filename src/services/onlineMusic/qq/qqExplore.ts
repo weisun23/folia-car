@@ -15,8 +15,7 @@ import { normalizeQqCollection, normalizeQqSong } from './qqNormalize';
 import { hasUsableQqSession, requestQq } from './qqTransport';
 
 // src/services/onlineMusic/qq/qqExplore.ts
-// QQ 音乐的探索页。QQ 没有一条能直接用的推荐页接口（它的首页 feed 登录后只给 3 栏、卡片分不出类型，
-// qq-music-api 3.3.3 没有接），所以栏都是这里用 3.3.3 的路由拼出来的，
+// QQ 音乐的探索页。登录后补充客户端首页返回的歌曲和歌单；保留车机版的推荐歌单、相关歌单和榜单，
 // 顺序照 QQ 音乐客户端的推荐、乐馆、雷达三页：个人化的在前，公开的在后。
 //  1. 第一页：刷歌模式、排行榜卡片与热歌榜；后两项不再等下一页，打开探索即可找到。
 //     刷歌模式（`/recommend/radar`，客户端的「雷达」，一页约 10 首，没登录也有），
@@ -27,7 +26,7 @@ import { hasUsableQqSession, requestQq } from './qqTransport';
 //  2. 新歌速递（`/recommend/new-songs`）和新碟上架（`/recommend/new-albums`）。
 //  3. 歌单分类：每次读取轮到 3 个分类，各一栏（`/recommend/categories`、`/recommend/category-playlists`）。
 //  4. 电台（要登录）：每次读取轮到 2 组，各一栏电台卡片，点开现给一批歌（`/radio/list`、`/radio/tracks`）。
-//     「猜你喜欢」（电台 99）就是电台页签的私人 FM，「最近」是账号自己的收听记录，都不放。
+//     「猜你喜欢」（电台 99）单列在电台页签，「最近」是账号自己的收听记录，都不放。
 // 每日 30 首仍在电台页签；推荐歌单在电台和探索均可进入。
 // 「换一批」：大部分栏只有重读才换得了（分类、电台、相似歌曲的栏每次换一组），所以在第一页声明
 // `refreshReadsAnew`，每次换一批都从头重读；每栏一次读取交一批，交过什么记在 exploreReads.ts 的共用记忆里，
@@ -43,7 +42,7 @@ const CATEGORIES_A_READ = 3;
 const RADIO_GROUPS_A_READ = 2;
 // 热歌榜按名字认；认不出就用清单里的第一个榜。
 const HOT_CHART_TITLE = '热歌榜';
-// 电台 99 是「猜你喜欢」，和电台页签的私人 FM 同一个来源。
+// 电台 99 是「猜你喜欢」，已有独立入口。
 const GUESS_YOU_LIKE_RADIO = 99;
 // 账号自己的收听记录（客户端电台页的「最近」）不属于探索页（EXPLORE_ADAPTER.md 规则 4）。
 const isListeningRecord = (title: string) => title.startsWith('最近');
@@ -101,6 +100,19 @@ const songsIn = (answer: any): UnifiedSong[] => (
     (Array.isArray(answer?.songs) ? answer.songs : []).map(normalizeQqSong).filter((song: UnifiedSong) => Boolean(song.qqMid))
 );
 const listOf = (value: unknown): any[] => (Array.isArray(value) ? value : []);
+
+/** 标题开头的占位符用于问候昵称，省略；引号内的占位符才填歌曲名。 */
+const feedTitle = (template: unknown, content: unknown): string => {
+    const words = typeof template === 'string' ? template : '';
+    const value = typeof content === 'string' ? content.trim() : '';
+    if (/[「《“"]\{String\}[」》”"]/.test(words)) {
+        return value ? words.replace('{String}', () => value).trim() : i18n.t('home.feedForYou');
+    }
+    const at = words.indexOf('{String}');
+    const title = (at < 0 ? words : words.slice(at + 8)).trim();
+    if (!title) return i18n.t('home.feedForYou');
+    return at < 0 && value ? `${title} · ${value}` : title;
+};
 /** 两条SDK歌单路由使用同一归一化结构，点开继续走既有歌单读取。 */
 const playlistItemsIn = (answer: any): ProviderExploreItem[] => listOf(answer?.playlists)
     .map(playlist => normalizeQqCollection(playlist))
@@ -371,6 +383,29 @@ export const createQqExplore = (): OnlineExploreProvider => {
         return { sections: [] };
     };
 
+    /** 客户端首页只开放第一屏。复用已有“更多”游标，不向旧后端或游客补发请求。 */
+    const feedShelves = async (read: Read): Promise<ProviderExploreSection[]> => {
+        if (!read.signedIn) return [];
+        const answer = await orEmpty(requestQq<{ shelves?: unknown[] }>('recommend_feed'), null).catch(error => {
+            if (error instanceof OnlineProviderError && error.code === 'unsupported') return null;
+            throw error;
+        });
+        return listOf(answer?.shelves).map((shelf, index) => {
+            const items = listOf(shelf?.items).map((item): ProviderExploreItem | null => {
+                if (item?.type === 'song') {
+                    const song = normalizeQqSong(item.song);
+                    return song.qqMid ? songItem(song) : null;
+                }
+                if (item?.type !== 'playlist' || !item.playlist?.id) return null;
+                const { id, title, cover, subtitle } = item.playlist;
+                const collection = normalizeQqCollection({ tid: id, title, picurl: cover, desc: subtitle });
+                return collection.name ? { kind: 'collection', collection } : null;
+            }).filter(present);
+            const title = feedTitle(shelf?.titleTemplate, shelf?.titleContent);
+            return listShelf(read, `feed-${index}`, title, items, `qq-feed-${++shelvesMade}`);
+        }).filter(present);
+    };
+
     const firstPage = async (listened: UnifiedSong[]): Promise<ProviderExplorePage> => {
         // 停用的会话（isQqSessionParked）请求不带，照游客读。
         const signedIn = hasUsableQqSession();
@@ -381,7 +416,7 @@ export const createQqExplore = (): OnlineExploreProvider => {
         hadAccount = signedIn;
         const read = newRead(++reads, memory, signedIn);
         const failures: unknown[] = [];
-        const [radar, similar, recommended, charts] = await Promise.allSettled([
+        const [radar, similar, recommended, charts, feed] = await Promise.allSettled([
             pagedShelf(read, RADAR, i18n.t('home.qqRadar')),
             signedIn
                 ? seedsOf(read, listened).then(async seeds => (await Promise.all([
@@ -392,14 +427,16 @@ export const createQqExplore = (): OnlineExploreProvider => {
             orEmpty(requestQq<any>('recommend_playlists', { limit: RECOMMENDED_PLAYLISTS_LIMIT }), null)
                 .then(answer => listShelf(read, `qq-${RECOMMENDED_PLAYLISTS}`, i18n.t('home.qqRecommendedPlaylists'), playlistItemsIn(answer))),
             chartsPart(read),
+            feedShelves(read),
         ]);
-        for (const answer of [radar, similar, recommended, charts]) {
+        for (const answer of [radar, similar, recommended, charts, feed]) {
             if (answer.status !== 'rejected') continue;
             failures.push(answer.reason);
             console.warn(`[QQ] Explore page: part of the first page could not be read (${errorMessage(answer.reason)}); the page goes on without it`);
         }
         const sections = [
             radar.status === 'fulfilled' ? radar.value : null,
+            ...(feed.status === 'fulfilled' ? feed.value : []),
             ...(similar.status === 'fulfilled' ? similar.value : []),
             recommended.status === 'fulfilled' ? recommended.value : null,
             ...(charts.status === 'fulfilled' ? charts.value : []),

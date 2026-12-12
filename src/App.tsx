@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { motion, useMotionValueEvent } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft } from 'lucide-react';
 import { isAndroidCar } from './android/nativeBridge';
@@ -61,7 +61,7 @@ import { usePlayerPanelModel } from './components/app/player-panel/usePlayerPane
 import { createQueueMutations } from './components/app/player-panel/createQueueMutations';
 import { Album, Artist, LyricData, Theme, PlayerState, SongResult, ReplayGainMode, StatusMessage, StageLoopMode, UnifiedSong } from './types';
 import type { LocalSong } from './types';
-import type { MediaId, OnlineProviderId, ProviderCollection } from './types/onlineMusic';
+import type { MediaId, ProviderCollection } from './types/onlineMusic';
 import { resolveSongCatalogRef } from './services/onlineMusic/catalogRefs';
 import { omni } from './services/onlineMusic/omni';
 import { consumeProgrammaticPause, playbackFade } from './services/playbackFade';
@@ -106,7 +106,7 @@ import { useSessionRestoreController } from './components/app/playback/restore/u
 import { useSongThemeAutoGeneration } from './hooks/useSongThemeAutoGeneration';
 import { useThemeController } from './hooks/useThemeController';
 import { useOnlineSongMetadataHydration } from './hooks/useOnlineSongMetadataHydration';
-import { resolveCommandPaletteSearchSource, resolveSearchSource, useSearchNavigationStore } from './stores/useSearchNavigationStore';
+import { resolveCommandPaletteSearchSource, resolveSearchSource, type SearchCollection, useSearchNavigationStore } from './stores/useSearchNavigationStore';
 import { useOnlineProviderAccountStore } from './stores/useOnlineProviderAccountStore';
 import { useShallow } from 'zustand/react/shallow';
 import { clampMediaVolume, toSafeRemoteUrl } from './utils/appPlaybackHelpers';
@@ -133,7 +133,7 @@ import { openSettings, useSettingsModalStore } from './stores/useSettingsModalSt
 import { audioBands, audioPower, bass, currentTime, lowMid, lyricCurrentTime, mid, spectrum, treble, vocal } from './stores/motionSignals';
 import { useAppChromeStore } from './stores/useAppChromeStore';
 import { useAppViewStore } from './stores/useAppViewStore';
-import { endLoadingToPlay, selectDisplayCoverUrl, selectDisplayDuration, selectDisplayLyrics, selectDisplayPlayerState, selectDisplaySong, usePlaybackStore } from './stores/usePlaybackStore';
+import { endLoadingToPlay, selectDisplayCoverUrl, selectDisplayLyrics, selectDisplayPlayerState, selectDisplaySong, usePlaybackStore } from './stores/usePlaybackStore';
 import { useLibraryStore } from './stores/useLibraryStore';
 
 import { countRender } from './dev/renderCount';
@@ -157,8 +157,6 @@ const DEV_DEBUG_SHORTCUT_LABEL = 'Alt+Shift+D';
 const ONLINE_AUDIO_URL_TTL_MS = 1200 * 1000;
 const ONLINE_AUDIO_URL_REFRESH_BUFFER_MS = 60 * 1000;
 const LOCAL_TAIL_DECODE_ERROR_TOLERANCE_SEC = 3;
-/** How many seconds before a track ends the now playing card previews the queue's next track. */
-const NEXT_UP_LEAD_SEC = 5;
 
 export default function App() {
     countRender('App');
@@ -652,11 +650,6 @@ export default function App() {
         cloudPlaylist,
     } = useNeteaseLibrary();
 
-    // Every platform's account is read and signed out of through omni (services/onlineMusic/account/),
-    // NetEase like the others. One entry per platform registered at start; a mod's source has none.
-    const onlineProviderRefreshers = useMemo<Partial<Record<OnlineProviderId, () => Promise<unknown>>>>(() => Object.fromEntries(
-        omni.getProviderSummaries().map(({ providerId }) => [providerId, async () => await omni.readAccount(providerId, 'sync') === 'read']),
-    ), []);
     // 在线账户 controller（Library v2 · A4）：登录、选平台、切换确认与登出都在 core，App 只交出退出与退出前的那一问
     // （useProviderSignOut），以及换平台时清空播放器的端口。端口读的句柄都是稳定引用，建一次。
     const { confirmLogout, signOut, dialog: signOutDialog } = useProviderSignOut();
@@ -684,7 +677,8 @@ export default function App() {
         const providerId = activeProviderId;
         setIsProviderSyncing(true);
         try {
-            const synced = await onlineProviderRefreshers[providerId]?.();
+            // 平台可在运行中重新启用，手动同步直接读取当前来源，不复用启动时的平台列表。
+            const synced = await omni.readAccount(providerId, 'sync') === 'read';
             const refreshedAccount = useOnlineProviderAccountStore.getState().accounts[providerId];
             const authExpired = synced === false && refreshedAccount?.error === 'auth-required';
             setStatusMsg({
@@ -699,7 +693,7 @@ export default function App() {
         } finally {
             setIsProviderSyncing(false);
         }
-    }, [activeProviderId, onlineProviderRefreshers, setStatusMsg, t]);
+    }, [activeProviderId, setStatusMsg, t]);
     const refreshActiveProviderPlaylists = useCallback(
         () => omni.refreshProviderPlaylists(activeProviderId),
         [activeProviderId],
@@ -837,6 +831,7 @@ export default function App() {
 
         shouldNavigateToPlayerOnTrackChange: !isAndroidCar(),
         localSongs,
+        localPlaylists,
         localLibraryCatalog,
         userId: user?.id,
         setLyrics,
@@ -888,6 +883,12 @@ export default function App() {
         openSearchCollection('artist', ...args), [openSearchCollection]);
     const handleSearchResultAlbumOpen = useCallback((...args: Parameters<typeof createSearchAlbumCollection>) =>
         openSearchCollection('album', ...args), [openSearchCollection]);
+    const handleSearchResultCollectionOpen = useCallback((collection: SearchCollection) => {
+        // 直接打开集合时也要作废尚未解析完的歌手或专辑点击。
+        ++catalogPick.current;
+        const target = 'source' in collection ? collection : createOnlineGridViewCollection(collection, collection.providerId);
+        navigateToCollection(target, 'search');
+    }, [navigateToCollection]);
 
     usePlaybackUiEffects({
         statusMsg,
@@ -907,7 +908,6 @@ export default function App() {
 
     const displaySong = usePlaybackStore(selectDisplaySong);
     const displayCoverUrl = usePlaybackStore(selectDisplayCoverUrl);
-    const displayDuration = usePlaybackStore(selectDisplayDuration);
     const displayPlayerState = usePlaybackStore(selectDisplayPlayerState);
 
     useLyricReadHead(globalLyricTimelineOffsetMs);
@@ -941,17 +941,6 @@ export default function App() {
         fallbackToQueueHead: true,
     }), [playQueue, currentSong, effectiveLoopMode, isFmMode]);
 
-    const [countdownActive, setCountdownActive] = useState(false);
-    useMotionValueEvent(currentTime, 'change', (time) => {
-        const shouldPreview = stageTrackPillOnScreen
-            && nextUpTrack !== null
-            && Number.isFinite(displayDuration)
-            && displayDuration > 0
-            && displayDuration - time > 0
-            && displayDuration - time <= NEXT_UP_LEAD_SEC;
-        setCountdownActive(prev => (prev === shouldPreview ? prev : shouldPreview));
-    });
-
     const stageNextUpTrack = nextUpTrack;
     const stageNextUp = useMemo(() => {
         if (stageTrackPillMode === 'never' || !stageNextUpTrack) return null;
@@ -964,7 +953,6 @@ export default function App() {
             coverUrl: toSafeRemoteUrl(getSongCoverUrl(stageNextUpTrack)) ?? null,
         };
     }, [stageTrackPillMode, stageNextUpTrack]);
-    const stageIsNextUp = stageNextUp !== null && countdownActive;
 
     useEffect(() => {
         const element = audioRef.current;
@@ -1571,6 +1559,7 @@ export default function App() {
         handleSearchResultAddToQueue,
         handleSearchResultArtistOpen,
         handleSearchResultAlbumOpen,
+        handleSearchResultCollectionOpen,
         resolveSearchResultDisplay,
         devDebugSnapshot,
         effectiveLoopMode,
@@ -1591,7 +1580,6 @@ export default function App() {
         invokeCommandById: commandPalette.invokeCommandById,
         canInvokeCommandById: commandPalette.canInvokeCommandById,
         stageNextUp,
-        stageIsNextUp,
         stageTrackPillOnScreen,
         openSongCardPanel,
     });
@@ -1933,6 +1921,8 @@ export default function App() {
                 question about the current song, and a shortcut has to reach it with the panel shut. */}
             <AddToPlaylistHost
                 isDaylight={isDaylight}
+                localSongs={localSongs}
+                onPlaySong={playSong}
                 localPlaylists={localPlaylists}
                 onlinePlaylists={onlinePlaylists}
                 onAddCurrentSongToLocalPlaylist={addCurrentSongToLocalPlaylist}

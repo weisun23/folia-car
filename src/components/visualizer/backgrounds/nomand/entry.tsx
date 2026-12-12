@@ -1,6 +1,7 @@
 import React from 'react';
 import { Layers } from 'lucide-react';
 import { DEFAULT_NOMAND_BACKGROUND_TUNING, type NomandBackgroundSource, type NomandBackgroundTuning } from '../../../../types';
+import { getOriginalCoverUrl } from '../../../../utils/coverUrl';
 const NomandBackgroundLayer = React.lazy(() => import('./NomandBackgroundLayer'));
 const resolveNomandSourceUrl = (coverUrl: string | null | undefined, image: { url: string } | null | undefined, tuning: typeof DEFAULT_NOMAND_BACKGROUND_TUNING) => tuning.imageSource === 'uploaded-global' ? image?.url ?? coverUrl ?? null : coverUrl ?? image?.url ?? null;
 const NomandBackgroundSettingsCard = React.lazy(() => import('./NomandBackgroundSettingsCard'));
@@ -37,12 +38,15 @@ export default defineVisualizerBackground({
     },
     // The shader draws one image and cannot blend to another, so a new song's image comes as a new copy;
     // the copy on screen was already rebuilt for every new image (its elements are keyed by it).
+    // 全屏图和切歌判断共用原图地址，缓存中的 blob 和上传图片保持不变。
     song: ({ config, coverUrl }) => [
-        resolveNomandSourceUrl(coverUrl, config?.customImage, { ...DEFAULT_NOMAND_BACKGROUND_TUNING, ...config?.nomand?.tuning }) ?? null,
+        resolveNomandSourceUrl(getOriginalCoverUrl(coverUrl) || null, config?.customImage, {
+            ...DEFAULT_NOMAND_BACKGROUND_TUNING, ...config?.nomand?.tuning,
+        }) ?? null,
     ],
     render: ({ config, coverUrl, theme, isDaylight }) => (
         <NomandBackgroundLayer
-            coverUrl={coverUrl}
+            coverUrl={getOriginalCoverUrl(coverUrl) || null}
             monetBackgroundImage={config?.customImage}
             tuning={config?.nomand?.tuning}
             theme={theme}

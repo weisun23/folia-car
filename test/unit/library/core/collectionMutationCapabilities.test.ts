@@ -19,7 +19,7 @@ import {
 
 const canEditCollectionTracks = (collection: any) => collection.providerId === 'editable';
 const canSubscribeCollection = (collection: any) => collection.providerId !== 'nosub';
-// 有日推却没有「不喜欢」的 provider（QQ）：管理推荐必定失败，不该给编辑。
+// 有日推却没有「不喜欢」的 provider：管理推荐必定失败，不该给编辑。
 const canDislikeCollectionSongs = (collection: any) => collection.providerId !== 'nodislike';
 
 const toSourceActions = (port: LibraryMutationPort) => ({
@@ -289,7 +289,7 @@ describe('collection mutation branches match GridView', () => {
         const daily = DESCRIPTORS.find(d => d.source === 'online' && d.type === 'daily_recommendations')!;
         expect(resolveFor(daily).branches.canEditPlaylist).toBe(true);
         expect(resolveFor(daily, { dailyDate: '2024-01-01' }).branches.canEditPlaylist).toBe(false);
-        // 有日推、没有「不喜欢」（QQ）：管理推荐就是逐首不喜欢，给了按钮也只会失败。
+        // 有日推、没有「不喜欢」：管理推荐就是逐首不喜欢，给了按钮也只会失败。
         const dailyWithoutDislike = DESCRIPTORS.find(d => d.source === 'online' && d.providerId === 'nodislike' && d.type === 'daily_recommendations')!;
         expect(resolveFor(dailyWithoutDislike).branches.canEditPlaylist).toBe(false);
         expect(resolveFor(dailyWithoutDislike).capabilities.removeEntry.supported).toBe(false);

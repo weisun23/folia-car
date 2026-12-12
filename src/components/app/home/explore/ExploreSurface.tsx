@@ -5,6 +5,8 @@ import { Loader2, RefreshCw } from 'lucide-react';
 import type { SongResult } from '../../../../types';
 import type { OmniCollection, OmniProviderId } from '../../../../types/onlineMusic';
 import { exploreScroll, useExploreFeedStore } from '../../../../stores/useExploreFeedStore';
+import { omni } from '../../../../services/onlineMusic/omni';
+import { RecommendationPreferences } from '../RecommendationPreferences';
 import { ExploreLight } from './ExploreLight';
 import { EXPLORE_PILL, EXPLORE_TOKENS, ExploreSections } from './ExploreSections';
 import { useExploreTilt } from './exploreTilt';
@@ -119,6 +121,7 @@ export const ExploreSurface: React.FC<ExploreSurfaceProps> = ({ providerId, acco
     // The page's own control: read the provider's page anew. The page shown stays while the next
     // one is read; a read that failed leaves a mark on the control, which then tries again.
     const hasRefresh = !isLoading && feed.status !== 'error';
+    const hasPreferences = Boolean(accountId && omni.canEditRecommendationPreferences(providerId));
     const refreshLabel = t(feed?.refreshFailed ? 'home.exploreRetry' : 'home.exploreRefresh');
     return (
         <div className="relative h-full w-full self-stretch" style={EXPLORE_TOKENS}>
@@ -134,7 +137,9 @@ export const ExploreSurface: React.FC<ExploreSurfaceProps> = ({ providerId, acco
                     className="group pointer-events-none absolute inset-x-0 top-2 z-10"
                     style={{ paddingRight: barWidth }}
                 >
-                    <div className="mx-auto flex w-full max-w-7xl justify-end px-4 md:px-8">
+                    <div className="mx-auto flex w-full max-w-7xl justify-end gap-2 px-4 md:px-8">
+                        {hasPreferences && <RecommendationPreferences providerId={providerId}
+                            className={`pointer-events-auto flex h-8 w-8 items-center justify-center group-data-[floating]:bg-[var(--ex-tint-strong)] ${EXPLORE_PILL}`} />}
                         <button
                             type="button"
                             data-explore-refresh
@@ -187,7 +192,8 @@ export const ExploreSurface: React.FC<ExploreSurfaceProps> = ({ providerId, acco
                                 onOpenCollection={onOpenCollection}
                                 onLoadMoreOf={sectionId => void loadMoreOf(sectionId)}
                                 // Room for the control that stands over this corner of the list.
-                                pageControls={hasRefresh ? <span data-explore-controls-room aria-hidden className="h-8 w-8 shrink-0" /> : undefined}
+                                pageControls={hasRefresh ? <span data-explore-controls-room aria-hidden
+                                    className={`h-8 shrink-0 ${hasPreferences ? 'w-[72px]' : 'w-8'}`} /> : undefined}
                             />
                             {/* Under the sections, the state of the provider's page: what the app keeps itself is shown through all of it. */}
                             {isLoading ? (

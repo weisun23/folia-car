@@ -9,6 +9,7 @@ import { createStaticBlockSnapshot, drawFumeLiveBlock, type FumeLiveBlockParams 
 import { FumeLiveRaster } from './fumeLiveRaster';
 import { readFumeAudioLevels, type FumeStageDriver, type FumeStageScene } from './fumeStage';
 import { isAndroidCar } from '../../../android/nativeBridge';
+import { cancelUncappedAnimationFrame, requestUncappedAnimationFrame } from '../../../utils/frameRateLimiter';
 
 // src/components/visualizer/fume/useFumeCanvasStage.ts
 // Fume's stage: one full-viewport canvas redrawn every frame - background, then every block on screen,
@@ -28,6 +29,7 @@ export const useFumeCanvasStage = (
     scene: FumeStageScene,
     driver: FumeStageDriver,
     paused: boolean,
+    onPerformanceFrame?: (timeMs: number) => void,
 ) => {
     const staticBlockSnapshotCacheRef = useRef<Map<string, { snapshot: StaticBlockSnapshot; lastUsed: number }>>(new Map());
     const liveRasterRef = useRef<FumeLiveRaster | null>(null);
@@ -90,6 +92,8 @@ export const useFumeCanvasStage = (
         let frameId = 0;
         let lastFrameAt: number | null = null;
 
+        // 检测实例单独绕过已有的帧率上限，不改动播放、设置页或其他动画的时钟。
+        const nextFrame = () => onPerformanceFrame ? requestUncappedAnimationFrame(draw) : window.requestAnimationFrame(draw);
         const draw = () => {
             const now = performance.now();
             const dt = lastFrameAt === null
@@ -133,7 +137,7 @@ export const useFumeCanvasStage = (
                 }
 
                 if (!paused) {
-                    frameId = window.requestAnimationFrame(draw);
+                    frameId = nextFrame();
                 }
                 return;
             }
@@ -277,17 +281,19 @@ export const useFumeCanvasStage = (
             liveRaster.sweep(now);
             releaseSnapshots(staticBlockSnapshotCacheRef.current, now);
 
+            if (hasPrintedContent && showText) onPerformanceFrame?.(performance.now());
             if (!paused) {
-                frameId = window.requestAnimationFrame(draw);
+                frameId = nextFrame();
             }
         };
 
         draw();
         return () => {
-            window.cancelAnimationFrame(frameId);
+            if (onPerformanceFrame) cancelUncappedAnimationFrame(frameId);
+            else window.cancelAnimationFrame(frameId);
             lastFrameAt = null;
         };
-    }, [article, canvasRef, driver, paused, scene, theme]);
+    }, [article, canvasRef, driver, onPerformanceFrame, paused, scene, theme]);
 };
 
 /** Releases snapshots idle for longer than SNAPSHOT_IDLE_MS (all of them for `now` = Infinity). */

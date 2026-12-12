@@ -1,4 +1,5 @@
 import { OnlineProviderError } from '../../../types/onlineMusic';
+import { useOnlineProviderAccountStore } from '../../../stores/useOnlineProviderAccountStore';
 import { readProviderSessionValue, writeProviderSessionValue } from '../providerStorage';
 import { hasQqSession, requestQq } from './qqTransport';
 
@@ -14,6 +15,7 @@ export const QQ_SESSION_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 const SESSION_COOKIE_NAME = 'qqmusic_session';
 
 let timer: ReturnType<typeof setInterval> | null = null;
+let stopWatchingSource: (() => void) | undefined;
 let lastAttemptAt = 0;
 let running: Promise<void> | null = null;
 // 后端没有这条路由（旧版本）：一个页面的生命周期里不会变，探到 404 就不再问。
@@ -56,7 +58,13 @@ export const refreshQqSession = (): Promise<void> => {
  * 读账号的时机（启动、回到窗口）会反复调用它，重复调用不会多发请求。
  */
 export const keepQqSessionFresh = (): void => {
+    // 登录检查的回包可能晚于停用音源或退出登录，不能据此重启定时器。
+    if (!hasQqSession() || useOnlineProviderAccountStore.getState().disabledProviders?.includes('qq')) return;
     if (!timer) {
+        // 仅在确有续期任务时监听开关，停用立即撤销，重新启用后由账号读取恢复。
+        stopWatchingSource = useOnlineProviderAccountStore.subscribe(({ disabledProviders }) => {
+            if (disabledProviders.includes('qq')) stopQqSessionRefresh();
+        });
         timer = setInterval(() => {
             if (!hasQqSession()) {
                 stopQqSessionRefresh();
@@ -70,6 +78,8 @@ export const keepQqSessionFresh = (): void => {
 
 /** 退出登录时停掉定时续期。 */
 export const stopQqSessionRefresh = (): void => {
+    stopWatchingSource?.();
+    stopWatchingSource = undefined;
     if (timer) clearInterval(timer);
     timer = null;
     lastAttemptAt = 0;

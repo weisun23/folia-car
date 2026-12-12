@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { getStoredString, setStoredString } from './storagePrimitives';
 import { DEFAULT_ONLINE_PROVIDER_ID } from '../types/onlineMusic';
 import type { MediaId, OnlineProviderId, ProviderCollection, ProviderUser } from '../types/onlineMusic';
 
@@ -23,6 +24,9 @@ export interface OnlineProviderAccountState {
 
 type OnlineProviderAccountStore = {
     accounts: Record<string, OnlineProviderAccountState>;
+    /** 设备上的停用清单与登录、收藏分开保存。 */
+    disabledProviders: readonly OnlineProviderId[];
+    setDisabledProviders: (ids: readonly OnlineProviderId[]) => void;
     activeProviderId: OnlineProviderId;
     setActiveProviderId: (providerId: OnlineProviderId) => void;
     updateAccount: (providerId: OnlineProviderId, patch: Partial<OnlineProviderAccountState>) => void;
@@ -30,10 +34,22 @@ type OnlineProviderAccountStore = {
 };
 
 const ACTIVE_PROVIDER_KEY = 'active_online_provider_id';
+const DISABLED_PROVIDERS_KEY = 'android_disabled_providers';
 
 const getInitialProviderId = (): OnlineProviderId => {
     if (typeof localStorage === 'undefined' || typeof localStorage.getItem !== 'function') return DEFAULT_ONLINE_PROVIDER_ID;
     return localStorage.getItem(ACTIVE_PROVIDER_KEY) || DEFAULT_ONLINE_PROVIDER_ID;
+};
+
+const readDisabledProviders = (): OnlineProviderId[] => {
+    try {
+        const saved: unknown = JSON.parse(getStoredString(DISABLED_PROVIDERS_KEY, '[]'));
+        const active = getInitialProviderId();
+        return Array.isArray(saved) ? saved.filter(id => typeof id === 'string' && id && id !== active) : [];
+    } catch (error) {
+        console.warn('[Accounts] 无法读取平台开关，沿用默认启用状态', error);
+        return [];
+    }
 };
 
 const emptyAccount = (): OnlineProviderAccountState => ({
@@ -94,6 +110,11 @@ const placeCloudCollectionSecond = (collections: ProviderCollection[]): Provider
 
 export const useOnlineProviderAccountStore = create<OnlineProviderAccountStore>(set => ({
     accounts: {},
+    disabledProviders: readDisabledProviders(),
+    setDisabledProviders: disabledProviders => {
+        setStoredString(DISABLED_PROVIDERS_KEY, JSON.stringify(disabledProviders));
+        set({ disabledProviders });
+    },
     activeProviderId: getInitialProviderId(),
     setActiveProviderId: providerId => {
         if (typeof localStorage !== 'undefined' && typeof localStorage.setItem === 'function') {

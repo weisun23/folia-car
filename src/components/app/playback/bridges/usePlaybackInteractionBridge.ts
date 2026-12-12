@@ -1,4 +1,5 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import type React from 'react';
 import { omni } from '../../../../services/onlineMusic/omni';
 import { playbackFade } from '../../../../services/playbackFade';
@@ -11,6 +12,7 @@ import { usePlaybackStore } from '../../../../stores/usePlaybackStore';
 import { setIsPanelOpen, useAppViewStore } from '../../../../stores/useAppViewStore';
 import { useAudioSettingsStore } from '../../../../stores/useAudioSettingsStore';
 import { errorFields } from '../../../../utils/errorText';
+import { isSamePlaybackSong } from '../../../../utils/appPlaybackGuards';
 
 // src/components/app/playback/bridges/usePlaybackInteractionBridge.ts
 
@@ -98,17 +100,29 @@ export function usePlaybackInteractionBridge({
         }
     }, [isPanelOpen, setIsPanelOpen]);
 
+    const { t } = useTranslation();
+    const disliking = useRef(false);
     const handleFmTrash = useCallback(async () => {
         // 没有「不喜欢」的 provider 不做任何事：按钮已经置灰，快捷键也不该只是悄悄切歌。
-        if (currentSong && isFmMode && omni.canDislikeSong(currentSong)) {
+        if (!disliking.current && currentSong && isFmMode && omni.canDislikeSong(currentSong)) {
+            disliking.current = true;
+            // 不喜欢可能是账号写入。等回执时重复点按不重发，手动换歌后也不再多跳一首。
+            const stillPlaying = () => {
+                const state = usePlaybackStore.getState();
+                return state.isFmMode && isSamePlaybackSong(currentSong, state.currentSong);
+            };
             try {
                 await omni.dislikeSong(currentSong);
             } catch (error) {
-                void error;
+                console.warn('[Playback] 电台不喜欢提交失败', error);
+                if (stillPlaying()) setStatusMsg({ type: 'error', text: t('home.dislikeRecommendationFailed') });
+                return;
+            } finally {
+                disliking.current = false;
             }
-            void handleNextTrack();
+            if (stillPlaying()) void handleNextTrack();
         }
-    }, [currentSong, handleNextTrack, isFmMode]);
+    }, [currentSong, handleNextTrack, isFmMode, t]);
 
     // Wrapped so the callbacks this hook hands back keep one identity for the app's lifetime. They
     // are all invoked from events or effects, and their churn was what kept every build*Model memo

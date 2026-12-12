@@ -9,6 +9,7 @@ import { createProviderAccountController } from '../core/account/providerAccount
 import { createProviderAccountDeps } from '../core/account/providerAccountDeps.service';
 import { useLibraryAccountSelector } from '../core/account/useLibraryAccount';
 import { useSearchNavigationStore } from '../../stores/useSearchNavigationStore';
+import { useOnlineProviderAccountStore } from '../../stores/useOnlineProviderAccountStore';
 
 // src/library/app/useLibraryAccountController.ts
 // 应用持有的在线账户 controller（Library v2 · A4）：App 里调用一次——退出前的确认框与清空播放器的句柄只有 App 有。
@@ -65,6 +66,20 @@ export const useLibraryAccountController = (tables: LibraryAccountHostTables): L
     useEffect(() => {
         useSearchNavigationStore.getState().followOnlineProvider(activeProviderId);
     }, [activeProviderId]);
+
+    // 同平台换账号不会触发平台切换。身份变化时同步作废旧请求，普通收藏刷新保留搜索位置。
+    useEffect(() => useOnlineProviderAccountStore.subscribe((next, previous) => {
+        const { invalidateSearchSource } = useSearchNavigationStore.getState();
+        if (next.disabledProviders !== previous.disabledProviders) {
+            for (const source of next.disabledProviders) {
+                if (!previous.disabledProviders.includes(source)) invalidateSearchSource(source);
+            }
+        }
+        if (next.accounts === previous.accounts) return;
+        for (const source of new Set([...Object.keys(previous.accounts), ...Object.keys(next.accounts)])) {
+            if (previous.accounts[source]?.user?.id !== next.accounts[source]?.user?.id) invalidateSearchSource(source);
+        }
+    }), []);
 
     return controller;
 };

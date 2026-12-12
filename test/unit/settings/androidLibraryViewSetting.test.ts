@@ -26,6 +26,14 @@ const render = () => {
 };
 
 describe('设置中的默认曲库浏览方式', () => {
+    it('切歌跟随默认关闭，手动开启只记录设备选择，不影响歌曲墙布局', () => {
+        const host = render();
+        const toggle = host.querySelector<HTMLButtonElement>('[data-settings-row="androidFollowPlaying"] [role="switch"]');
+        expect(toggle?.getAttribute('aria-checked')).toBe('false');
+        act(() => toggle!.click());
+        expect(localStorage.getItem('android_follow_playing')).toBe('true');
+        expect(useHomeLayoutSettingsStore.getState().androidLibraryView).toBe('wall');
+    });
     it('歌单目录与歌单内歌曲分别保存，修改目录不改变歌曲墙', () => {
         const host = render();
         const row = host.querySelector('[data-settings-row="androidDirectoryView"]');

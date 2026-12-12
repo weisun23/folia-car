@@ -10,6 +10,7 @@ import { startLoadingToPlay, usePlaybackStore } from '@/stores/usePlaybackStore'
 import { useAudioSettingsStore } from '@/stores/useAudioSettingsStore';
 import { shownLoopMode } from '@/utils/playbackNeighbors';
 import { useStatusMessageStore } from '@/stores/useStatusMessageStore';
+import { omni } from '@/services/onlineMusic/omni';
 import { PlayerState } from '@/types';
 
 // test/unit/playback/playbackTransportController.test.ts
@@ -66,15 +67,41 @@ function mount({ contextResume, audioPlay, refreshSource = false }: {
     };
     let actions!: ReturnType<typeof usePlaybackTransportController>;
     let interaction!: ReturnType<typeof usePlaybackInteractionBridge>;
+    const handleNextTrack = vi.fn();
     function Probe() {
         actions = usePlaybackTransportController(params);
-        interaction = usePlaybackInteractionBridge({ audioRef: params.audioRef, handleNextTrack: () => undefined, ...actions });
+        interaction = usePlaybackInteractionBridge({ audioRef: params.audioRef, handleNextTrack, ...actions });
         return null;
     }
     root = createRoot(document.createElement('div'));
     act(() => root!.render(React.createElement(Probe)));
-    return { audio, recover, params, actions: () => actions, interaction: () => interaction };
+    return { audio, recover, params, handleNextTrack, actions: () => actions, interaction: () => interaction };
 }
+it('电台不喜欢等待期间只提交一次，失败明确提示并保留当前歌曲', async () => {
+    const pending = deferred();
+    const dislike = vi.spyOn(omni, 'dislikeSong').mockImplementation(() => pending.promise.then(() => ({ removed: true })));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const song = { id: 11, name: '示例', artists: [], album: { id: '', name: '' }, durationMs: 1200,
+        sourceRef: { kind: 'online' as const, providerId: 'qq', mediaId: 'sample' } };
+    usePlaybackStore.setState({ isFmMode: true, currentSong: song });
+    const host = mount();
+    try {
+        const first = host.interaction().handleFmTrash();
+        await host.interaction().handleFmTrash();
+        expect(dislike).toHaveBeenCalledTimes(1);
+        pending.reject(new Error('rejected'));
+        await first;
+        expect(host.handleNextTrack).not.toHaveBeenCalled();
+        expect(useStatusMessageStore.getState().message).toMatchObject({ type: 'error', text: 'home.dislikeRecommendationFailed' });
+        dislike.mockResolvedValue({ removed: true });
+        await host.interaction().handleFmTrash();
+        expect(host.handleNextTrack).toHaveBeenCalledTimes(1);
+    } finally {
+        dislike.mockRestore();
+        warn.mockRestore();
+        act(() => usePlaybackStore.setState({ currentSong: null }));
+    }
+});
 it('进入私人 FM 不改写列表循环偏好，手动按键仅在单曲循环与关闭之间切换', () => {
     useAudioSettingsStore.getState().handleSetLoopMode('all');
     const host = mount();

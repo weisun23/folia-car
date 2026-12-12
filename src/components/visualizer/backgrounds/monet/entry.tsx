@@ -1,6 +1,7 @@
 import React from 'react';
 import { Columns3, Wind } from 'lucide-react';
 import { DEFAULT_MONET_BACKGROUND_TUNING, type MonetBackgroundSource, type MonetBackgroundTuning } from '../../../../types';
+import { getOriginalCoverUrl } from '../../../../utils/coverUrl';
 const MonetBackgroundSettingsCard = React.lazy(() => import('./MonetBackgroundSettingsCard').then(module => ({ default: module.MonetBackgroundSettingsCard })));
 const MonetBackgroundLayer = React.lazy(() => import('./MonetBackgroundLayer'));
 const resolveMonetSourceUrl = (coverUrl: string | null | undefined, image: { url: string } | null | undefined, tuning: typeof DEFAULT_MONET_BACKGROUND_TUNING) => tuning.backgroundSource === 'uploaded-global' ? image?.url ?? coverUrl ?? null : coverUrl ?? image?.url ?? null;
@@ -29,12 +30,13 @@ export default defineVisualizerBackground({
     ),
     // The picture is made from the cover, or from the uploaded image where that comes first. The theme
     // colours change in place, with the picture's own crossfade.
+    // 图片铺满画面时才恢复原图。切歌判断与实际绘制使用同一地址，缺图时仍允许上传的图片兜底。
     song: ({ config, coverUrl }) => [
-        resolveMonetSourceUrl(coverUrl, config?.customImage, config?.monet?.tuning ?? DEFAULT_MONET_BACKGROUND_TUNING),
+        resolveMonetSourceUrl(getOriginalCoverUrl(coverUrl) || null, config?.customImage, config?.monet?.tuning ?? DEFAULT_MONET_BACKGROUND_TUNING),
     ],
     render: ({ config, coverUrl, theme, isDaylight, staticMode }) => (
         <MonetBackgroundLayer
-            coverUrl={coverUrl}
+            coverUrl={getOriginalCoverUrl(coverUrl) || null}
             monetBackgroundImage={config?.customImage}
             theme={theme}
             isDaylight={isDaylight}

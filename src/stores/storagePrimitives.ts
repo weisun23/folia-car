@@ -33,6 +33,9 @@ export const getStoredString = (key: string, fallback: string) => {
     return localStorage.getItem(key) || fallback;
 };
 
+/** 区分未写入与空值，分组恢复时仅删除本机确实存在的键。 */
+export const readStoredKey = (key: string): string | null => typeof window === 'undefined' ? null : localStorage.getItem(key);
+
 export const removeStoredKey = (key: string) => {
     if (typeof window !== 'undefined') {
         localStorage.removeItem(key);

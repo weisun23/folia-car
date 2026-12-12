@@ -17,6 +17,7 @@ import type {
     OmniProviderId,
     OmniProviderSummary,
     OmniRequestRunner,
+    OmniSearchKind,
     OmniSongAvailability,
     OmniSongDetail,
     OmniSongReplacement,
@@ -50,6 +51,8 @@ import {
     getOnlineMusicProviderForSong,
     getOnlineMusicProviderRegistryVersion,
     listOnlineMusicProviders,
+    listProviderSettings,
+    setProviderEnabled,
     providerSupports,
     requireOnlineMusicProvider,
     subscribeOnlineMusicProviderRegistry,
@@ -130,7 +133,8 @@ const noteAudioSourceLevel = (url: string, handedOut: HandedOutAudioSource): voi
 const activeProviderId = (): OmniProviderId => {
     const storedProviderId = useOnlineProviderAccountStore.getState().activeProviderId;
     // A persisted selection can outlive its provider when switching builds or branches.
-    return getOnlineMusicProvider(storedProviderId) ? storedProviderId : DEFAULT_ONLINE_PROVIDER_ID;
+    if (getOnlineMusicProvider(storedProviderId)) return storedProviderId;
+    return getOnlineMusicProvider(DEFAULT_ONLINE_PROVIDER_ID)?.id ?? listOnlineMusicProviders()[0]?.id ?? DEFAULT_ONLINE_PROVIDER_ID;
 };
 
 const activeProvider = () => requireOnlineMusicProvider(activeProviderId());
@@ -465,6 +469,9 @@ export const omni = {
         return getOnlineMusicProviderRegistryVersion();
     },
 
+    getProviderSettings: listProviderSettings,
+    setProviderEnabled,
+
     getProviderSummaries(): OmniProviderSummary[] {
         const accounts = useOnlineProviderAccountStore.getState().accounts;
         return listOnlineMusicProviders().map(provider => {
@@ -551,6 +558,34 @@ export const omni = {
         const provider = requireOnlineMusicProvider(providerId);
         if (!providerSupports(provider, 'search') || !provider.search) return emptyPage(page.offset);
         return searchWith(provider.search, query, page, context);
+    },
+
+    /** 只展示既能搜索又能打开的集合类型。 */
+    getProviderSearchKinds(providerId: OmniProviderId): OmniSearchKind[] {
+        const provider = getOnlineMusicProvider(providerId);
+        if (!provider || !providerSupports(provider, 'search') || !provider.search) return [];
+        const search = provider.search;
+        return [
+            'song' as const,
+            ...(search.searchAlbums && providerSupports(provider, 'albums') ? ['album' as const] : []),
+            ...(search.searchPlaylists && providerSupports(provider, 'playlists') ? ['playlist' as const] : []),
+        ];
+    },
+
+    /** 在指定平台检索集合，平台未提供该分类时不发请求。 */
+    async searchProviderCollections(
+        providerId: OmniProviderId,
+        kind: Exclude<OmniSearchKind, 'song'>,
+        query: string,
+        page: PageInput,
+    ): Promise<OmniPage<OmniCollection>> {
+        if (!omni.getProviderSearchKinds(providerId).includes(kind)) return emptyPage(page.offset);
+        const search = requireOnlineMusicProvider(providerId).search!;
+        const found = kind === 'album'
+            ? await search.searchAlbums!(query, page.limit, page.offset)
+            : await search.searchPlaylists!(query, page.limit, page.offset);
+        // 避免把错误来源的集合交给其他平台打开。
+        return { ...found, items: found.items.filter(collection => collection.providerId === providerId) };
     },
 
     // 平台的记号（一个字和一种颜色）。平台没有声明就回 null，界面自己从它的短名取。
@@ -814,12 +849,41 @@ export const omni = {
         });
     },
 
-    async getPersonalFmCatalog(providerId: OmniProviderId) {
-        return requireOnlineMusicProvider(providerId).recommendations?.getPersonalFmCatalog?.() ?? DEFAULT_PERSONAL_FM_CATALOG;
+    async getPersonalFmCatalog(providerId: OmniProviderId, station?: string) {
+        return requireOnlineMusicProvider(providerId).recommendations?.getPersonalFmCatalog?.(station) ?? DEFAULT_PERSONAL_FM_CATALOG;
     },
 
     async getPersonalFm(options?: PersonalFmRequestOptions): Promise<UnifiedSong[]> {
         return withActiveProvider(async provider => provider.recommendations?.getPersonalFm?.(options) ?? []);
+    },
+
+    /** 只在账号所属平台同时支持读取、更新偏好时显示编辑入口。 */
+    canEditRecommendationPreferences(providerId: OmniProviderId): boolean {
+        const recommendations = getOnlineMusicProvider(providerId)?.recommendations;
+        return Boolean(recommendations?.getRecommendationPreferences && recommendations.saveRecommendationPreferences);
+    },
+
+    async getRecommendationPreferences() {
+        return withActiveProvider(async provider => {
+            if (!provider.recommendations?.getRecommendationPreferences) {
+                throw new OnlineProviderError('unsupported', 'Recommendation preferences unavailable', provider.id);
+            }
+            return provider.recommendations.getRecommendationPreferences();
+        });
+    },
+
+    /** 写入前核对打开面板时的账号，避免切号后将旧草稿提交给另一个账号。 */
+    async saveRecommendationPreferences(providerId: OmniProviderId, accountId: string, changes: Record<string, number>) {
+        return withActiveProvider(async provider => {
+            const user = useOnlineProviderAccountStore.getState().accounts[provider.id]?.user;
+            if (providerId !== provider.id || !user || String(user.id) !== accountId) {
+                throw new DOMException('Active account changed', 'AbortError');
+            }
+            if (!provider.recommendations?.saveRecommendationPreferences) {
+                throw new OnlineProviderError('unsupported', 'Recommendation preferences unavailable', provider.id);
+            }
+            return provider.recommendations.saveRecommendationPreferences(changes);
+        });
     },
 
     async getDailySongs(refresh?: boolean): Promise<UnifiedSong[]> {
@@ -1233,7 +1297,7 @@ export const omni = {
         likedChecks.songsInPlay(inPlay);
     },
 
-    async dislikeSong(song: SongResult): Promise<{ replacement?: UnifiedSong; limitReached?: boolean }> {
+    async dislikeSong(song: SongResult): Promise<{ replacement?: UnifiedSong; limitReached?: boolean; removed?: boolean }> {
         const provider = providerForSong(song);
         if (!this.canDislikeSong(song) || !provider.recommendations?.dislikeSong) {
             return unsupported(provider.id, 'recommendation-dislike');

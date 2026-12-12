@@ -1,5 +1,5 @@
 import type { LocalLibraryEntity, LocalLibraryEntityKind } from '../types/localLibrary';
-import { buildLocalLibraryIndex, followEntityRedirect } from './localLibraryIndex';
+import { buildLocalLibraryIndex, followEntityRedirect, type LocalLibraryIndex } from './localLibraryIndex';
 import { cleanLocalLibraryName, normalizeLocalLibraryName } from './localLibraryNames';
 
 // src/utils/localLibraryResolver.ts
@@ -7,6 +7,8 @@ import { cleanLocalLibraryName, normalizeLocalLibraryName } from './localLibrary
 
 export interface ResolveLocalLibraryEntityOptions {
   entities: LocalLibraryEntity[];
+  /** 批量导入可复用已预取的别名、候选实体及合并链。 */
+  index?: LocalLibraryIndex;
   kind: LocalLibraryEntityKind;
   name: string;
   currentEntityId?: string;
@@ -26,9 +28,10 @@ const defaultCreateId = () => (
     : `local-entity-${Date.now()}-${Math.random().toString(36).slice(2)}`
 );
 
-// Selects a unique alias match, uses explicit context for ambiguity, or creates a reviewable entity.
+/** 优先采用唯一别名，其次按归属上下文消歧，仍无法区分时创建待复核实体。 */
 export const resolveLocalLibraryEntity = ({
   entities,
+  index: preparedIndex,
   kind,
   name,
   currentEntityId,
@@ -39,17 +42,17 @@ export const resolveLocalLibraryEntity = ({
   const displayName = cleanLocalLibraryName(name);
   if (!displayName) return null;
   const normalizedName = normalizeLocalLibraryName(displayName);
-  const index = buildLocalLibraryIndex(entities);
+  const index = preparedIndex ?? buildLocalLibraryIndex(entities);
   const candidateIds = (index.entityIdsByAlias.get(`${kind}:${normalizedName}`) || [])
     .map(id => followEntityRedirect(id, index.entitiesById))
     .filter((id): id is string => Boolean(id));
-  const uniqueCandidateIds = Array.from(new Set(candidateIds));
-
-  const contextualIds = [currentEntityId, ...preferredEntityIds]
-    .map(id => id && followEntityRedirect(id, index.entitiesById))
-    .filter((id): id is string => Boolean(id));
-  const contextualMatch = contextualIds.find(id => uniqueCandidateIds.includes(id));
-  const resolvedId = uniqueCandidateIds.length === 1 ? uniqueCandidateIds[0] : contextualMatch;
+  const uniqueCandidateIds = new Set(candidateIds);
+  // 只有重名才需要遍历专辑成员，避免同一张大合辑每添加一首都重新展开整份名单。
+  const resolvedId = uniqueCandidateIds.size > 1
+    ? [currentEntityId, ...preferredEntityIds]
+        .map(id => id && followEntityRedirect(id, index.entitiesById))
+        .find(id => id && uniqueCandidateIds.has(id))
+    : candidateIds[0];
   const resolved = resolvedId ? index.entitiesById.get(resolvedId) : undefined;
   if (resolved) return { entity: resolved, created: false };
 
@@ -59,7 +62,7 @@ export const resolveLocalLibraryEntity = ({
     displayName,
     aliases: [displayName],
     normalizedAliases: [normalizedName],
-    needsReview: uniqueCandidateIds.length > 1 || undefined,
+    needsReview: uniqueCandidateIds.size > 1 || undefined,
     createdAt: now,
     updatedAt: now,
   };

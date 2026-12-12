@@ -35,6 +35,22 @@ const getStoredNeteaseLyrics = (song: SongResult | null): LyricData | null => {
     return null;
 };
 
+type CachedChorus = { ranges: ChorusRange[]; origin: 'source' | 'text' };
+
+/** 同曲换源时只借用有依据的区间。没有来源的旧标记仍可沿用动画，但不能成为进度条刻度。 */
+const readChorusLines = (lyrics: LyricData): CachedChorus | null => {
+    const marked = lyrics.lines.filter(line => line.isChorus);
+    if (!marked.length) return null;
+    const sourced = marked.filter(line => line.chorusOrigin === 'source');
+    if (sourced.length && lyrics.sourceChorusRanges?.length) {
+        return { ranges: lyrics.sourceChorusRanges, origin: 'source' };
+    }
+    return {
+        ranges: (sourced.length ? sourced : marked).map(({ startTime, endTime }) => ({ startTime, endTime })),
+        origin: sourced.length ? 'source' : 'text',
+    };
+};
+
 // Creates the App-level lyric setter that applies filtering and render-hint normalization.
 // The staff-credit policy stays here rather than in the parser: it is a display decision that
 // depends on the finished timeline, and the parse/cache layer must not bake it in.
@@ -45,7 +61,7 @@ export const createLyricsSetter = (
     staffOptions?: LyricStaffPolicyOptions,
 ) => {
     let lastSongId: number | string | null = null;
-    let cachedNeteaseChorusRanges: ChorusRange[] | null = null;
+    let cachedChorus: CachedChorus | null = null;
     const compiledLineRules = compileLyricLineRules(lyricLineRules);
 
     return (incomingLyrics: LyricData | null) => {
@@ -55,9 +71,9 @@ export const createLyricsSetter = (
         const currentSong = currentSongFullRef?.current ?? null;
         const currentSongId = currentSong ? getPlaybackSongKey(currentSong) : null;
 
-        if (currentSongId !== lastSongId) {
+        if (currentSongId === null || currentSongId !== lastSongId) {
             lastSongId = currentSongId;
-            cachedNeteaseChorusRanges = null;
+            cachedChorus = null;
         }
 
         // 通用过滤是用户的显式指令，先跑；staff 策略只处理它没删掉的开头块。
@@ -67,36 +83,19 @@ export const createLyricsSetter = (
             ? null
             : applyLyricStaffPolicy(applyLyricLineRules(nextLyrics, compiledLineRules), staffOptions);
         if (processed) {
-            const hasChorus = processed.lines.some(line => line.isChorus);
-            if (hasChorus) {
-                // Cache the chorus ranges from the incoming lyrics (e.g. NetEase lyrics)
-                cachedNeteaseChorusRanges = processed.lines
-                    .filter(line => line.isChorus)
-                    .map(line => ({
-                        startTime: line.startTime,
-                        endTime: line.endTime
-                    }));
+            const incoming = readChorusLines(processed);
+            if (incoming?.origin !== 'source' && !cachedChorus && currentSong) {
+                const storedLyrics = getStoredNeteaseLyrics(currentSong);
+                if (storedLyrics) cachedChorus = readChorusLines(storedLyrics);
+            }
+            if (incoming && (incoming.origin === 'source' || cachedChorus?.origin !== 'source')) {
+                cachedChorus = incoming;
+            } else if (cachedChorus) {
+                processed = applyChorusRangesByTime(processed, cachedChorus.ranges, Math.random, cachedChorus.origin);
             } else {
-                // Try to load NetEase chorus ranges if they are not already cached
-                if (!cachedNeteaseChorusRanges && currentSong) {
-                    const storedLyrics = getStoredNeteaseLyrics(currentSong);
-                    if (storedLyrics) {
-                        cachedNeteaseChorusRanges = storedLyrics.lines
-                            .filter(line => line.isChorus)
-                            .map(line => ({
-                                startTime: line.startTime,
-                                endTime: line.endTime
-                            }));
-                    }
-                }
-
-                if (cachedNeteaseChorusRanges && cachedNeteaseChorusRanges.length > 0) {
-                    processed = applyChorusRangesByTime(processed, cachedNeteaseChorusRanges);
-                } else {
-                    // Fall back to text-based frequency detection
-                    const rebuildLrcText = processed.lines.map(line => `[00:00.00]${line.fullText}`).join('\n');
-                    processed = applyDetectedChorusEffects(processed, rebuildLrcText);
-                }
+                // Fall back to text-based frequency detection
+                const rebuildLrcText = processed.lines.map(line => `[00:00.00]${line.fullText}`).join('\n');
+                processed = applyDetectedChorusEffects(processed, rebuildLrcText);
             }
             // Word segmentation is baked onto the lines here because visualizers receive lines
             // with no song identity and so cannot look up a per-song override themselves. Last in

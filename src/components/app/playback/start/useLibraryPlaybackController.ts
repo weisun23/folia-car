@@ -57,6 +57,7 @@ import { useLyricSettingsStore } from '../../../../stores/useLyricSettingsStore'
 import { setActiveLocalLyricsSource, setAudioSrc, setCachedCoverUrl, setCurrentLineIndex, setCurrentSong, setPlayerState, setPlayQueue, startLoadingToPlay } from '../../../../stores/usePlaybackStore';
 import { askedSongKeyRef, askForSong, playsDroppedSoFar, replaceShownSong, showSong, startPlay } from '../currentSong';
 import { loadLocalSongAudio, loadNavidromeSongAudio } from '../source/songAudioSource';
+import { enabledPlaybackQueue } from '../playableSong';
 import { useStableActionSurface } from '../../../../hooks/useStableCallbacks';
 import { useTranslation } from 'react-i18next';
 import { usePlaybackStore } from '../../../../stores/usePlaybackStore';
@@ -133,7 +134,10 @@ const settlePlayerStateForStart = (autoplay: boolean) => {
  * swapped in only where it holds it (`write` null: nothing to write). Otherwise the play's own.
  */
 const landingQueue = (rewritten: boolean, own: SongResult[], song: SongResult): { write: SongResult[] | null; queue: SongResult[] } => {
-    if (!rewritten) return { write: own, queue: own };
+    if (!rewritten) {
+        const queue = enabledPlaybackQueue(own);
+        return { write: queue, queue };
+    }
     const live = usePlaybackStore.getState().playQueue;
     const swapped = replacePlaybackSongWhereQueued(live, song);
     return { write: swapped, queue: swapped ?? live };
@@ -1018,7 +1022,7 @@ export function useLibraryPlaybackController({
             }
 
             if (!coverUrl) {
-                coverUrl = getProviderSongMetadata(navidromeSong).coverUrl || navidromeApi.getCoverArtUrl(config, navidromeId);
+                coverUrl = getProviderSongMetadata(navidromeSong).coverUrl || navidromeApi.getCoverArtUrl(config, navidromeId, 600);
             }
 
             await audio.takeServerGain();

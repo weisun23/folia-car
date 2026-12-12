@@ -62,7 +62,7 @@ export const prepareLocalCollectionCoverImage = async (source: Blob, maxEdge = L
     let resize: ImageBitmapOptions | undefined;
     if (maxEdge < LOCAL_COLLECTION_COVER_MAX_EDGE && source.type.split(';')[0].trim() === 'image/jpeg') {
         const dimensions = await readJpegDimensions(source);
-        // QQ等来源已给小图时不重复解码或编码；默认集合封面流程不受此快路径影响。
+        // 来源已给小图时不重复解码或编码；默认集合封面流程不受此快路径影响。
         if (dimensions && Math.max(dimensions.width, dimensions.height) <= maxEdge && source.size <= KEEP_ORIGINAL_MAX_BYTES) return source;
         // 正方形不会受EXIF旋转导致长宽互换；未验证的比例／尺寸由图库沿用原图，不能拉伸封面。
         if (!dimensions || dimensions.width !== dimensions.height) throw new Error('JPEG thumbnail dimensions are unsupported.');

@@ -37,7 +37,7 @@ export const resolveLikeAvailability = (
 };
 
 /**
- * 私人 FM 的「不喜欢」能不能用：只有 provider 真有 dislikeSong 才行。没有时（QQ、波点）垃圾桶置灰，
+ * 私人 FM 的「不喜欢」只在 provider 实现 dislikeSong 时可用。QQ 支持，波点等未实现的平台置灰，
  * 不再假装记下了「不喜欢」、实际只切到下一首。
  */
 export const canDislikeCurrentSong = (currentSong: SongResult | null): boolean => (

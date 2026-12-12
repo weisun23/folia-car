@@ -24,7 +24,10 @@ export const resolveProviderLyricsChorus = async (
         return { result: providerResult, mode: 'none' };
     }
 
-    if (lyrics.lines.some(line => line.isChorus)) {
+    // 已有的来源标注优先。自动匹配时借到的区间可以替换重复文字的猜测，无须重新获取歌词。
+    const hasMarks = lyrics.lines.some(line => line.isChorus);
+    const hasSource = lyrics.lines.some(line => line.isChorus && line.chorusOrigin === 'source');
+    if (hasSource || (hasMarks && !providerResult.chorusRanges?.length && !options.fetchChorusRanges)) {
         console.log(`[ChorusResolver] provider=${options.providerId} song=${options.songId} using existing chorus markers`);
         return { result: providerResult, mode: 'existing' };
     }
@@ -39,16 +42,23 @@ export const resolveProviderLyricsChorus = async (
     }
 
     if (chorusRanges.length > 0) {
+        const applied = applyChorusRangesByTime(lyrics, chorusRanges);
+        if (applied === lyrics) {
+            console.log('[ChorusResolver] 副歌区间未命中，保留原歌词', { providerId: options.providerId, count: chorusRanges.length });
+            return { result: providerResult, mode: hasMarks ? 'existing' : 'none' };
+        }
         console.log(`[ChorusResolver] provider=${options.providerId} song=${options.songId} applied ${chorusRanges.length} native chorus range(s)`);
         return {
             result: {
                 ...providerResult,
-                lyrics: applyChorusRangesByTime(lyrics, chorusRanges),
+                lyrics: applied,
                 chorusRanges,
             },
             mode: 'native',
         };
     }
+
+    if (hasMarks) return { result: providerResult, mode: 'existing' };
 
     const sourceText = providerResult.mainText?.trim()
         || providerResult.wordByWordText?.trim()

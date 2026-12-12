@@ -38,6 +38,30 @@ beforeEach(() => {
     api.getPersonalFm.mockResolvedValue(songs);
 });
 describe('home radio provider binding', () => {
+    it('附加电台到歌后才切换，点私人 FM 恢复原台，空批不切换', async () => {
+        const { port } = setup();
+        const station = { mode: 'DEFAULT' as const, scene: null, station: 'sample' };
+        await port.getPersonalFm(station);
+        expect(api.getPersonalFmCatalog).toHaveBeenCalledWith('qishui', 'sample');
+        expect(api.getPersonalFm).toHaveBeenCalledWith({ mode: 'DEFAULT', submode: null, station: 'sample' });
+        expect(selected()).toEqual(station);
+        api.getPersonalFm.mockResolvedValueOnce([]);
+        await port.getPersonalFm();
+        expect(selected()).toEqual(station);
+        await port.getPersonalFm();
+        expect(selected()).toEqual({ mode: 'DEFAULT', scene: null });
+    });
+
+    it('同一平台切账号后不播放旧电台也不保存旧目录', async () => {
+        const { port } = setup();
+        const account = useOnlineProviderAccountStore.getState();
+        account.updateAccount('qishui', { user: { id: 'before', nickname: '样本甲' } });
+        const old = port.getPersonalFm({ station: 'sample', mode: 'DEFAULT', scene: null });
+        account.updateAccount('qishui', { user: { id: 'after', nickname: '样本乙' } });
+        await expect(old).resolves.toEqual([]);
+        expect(usePersonalFmModeStore.getState().catalogs.qishui).toBeUndefined();
+        account.clearAccount('qishui');
+    });
     it('discards songs from an earlier card while the newer scene is still loading', async () => {
         const first = deferred<SongResult[]>();
         const second = deferred<SongResult[]>();

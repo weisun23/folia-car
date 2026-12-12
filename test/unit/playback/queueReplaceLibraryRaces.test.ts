@@ -101,6 +101,7 @@ const { usePlaybackQueueController } = await import('@/components/app/playback/s
 const { usePlaybackRuntimeRefs } = await import('@/components/app/playback/usePlaybackRuntimeRefs');
 const { replacePlayQueue, setPlayQueue, usePlaybackStore } = await import('@/stores/usePlaybackStore');
 const { useAudioSettingsStore } = await import('@/stores/useAudioSettingsStore');
+const { useOnlineProviderAccountStore } = await import('@/stores/useOnlineProviderAccountStore');
 const { useStatusMessageStore } = await import('@/stores/useStatusMessageStore');
 const { makeSongCurrent } = await import('@/components/app/playback/currentSong');
 const { noteWholeQueueWrite } = await import('@/services/wholeQueueWrites');
@@ -213,6 +214,23 @@ function mount() {
 }
 
 describe('a local song played from the queue, landing after the queue was replaced whole', () => {
+    it('读本地文件期间停用在线音源，写回的播放队列和预取都排除该来源', async () => {
+        const { queue } = mount();
+        const file = deferred();
+        env.fileGate.set('l1', file.promise);
+        const play = queue.playSong(q1, [q1, x, q2]);
+        await settle();
+        useOnlineProviderAccountStore.setState({ disabledProviders: ['bodian'] });
+        file.resolve();
+        try {
+            await play;
+            expect(keys(store().playQueue)).toEqual(keys([q1, q2]));
+            expect(prefetchNearbySongs).toHaveBeenCalledWith(store().currentSong, store().playQueue, expect.anything(), undefined);
+        } finally {
+            useOnlineProviderAccountStore.setState({ disabledProviders: [] });
+        }
+    });
+
     /** Starts L2 from the store's queue [L1, L2] (the next track), held while its file is read. */
     const heldAtTheFile = async () => {
         setPlayQueue([q1, q2]);

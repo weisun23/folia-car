@@ -260,6 +260,10 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
         : (isDaylight ? 'bg-white/70 text-zinc-950' : 'bg-zinc-950/70 text-white');
     const itemActiveBg = isDaylight ? 'bg-black/10' : 'bg-white/10';
     const itemIdleBg = isDaylight ? 'hover:bg-black/5' : 'hover:bg-white/5';
+    const headerButton = isCarVisualizerPicker
+        ? 'flex h-12 w-12 shrink-0 items-center justify-center rounded-full'
+        : 'rounded-full p-2 transition-colors';
+    const headerHover = isDaylight ? 'hover:bg-black/10' : 'hover:bg-white/10';
 
     useEffect(() => {
         if (!isOpen) {
@@ -267,6 +271,8 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
             return;
         }
 
+        // 车机通过触摸打开样式选择器，点搜索框时才唤起键盘。
+        if (isCarVisualizerPicker) return;
         const frame = window.requestAnimationFrame(() => {
             inputRef.current?.focus();
         });
@@ -275,7 +281,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
         // Switching between the two frames remounts the input, so the focus has to be taken again:
         // picking `filter-view` out of the overlay's list leaves the caret nowhere otherwise. Every
         // other surface keeps the overlay's own input, so this is the one crossing that needs it.
-    }, [isOpen, isInlineFrame]);
+    }, [isOpen, isInlineFrame, isCarVisualizerPicker]);
 
     // The grid that handed over its keyboard still has to know the box is up — it used to read its
     // own `showSearchPanel` to keep Enter from opening a card while the listener was typing.
@@ -413,9 +419,12 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
             {isOpen && (
                 <motion.div
                     data-folia-keyboard-window="true"
+                    data-car-window-overlay={isCarVisualizerPicker || undefined}
                     className={`fixed inset-0 z-[150] flex items-start justify-center px-4 pt-[18vh] ${hasClearBackdrop ? '' : 'backdrop-blur-md'}`}
                     style={{
-                        ...(isCarVisualizerPicker ? { paddingTop: 16, paddingBottom: 16, alignItems: 'stretch' } : {}),
+                        ...(isCarVisualizerPicker ? {
+                            paddingTop: 16, paddingBottom: 16, alignItems: 'stretch', justifyContent: 'flex-start',
+                        } : {}),
                         backgroundColor: hasClearBackdrop
                             ? (isDaylight ? 'rgba(250,250,249,0.12)' : 'rgba(0,0,0,0.16)')
                             : (isDaylight ? 'rgba(250,250,249,0.46)' : 'rgba(0,0,0,0.48)'),
@@ -427,7 +436,10 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
                     onMouseDown={onClose}
                 >
                     <motion.div
-                        className="w-full max-w-2xl"
+                        // 横屏靠驾驶侧，竖屏靠下，中央歌词仍可直接看见。小高度保留列表的滚动空间。
+                        className={isCarVisualizerPicker
+                            ? 'w-full landscape:max-w-[26rem] portrait:self-end portrait:max-h-[48%]'
+                            : 'w-full max-w-2xl'}
                         style={isCarVisualizerPicker ? { display: 'flex', flexDirection: 'column', minHeight: 0 } : undefined}
                         initial={{ opacity: 0, y: 18, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -447,26 +459,30 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
                             className={`overflow-hidden rounded-3xl border shadow-2xl ${panelBg}`}
                             data-testid="command-palette-panel"
                             style={{
-                                ...(isCarVisualizerPicker ? { display: 'flex', flexDirection: 'column', minHeight: 0, flex: '1 1 auto' } as const : {}),
+                                ...(isCarVisualizerPicker ? { display: 'flex', flexDirection: 'column', minHeight: 0, flex: '1 1 auto', backgroundColor: 'var(--bg-color)' } as const : {}),
                                 borderColor: isDaylight ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.12)',
                                 color: 'var(--text-primary)',
                             }}
                         >
-                        <div className="flex items-center gap-3 border-b px-4 py-3" style={{ flexShrink: isCarVisualizerPicker ? 0 : undefined, borderColor: isDaylight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.10)' }}>
+                        <div className={`flex items-center border-b ${isCarVisualizerPicker ? 'gap-1 px-2 py-1' : 'gap-3 px-4 py-3'}`}
+                            style={{ flexShrink: isCarVisualizerPicker ? 0 : undefined, borderColor: isDaylight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.10)' }}>
                             {isExecuting ? (
                                 <Loader2 size={18} className="animate-spin opacity-60 text-zinc-400" />
-                            ) : (
+                            ) : !isCarVisualizerPicker && (
                                 <Search size={18} className="opacity-45" />
                             )}
                             {activeCommand && (
                                 <div
-                                    className={`flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium border transition-all ${isDaylight
-                                        ? 'bg-zinc-100 border-zinc-200 text-zinc-800'
-                                        : 'bg-zinc-800/80 border-zinc-700 text-zinc-200'
+                                    className={isCarVisualizerPicker ? 'flex max-w-[40%] items-center text-sm'
+                                        : `flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium border transition-all ${isDaylight
+                                            ? 'bg-zinc-100 border-zinc-200 text-zinc-800'
+                                            : 'bg-zinc-800/80 border-zinc-700 text-zinc-200'
                                         }`}
                                     style={{ borderColor: isDaylight ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.15)' }}
                                 >
-                                    <span>{getCommandTitle(activeCommand, t)}</span>
+                                    <span className={isCarVisualizerPicker ? 'truncate' : undefined}>
+                                        {isCarVisualizerPicker ? t('car.lyricStyle') : getCommandTitle(activeCommand, t)}
+                                    </span>
                                     <button
                                         type="button"
                                         disabled={isExecuting}
@@ -475,10 +491,12 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
                                             onQueryChange('');
                                             onActiveIndexChange(0);
                                         }}
-                                        className="hover:opacity-100 opacity-60 transition-opacity disabled:opacity-30 disabled:pointer-events-none"
+                                        className={isCarVisualizerPicker
+                                            ? `order-first ${headerButton} ${headerHover}`
+                                            : 'hover:opacity-100 opacity-60 transition-opacity disabled:opacity-30 disabled:pointer-events-none'}
                                         aria-label={t('ui.clearActiveCommand')}
                                     >
-                                        <X size={12} />
+                                        {isCarVisualizerPicker ? <ArrowLeft size={22} /> : <X size={12} />}
                                     </button>
                                 </div>
                             )}
@@ -486,7 +504,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
                             <button
                                 type="button"
                                 onClick={() => setIsShowingAllCommands(current => !current)}
-                                className={`rounded-full p-2 transition-colors ${isShowingAllCommands ? itemActiveBg : (isDaylight ? 'hover:bg-black/10' : 'hover:bg-white/10')}`}
+                                className={`${headerButton} ${isShowingAllCommands ? itemActiveBg : headerHover}`}
                                 aria-label={t('commandPalette.showAllCommands') || 'Show all commands'}
                                 title={t('commandPalette.showAllCommands') || 'Show all commands'}
                             >
@@ -495,10 +513,10 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className={`rounded-full p-2 transition-colors ${isDaylight ? 'hover:bg-black/10' : 'hover:bg-white/10'}`}
+                                className={`${headerButton} ${headerHover}`}
                                 aria-label={t('commandPalette.close') || 'Close command palette'}
                             >
-                                <X size={16} />
+                                <X size={isCarVisualizerPicker ? 24 : 16} />
                             </button>
                         </div>
 
@@ -615,7 +633,8 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
                             )}
                         </div>
                         </div>
-                        <PinnedCommandRow
+                        {/* 样式选择器靠近驾驶侧，底部仍有播放控制，避免再叠一排相同快捷键。 */}
+                        {!isCarVisualizerPicker && <PinnedCommandRow
                             commands={pinnedCommands}
                             isDaylight={isDaylight}
                             isExecuting={isExecuting}
@@ -623,7 +642,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
                             onExecute={(command) => {
                                 void onExecutePinnedCommand(command).then(refocusInput);
                             }}
-                        />
+                        />}
                     </motion.div>
                 </motion.div>
             )}

@@ -2,14 +2,15 @@ import i18n from '../../../i18n/config';
 import type { UnifiedSong } from '../../../types';
 import type { MediaId, ProviderCollection, ProviderPage, ProviderUser } from '../../../types/onlineMusic';
 import { OnlineProviderError } from '../../../types/onlineMusic';
+import { useOnlineProviderAccountStore } from '../../../stores/useOnlineProviderAccountStore';
 import { normalizeQqCollection, normalizeQqSong } from './qqNormalize';
-import { requestQq } from './qqTransport';
+import { hasUsableQqSession, requestQq } from './qqTransport';
 
 // src/services/onlineMusic/qq/qqLists.ts
 // QQ 音乐里不是歌单、却当成集合打开的几样：排行榜、电台（探索页的卡片）和音乐云盘（qq-music-api 3.3.3）。
 // 卡片在 providerData 里记下自己是哪一种（`list`），getPlaylistTracks 按它改走这里。
 
-export type QqListKind = 'toplist' | 'radio';
+export type QqListKind = 'toplist' | 'radio' | 'listening-rank';
 
 // 一个榜一次最多读 100 首（后端的上限）。
 const TOPLIST_PAGE_MAX = 100;
@@ -26,7 +27,7 @@ const emptyPage = (offset: number): ProviderPage<UnifiedSong> => ({ items: [], h
 /** 这个集合是不是排行榜或电台；是的话回它是哪一种。 */
 export const qqListKindOf = (collection?: ProviderCollection): QqListKind | null => {
     const kind = collection?.providerId === 'qq' ? collection.providerData?.list : undefined;
-    return kind === 'toplist' || kind === 'radio' ? kind : null;
+    return kind === 'toplist' || kind === 'radio' || kind === 'listening-rank' ? kind : null;
 };
 
 /** `/recommend/toplists` 里的一个榜，做成能打开的集合。id 带前缀，免得和同号的歌单撞在一起。 */
@@ -104,12 +105,78 @@ const getRadioTracks = async (collection: ProviderCollection, offset: number): P
     }
 };
 
+// 接口只返回本人的整份排行。读卡片时保留两份列表，打开和分页共用，不在登录或游客启动时拉取。
+let ranks = new Map<string, UnifiedSong[]>();
+
+/** 替换缓存对象，使换号之前发出的请求不能向新账号写入。 */
+export const clearQqListeningRanks = () => { ranks = new Map(); };
+
+const readListeningRank = async (range: 'week' | 'year', id: string): Promise<UnifiedSong[]> => {
+    const mine = ranks;
+    const response = await requestQq<{ items?: { track?: unknown; listenCount?: number }[] }>('user_listening_rank', { range });
+    if (mine !== ranks) return [];
+    if (!Array.isArray(response?.items)) throw new OnlineProviderError('invalid-response', 'Missing listening rank items', 'qq');
+    const songs = response.items.flatMap(item => {
+        if (!item?.track) return [];
+        const song = normalizeQqSong(item.track);
+        if (!song.qqMid) return [];
+        const count = item.listenCount;
+        return [typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? { ...song, listenCount: count } : song];
+    });
+    ranks.set(id, songs);
+    return songs;
+};
+
+/** 周榜和年榜各自读取，空榜与旧版后端不展示卡片。榜单 ID 含账号，避免命中他人的集合缓存。 */
+export const getQqListeningRankCollections = async (user: ProviderUser): Promise<ProviderCollection[]> => {
+    if (!hasUsableQqSession()) return [];
+    clearQqListeningRanks();
+    const cards = await Promise.all((['week', 'year'] as const).map(async (range): Promise<ProviderCollection | null> => {
+        const id = `listening-rank-${range}-${user.id}`;
+        try {
+            const songs = await readListeningRank(range, id);
+            if (!songs.length) return null;
+            return {
+                providerId: 'qq', id, type: 'playlist', trackCount: songs.length,
+                name: i18n.t(range === 'week' ? 'home.listeningWeek' : 'home.listeningYear'),
+                description: i18n.t(range === 'week' ? 'home.listeningWeekNote' : 'home.listeningYearNote'),
+                coverUrl: songs.find(song => song.album.coverUrl)?.album.coverUrl || user.avatarUrl,
+                providerData: { list: 'listening-rank', listId: user.id, period: range },
+            };
+        } catch (error) {
+            if (!isEmptyAnswer(error) && !(error instanceof OnlineProviderError && error.code === 'unsupported')) {
+                console.warn('[QQProvider] 听歌排行读取失败', { range }, error);
+            }
+            return null;
+        }
+    }));
+    return cards.filter((card): card is ProviderCollection => card !== null);
+};
+
+/** 听歌排行本地分页；跨账号打开旧卡片时禁止拿新账号的数据填到旧集合。 */
+const getListeningRankTracks = async (collection: ProviderCollection, limit: number, offset: number): Promise<ProviderPage<UnifiedSong>> => {
+    const user = useOnlineProviderAccountStore.getState().accounts.qq?.user;
+    const period = collection.providerData?.period;
+    if (!user || !hasUsableQqSession() || String(collection.providerData?.listId) !== String(user.id)) {
+        throw new OnlineProviderError('auth-required', 'Listening rank belongs to another account', 'qq');
+    }
+    if (period !== 'week' && period !== 'year') throw new OnlineProviderError('invalid-response', 'Unknown listening period', 'qq');
+    const id = String(collection.id);
+    const songs = ranks.get(id) ?? await readListeningRank(period, id);
+    const items = songs.slice(offset, offset + Math.max(1, limit));
+    const nextOffset = offset + items.length;
+    // 看完当前快照后，手动刷新应重新读上游。
+    if (nextOffset >= songs.length && ranks.get(id) === songs) ranks.delete(id);
+    return { items, total: songs.length, hasMore: nextOffset < songs.length, nextOffset };
+};
+
 /** 排行榜或电台的一页歌；别的集合不归这里管。 */
-export const getQqListTracks = (collection: ProviderCollection, limit: number, offset: number): Promise<ProviderPage<UnifiedSong>> => (
-    qqListKindOf(collection) === 'radio'
-        ? getRadioTracks(collection, Math.max(0, offset))
-        : getToplistTracks(collection, limit, Math.max(0, offset))
-);
+export const getQqListTracks = (collection: ProviderCollection, limit: number, offset: number): Promise<ProviderPage<UnifiedSong>> => {
+    const kind = qqListKindOf(collection);
+    const start = Math.max(0, offset);
+    if (kind === 'listening-rank') return getListeningRankTracks(collection, limit, start);
+    return kind === 'radio' ? getRadioTracks(collection, start) : getToplistTracks(collection, limit, start);
+};
 
 // 云盘里对得上曲库的歌（`playable`）照 songmid 播；自己上传、没对上曲库的文件只有资料、放不了，不列出来。
 const playableCloudSongs = (data: unknown): UnifiedSong[] => (

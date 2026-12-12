@@ -104,10 +104,16 @@ export interface FoliaCarPlugin {
     getPreferences(): Promise<CarPreferences>;
     setPreferences(options: Partial<CarPreferences>): Promise<CarPreferences>;
     getDeviceInfo(): Promise<CarDeviceInfo>;
+    /** 由用户在系统文档选择器确认保存位置，取消时返回 saved=false。 */
+    saveJsonDocument(options: { name: string; json: string }): Promise<{ saved: boolean }>;
     pickDirectory(): Promise<{ uri: string; name?: string }>;
     scanDirectory(options: { uri: string }): Promise<{ rootName: string; songs: NativeLocalTrack[] }>;
     getCacheInfo(): Promise<CarCacheInfo>;
     clearCache(): Promise<CarCacheInfo>;
+    /** 按已归属的在线歌曲分片统计，排除没有平台信息的临时转存文件。 */
+    getProviderCacheUsage(): Promise<Record<string, number>>;
+    /** 返回需要同步保留网页缓存的活动歌曲键，不跨桥传递原生文件或网络地址。 */
+    clearProviderCache(options: { providerId: string }): Promise<{ protectedSongs: string[] }>;
     writeAudioChunk(options: { id: string; data: string; append: boolean; complete: boolean }): Promise<{ source: string }>;
     removeAudioFile(options: { source: string }): Promise<unknown>;
     getCachedSource(options: { cacheKey: string }): Promise<{ source: string | null; complete: boolean }>;

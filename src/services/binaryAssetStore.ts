@@ -52,13 +52,17 @@ const hashAssetKey = async (key: string): Promise<string> => {
   return (hash >>> 0).toString(16).padStart(8, '0');
 };
 
-const getOpfsCoverDirectory = async (create: boolean): Promise<FileSystemDirectoryHandle | null> => {
-  if (!hasOpfs()) return null;
+const getOpfsCoverDirectory = async (create: boolean, strict = false): Promise<FileSystemDirectoryHandle | null> => {
+  if (!hasOpfs()) {
+    if (strict) throw new Error('当前无法访问 OPFS 封面缓存');
+    return null;
+  }
   try {
     const root = await navigator.storage.getDirectory();
     const cacheRoot = await root.getDirectoryHandle(OPFS_ROOT_DIRECTORY, { create });
     return await cacheRoot.getDirectoryHandle(OPFS_COVER_DIRECTORY, { create });
-  } catch {
+  } catch (error) {
+    if (strict && !(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
     return null;
   }
 };
@@ -130,14 +134,20 @@ export const writeCoverAsset = async (key: string, value: unknown): Promise<Bina
   return { backend: 'opfs', mimeType, size: value.size, updatedAt };
 };
 
-export const removeCoverAsset = async (key: string): Promise<void> => {
+/** 设置页主动清理时只忽略文件缺失，权限或磁盘错误需要保留描述符供重试。 */
+export const removeCoverAsset = async (key: string, strict = false): Promise<void> => {
   if (hasElectronCoverBridge()) {
     await window.electron!.removeCoverCache(key);
     return;
   }
-  const directory = await getOpfsCoverDirectory(false);
+  const directory = await getOpfsCoverDirectory(false, strict);
   if (!directory) return;
-  await directory.removeEntry(await getAssetFileName(key)).catch(() => undefined);
+  const name = await getAssetFileName(key);
+  try {
+    await directory.removeEntry(name);
+  } catch (error) {
+    if (strict && !(error instanceof DOMException && error.name === 'NotFoundError')) throw error;
+  }
 };
 
 export const getCoverAssetUsage = async (): Promise<number> => {

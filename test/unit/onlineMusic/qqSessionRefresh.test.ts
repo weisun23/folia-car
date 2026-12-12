@@ -9,13 +9,15 @@ const HOUR = 60 * 60 * 1000;
 type Backend = {
     sessionMode?: 'sealed' | 'stored';
     refresh?: (token: string) => Response | Promise<Response>;
+    channels?: () => Promise<Response>;
 };
 
 // 照路径回答的后端：/login/channels 宣告会话存法，/login/status 认得会话，/login/refresh 按用例回答。
-const serve = ({ sessionMode = 'sealed', refresh }: Backend) => {
+const serve = ({ sessionMode = 'sealed', refresh, channels }: Backend) => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
         const path = new URL(url, 'https://folia.example.test').pathname;
         if (path === '/api/qq/login/channels') {
+            if (channels) return channels();
             return Response.json({ code: 200, data: { channels: ['qq', 'wechat'], sessionMode, configured: true } });
         }
         if (path === '/api/qq/login/status') {
@@ -128,8 +130,7 @@ describe('QQ session refresh on a serverless backend', () => {
 
         await qq.signedIn();
         await vi.waitFor(() => expect(refreshCalls(fetchMock)).toHaveLength(1));
-        // 回到窗口又读一次账号：一小时内不再问。读账号之后续期是在后台接着走的（探测 → keepQqSessionFresh → 请求），
-        // 等它走完再数。
+        // 回到窗口又读一次账号，一小时内不再问，等后台请求发出后再数。
         await qq.signedIn();
         await new Promise(resolve => setTimeout(resolve, 0));
         expect(refreshCalls(fetchMock)).toHaveLength(1);
@@ -142,6 +143,46 @@ describe('QQ session refresh on a serverless backend', () => {
         expect(vi.getTimerCount()).toBe(0);
         await vi.advanceTimersByTimeAsync(3 * HOUR);
         expect(refreshCalls(fetchMock)).toHaveLength(2);
+    });
+
+    it('登录有效时不等扫码通道返回即可续期', async () => {
+        const fetchMock = serve({
+            channels: () => new Promise<Response>(() => { }),
+            refresh: () => Response.json({ code: 200, data: { token: 'new-token', rotated: true } }),
+        });
+        const qq = await load();
+        await qq.signedIn();
+        await vi.waitFor(() => expect(qq.session()).toBe('qqmusic_session=new-token'));
+        expect(refreshCalls(fetchMock)).toHaveLength(1);
+        await qq.logout();
+    });
+
+    it('已登录的来源停用后立即取消续期任务，不清会话', async () => {
+        vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+        const fetchMock = serve({ refresh: () => Response.json({ code: 200, data: { rotated: false } }) });
+        const qq = await load();
+        const { useOnlineProviderAccountStore } = await import('@/stores/useOnlineProviderAccountStore');
+        await qq.signedIn();
+        await vi.waitFor(() => expect(refreshCalls(fetchMock)).toHaveLength(1));
+        expect(vi.getTimerCount()).toBe(1);
+        useOnlineProviderAccountStore.setState({ disabledProviders: ['qq'] });
+        expect(vi.getTimerCount()).toBe(0);
+        await vi.advanceTimersByTimeAsync(HOUR);
+        expect(refreshCalls(fetchMock)).toHaveLength(1);
+        expect(qq.session()).toBe('qqmusic_session=old-token');
+    });
+
+    it('停用音源后迟到的登录检查不能重启续期，原会话仍保留', async () => {
+        vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+        const fetchMock = serve({});
+        const qq = await load();
+        const { useOnlineProviderAccountStore } = await import('@/stores/useOnlineProviderAccountStore');
+        useOnlineProviderAccountStore.setState({ disabledProviders: ['qq'] });
+        await qq.signedIn();
+        await vi.advanceTimersByTimeAsync(HOUR);
+        expect(refreshCalls(fetchMock)).toHaveLength(0);
+        expect(vi.getTimerCount()).toBe(0);
+        expect(qq.session()).toBe('qqmusic_session=old-token');
     });
 
     it('asks and starts the timer while the session mode is not known yet', async () => {

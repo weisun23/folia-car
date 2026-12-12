@@ -75,6 +75,22 @@ function albumFromCard(item, artists = []) {
   };
 }
 
+// 搜索结果以 author 表示歌手或创建者。歌单跳转地址的 VL 前缀不属于歌单编号，需与探索页对齐。
+function albumFromSearchItem(item) {
+  return albumFromCard({ ...item, thumbnail: item?.thumbnail?.contents ?? item?.thumbnails, artists: item?.artists ?? (item?.author ? [item.author] : []) });
+}
+
+function playlistFromSearchItem(item) {
+  const browseId = str(item?.id);
+  const id = browseId.startsWith('VL') ? browseId.slice(2) : '';
+  if (!id) return null;
+  const maker = artistsOf(item.author ? [item.author] : []);
+  return {
+    id, type: 'playlist', name: str(item.title), coverUrl: thumbnailUrl(item.thumbnail?.contents ?? item.thumbnails),
+    ...(maker.length > 0 ? { artists: maker } : {}),
+  };
+}
+
 // The list id in a YouTube Music address (`…/playlist?list=OLAK5uy_…`), or '' when it names none.
 const listIdOf = url => {
   try { return new URL(str(url)).searchParams.get('list') ?? ''; } catch { return ''; }
@@ -168,6 +184,6 @@ function lrcFromLyricsPage(page) {
 }
 
 module.exports = {
-  albumFromCard, albumFromPage, artistFromPage, lrcFromLyricsPage, lyricsBrowseId, songFromListItem, songFromQueueItem,
+  albumFromCard, albumFromPage, albumFromSearchItem, playlistFromSearchItem, artistFromPage, lrcFromLyricsPage, lyricsBrowseId, songFromListItem, songFromQueueItem,
   thumbnailUrl,
 };

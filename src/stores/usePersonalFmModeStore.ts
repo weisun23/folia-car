@@ -24,6 +24,10 @@ const readProviders = (): Record<string, PersonalFmSelection> => {
     } catch { return {}; }
 };
 const persist = (key: string, value: unknown) => { try { setStoredString(key, JSON.stringify(value)); } catch { /* A session's mode still works if storage is unavailable. */ } };
+// 换到其他平台再保存模式时，也不能顺手把临时电台写进本地存储。
+const persistSelections = (selections: Record<string, PersonalFmSelection>) => {
+    persist(PROVIDERS_KEY, Object.fromEntries(Object.entries(selections).filter(([, value]) => !value.station)));
+};
 type PersonalFmModeState = {
     selection: PersonalFmSelection;
     providerSelections: Record<string, PersonalFmSelection>;
@@ -47,16 +51,20 @@ export const usePersonalFmModeStore = create<PersonalFmModeState>((set, get) => 
         if (catalog === DEFAULT_PERSONAL_FM_CATALOG) return get().setSelection(selection);
         if (!catalog) return selectProviderPersonalFm(get(), providerId);
         const normalized = normalizePersonalFmSelection(selection, catalog);
-        const providerSelections = { ...get().providerSelections, [providerId]: normalized };
-        set({ providerSelections }); persist(PROVIDERS_KEY, providerSelections); return normalized;
+        const applied = selection.station ? { ...normalized, station: selection.station } : normalized;
+        const providerSelections = { ...get().providerSelections, [providerId]: applied };
+        set({ providerSelections });
+        if (!applied.station) persistSelections(providerSelections);
+        return applied;
     },
     setCatalog(providerId, catalog) {
         if (get().catalogs[providerId] === catalog) return;
         const previous = get().providerSelections[providerId];
         const normalized = previous ? normalizePersonalFmSelection(previous, catalog) : null;
-        const providerSelections = normalized ? { ...get().providerSelections, [providerId]: normalized } : get().providerSelections;
+        const applied = previous?.station && normalized ? { ...normalized, station: previous.station } : normalized;
+        const providerSelections = applied ? { ...get().providerSelections, [providerId]: applied } : get().providerSelections;
         set({ catalogs: { ...get().catalogs, [providerId]: catalog }, providerSelections });
-        if (normalized) persist(PROVIDERS_KEY, providerSelections);
+        if (applied && !applied.station) persistSelections(providerSelections);
     },
 }));
 export const getPersonalFmSelection = (providerId?: string): PersonalFmSelection => (

@@ -1,4 +1,5 @@
 import { parseColorChannels } from '../components/visualizer/colorMix';
+import { fitOklchToSrgb, oklabDistance, oklabToSrgb, oklchToOklab, srgbToOklab, srgbToOklch, type Oklch } from './oklab';
 
 // src/utils/themeColorMath.ts
 // Hex-space color math for theme generation: RGB/HSL conversion, WCAG luminance and contrast,
@@ -11,6 +12,12 @@ export type Hsl = { h: number; s: number; l: number; };
 const FALLBACK_THEME_COLOR = '#4f7cff';
 
 export const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
+
+/** 平滑调整区间内的权重，让色块评分和强调色色相在阈值附近连续变化。 */
+export const smoothstep = (edge0: number, edge1: number, value: number) => {
+    const progress = clamp01((value - edge0) / (edge1 - edge0));
+    return progress * progress * (3 - 2 * progress);
+};
 
 const clampChannel = (value: number) => Math.max(0, Math.min(255, Math.round(value)));
 
@@ -173,6 +180,58 @@ export const adjustLightnessForContrast = (
 
         // Already clamped at an end of the lightness axis: no further step can help.
         if (index > 0 && (lightness === 0 || lightness === 1)) {
+            break;
+        }
+    }
+
+    return bestColor;
+};
+
+/** 读取主题颜色的感知亮度和色度，格式无效时交给调用方回退。 */
+export const hexToOklch = (color: string): Oklch | null => {
+    const parsed = parseThemeColor(color);
+    return parsed ? srgbToOklch(parsed) : null;
+};
+
+/** 两个主题色的感知色差，解析失败时不判为撞色。 */
+export const getOklabDistance = (from: string, to: string) => {
+    const start = parseThemeColor(from);
+    const end = parseThemeColor(to);
+    return start && end ? oklabDistance(srgbToOklab(start), srgbToOklab(end)) : Infinity;
+};
+
+/** 将色度约束在 sRGB 范围内，再按原有主题契约输出十六进制色值。 */
+export const oklchToHex = (color: Oklch) => rgbToHex(oklabToSrgb(oklchToOklab(fitOklchToSrgb(color))));
+
+/** 逐步拉开与背景的感知亮度差，每一步都用色域内的实际颜色核验对比度。 */
+export const adjustOklchLightnessForContrast = (
+    color: Oklch,
+    background: string,
+    minRatio: number,
+    step = 0.01,
+    maxSteps = 100,
+) => {
+    const direction = getRelativeLuminance(background) > 0.35 ? -1 : 1;
+
+    let bestColor = oklchToHex(color);
+    let bestRatio = getContrastRatio(bestColor, background);
+    if (bestRatio >= minRatio) return bestColor;
+
+    for (let index = 1; index <= maxSteps; index += 1) {
+        const lightness = clamp01(color.L + direction * step * index);
+        const candidate = oklchToHex({ ...color, L: lightness });
+        const ratio = getContrastRatio(candidate, background);
+
+        if (ratio > bestRatio) {
+            bestRatio = ratio;
+            bestColor = candidate;
+        }
+
+        if (ratio >= minRatio) {
+            return candidate;
+        }
+
+        if (lightness === 0 || lightness === 1) {
             break;
         }
     }

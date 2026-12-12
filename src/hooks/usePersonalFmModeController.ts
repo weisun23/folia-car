@@ -44,19 +44,25 @@ export function usePersonalFmModeController({
 
     const isPersonalFmModeSupported = useMemo(() => {
         try {
+            if (personalFmSelection.station) {
+                const source = currentSong && getPlaybackSourceRef(currentSong);
+                return Boolean(isFmMode && source?.kind === 'online' && source.providerId === activeProviderId
+                    && catalog && catalog.modes.length > 1);
+            }
             return Boolean(catalog && omni.getProviderCapabilities(activeProviderId).personalFmModes);
         } catch (error) {
             void error;
             return false;
         }
-    }, [activeProviderId, catalog]);
+    }, [activeProviderId, catalog, currentSong, isFmMode, personalFmSelection.station]);
 
     const setPersonalFmSelection = useCallback(async (selection: PersonalFmSelection) => {
         // From before the oldest switch still on its way: one this overtakes never played its mode either.
         const pending = selectionBeforePending.current;
         const previous = pending?.providerId === activeProviderId ? pending.selection : personalFmSelection;
         selectionBeforePending.current = null;
-        const applied = setSelection(activeProviderId, selection);
+        const { station } = personalFmSelection;
+        const applied = setSelection(activeProviderId, station ? { ...selection, station } : selection);
         const label = getPersonalFmSelectionLabel(applied, t, catalog);
         const mine = ++request.current;
         // The same FM stream is still on air when the batch comes: nothing started a queue of its own or

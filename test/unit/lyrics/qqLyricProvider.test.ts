@@ -79,6 +79,7 @@ describe('QQ lyric provider', () => {
                             id: 42,
                             mid: 'song-mid',
                             title: 'Test song',
+                            action: { switch: 141671807 },
                             interval: 60,
                             singer: [{ id: 1, name: 'Artist' }],
                             album: { id: 2, mid: 'album-mid', name: 'Album' },
@@ -93,6 +94,7 @@ describe('QQ lyric provider', () => {
 
         expect(result).toMatchObject({
             durationMs: 60_000,
+            sourceRef: { providerId: 'qq', mediaId: 'song-mid', providerData: { takenDown: true } },
             album: {
                 coverUrl: 'https://y.gtimg.cn/music/photo_new/T002M000album-mid.jpg?max_age=2592000',
             },

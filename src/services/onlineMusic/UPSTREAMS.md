@@ -38,8 +38,9 @@
 ## QQ 音乐（`qq`）
 
 - **上游**：第三方库 `@yakult-green-tea/qq-music-api`（仓库 yakult-green-tea/qq-music-api），代我们向 QQ 音乐的接口发请求。
-- **版本**：3.3.3，根目录 `package.json`（钉死）和 `deploy/docker/qq-api/package.json` 都是。
+- 根目录 `package.json` 和 `deploy/docker/qq-api/package.json` 均锁定 **3.3.9**。
 - **怎么用**：
+  - 车机端由 `dev/android/buildMusicApi.mjs` 编译包的 serverless 入口，通过原生 HTTP 访问 QQ。封存会话在到期前 6 小时内可申请续期，从首次扫码算起最长 30 天。用 `test/unit/qq/androidBundle.test.ts` 验证实际协议产物。
   - 桌面端：主进程 require 这个包，包在 require 时自己起一个 HTTP 服务（`electron/qq/qqApiStartup.cjs`）；页面经 `window.electron.getQqPort` 拿到端口，向 `http://127.0.0.1:<端口>` 发请求（`qq/qqTransport.ts`）。登录会话由 `electron/qq/qqAuthSessionRepository.cjs` 存。
   - 网页版：用包的 `./serverless` 导出，Vercel 的入口是 `api-ts/qq.ts`（编译成入库的 `api/qq.js`），Cloudflare 的是 `worker/qq.ts`，扫码登录通道在 `worker/qqQrChannel.ts`。两边都挂在 `/api/qq`，`VITE_QQ_API_BASE` 填 `/api/qq`。
   - 有两处不经后端，直接向 QQ 的 musicu 发匿名请求：匿名搜歌与歌词（`qq/qqLyricProvider.ts`）、按数字 songid 查歌和批量查歌（`qq/qqTransport.ts` 的 `requestQqMusicu`）。桌面端直连 `u.y.qq.com`，网页版经前端同源的 `/api/lyric-proxy`。

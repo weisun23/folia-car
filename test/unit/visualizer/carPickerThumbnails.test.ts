@@ -78,7 +78,10 @@ describe('车机模式选择缩略图不初始化真实效果', () => {
     });
 
     it.each(['visualizer', 'background'] as const)('命令%s选择器保持glyph列表且不创建renderer', kind => {
-        const context = { shared: { t: (key: string, fallback?: string) => fallback ?? key } } as CommandPaletteContext;
+        const context = {
+            shared: { t: (key: string, fallback?: string) => fallback ?? key },
+            visualizer: { visualizerPickerKeepOpen: false },
+        } as CommandPaletteContext;
         const html = renderToStaticMarkup(React.createElement(PickerSurfaceView, { kind, matches: buildPickerMatches(kind, context, ''), activeIndex: 0,
             setActiveIndex: vi.fn(), executeMatch: vi.fn(async () => true), isDaylight: false, isExecuting: false, theme: DEFAULT_THEME, currentMode: kind === 'visualizer' ? 'classic' : 'common' }));
         expect(html).toContain('data-picker-mode=');

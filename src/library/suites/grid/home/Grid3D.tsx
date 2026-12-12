@@ -14,6 +14,7 @@ import SwitcherPill from '../../../../components/login/SwitcherPill';
 import { isAndroidCar } from '../../../../android/nativeBridge';
 import DesktopExplore from '../../../../components/app/home/explore/ExploreSurface';
 import AndroidExplore from './AndroidExplore';
+import { openMixedPlaylists } from '../../../../components/mixedPlaylist/MixedPlaylistDialog';
 import { createOnlineGridViewCollection } from '../../../../components/app/home/gridViewCollectionAdapters';
 import type { ProviderCollection, ProviderUser } from '../../../../types/onlineMusic';
 import { useThemeSettingsStore } from '../../../../stores/useThemeSettingsStore';
@@ -374,6 +375,12 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                         </span>
                                     );
                                 })}
+                                {isAndroidCar() && (
+                                    <button type="button" onClick={() => openMixedPlaylists()}
+                                        className={`inline-flex items-center rounded-full px-4 font-medium ${navPillInactiveText}`}>
+                                        {t('car.mixedTitle')}
+                                    </button>
+                                )}
                                 {props.extraTabs?.map(tab => (
                                     <button key={tab.id} type="button" onClick={tab.select}
                                         className={`relative inline-flex items-center justify-center px-4 py-1.5 rounded-full text-xs md:text-sm font-medium whitespace-nowrap ${navPillInactiveText}`}>

@@ -9,7 +9,7 @@ import { getLocalLibraryAvailability } from '../../services/localLibraryAvailabi
 import { importLocalPlaylistFile } from '../../services/localPlaylistFileService';
 import { useOnlineProviderAccountStore } from '../../stores/useOnlineProviderAccountStore';
 import { selectProviderPersonalFm, usePersonalFmModeStore } from '../../stores/usePersonalFmModeStore';
-import { isSamePersonalFmSelection, toPersonalFmRequestOptions } from '../../services/onlineMusic/fmModes';
+import { DEFAULT_PERSONAL_FM_SELECTION, isSamePersonalFmSelection, toPersonalFmRequestOptions } from '../../services/onlineMusic/fmModes';
 import { omni } from '../../services/onlineMusic/omni';
 import { wholeQueueWritesSoFar } from '../../services/wholeQueueWrites';
 import { queueStartsSoFar } from '../../components/app/playback/start/queueStarts';
@@ -55,13 +55,29 @@ export const createLibraryHomePort = (getSurface: () => HomePortSurface): Librar
             const request = ++personalFmRequest;
             const activeProvider = () => useOnlineProviderAccountStore.getState().activeProviderId;
             const providerId = cardProviderId ?? activeProvider();
+            const accountId = useOnlineProviderAccountStore.getState().accounts[providerId]?.user?.id;
             // Nor do its songs cut off what the listener started after the click: another queue (a mode switch
             // in the command palette that played first, a playlist), or one replaced whole.
             const queueStartsAtClick = queueStartsSoFar();
             const queueWritesAtClick = wholeQueueWritesSoFar();
             const stillCurrent = () => request === personalFmRequest && activeProvider() === providerId
+                && useOnlineProviderAccountStore.getState().accounts[providerId]?.user?.id === accountId
                 && queueStartsSoFar() === queueStartsAtClick && wholeQueueWritesSoFar() === queueWritesAtClick;
             if (!stillCurrent()) return [];
+            // 额外电台和私人 FM 的目录互不通用。只有新台拿到歌才切目录，失败或晚到时原台继续续播。
+            const current = selectProviderPersonalFm(usePersonalFmModeStore.getState(), providerId);
+            if (selection?.station || current.station) {
+                const [catalog, songs] = await Promise.all([
+                    omni.getPersonalFmCatalog(providerId, selection?.station),
+                    omni.getPersonalFm(selection ? toPersonalFmRequestOptions(selection) : undefined),
+                ]);
+                if (!stillCurrent() || !songs.length) return [];
+                const modes = usePersonalFmModeStore.getState();
+                if (!isSamePersonalFmSelection(current, selectProviderPersonalFm(modes, providerId))) return [];
+                modes.setCatalog(providerId, catalog);
+                modes.setProviderSelection(providerId, selection ?? DEFAULT_PERSONAL_FM_SELECTION);
+                return songs;
+            }
             let options;
             // Put back when the card brings nothing to play, as the mode switch in the command palette does.
             let putBack = () => {};

@@ -4,17 +4,30 @@ import { isAndroidCar } from '../android/nativeBridge';
 
 const NON_RESIZABLE_COVER_PROTOCOLS = new Set(['blob:', 'data:', 'file:', 'filesystem:']);
 const KUGOU_COVER_HOST_PATTERN = /(?:^|\.)(?:kugou\.com|kgimg\.com)$/i;
-const KUGOU_COVER_PATH_PATTERN = /(\/stdmusic\/)(\d+)(\/)/;
-const KUWO_COVER_HOST_PATTERN = /^img\d*\.kuwo\.cn$/i;
+const KUGOU_COVER_PATH_PATTERN = /^(\/(?:stdmusic|soft\/collection)\/)(\d+)(\/)/;
+const KUWO_COVER_HOST_PATTERN = /^img\d*(?:\.(?:sycdn|kwcdn))?\.kuwo\.cn$/i;
 const KUWO_COVER_PATH_PATTERN = /^(\/star\/(?:albumcover|starheads)\/)(\d+)(\/)/;
 const KUWO_COVER_SMALL_SIZE = 240;
 const KUWO_COVER_LARGE_SIZE = 800;
 const NETEASE_COVER_HOST_PATTERN = /^p\d+\.music\.126\.net$/i;
 const QQ_COVER_HOSTNAMES = new Set(['y.gtimg.cn', 'y.qq.com']);
-const QQ_COVER_PATH_PATTERN = /(T00[12])(?:R(\d+)x\d+)?(M000)/;
+const QQ_COVER_PATH_PATTERN = /(T00[12])(?:R(\d+)x\2)?(M000)/;
 const QQ_COVER_SMALL_SIZE = 300;
 const QQ_COVER_LARGE_SIZE = 800;
+// 歌单和专辑的图床支持不同档位，歌单最大为 600，传 0 会返回占位图。
+const QQ_PLAYLIST_COVER_HOSTNAME = 'qpic.y.qq.com';
+const QQ_PLAYLIST_COVER_PATH_PATTERN = /^(\/music_cover\/[^/]+\/)(\d+)$/;
+const QQ_PLAYLIST_COVER_SIZES = [150, 300, 600] as const;
 const ANDROID_HTTPS_COVER_HOSTS = new Set(['qpic.y.qq.com', 'y.gtimg.cn', 'y.qq.com']);
+// 仅匹配方形尺寸，横幅和视频截图保留原来的宽高比。
+const APPLE_COVER_HOST_PATTERN = /(?:^|\.)mzstatic\.com$/i;
+const APPLE_COVER_PATH_PATTERN = /\/(\d+)x\1([a-z]{2})?\.(jpe?g|png|webp)$/i;
+const APPLE_COVER_ORIGINAL_BOX = 5000;
+const GOOGLE_COVER_HOST_PATTERN = /\.(?:googleusercontent|ggpht)\.com$/i;
+const GOOGLE_COVER_SIZE_PATTERN = /=w(\d+)-h\1((?:-[^=/]*)?)$/;
+const SIGNED_COVER_QUERY = /(?:^|[-_])(?:sig|sign|signature|token|auth|expires|wssecret|wstime|md5)(?:$|[-_])/i;
+/** 多张封面同时显示时限制解码开销，原图只通过 getOriginalCoverUrl 获取。 */
+export const COVER_MAX_SIZE = 1200;
 export const LOCAL_COVER_THUMBNAIL_SIZES = [512, 1024] as const;
 
 /** 车机禁止明文图片；只升级已核验支持 HTTPS 的公共封面 CDN，私人服务器沿用原协议。 */
@@ -42,6 +55,22 @@ const withLocalCoverThumbnailSize = (url: URL, size: number): string => {
     return url.toString();
 };
 
+/** 签名可能覆盖路径及整个查询串，改尺寸或重新编码参数都会令原签名失效。 */
+const canResizeRemoteCover = (url: URL): boolean => {
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+    if (url.username || url.password || (url.port && !url.pathname.includes('getCoverArt'))) return false;
+    for (const key of url.searchParams.keys()) {
+        if (SIGNED_COVER_QUERY.test(key)) return false;
+    }
+    return true;
+};
+
+const isNeteaseCoverUrl = (url: URL): boolean => {
+    if (!NETEASE_COVER_HOST_PATTERN.test(url.hostname)) return false;
+    const param = url.searchParams.get('param');
+    return param === null || /^(\d+)y\1$/i.test(param);
+};
+
 const isKugouCoverUrl = (url: URL): boolean => (
     KUGOU_COVER_HOST_PATTERN.test(url.hostname) && KUGOU_COVER_PATH_PATTERN.test(url.pathname)
 );
@@ -65,6 +94,23 @@ const isQqCoverUrl = (url: URL): boolean => (
     QQ_COVER_HOSTNAMES.has(url.hostname) && QQ_COVER_PATH_PATTERN.test(url.pathname)
 );
 
+const isQqPlaylistCoverUrl = (url: URL): boolean => (
+    url.hostname === QQ_PLAYLIST_COVER_HOSTNAME && QQ_PLAYLIST_COVER_PATH_PATTERN.test(url.pathname)
+);
+
+const isAppleCoverUrl = (url: URL): boolean => (
+    APPLE_COVER_HOST_PATTERN.test(url.hostname) && APPLE_COVER_PATH_PATTERN.test(url.pathname)
+);
+
+const withAppleCoverSize = (url: URL, size: number): string => {
+    url.pathname = url.pathname.replace(APPLE_COVER_PATH_PATTERN, `/${size}x${size}$2.$3`);
+    return url.toString();
+};
+
+const isGoogleCoverUrl = (url: URL): boolean => (
+    GOOGLE_COVER_HOST_PATTERN.test(url.hostname) && GOOGLE_COVER_SIZE_PATTERN.test(url.pathname)
+);
+
 const withQqCoverSize = (url: URL, size: number | null): string => {
     url.pathname = url.pathname.replace(
         QQ_COVER_PATH_PATTERN,
@@ -82,9 +128,20 @@ export const getOriginalCoverUrl = (url: string | null | undefined): string => {
 
     try {
         const urlObj = new URL(trimmedUrl);
+        if (!canResizeRemoteCover(urlObj)) return trimmedUrl;
+        if (isNeteaseCoverUrl(urlObj) && urlObj.searchParams.has('param')) {
+            urlObj.searchParams.delete('param');
+            return urlObj.toString();
+        }
         if (isKuwoCoverUrl(urlObj)) {
             const originalSize = Number(KUWO_COVER_PATH_PATTERN.exec(urlObj.pathname)?.[2]);
-            return withKuwoCoverSize(urlObj, Math.max(KUWO_COVER_LARGE_SIZE, originalSize));
+            return withKuwoCoverSize(urlObj, Math.max(COVER_MAX_SIZE, originalSize));
+        }
+        // Apple 按框缩放至原图为止，Google 用 =s0 取原图。
+        if (isAppleCoverUrl(urlObj)) return withAppleCoverSize(urlObj, APPLE_COVER_ORIGINAL_BOX);
+        if (isGoogleCoverUrl(urlObj)) {
+            urlObj.pathname = urlObj.pathname.replace(GOOGLE_COVER_SIZE_PATTERN, '=s0');
+            return urlObj.toString();
         }
         return isQqCoverUrl(urlObj) ? withQqCoverSize(urlObj, null) : trimmedUrl;
     } catch {
@@ -93,11 +150,8 @@ export const getOriginalCoverUrl = (url: string | null | undefined): string => {
 };
 
 /**
- * Names the artwork a cover URL points at, ignoring what only changes how it is fetched: the query
- * string and fragment, the protocol, Netease's interchangeable pN hosts, and the size QQ, KuGou and
- * Kuwo write into the path. Two URLs with the same key show the same picture, so callers can
- * compare covers (one album cover shared by every track, a cover flying back to its tile) without
- * being fooled by the CDN handing the same file out under different names.
+ * 比较封面时忽略网易云可替换的 pN 主机名，以及 QQ、酷狗、酷我、Apple 和 Google 的图片尺寸。
+ * 原图和缩略图可据此判定为同一封面，本地 blob 和 data 地址保留完整内容。
  */
 export const getCoverIdentity = (url: string | null | undefined): string => {
     const trimmedUrl = url?.trim() ?? '';
@@ -106,10 +160,15 @@ export const getCoverIdentity = (url: string | null | undefined): string => {
     try {
         const urlObj = new URL(trimmedUrl);
         if (NON_RESIZABLE_COVER_PROTOCOLS.has(urlObj.protocol)) return trimmedUrl;
-        if (NETEASE_COVER_HOST_PATTERN.test(urlObj.hostname)) return `netease:${urlObj.pathname}`;
+        if (isNeteaseCoverUrl(urlObj)) return `netease:${urlObj.pathname}`;
         if (isKugouCoverUrl(urlObj)) return `kugou:${urlObj.pathname.replace(KUGOU_COVER_PATH_PATTERN, '$1*$3')}`;
         if (isKuwoCoverUrl(urlObj)) return `kuwo:${urlObj.pathname.replace(KUWO_COVER_PATH_PATTERN, '$1*$3')}`;
         if (isQqCoverUrl(urlObj)) return `qq:${urlObj.pathname.replace(QQ_COVER_PATH_PATTERN, '$1$3')}`;
+        if (isQqPlaylistCoverUrl(urlObj)) return `qq:${urlObj.pathname.replace(QQ_PLAYLIST_COVER_PATH_PATTERN, '$1*')}`;
+        if (isAppleCoverUrl(urlObj)) return `apple:${urlObj.pathname.replace(APPLE_COVER_PATH_PATTERN, '/*')}`;
+        if (isGoogleCoverUrl(urlObj) || (GOOGLE_COVER_HOST_PATTERN.test(urlObj.hostname) && urlObj.pathname.endsWith('=s0'))) {
+            return `google:${urlObj.pathname.replace(GOOGLE_COVER_SIZE_PATTERN, '').replace(/=s0$/, '')}`;
+        }
     } catch {
         // Relative paths (/__folia_cover/…) fall through to the plain rule.
     }
@@ -123,7 +182,8 @@ export const getSizedCoverUrl = (url: string | null | undefined, size: number): 
     const trimmedUrl = normalizeAndroidCoverUrl(url?.trim() ?? '');
     if (!trimmedUrl) return '';
 
-    const normalizedSize = Math.max(1, Math.round(size));
+    const normalizedSize = Math.min(COVER_MAX_SIZE, Math.max(1, Math.round(size)));
+    if (Number.isNaN(normalizedSize)) return trimmedUrl;
 
     try {
         const urlObj = new URL(trimmedUrl);
@@ -134,6 +194,7 @@ export const getSizedCoverUrl = (url: string | null | undefined, size: number): 
         if (urlObj.protocol === 'folia-cover:') {
             return withLocalCoverThumbnailSize(urlObj, normalizedSize);
         }
+        if (!canResizeRemoteCover(urlObj)) return trimmedUrl;
 
         if (isKugouCoverUrl(urlObj)) {
             return withKugouCoverSize(urlObj, normalizedSize);
@@ -143,18 +204,34 @@ export const getSizedCoverUrl = (url: string | null | undefined, size: number): 
             // The shared smallest poster step is 256px; use the CDN's available 240px thumbnail.
             if (normalizedSize <= 256) return withKuwoCoverSize(urlObj, KUWO_COVER_SMALL_SIZE);
             if (normalizedSize <= KUWO_COVER_LARGE_SIZE) return withKuwoCoverSize(urlObj, KUWO_COVER_LARGE_SIZE);
-            return getOriginalCoverUrl(trimmedUrl);
+            return withKuwoCoverSize(urlObj, normalizedSize);
         }
 
         if (isQqCoverUrl(urlObj)) {
+            // 专辑和歌手图均有 R1200 档，R1024 无效，去掉尺寸会解码数千像素的原图。
             const qqCoverSize = normalizedSize <= QQ_COVER_SMALL_SIZE
                 ? QQ_COVER_SMALL_SIZE
-                : normalizedSize <= QQ_COVER_LARGE_SIZE ? QQ_COVER_LARGE_SIZE : null;
+                : normalizedSize <= QQ_COVER_LARGE_SIZE ? QQ_COVER_LARGE_SIZE : COVER_MAX_SIZE;
             return withQqCoverSize(urlObj, qqCoverSize);
         }
 
-        if (urlObj.hostname.includes('126.net')) {
-            return `${urlObj.origin}${urlObj.pathname}?param=${normalizedSize}y${normalizedSize}`;
+        if (isQqPlaylistCoverUrl(urlObj)) {
+            const bucket = QQ_PLAYLIST_COVER_SIZES.find(step => step >= normalizedSize)
+                ?? QQ_PLAYLIST_COVER_SIZES[QQ_PLAYLIST_COVER_SIZES.length - 1];
+            urlObj.pathname = urlObj.pathname.replace(QQ_PLAYLIST_COVER_PATH_PATTERN, `$1${bucket}`);
+            return urlObj.toString();
+        }
+
+        if (isAppleCoverUrl(urlObj)) return withAppleCoverSize(urlObj, normalizedSize);
+
+        if (isGoogleCoverUrl(urlObj)) {
+            urlObj.pathname = urlObj.pathname.replace(GOOGLE_COVER_SIZE_PATTERN, `=w${normalizedSize}-h${normalizedSize}$2`);
+            return urlObj.toString();
+        }
+
+        if (isNeteaseCoverUrl(urlObj)) {
+            urlObj.searchParams.set('param', `${normalizedSize}y${normalizedSize}`);
+            return urlObj.toString();
         }
 
         if (urlObj.pathname.includes('getCoverArt')) {
@@ -170,34 +247,22 @@ export const getSizedCoverUrl = (url: string | null | undefined, size: number): 
             return `${localUrl.pathname}${localUrl.search}`;
         }
 
-        if (trimmedUrl.includes('126.net')) {
-            return `${trimmedUrl.split('?')[0]}?param=${normalizedSize}y${normalizedSize}`;
-        }
-
         return trimmedUrl;
     }
 };
 
 /**
- * Widths a card is allowed to ask for. The steps double, so a box has to change gear by a factor
- * of two before its artwork is refetched, and every one of them lands on something the providers
- * actually serve: QQ rounds 256 up to its own 300 bucket and 512 up to 800; Kuwo uses 240 and 800. Local thumbnails are
- * stored at exactly 512 and 1024, and Netease, KuGou and Navidrome resize to the number given.
- * Quantising also keeps the URL shared between cards showing the same song at similar sizes, which
- * is what lets the browser hand them all one decoded bitmap.
+ * 相近尺寸的卡片共用同档 URL 和解码结果。QQ 专辑按 300、800、1200 分档，本地封面按 512、1024 分档。
+ * 网易云、酷狗和 Navidrome 在上限内按请求尺寸缩放。
  */
 export const COVER_SIZE_STEPS = [256, 512, 1024] as const;
 
-/**
- * Smallest step that still covers `size` device pixels. Past the top step there is no bucket left
- * to ask for, so the answer is `Infinity`: the caller should keep the provider's own asset, which
- * is the sharpest thing on offer.
- */
+/** 超过最大档位时沿用 Infinity 标记，传给 getSizedCoverUrl 后按 COVER_MAX_SIZE 封顶。 */
 export const resolveCoverSizeStep = (size: number): number => (
     COVER_SIZE_STEPS.find(step => step >= size) ?? Number.POSITIVE_INFINITY
 );
 
-export type CoverProvider = 'netease' | 'kugou' | 'kuwo' | 'qq' | 'navidrome' | 'local' | 'other';
+export type CoverProvider = 'netease' | 'kugou' | 'kuwo' | 'qq' | 'apple' | 'google' | 'navidrome' | 'local' | 'other';
 
 export interface CoverUrlDescription {
     provider: CoverProvider;
@@ -235,7 +300,16 @@ export const describeCoverUrl = (url: string | null | undefined): CoverUrlDescri
         if (isQqCoverUrl(urlObj)) {
             return { provider: 'qq', requestedSize: parseSize(QQ_COVER_PATH_PATTERN.exec(urlObj.pathname)?.[2]) };
         }
-        if (urlObj.hostname.includes('126.net')) {
+        if (isQqPlaylistCoverUrl(urlObj)) {
+            return { provider: 'qq', requestedSize: parseSize(QQ_PLAYLIST_COVER_PATH_PATTERN.exec(urlObj.pathname)?.[2]) };
+        }
+        if (isAppleCoverUrl(urlObj)) {
+            return { provider: 'apple', requestedSize: parseSize(APPLE_COVER_PATH_PATTERN.exec(urlObj.pathname)?.[1]) };
+        }
+        if (isGoogleCoverUrl(urlObj)) {
+            return { provider: 'google', requestedSize: parseSize(GOOGLE_COVER_SIZE_PATTERN.exec(urlObj.pathname)?.[1]) };
+        }
+        if (isNeteaseCoverUrl(urlObj)) {
             return { provider: 'netease', requestedSize: parseSize(urlObj.searchParams.get('param')) };
         }
         if (urlObj.pathname.includes('getCoverArt')) {

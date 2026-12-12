@@ -371,13 +371,16 @@ export const navidromeApi = {
         return null;
     },
 
-    getPlaylists: async (config: NavidromeConfig): Promise<SubsonicPlaylist[]> => {
+    getPlaylists: async (config: NavidromeConfig, throwOnError = false): Promise<SubsonicPlaylist[]> => {
         try {
             const res = await fetchSubsonic<PlaylistsResponse>(config, 'getPlaylists');
             if (res['subsonic-response'].status === 'ok') {
                 return res['subsonic-response'].playlists?.playlist || [];
             }
+            if (throwOnError) throw new Error(res['subsonic-response'].error?.message || 'getPlaylists failed');
         } catch (e) {
+            // 搜索页保留重试，原有曲库读取入口继续将失败当作空列表。
+            if (throwOnError) throw e;
             console.error('[Navidrome] getPlaylists failed:', e);
         }
         return [];
@@ -643,7 +646,10 @@ export const navidromeApi = {
         albumCount: number = 10,
         songCount: number = 20,
         songOffset?: number,
+        albumOffset?: number,
+        artistOffset?: number,
     ): Promise<Search3Response['searchResult3']> => {
+        const paged = songOffset !== undefined || albumOffset !== undefined || artistOffset !== undefined;
         try {
             const res = await fetchSubsonic<Search3Response>(config, 'search3', {
                 query,
@@ -651,14 +657,16 @@ export const navidromeApi = {
                 albumCount: albumCount.toString(),
                 songCount: songCount.toString(),
                 ...(songOffset === undefined ? {} : { songOffset: songOffset.toString() }),
+                ...(albumOffset === undefined ? {} : { albumOffset: albumOffset.toString() }),
+                ...(artistOffset === undefined ? {} : { artistOffset: artistOffset.toString() }),
             });
             if (res['subsonic-response'].status === 'ok') {
                 return res['subsonic-response'].searchResult3 || {};
             }
-            if (songOffset !== undefined) throw new Error(res['subsonic-response'].error?.message || 'search3 failed');
+            if (paged) throw new Error(res['subsonic-response'].error?.message || 'search3 failed');
         } catch (e) {
             // 分页调用由搜索页显示重试，不能把请求失败当成没有下一页；未传偏移的旧调用仍返回空结果。
-            if (songOffset !== undefined) throw e;
+            if (paged) throw e;
             console.error('[Navidrome] search failed:', e);
         }
         return {};

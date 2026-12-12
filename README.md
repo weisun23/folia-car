@@ -6,6 +6,8 @@
 
 ## 当前版本
 
+**[car.35 车机版](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.35)** 将三组更新整合为一次升级。首页可以创建跨平台的 Folia 聚合歌单，搜索支持按来源查歌曲、歌手、专辑和歌单。QQ 音乐增加场景推荐、历史日推、听歌排行与下架替代版本。账号页可管理音源和各平台缓存，车机与诊断页可以实测歌词预览并选择性能档位。[功能、上游来源与验证记录](docs/car/car35-upstream-2026-12-12.md)
+
 car.32 将探索页改成按栏目直达，搜索接近末尾自动翻页，横屏浏览时可直接拖动单行播放栏的进度条。随机墙拖动复用邻卡，启动恢复尊重本次暂停、换歌和切换平台。同步官方「隐喻」、QQ 公开歌单回退、FM 单曲循环、音量及歌词修复。现有 18 种歌词，仍默认流光、30 FPS。[体验与验证记录](docs/car/car32-experience-2026-12-12.md)
 
 car.31修正车机设置开关的轨道／圆点尺寸和定位，避免大字号及旧按钮布局导致偏移；为轻量／中等／高开销各加总开关和计数。关闭清空本组，开启全选本组，其他组不变，最后一组保留以保证候选非空。行为和验证见 [car.31记录](docs/car/car31-toggle-groups-2026-11-13.md)。
@@ -52,7 +54,7 @@ car.12将Android设置改为占满内容区的页面，保留音乐与浏览位�
 
 car.11修复旧内核样式透明／缺失API、预览窗口裁切、二级返回、触控尺寸及手机／短窗封面布局；设置打开时停止背后重复绘制。保留15种官方歌词与7种背景选择，GPU不足明确提示后回退，默认轻量。实际页面、样式及测试边界见 [car.11记录](docs/car/car11-validation-2026-11-01.md)，既有功能见 [car.10记录](docs/car/car10-feedback-2026-10-31.md)。
 
-本轮测试安装包 [car.32](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.32)，保留 [car.31](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.31) 便于对照。[旧版归档记录](docs/car/release-archive-2026-10-31.md)
+上版安装包 [car.32](https://github.com/weisun23/folia-car/releases/tag/v0.7.23-car.32) 保留用于对照。[旧版归档记录](docs/car/release-archive-2026-10-31.md)
 
 ## 保留的车机功能
 

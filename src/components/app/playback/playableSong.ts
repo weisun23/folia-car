@@ -1,12 +1,27 @@
 import type { SongResult } from '../../../types';
 import { omni } from '../../../services/onlineMusic/omni';
 import { isSongUnavailable } from '../../../services/onlineMusic/songAvailability';
-import { isLocalPlaybackSong, isNavidromePlaybackSong } from '../../../utils/appPlaybackGuards';
+import { getOnlineProviderIdForSong, isLocalPlaybackSong, isNavidromePlaybackSong } from '../../../utils/appPlaybackGuards';
+import { useOnlineProviderAccountStore } from '../../../stores/useOnlineProviderAccountStore';
 // src/components/app/playback/playableSong.ts
 // The two "can this track be played" checks. They are two functions because they do not give the
 // same answer: a track its platform marks unavailable fails the queue's check and passes the
 // restore's. Both read the provider registry through omni, which is why they are not in
 // utils/playbackNeighbors.ts with the index rules.
+
+/** 仅跳过用户主动停用的音源，保留可重试的曲目、本地文件和 Navidrome。 */
+export const isPlaybackSourceEnabled = (song: SongResult): boolean => {
+    const providerId = getOnlineProviderIdForSong(song);
+    return !providerId || !useOnlineProviderAccountStore.getState().disabledProviders.includes(providerId);
+};
+
+/** 取源或读文件期间也可能停用平台，写回队列前按最新开关过滤，不改原歌单。 */
+export const enabledPlaybackQueue = (queue: SongResult[]): SongResult[] => {
+    if (!useOnlineProviderAccountStore.getState().disabledProviders.length) return queue;
+    const enabled = queue.filter(isPlaybackSourceEnabled);
+    // 播放失败后的重试通过队列引用识别是否跟随当前队列的编辑。
+    return enabled.length === queue.length ? queue : enabled;
+};
 
 /**
  * The queue's check, for stepping past tracks that cannot play: local and Navidrome tracks always

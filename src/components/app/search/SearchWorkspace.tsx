@@ -7,10 +7,14 @@ import type { Theme, UnifiedSong } from '../../../types';
 import type { MediaId } from '../../../types/onlineMusic';
 import {
     getSearchCacheKey,
+    getSearchKinds,
+    type SearchCollection,
+    type SearchKind,
     type SearchSource,
     useSearchNavigationStore,
 } from '../../../stores/useSearchNavigationStore';
 import SearchResultsList from './SearchResultsList';
+import { useMixedDialog } from '../../mixedPlaylist/MixedPlaylistDialog';
 import { useCollectionNavigationStore } from '../../../stores/useCollectionNavigationStore';
 import { useSettingsModalStore } from '../../../stores/useSettingsModalStore';
 import { useOnlineProviderAccountStore } from '../../../stores/useOnlineProviderAccountStore';
@@ -23,7 +27,8 @@ type SearchWorkspaceProps = {
     theme: Theme;
     isDaylight: boolean;
     onClose: () => void;
-    onSubmitSearch: (source?: SearchSource) => void;
+    onSubmitSearch: (source?: SearchSource, kind?: SearchKind) => void;
+    onOpenCollection: (collection: SearchCollection) => void;
     onLoadMore: () => void;
     onPlayTrack: (track: UnifiedSong) => void;
     onAddTrackToQueue: (track: UnifiedSong) => void;
@@ -47,6 +52,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
     onAddTrackToQueue,
     onOpenArtist,
     onOpenAlbum,
+    onOpenCollection,
     resolveTrackDisplay,
 }) => {
     const { t } = useTranslation();
@@ -54,6 +60,8 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
     const {
         searchQuery,
         searchSourceTab,
+        searchKind,
+        collectionResults,
         searchResults,
         isSearchOpen,
         isSearching,
@@ -65,6 +73,8 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
     } = useSearchNavigationStore(useShallow(state => ({
         searchQuery: state.searchQuery,
         searchSourceTab: state.searchSourceTab,
+        searchKind: state.searchKind,
+        collectionResults: state.collectionResults,
         searchResults: state.searchResults,
         isSearchOpen: state.isSearchOpen,
         isSearching: state.isSearching,
@@ -74,7 +84,12 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
         setSearchQuery: state.setSearchQuery,
         setSearchScrollTop: state.setSearchScrollTop,
     })));
-    const searchKey = getSearchCacheKey(searchQuery, searchSourceTab);
+    const searchKey = getSearchCacheKey(searchQuery, searchSourceTab, searchKind);
+    const kinds = useMemo(() => getSearchKinds(searchSourceTab), [searchSourceTab]);
+    const online = searchSourceTab !== 'local' && searchSourceTab !== 'navidrome';
+    const getKindLabel = (kind: SearchKind) => t(kind === 'artist' && online ? 'search.artistFromSongs' : `search.kind.${kind}`);
+    const placeholder = searchKind === 'song' ? t('search.placeholder') : t('search.find', { kind: getKindLabel(searchKind) });
+    const resultCount = searchKind === 'song' ? searchResults?.length ?? 0 : collectionResults?.length ?? 0;
     const saveScroll = useCallback((top: number) => setSearchScrollTop(top, searchKey), [searchKey, setSearchScrollTop]);
     const results = useMemo(() => {
         const raw = searchResults || [];
@@ -84,7 +99,18 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
     const sources = useMemo<SearchSource[]>(() => [activeOnlineProviderId, 'local', 'navidrome'], [activeOnlineProviderId]);
     const hasCollection = useCollectionNavigationStore(state => Boolean(state.snapshot?.stack.length));
     const settingsOpen = useSettingsModalStore(state => state.settingsModalState.isOpen);
-    const active = isSearchOpen && !hasCollection && !settingsOpen;
+    const mixedOpen = useMixedDialog(state => Boolean(state.request));
+    const active = isSearchOpen && !hasCollection && !settingsOpen && !mixedOpen;
+    const selectSearch = (source: SearchSource, kind: SearchKind) => {
+        if (source === searchSourceTab && kind === searchKind) return;
+        if (!searchQuery.trim()) {
+            // 先选择范围再输入时只切换状态，避免空词请求。
+            const { restoreSearch, searchReturnView } = useSearchNavigationStore.getState();
+            restoreSearch({ query: '', sourceTab: source, kind, returnView: searchReturnView });
+        } else {
+            onSubmitSearch(source, kind);
+        }
+    };
     const getSourceLabel = (source: SearchSource) => {
         if (source === 'local') return t('search.sourceLocal');
         if (source === 'navidrome') return t('search.sourceNavidrome');
@@ -130,7 +156,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                                     event.preventDefault();
                                     if (isSearching || !searchQuery.trim()) return;
                                     if (isCar) event.currentTarget.querySelector('input')?.blur();
-                                    onSubmitSearch();
+                                    onSubmitSearch(searchSourceTab, searchKind);
                                 }}
                             >
                                 {isSearching ? (
@@ -141,8 +167,8 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                                 <input
                                     value={searchQuery}
                                     onChange={event => setSearchQuery(event.target.value)}
-                                    placeholder={t('search.placeholder')}
-                                    aria-label={t('search.placeholder')}
+                                    placeholder={placeholder}
+                                    aria-label={placeholder}
                                     enterKeyHint="search"
                                     className="min-w-0 flex-1 bg-transparent py-3.5 pl-11 pr-4 text-sm outline-none"
                                     autoFocus={!isCar || !searchQuery.trim()}
@@ -172,39 +198,41 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                             </button>
                         </div>
 
-                        <nav className="flex gap-2 overflow-x-auto pb-1">
-                            {sources.map(source => (
-                                <button
-                                    type="button"
-                                    key={source}
-                                    data-car-touch-target
-                                    aria-pressed={source === searchSourceTab}
-                                    onClick={() => {
-                                        if (source === searchSourceTab) return;
-                                        if (!searchQuery.trim()) {
-                                            // 空输入只切换来源，下一次提交直接使用所选平台。
-                                            const { restoreSearch, searchReturnView } = useSearchNavigationStore.getState();
-                                            restoreSearch({ query: '', sourceTab: source, returnView: searchReturnView });
-                                            return;
-                                        }
-                                        onSubmitSearch(source);
-                                    }}
-                                    className={`shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-colors ${
-                                        source === searchSourceTab
-                                            ? 'shadow-sm'
-                                            : isDaylight
-                                                ? 'bg-black/5 text-black/60 hover:bg-black/10'
-                                                : 'bg-white/5 text-white/60 hover:bg-white/10'
-                                    }`}
-                                    style={source === searchSourceTab ? {
-                                        backgroundColor: theme.accentColor,
-                                        color: theme.backgroundColor,
-                                    } : undefined}
-                                >
-                                    {getSourceLabel(source)}
-                                </button>
-                            ))}
-                        </nav>
+                        <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                            <nav aria-label={t('search.sources')} className="flex gap-1 overflow-x-auto sm:shrink-0">
+                                {sources.map(source => (
+                                    <button
+                                        type="button"
+                                        key={source}
+                                        data-car-touch-target
+                                        aria-pressed={source === searchSourceTab}
+                                        onClick={() => selectSearch(source, searchKind)}
+                                        className="shrink-0 rounded-full px-3 py-2 text-sm font-medium hover:bg-current/5"
+                                        style={source === searchSourceTab
+                                            ? { backgroundColor: theme.accentColor, color: theme.backgroundColor }
+                                            : { opacity: 0.72 }}
+                                    >
+                                        {getSourceLabel(source)}
+                                    </button>
+                                ))}
+                            </nav>
+                            <nav aria-label={t('search.kinds')} className="flex min-w-0 gap-1 overflow-x-auto sm:border-l sm:border-current/15 sm:pl-3">
+                                {kinds.map(kind => (
+                                    <button
+                                        type="button"
+                                        key={kind}
+                                        data-car-touch-target
+                                        data-search-kind={kind}
+                                        aria-pressed={kind === searchKind}
+                                        onClick={() => selectSearch(searchSourceTab, kind)}
+                                        className={`shrink-0 border-b-2 px-3 py-2 text-sm font-medium ${kind === searchKind
+                                            ? 'border-current' : 'border-transparent opacity-65 hover:opacity-100'}`}
+                                    >
+                                        {getKindLabel(kind)}
+                                    </button>
+                                ))}
+                            </nav>
+                        </div>
                     </header>
 
                     <div className={`mx-auto min-h-0 w-full max-w-5xl flex-1 ${isCar ? 'mt-1' : 'mt-3'}`}>
@@ -212,22 +240,22 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                             <div className="flex h-full items-center justify-center">
                                 <Loader2 className="h-9 w-9 animate-spin opacity-45" />
                             </div>
-                        ) : searchError && results.length === 0 ? (
+                        ) : searchError && resultCount === 0 ? (
                             <div className="flex h-full flex-col items-center justify-center gap-3 text-center opacity-65">
                                 <AlertCircle size={32} />
                                 <p>{t('search.error')}</p>
                                 <button
                                     type="button"
                                     data-car-touch-target
-                                    onClick={() => onSubmitSearch()}
+                                    onClick={() => onSubmitSearch(searchSourceTab, searchKind)}
                                     className="rounded-full border border-current/15 px-4 py-2 text-sm"
                                 >
                                     {t('search.retry')}
                                 </button>
                             </div>
-                        ) : results.length === 0 ? (
+                        ) : resultCount === 0 ? (
                             <div className="flex h-full items-center justify-center text-sm opacity-50">
-                                {t(searchResults === null || !searchQuery.trim() ? 'search.placeholder' : 'home.noResults')}
+                                {searchResults === null || !searchQuery.trim() ? placeholder : t('home.noResults')}
                             </div>
                         ) : (
                             <div className="flex h-full flex-col">
@@ -235,6 +263,8 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                                     <SearchResultsList
                                         key={searchKey}
                                         tracks={results}
+                                        collections={collectionResults}
+                                        onOpenCollection={onOpenCollection}
                                         initialScrollTop={useSearchNavigationStore.getState().scrollTop}
                                         isDaylight={isDaylight}
                                         onScrollTopChange={saveScroll}

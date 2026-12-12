@@ -9,8 +9,9 @@ import { formatByteSize } from '../../../../utils/formatByteSize';
 import { Button, CopyValue, FoldedGroup, Group, Row, Select, Toggle, Value, useSettingsKitTheme, type SettingsOptionDef } from '../kit';
 import { useSettingsPage, type CacheCategory } from './settingsPageContext';
 import ConfigTransferRows from './storage/ConfigTransferRows';
+import CarSettingsTransferRows from './storage/CarSettingsTransferRows';
 import FolderWatchGroup from './storage/FolderWatchGroup';
-import { BACKUP, CACHE_ROWS, CACHES, MEDIA, O } from './storage/options';
+import { BACKUP, CACHE_ROWS, CACHES, CAR_BACKUP, MEDIA, O } from './storage/options';
 
 // src/components/modal/settings/pages/StoragePage.tsx
 // The 存储与备份 page: what Folia keeps on disk and how to carry its look to another Folia. The
@@ -144,6 +145,12 @@ const StoragePage: React.FC = () => {
             </Group>
 
             <FolderWatchGroup />
+
+            {android && (
+                <Group def={CAR_BACKUP} foot={t('options.carBackupScope')}>
+                    <CarSettingsTransferRows />
+                </Group>
+            )}
 
             <FoldedGroup def={BACKUP}>
                 <ConfigTransferRows />
