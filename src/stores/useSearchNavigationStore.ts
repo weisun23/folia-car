@@ -53,7 +53,7 @@ interface SearchNavigationState {
     searchCache: Record<string, SearchCacheEntry>;
     setHomeViewTab: (tab: HomeViewTab) => void;
     setSearchQuery: (query: string) => void;
-    setSearchScrollTop: (scrollTop: number) => void;
+    setSearchScrollTop: (scrollTop: number, cacheKey?: string) => void;
     restoreSearch: (payload: { query: string; sourceTab: SearchSource; returnView?: SearchReturnView; }) => void;
     hideSearchOverlay: () => void;
     resetRuntime: (onlineProviderId?: OnlineProviderId) => void;
@@ -62,7 +62,8 @@ interface SearchNavigationState {
     loadMoreSearchResults: (payload: { deps: SearchExecutorDeps; }) => Promise<void>;
 }
 
-const getSearchCacheKey = (query: string, sourceTab: SearchSource) => (
+/** 列表与滚动位置共用同一个搜索标识，切词、切源时不会串到上一组结果。 */
+export const getSearchCacheKey = (query: string, sourceTab: SearchSource) => (
     `${sourceTab}:${query.trim().toLowerCase()}`
 );
 
@@ -95,12 +96,9 @@ const mapLocalSongToUnifiedSong = (
         preferOnlineMetadata: false,
     }), catalog);
 
-const searchLocalSongs = (
-    deps: SearchExecutorDeps,
-    query: string,
-): SearchExecutionResult => {
+const searchLocalSongs = (deps: SearchExecutorDeps, query: string, limit: number, offset: number): SearchExecutionResult => {
     const lowerQuery = query.toLowerCase();
-    const results = deps.localSongs
+    const matches = deps.localSongs
         .filter(song => {
             const title = song.title.toLowerCase();
             const artist = [
@@ -110,23 +108,24 @@ const searchLocalSongs = (
             const album = [song.importedMetadata.albumName, song.onlineMetadata?.album?.name]
                 .filter(Boolean).join(' ').toLowerCase();
             return title.includes(lowerQuery) || artist.includes(lowerQuery) || album.includes(lowerQuery);
-        })
-        .map(song => mapLocalSongToUnifiedSong(song, deps.localLibraryCatalog));
+        });
 
+    // 先切页再做实体和展示信息映射，避免首屏为整座曲库生成结果对象。
+    const nextOffset = Math.min(offset + limit, matches.length);
     return {
-        results,
-        hasMore: false,
-        nextOffset: results.length,
+        results: matches.slice(offset, nextOffset).map(song => mapLocalSongToUnifiedSong(song, deps.localLibraryCatalog)),
+        hasMore: nextOffset < matches.length,
+        nextOffset,
     };
 };
 
-const searchNavidromeSongs = async (query: string): Promise<SearchExecutionResult> => {
+const searchNavidromeSongs = async (query: string, limit: number, offset: number): Promise<SearchExecutionResult> => {
     const config = getNavidromeConfig();
     if (!config) {
-        return { results: [], hasMore: false, nextOffset: 0 };
+        return { results: [], hasMore: false, nextOffset: offset };
     }
 
-    const response = await navidromeApi.search(config, query, 0, 0, DEFAULT_SEARCH_LIMIT);
+    const response = await navidromeApi.search(config, query, 0, 0, limit, offset);
     const results = (response.song || []).map(song => {
         const navidromeSong = navidromeApi.toNavidromeSong(config, song);
         return navidromeSong as UnifiedSong;
@@ -134,8 +133,9 @@ const searchNavidromeSongs = async (query: string): Promise<SearchExecutionResul
 
     return {
         results,
-        hasMore: false,
-        nextOffset: results.length,
+        // search3 不给出匹配总数，只有满页才继续请求。
+        hasMore: results.length >= limit,
+        nextOffset: offset + results.length,
     };
 };
 
@@ -146,7 +146,12 @@ const searchOnlineProviderSongs = async (
     offset: number,
 ): Promise<SearchExecutionResult> => {
     const page = await omni.searchProviderSongs(providerId, query, { limit, offset });
-    return { results: page.items, hasMore: page.hasMore, nextOffset: page.nextOffset };
+    // 平台有时仍报告有下一页却返回空页或停在原游标，自动加载必须在这里收口。
+    const advanced = page.items.length > 0 && page.nextOffset > offset;
+    if (page.hasMore && !advanced) {
+        console.warn('[Search] 结束未推进的分页', { providerId, offset, nextOffset: page.nextOffset, count: page.items.length });
+    }
+    return { results: page.items, hasMore: page.hasMore && advanced, nextOffset: advanced ? page.nextOffset : offset };
 };
 
 const executeSearch = async (
@@ -157,11 +162,11 @@ const executeSearch = async (
     deps: SearchExecutorDeps
 ): Promise<SearchExecutionResult> => {
     if (sourceTab === 'local') {
-        return searchLocalSongs(deps, query);
+        return searchLocalSongs(deps, query, limit, offset);
     }
 
     if (sourceTab === 'navidrome') {
-        return searchNavidromeSongs(query);
+        return searchNavidromeSongs(query, limit, offset);
     }
 
     return searchOnlineProviderSongs(sourceTab, query, limit, offset);
@@ -199,33 +204,50 @@ export const useSearchNavigationStore = create<SearchNavigationState>((set, get)
         }
         set({ homeViewTab: tab });
     },
-    setSearchQuery: (query) => set({ searchQuery: query }),
-    setSearchScrollTop: (scrollTop) => set(state => {
-        const cacheKey = getSearchCacheKey(state.searchQuery, state.searchSourceTab);
-        const cached = state.searchCache[cacheKey];
+    setSearchQuery: (query) => set(state => {
+        if (query === state.searchQuery) return state;
+        if (query.trim() === state.searchQuery.trim() || (!state.searchResults && !state.isSearching)) {
+            return { searchQuery: query };
+        }
+        // 输入框和结果共用搜索词。编辑后让旧请求失效，防止新词从上一首歌的游标开始续页。
         return {
-            scrollTop,
-            searchCache: cached
-                ? {
-                    ...state.searchCache,
-                    [cacheKey]: { ...cached, scrollTop },
-                }
-                : state.searchCache,
+            searchQuery: query,
+            requestId: state.requestId + 1,
+            isSearching: false,
+            isLoadingMore: false,
+            searchResults: null,
+            searchError: null,
+            hasMore: false,
+            offset: 0,
+            scrollTop: 0,
+        };
+    }),
+    setSearchScrollTop: (scrollTop, listKey) => set(state => {
+        // 卸载时可能已经换词或切源，最后一次防抖写入只属于原列表。
+        const currentKey = getSearchCacheKey(state.searchQuery, state.searchSourceTab);
+        const cacheKey = listKey ?? currentKey;
+        const cached = state.searchCache[cacheKey];
+        if (!cached || cached.scrollTop === scrollTop) return state;
+        return {
+            scrollTop: currentKey === cacheKey && state.searchResults === cached.results ? scrollTop : state.scrollTop,
+            searchCache: { ...state.searchCache, [cacheKey]: { ...cached, scrollTop } },
         };
     }),
     restoreSearch: ({ query, sourceTab, returnView = 'home' }) => set(state => {
         const cached = state.searchCache[getSearchCacheKey(query, sourceTab)];
+        // 提交后导航也会立即恢复当前搜索。失败时保留重试状态，不能把上次的成功缓存盖回来。
+        const sameSearch = state.searchResults !== null && state.searchQuery === query && state.searchSourceTab === sourceTab;
         return {
             // 历史恢复／重新打开也是新的界面意图，旧请求不能在之后抢回导航。
             requestId: state.requestId + 1,
             searchQuery: query,
             searchSourceTab: sourceTab,
             searchReturnView: returnView,
-            searchResults: cached?.results ?? null,
-            offset: cached?.offset ?? 0,
-            hasMore: cached?.hasMore ?? false,
-            scrollTop: cached?.scrollTop ?? 0,
-            searchError: null,
+            searchResults: sameSearch ? state.searchResults : cached?.results ?? null,
+            offset: sameSearch ? state.offset : cached?.offset ?? 0,
+            hasMore: sameSearch ? state.hasMore : cached?.hasMore ?? false,
+            scrollTop: sameSearch ? state.scrollTop : cached?.scrollTop ?? 0,
+            searchError: sameSearch ? state.searchError : null,
             isSearching: false,
             isLoadingMore: false,
             isSearchOpen: true,
@@ -258,7 +280,14 @@ export const useSearchNavigationStore = create<SearchNavigationState>((set, get)
     followOnlineProvider: (providerId) => set(state => (
         state.searchSourceTab === 'local' || state.searchSourceTab === 'navidrome' || state.searchSourceTab === providerId
             ? state
-            : { searchSourceTab: providerId }
+            : {
+                searchSourceTab: providerId,
+                requestId: state.requestId + 1,
+                isSearching: false,
+                isLoadingMore: false,
+                hasMore: false,
+                searchError: null,
+            }
     )),
     submitSearch: async ({ query, sourceTab, deps, returnView = 'home' }) => {
         const trimmedQuery = (query ?? get().searchQuery).trim();
@@ -287,6 +316,7 @@ export const useSearchNavigationStore = create<SearchNavigationState>((set, get)
             if (get().requestId !== requestId) {
                 return false;
             }
+            console.info('[Search] 首批结果已加载', { sourceTab, count: result.results.length, hasMore: result.hasMore });
             set(state => ({
                 searchResults: result.results,
                 hasMore: result.hasMore,
@@ -323,6 +353,7 @@ export const useSearchNavigationStore = create<SearchNavigationState>((set, get)
             searchQuery,
             searchSourceTab,
             searchResults,
+            isSearchOpen,
             hasMore,
             isSearching,
             isLoadingMore,
@@ -331,8 +362,7 @@ export const useSearchNavigationStore = create<SearchNavigationState>((set, get)
         } = get();
 
         if (
-            searchSourceTab === 'local'
-            || searchSourceTab === 'navidrome'
+            !isSearchOpen
             || !hasMore
             || isSearching
             || isLoadingMore
@@ -345,10 +375,11 @@ export const useSearchNavigationStore = create<SearchNavigationState>((set, get)
         set({ isLoadingMore: true, searchError: null });
 
         try {
-            const result = await executeSearch(searchQuery, searchSourceTab, offset, limit, deps);
+            const result = await executeSearch(searchQuery.trim(), searchSourceTab, offset, limit, deps);
             if (get().requestId !== requestId) {
                 return;
             }
+            console.info('[Search] 续页已加载', { searchSourceTab, offset, count: result.results.length, hasMore: result.hasMore });
             set(state => {
                 const results = [...(searchResults || []), ...result.results];
                 return {

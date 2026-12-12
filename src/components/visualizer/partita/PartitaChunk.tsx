@@ -26,8 +26,10 @@ export const PartitaChunk: React.FC<{
     renderProfile: GlowWordRenderProfile;
     isChorus?: boolean;
     showGuideLines: boolean;
+    /** 车机上的多词歌词需要同时给相邻词和相邻行留出空间。 */
+    fitWords?: boolean;
     fontSize: string;
-}> = ({ chunkWords, displayWords, config, guideIndex, currentTime, theme, layoutVariants, bodyVariants, baseColor, renderProfile, isChorus, showGuideLines, fontSize }) => {
+}> = ({ chunkWords, displayWords, config, guideIndex, currentTime, theme, layoutVariants, bodyVariants, baseColor, renderProfile, isChorus, showGuideLines, fitWords, fontSize }) => {
     const chunkStartTime = chunkWords[0].startTime;
     const chunkEndTime = getGlowWordActiveEndTime(chunkWords[chunkWords.length - 1], renderProfile);
     const getStatus = (latest: number): 'waiting' | 'active' | 'passed' => {
@@ -48,6 +50,14 @@ export const PartitaChunk: React.FC<{
 
     const activeColor = getActiveColor(displayWords.map(w => w.text).join(' '), theme);
     const guidePosition = guideIndex % 2 === 0 ? 'left' : 'right';
+    // GlowWord 高亮时再乘 1.4，transform 不参与排版。将峰值收进原词框，保留已唱与高亮的尺寸对比。
+    const wordScale = fitWords ? Math.min(1, config.scale) / 1.4 : config.scale;
+    const intensity = theme.animationIntensity;
+    const isCalm = intensity === 'calm';
+    const isChaotic = intensity === 'chaotic';
+    // 两个相邻字可能同时向中间偏移，0.8rem 的间距还需要容纳旋转后的边角。
+    const baseSpread = isCalm ? 0 : fitWords ? 4 : isChaotic ? 15 : 6;
+    const baseRotate = isCalm ? 0 : fitWords ? 2 : isChaotic ? 8 : 3;
 
     return (
         <motion.div
@@ -176,18 +186,12 @@ export const PartitaChunk: React.FC<{
                     return x - Math.floor(x);
                 };
 
-                const intensity = theme.animationIntensity;
-                const isCalm = intensity === 'calm';
-                const isChaotic = intensity === 'chaotic';
-                const baseSpread = isChaotic ? 15 : isCalm ? 0 : 6;
-                const baseRotate = isChaotic ? 8 : isCalm ? 0 : 3;
-
                 const wordConfig: WordLayoutConfig = {
                     id: `${config.id}-w${idx}`,
                     x: (random(1) - 0.5) * baseSpread * 2,
                     y: (random(2) - 0.5) * baseSpread * 2,
                     rotate: (random(3) - 0.5) * baseRotate * 2,
-                    scale: config.scale,
+                    scale: wordScale,
                     marginBottom: '0',
                     alignSelf: 'auto',
                     passedRotate: (random(8) - 0.5) * 20,

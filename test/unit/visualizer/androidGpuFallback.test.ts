@@ -26,7 +26,7 @@ afterEach(() => { act(() => root?.unmount()); root = undefined; document.body.re
 const render = (element: React.ReactNode) => { const host = document.body.appendChild(document.createElement('div')); root = createRoot(host); act(() => root!.render(element)); return host; };
 
 describe('Android GPU能力判断', () => {
-    it.each(['diorama', 'hanabi', 'lumiere', 'machi', 'nebbia', 'sonnet', 'tempera'] as const)('无WebGL2时不创建%s，明确显示轻量回退状态', async mode => {
+    it.each(['diorama', 'hanabi', 'lumiere', 'machi', 'metaphor', 'nebbia', 'sonnet', 'tempera'] as const)('无WebGL2时不创建%s，明确显示轻量回退状态', async mode => {
         vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
         const { default: Renderer } = await import('../../../src/components/visualizer/VisualizerRenderer');
         const host = render(React.createElement(Renderer, { ...props, mode }));
@@ -78,8 +78,9 @@ describe('Android GPU能力判断', () => {
             expect(gl.bindTexture).toHaveBeenLastCalledWith(gl.TEXTURE_2D, null);
             expect(gl.bindFramebuffer).toHaveBeenLastCalledWith(gl.FRAMEBUFFER, null);
         }
-        // 雾笺有自己的降级路径，不要求町景HDR能力，也复用已确定的WebGL2结果。
+        // 雾笺和隐喻有自己的降级路径，不要求町景HDR能力，也复用已确定的WebGL2结果。
         expect(isAndroidVisualizerUnavailable('nebbia')).toBe(false);
+        expect(isAndroidVisualizerUnavailable('metaphor')).toBe(false);
         expect(context).toHaveBeenCalledTimes(probeCount);
     });
 

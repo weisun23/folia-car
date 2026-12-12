@@ -84,8 +84,8 @@ export function usePlaybackInteractionBridge({
 
     const toggleLoop = useCallback((event?: React.MouseEvent) => {
         event?.stopPropagation();
-        handleToggleLoopMode();
-    }, [handleToggleLoopMode]);
+        handleToggleLoopMode(isFmMode);
+    }, [handleToggleLoopMode, isFmMode]);
 
     const handleChangeReplayGainMode = useCallback((mode: ReplayGainMode) => {
         setReplayGainMode(mode);

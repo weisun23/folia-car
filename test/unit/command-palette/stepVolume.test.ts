@@ -52,11 +52,20 @@ describe('stepVolume', () => {
         expect(useAudioSettingsStore.getState().volume).toBe(0.15);
     });
 
-    it('unmutes when turned up, and leaves mute alone when turned down', () => {
-        useAudioSettingsStore.setState({ isMuted: true });
-        stepVolume(-0.05);
-        expect(useAudioSettingsStore.getState().isMuted).toBe(true);
-        stepVolume(0.05);
-        expect(useAudioSettingsStore.getState().isMuted).toBe(false);
+    it.each([
+        [0.5, 0.05, 0.55, false],
+        [0.5, -0.05, 0.45, false],
+        [0.05, -0.05, 0, true],
+    ] as const)('静音时从 %s 调整 %s，订阅方只收到最终音量 %s 和静音状态 %s', (start, delta, volume, isMuted) => {
+        useAudioSettingsStore.setState({ volume: start, isMuted: true });
+        const changed = vi.fn();
+        const unsubscribe = useAudioSettingsStore.subscribe(changed);
+        try {
+            stepVolume(delta);
+        } finally {
+            unsubscribe();
+        }
+        expect(changed).toHaveBeenCalledTimes(1);
+        expect(useAudioSettingsStore.getState()).toMatchObject({ volume, isMuted });
     });
 });

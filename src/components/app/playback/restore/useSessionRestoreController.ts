@@ -10,11 +10,11 @@ import type { ThemeCacheSongKey } from '../../../../services/themeCache';
 import { useOnlineProviderAccountStore } from '../../../../stores/useOnlineProviderAccountStore';
 import { restorePlaybackSourceForSong, type RestorePlaybackSourceOutcome } from './restorePlaybackSource';
 import { getPlaybackSongKey, isStagePlaybackSong, normalizePlaybackSongSource } from '../../../../utils/appPlaybackGuards';
-import type { LyricData, SongResult, StatusMessage } from '../../../../types';
+import { PlayerState, type LyricData, type SongResult, type StatusMessage } from '../../../../types';
 import type { AudioQualityPreference, MediaId } from '../../../../types/onlineMusic';
 import { setStatusMessage as setStatusMsg } from '../../../../stores/useStatusMessageStore';
 import { setPlayQueue, usePlaybackStore } from '../../../../stores/usePlaybackStore';
-import { askedSongKeyRef, makeSongCurrent, startRestore } from '../currentSong';
+import { askedSongKeyRef, makeSongCurrent, playsStartedSoFar, startRestore } from '../currentSong';
 import { useAudioSettingsStore } from '../../../../stores/useAudioSettingsStore';
 import { isRestoredSongPlayable } from '../playableSong';
 
@@ -63,6 +63,8 @@ export function useSessionRestoreController({
     const hasLoadedLocalLibraryRef = useRef(false);
     // 在首次渲染时记录队列版本，避免恢复开始前的新队列被旧会话覆盖。
     const queueWritesAtMountRef = useRef(wholeQueueWritesSoFar());
+    // 慢网下点播先开始取源，歌曲标识稍后才会变化。缓存和取源两段恢复共用挂载时的点播序号。
+    const playsAtMountRef = useRef(playsStartedSoFar());
 
     useEffect(() => {
         if (hasLoadedLocalLibraryRef.current) {
@@ -92,9 +94,19 @@ export function useSessionRestoreController({
             // itself is restored all the same.
             const writesAtStart = queueWritesAtMountRef.current;
             const rewritten = () => wholeQueueWritesSoFar() !== writesAtStart;
+            // A song asked for while the remembered one was being read stands: the restore gives up.
+            // 切换平台会清空播放器，选曲标识可能始终为空。读取期间也要用播放代次识别已失效的会话。
+            const stillReading = startRestore();
+            const noNewPlay = () => playsStartedSoFar() === playsAtMountRef.current;
+            const overtaken = (stage: string) => {
+                if (noNewPlay() && stillReading() && askedSongKeyRef.current === null) return false;
+                console.info('[Session] 播放选择已变化，取消旧会话恢复', { stage });
+                return true;
+            };
             try {
                 let lastSong = await getFromCache<SongResult>('last_song');
                 let lastQueue = await getFromCache<SongResult[]>('last_queue');
+                if (overtaken('cache')) return;
 
                 if (lastSong) lastSong = normalizePlaybackSongSource(lastSong);
                 if (lastQueue) lastQueue = lastQueue.map(normalizePlaybackSongSource);
@@ -123,6 +135,7 @@ export function useSessionRestoreController({
                         getLocalSongs(),
                         getLocalLibraryCatalogSnapshot(),
                     ]);
+                    if (overtaken('library')) return;
                     const songsById = new Map(localSongs.map(song => [song.id, song]));
                     const rebuild = (cached: SongResult): SongResult | null => {
                         const songId = (cached as any).localRef?.songId || (cached as any).localData?.id;
@@ -139,10 +152,8 @@ export function useSessionRestoreController({
                         lastQueue.unshift(lastSong);
                     }
                     await persistLastPlaybackCache(lastSong, rewritten() ? usePlaybackStore.getState().playQueue : lastQueue);
+                    if (overtaken('save')) return;
                 }
-
-                // A song asked for while the remembered one was being read stands: the restore gives up.
-                if (askedSongKeyRef.current !== null) return;
 
                 console.log('[Session] Restoring last song:', lastSong.name);
                 if (lastSong.sourceRef?.kind === 'online' && lastSong.sourceRef.providerId) {
@@ -153,7 +164,8 @@ export function useSessionRestoreController({
                     }
                 }
                 makeSongCurrent(lastSong);
-                const stillWanted = startRestore();
+                const stillRestoring = startRestore();
+                const stillWanted = () => noNewPlay() && stillRestoring();
                 const rememberedQueue = lastQueue && lastQueue.length > 0 ? lastQueue : [lastSong];
                 if (rewritten()) {
                     // Saved again now that a song is current: the replacement's own save found none, so it kept nothing.
@@ -169,7 +181,9 @@ export function useSessionRestoreController({
                     // Arm before the source lands. The bridge's autoplay effect fires on the commit
                     // that gives the deck its src, and it spends this flag there; setting it after
                     // would miss that run and leave the deck buffered in silence.
-                    shouldAutoPlayRef.current = true;
+                    // 新会话从 IDLE 开始，此处的 PAUSED 来自本次启动后的暂停，不能被上次会话覆盖。
+                    shouldAutoPlayRef.current = usePlaybackStore.getState().playerState !== PlayerState.PAUSED;
+                    console.info('[Session] 启动恢复已确认播放意图', { autoplay: shouldAutoPlayRef.current });
                 }
 
                 let outcome: RestorePlaybackSourceOutcome = 'failed';

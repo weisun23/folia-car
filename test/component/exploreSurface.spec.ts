@@ -35,6 +35,43 @@ const watchEntries = (root: { evaluate: (run: (element: HTMLElement) => void) =>
 });
 const entriesSeen = (page: { evaluate: <T>(run: () => T) => Promise<T> }) => page.evaluate(() => (window as unknown as { exploreEntriesSeen: string[] }).exploreEntriesSeen.splice(0));
 
+test('车机探索只显示当前栏，返回保留栏目，新增最近播放不会抢走选择', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 648 });
+    await page.goto('?probe=exploreSurface&sample=page&android=1');
+    await page.evaluate(async () => {
+        document.documentElement.dataset.foliaCar = 'true';
+        const css = '/src/android/car.css';
+        await import(/* @vite-ignore */ css);
+    });
+    const choices = page.locator('[data-car-explore-section]');
+    const cards = page.locator('[data-car-cover-card] button');
+    await expect(choices).toHaveCount(8);
+    await expect(cards).toHaveCount(6);
+    await cards.first().click();
+    await expect(page.locator('[data-probe-played]')).toHaveAttribute('data-probe-played', 'song-1 of 6');
+    await page.locator('[data-explore-more]').click();
+    await expect(page.locator('[data-car-explore-count]')).toHaveText('12');
+    const grid = page.locator('[data-car-cover-grid] [role=list]');
+    await grid.evaluate(element => { element.scrollTop = 155; });
+    await expect.poll(() => grid.evaluate(element => element.scrollTop)).toBe(155);
+    await choices.nth(1).click();
+    await choices.first().click();
+    await expect.poll(() => grid.evaluate(element => element.scrollTop)).toBe(155);
+    await choices.nth(2).click();
+    await cards.first().click();
+    await expect(page.locator('[data-probe-opened]')).toHaveAttribute('data-probe-opened', 'playlist:playlist-1');
+    await page.locator('[data-probe-toggle=surface]').click();
+    await page.locator('[data-probe-toggle=surface]').click();
+    await expect(choices.nth(2)).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('[data-probe-hear]').click();
+    await expect(page.locator('[data-car-explore-section][aria-pressed=true]')).toHaveText('为你打造的合辑');
+    await page.locator('[data-explore-more-sections]').click();
+    await expect(page.locator('[data-explore-more-sections]')).toHaveText('Retry');
+    await page.locator('[data-explore-more-sections]').click();
+    await page.getByRole('button', { name: 'A shelf from the next page' }).click();
+    await expect(cards).toHaveCount(5);
+});
+
 test('explore tab lists the provider sections, plays a song with its section as the queue and opens a card', async ({ mount }) => {
     const component = await mount('exploreSurface');
     const shelves = component.locator('[data-explore-shelf]');

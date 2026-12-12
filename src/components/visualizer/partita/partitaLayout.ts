@@ -163,8 +163,10 @@ const buildSequentialColumns = (line: Line, theme: Theme, windowHeight: number, 
         const displayWords = buildDisplayWordsFromLayoutUnits(chunkUnits);
         if (chunkWords.length === 0) return;
 
-        const mergedTextForConfig = chunkWords.map(w => w.text.trim()).join('');
-        const graphemeCount = splitGraphemes(mergedTextForConfig.replace(/\s+/g, '')).length;
+        // 只有激烈动效的缩放比例取决于分块字素数，其他档位省去逐块分割。
+        const graphemeCount = isChaotic
+            ? splitGraphemes(chunkWords.map(w => w.text.trim()).join('').replace(/\s+/g, '')).length
+            : 0;
         const rowBias = rowIndex - (actualRowCount - 1) / 2;
 
         const isStaggeredLeft = rowIndex % 2 === 0;

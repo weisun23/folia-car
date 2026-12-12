@@ -290,20 +290,23 @@ const VisualizerMonet: React.FC<VisualizerMonetProps> = (props) => {
                                         accented caps at the top. Grow the padding box on both sides to hold them.
                                         The top is pulled back in full; the bottom only most of the way, so the
                                         ~0.13em left over keeps a descender from crowding the album line below. */}
-                                    <div
-                                        className="line-clamp-2 font-semibold leading-[1.06]"
-                                        style={{
-                                            color: theme.primaryColor,
-                                            fontSize: clampSize(1.45, 3.3, Number(titleMaxRem), 1, viewportWidth),
-                                            letterSpacing: 0,
-                                            overflowWrap: 'anywhere',
-                                            paddingBlock: '0.25em',
-                                            marginTop: '-0.25em',
-                                            marginBottom: '-0.12em',
-                                            textShadow: `0 14px 36px ${colorWithAlpha(theme.backgroundColor, 0.28)}`,
-                                        }}
-                                    >
-                                        {songTitle || 'Monet'}
+                                    {/* 阴影画在两行裁切框外，避免边缘被切成直角。滤镜标准差为原文字阴影模糊半径的一半。 */}
+                                    <div style={{ filter: `drop-shadow(0 14px 18px ${colorWithAlpha(theme.backgroundColor, 0.28)})` }}>
+                                        <div
+                                            className="line-clamp-2 font-semibold leading-[1.06]"
+                                            style={{
+                                                color: theme.primaryColor,
+                                                fontSize: clampSize(1.45, 3.3, Number(titleMaxRem), 1, viewportWidth),
+                                                letterSpacing: 0,
+                                                overflowWrap: 'anywhere',
+                                                paddingTop: '0.25em',
+                                                paddingBottom: '0.25em',
+                                                marginTop: '-0.25em',
+                                                marginBottom: '-0.12em',
+                                            }}
+                                        >
+                                            {songTitle || 'Monet'}
+                                        </div>
                                     </div>
                                     <div
                                         className="truncate text-sm uppercase"

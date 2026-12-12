@@ -18,6 +18,7 @@ import {
 } from './partitaLayout';
 import { PartitaChunk } from './PartitaChunk';
 import { clampSize } from '../subtitleFontSizes';
+import { isAndroidCar } from '../../../android/nativeBridge';
 
 // This one is still word-driven, but unlike Classic it needs to pre-build a column/chunk structure first.
 // The flow is basically: ask runtime for the active line, optionally preheat the upcoming line,
@@ -59,7 +60,7 @@ const VisualizerPartita: React.FC<VisualizerPartitaProps> = (props) => {
     const [viewport, setViewport] = useState(() => ({ width: typeof window === 'undefined' ? 1200 : window.innerWidth, height: typeof window === 'undefined' ? 800 : window.innerHeight }));
     const windowHeight = viewport.height;
     const resolvedPartitaTuning = useMemo(() => resolvePartitaTuning(partitaTuning), [partitaTuning]);
-    const layoutCacheRef = useRef<Map<string, PartitaSequentialLayout>>(new Map());
+    const layoutCache = useMemo(() => new Map<string, PartitaSequentialLayout>(), []);
 
     useEffect(() => {
         // 同一尺寸的重复 resize 不触发 React 更新；字号与分栏各使用对应维度。
@@ -87,13 +88,13 @@ const VisualizerPartita: React.FC<VisualizerPartitaProps> = (props) => {
             return EMPTY_PARTITA_LAYOUT;
         }
 
-        return getOrBuildPartitaLayout(layoutCacheRef.current, activeLine, theme, windowHeight, resolvedPartitaTuning);
-    }, [activeLine, theme, windowHeight, resolvedPartitaTuning]);
+        return getOrBuildPartitaLayout(layoutCache, activeLine, theme, windowHeight, resolvedPartitaTuning);
+    }, [layoutCache, activeLine, theme, windowHeight, resolvedPartitaTuning]);
 
     const nextLineRef = useRef<Line | null>(upcomingLine);
     useEffect(() => {
         nextLineRef.current = upcomingLine;
-    }, [upcomingLine]);
+    }, [layoutCache, upcomingLine, theme, windowHeight, resolvedPartitaTuning]);
 
     useMotionValueEvent(currentTime, 'change', (latest: number) => {
         const nextLine = nextLineRef.current;
@@ -105,10 +106,13 @@ const VisualizerPartita: React.FC<VisualizerPartitaProps> = (props) => {
             return;
         }
 
-        getOrBuildPartitaLayout(layoutCacheRef.current, nextLine, theme, windowHeight, resolvedPartitaTuning);
+        // 同一组输入只预热一次，避免每次时钟更新都序列化词和音节时标。输入变化后由上面的 effect 重新排队。
+        getOrBuildPartitaLayout(layoutCache, nextLine, theme, windowHeight, resolvedPartitaTuning);
+        nextLineRef.current = null;
     });
 
     const densityScale = sequentialLayout.totalGraphemes > 40 ? 0.8 : 1;
+    const fitWords = isAndroidCar() && (activeLine?.words.length ?? 0) > 1;
     const mainFontSize = clampSize(2.5, 5.5, 4.5, densityScale * lyricsFontScale, viewport.width);
     const emptyFontSize = clampSize(1.2, 2.8, 1.9, lyricsFontScale, viewport.width);
     const translationFontSize = clampSize(1.05, 2.2, 1.2, lyricsFontScale, viewport.width);
@@ -191,6 +195,7 @@ const VisualizerPartita: React.FC<VisualizerPartitaProps> = (props) => {
                                                     renderProfile={activeLineRenderProfile}
                                                     isChorus={activeLine.isChorus}
                                                     showGuideLines={resolvedPartitaTuning.showGuideLines}
+                                                    fitWords={fitWords}
                                                     fontSize={mainFontSize}
                                                 />
                                             ))}

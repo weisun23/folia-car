@@ -1,4 +1,5 @@
 import type { MonetBackgroundImage, MonetBackgroundTuning, Theme } from '../../../types';
+import { isAndroidCar } from '../../../android/nativeBridge';
 import type { MonetBackgroundPaintReply, MonetBackgroundPaintRequest } from './monetBackground.worker';
 
 // src/components/visualizer/monet/monetBackgroundPipeline.ts
@@ -7,11 +8,50 @@ import type { MonetBackgroundPaintReply, MonetBackgroundPaintRequest } from './m
 // and hands it over.
 interface PictureEntry {
     url: Promise<string | null>;
+    /** 仅保存本流程绘制成功的对象地址，不能回收调用方传入的原封面。 */
+    objectUrl?: string;
     /** Layers that still want the picture: one no one wants by its turn in the worker is not made. */
     holders: number;
 }
 
 const monetBackgroundCache = new Map<string, PictureEntry>();
+const CAR_IDLE_PICTURE_LIMIT = 4;
+
+/** 车机只保留最近闲置的几张成图。网页端静态预览复制了 DOM，原图层卸载后仍会引用图片。 */
+const rememberIdlePicture = (cacheKey: string, entry: PictureEntry) => {
+    if (!entry.objectUrl || entry.holders > 0 || !isAndroidCar()) return;
+    monetBackgroundCache.delete(cacheKey);
+    monetBackgroundCache.set(cacheKey, entry);
+    if (monetBackgroundCache.size <= CAR_IDLE_PICTURE_LIMIT) return;
+
+    let idle = 0;
+    for (const [key, picture] of [...monetBackgroundCache].reverse()) {
+        if (!picture.objectUrl || picture.holders > 0) continue;
+        if (++idle <= CAR_IDLE_PICTURE_LIMIT) continue;
+        monetBackgroundCache.delete(key);
+        URL.revokeObjectURL(picture.objectUrl);
+    }
+};
+
+/** 请求和实际显示的图层各持有一次，最后一个使用者离开后才可回收。 */
+const holdPicture = (cacheKey: string, entry: PictureEntry) => {
+    entry.holders += 1;
+    let released = false;
+    return () => {
+        if (released) return;
+        released = true;
+        entry.holders -= 1;
+        rememberIdlePicture(cacheKey, entry);
+    };
+};
+
+/** 切歌时请求会先释放，正在显示或淡出的背景由 DOM 自己持有到卸载为止。 */
+export const holdMonetBackgroundUrl = (url: string): (() => void) | undefined => {
+    if (!isAndroidCar()) return;
+    for (const [key, picture] of monetBackgroundCache) {
+        if (picture.objectUrl === url) return holdPicture(key, picture);
+    }
+};
 
 interface BuildMonetBackgroundOptions {
     coverUrl?: string | null;
@@ -34,7 +74,8 @@ const resolveSourceUrl = ({
 
 const loadImage = async (src: string): Promise<HTMLImageElement> => {
     const image = new Image();
-    if (src.startsWith('http://') || src.startsWith('https://')) {
+    // 工作线程需要读取封面像素，资源地址和重定向也要按 CORS 加载。本页生成的图片无需跨域请求。
+    if (!src.startsWith('blob:') && !src.startsWith('data:')) {
         image.crossOrigin = 'anonymous';
     }
     image.decoding = 'async';
@@ -42,7 +83,7 @@ const loadImage = async (src: string): Promise<HTMLImageElement> => {
     // Create a promise for the fallback load event
     const loadPromise = new Promise<void>((resolve, reject) => {
         image.onload = () => resolve();
-        image.onerror = () => reject(new Error(`Failed to load image: ${src}`));
+        image.onerror = () => reject(new Error('封面加载失败'));
     });
 
     image.src = src;
@@ -181,6 +222,9 @@ const ensurePainter = (): Worker => {
     const worker = new Worker(new URL('./monetBackground.worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (event: MessageEvent<MonetBackgroundPaintReply>) => {
         if (event.data.id === painting?.id) {
+            if ('error' in event.data) {
+                console.warn('[MonetBackground] 工作线程无法绘制封面', event.data.error);
+            }
             finishPainting('picture' in event.data ? event.data.picture : null);
         }
     };
@@ -250,29 +294,32 @@ export const wantMonetBackgroundUrl = (options: BuildMonetBackgroundOptions): { 
     let entry = monetBackgroundCache.get(cacheKey);
     if (!entry) {
         const made: PictureEntry = { url: Promise.resolve(null), holders: 0 };
-        const wanted = () => {
-            if (made.holders > 0) {
-                return true;
-            }
+        // 取消和失败都只移除本次请求，让下一层能重试，避免误删同键的新图片。
+        const forget = () => {
             if (monetBackgroundCache.get(cacheKey) === made) {
                 monetBackgroundCache.delete(cacheKey);
             }
+        };
+        const wanted = () => {
+            if (made.holders > 0) return true;
+            forget();
             return false;
         };
-        made.url = buildMonetBackgroundUrl(options, wanted).then(url => url ?? null, () => null);
+        made.url = buildMonetBackgroundUrl(options, wanted).then(url => {
+            if (url === null) forget();
+            if (url) {
+                // 交给工作线程之后仍可能切歌，此时结果到达前请求就已释放。
+                made.objectUrl = url;
+                rememberIdlePicture(cacheKey, made);
+            }
+            return url ?? null;
+        }, (error: unknown) => {
+            forget();
+            console.warn('[MonetBackground] 无法生成封面背景', error);
+            return null;
+        });
         monetBackgroundCache.set(cacheKey, made);
         entry = made;
     }
-    const held = entry;
-    held.holders += 1;
-    let released = false;
-    return {
-        url: held.url,
-        release: () => {
-            if (!released) {
-                released = true;
-                held.holders -= 1;
-            }
-        },
-    };
+    return { url: entry.url, release: holdPicture(cacheKey, entry) };
 };

@@ -298,6 +298,11 @@ export function usePlaybackAudioBridge({
                             // play() was ever called, so nothing would press play again and the
                             // app sits silent. Put the intent back for the next run.
                             if (error.name === 'AbortError') {
+                                // 媒体键暂停也会中断原生 play。迟到的取消不能让下一次调音量重新起播。
+                                if (usePlaybackStore.getState().playerState === PlayerState.PAUSED) {
+                                    console.info('[Playback] 已暂停，取消自动起播重试', { reason: error.name });
+                                    return;
+                                }
                                 shouldAutoPlayRef.current = true;
                                 return;
                             }

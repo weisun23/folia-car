@@ -43,6 +43,11 @@ export const prevQueueIndex = (queueLength: number, currentIndex: number, loopMo
     return loopMode === 'all' ? queueLength - 1 : -1;
 };
 
+/** 私人 FM 没有可循环的列表，显示和自动播放仍保留单曲循环。进入或退出 FM 不改写用户偏好。 */
+export const shownLoopMode = (loopMode: StageLoopMode, isFmMode: boolean): StageLoopMode => (
+    isFmMode && loopMode === 'all' ? 'off' : loopMode
+);
+
 /**
  * 切歌时下标规则按哪种循环模式算。私人 FM 的队列不绕回队首也不跳到队尾（到头是去拉新曲目），
  * 所以 FM 里一律按不循环算；切歌的两个 handler、「跳过不能播的歌」和 resolvePlaybackNeighbors 都先过这里。

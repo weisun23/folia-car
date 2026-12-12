@@ -110,6 +110,7 @@ import { resolveCommandPaletteSearchSource, resolveSearchSource, useSearchNaviga
 import { useOnlineProviderAccountStore } from './stores/useOnlineProviderAccountStore';
 import { useShallow } from 'zustand/react/shallow';
 import { clampMediaVolume, toSafeRemoteUrl } from './utils/appPlaybackHelpers';
+import { shownLoopMode } from './utils/playbackNeighbors';
 import { hasLoopedToStart } from './services/playedTrackCache';
 import { getOnlineProviderIdForSong, isLocalPlaybackSong, isNavidromePlaybackSong, isStagePlaybackSong } from './utils/appPlaybackGuards';
 import { writeLyricOffset } from './utils/lyrics/lyricOffsetMemory';
@@ -461,7 +462,7 @@ export default function App() {
     // control below keeps editing the per-song value alone.
     const effectiveLyricTimelineOffsetMs = lyricTimelineOffsetMs + globalLyricTimelineOffsetMs;
 
-    const effectiveLoopMode: StageLoopMode = loopMode;
+    const effectiveLoopMode: StageLoopMode = shownLoopMode(loopMode, isFmMode);
 
     const getTargetPlaybackVolume = useCallback(() => (isMuted ? 0 : volume), [isMuted, volume]);
 
@@ -862,40 +863,31 @@ export default function App() {
         currentOnlineAudioUrlFetchedAtRef,
         lastAudioRecoverySourceRef,
     });
-    const handleSearchResultArtistOpen = useCallback(async (
-        track: UnifiedSong,
-        artistName: string,
-        artistId?: MediaId,
-        entityId?: string,
+    // 同一次搜索里点歌手和专辑也可能交错回包，只让仍在前台的最后一次点击控制导航。
+    const catalogPick = useRef(0);
+    const openSearchCollection = useCallback(async (
+        kind: 'artist' | 'album', track: UnifiedSong, name: string, id?: MediaId, entityId?: string,
     ) => {
+        const pick = ++catalogPick.current;
+        const requestId = useSearchNavigationStore.getState().requestId;
+        const resolve = kind === 'artist' ? createSearchArtistCollection : createSearchAlbumCollection;
+        let collection: GridViewCollectionDescriptor | null = null;
         try {
-            const collection = await createSearchArtistCollection(track, artistName, artistId, entityId);
-            if (collection) {
-                navigateToCollection(collection, 'search');
-                return;
-            }
+            collection = await resolve(track, name, id, entityId);
         } catch (error) {
-            console.warn('[CatalogNavigation] Failed to resolve artist:', error);
+            console.warn('[CatalogNavigation] 搜索结果详情读取失败', { kind, requestId }, error);
         }
-        setStatusMsg({ type: 'error', text: t('search.catalogUnavailable') });
+        const search = useSearchNavigationStore.getState();
+        if (pick !== catalogPick.current || !search.isSearchOpen || requestId !== search.requestId
+            || useAppViewStore.getState().view !== 'home' || useCollectionNavigationStore.getState().snapshot?.stack.length
+            || useSettingsModalStore.getState().settingsModalState.isOpen) return;
+        if (collection) navigateToCollection(collection, 'search');
+        else setStatusMsg({ type: 'error', text: t('search.catalogUnavailable') });
     }, [navigateToCollection, setStatusMsg, t]);
-    const handleSearchResultAlbumOpen = useCallback(async (
-        track: UnifiedSong,
-        albumName: string,
-        albumId?: MediaId,
-        entityId?: string,
-    ) => {
-        try {
-            const collection = await createSearchAlbumCollection(track, albumName, albumId, entityId);
-            if (collection) {
-                navigateToCollection(collection, 'search');
-                return;
-            }
-        } catch (error) {
-            console.warn('[CatalogNavigation] Failed to resolve album:', error);
-        }
-        setStatusMsg({ type: 'error', text: t('search.catalogUnavailable') });
-    }, [navigateToCollection, setStatusMsg, t]);
+    const handleSearchResultArtistOpen = useCallback((...args: Parameters<typeof createSearchArtistCollection>) =>
+        openSearchCollection('artist', ...args), [openSearchCollection]);
+    const handleSearchResultAlbumOpen = useCallback((...args: Parameters<typeof createSearchAlbumCollection>) =>
+        openSearchCollection('album', ...args), [openSearchCollection]);
 
     usePlaybackUiEffects({
         statusMsg,

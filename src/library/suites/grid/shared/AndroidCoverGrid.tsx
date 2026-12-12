@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Disc, Plus, X } from 'lucide-react';
 import { List, type ListImperativeAPI, type RowComponentProps } from 'react-window';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,8 @@ export type CoverItem = Pick<GridItem, 'id' | 'name' | 'coverUrl' | 'description
 export interface AndroidCoverGridProps {
     items: readonly CoverItem[];
     focusedIndex?: number;
+    /** 探索页换栏目后只在首次测得非空网格时恢复，不干预后续滚动和追加。 */
+    initialScrollTop?: number;
     revealTimes?: number;
     onSelect: (index: number) => void;
     onFocusedIndexChange?: (index: number) => void;
@@ -84,9 +86,17 @@ export const AndroidCoverGrid = (props: AndroidCoverGridProps) => {
     // 横屏短窗的剩余空间可能只有80px；按真实列表高度改横卡，让第一行完整可点。
     const compact = height > 0 && height < cardWidth + 78;
     const rowProps = useMemo(() => ({ ...props, columns, cardWidth, compact }), [props, columns, cardWidth, compact]);
-    const { focusedIndex = 0, revealTimes = 0, items } = props;
+    const { focusedIndex, revealTimes = 0, items } = props;
+    const restored = useRef(false);
+    useLayoutEffect(() => {
+        const element = listRef.current?.element;
+        if (restored.current || !element || !width || !height || !items.length) return;
+        restored.current = true;
+        if (props.initialScrollTop) element.scrollTop = props.initialScrollTop;
+    }, [width, height, items.length, props.initialScrollTop]);
     useEffect(() => {
-        if (!width || items.length === 0) return;
+        // 探索页追加下一批时没有指定定位目标，保持当前滚动位置。
+        if (!width || items.length === 0 || focusedIndex === undefined) return;
         const index = Math.min(items.length - 1, Math.max(0, focusedIndex));
         listRef.current?.scrollToRow({ index: Math.floor(index / columns), align: 'smart', behavior: 'auto' });
     }, [focusedIndex, revealTimes, columns, width, compact, items.length]);

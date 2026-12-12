@@ -12,6 +12,7 @@ import TrackTitleNavigator from './floating-player/TrackTitleNavigator';
 import PlayerControlSlotButton from './floating-player/PlayerControlSlotButton';
 import PlayerBottomBarPositioner from './floating-player/PlayerBottomBarPositioner';
 import { usePlayerBottomBarBottomPx } from '../hooks/usePlayerBottomBarBottomPx';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { playerBottomBarLiveOffset } from '../stores/motionSignals';
 import { usePlayerBottomBarLayoutStore } from '../stores/usePlayerBottomBarLayoutStore';
 import { usePlayerChromeSettingsStore } from '../stores/usePlayerChromeSettingsStore';
@@ -56,7 +57,7 @@ export type SlotContextFromApp = Omit<
 >;
 
 interface FloatingPlayerControlsProps {
-    currentSong: { name: string; } | null;
+    currentSong: { name: string; artists?: readonly { name: string }[] } | null;
     playerState: PlayerState;
     currentTime: MotionValue<number>;
     lyricCurrentTime?: MotionValue<number>;
@@ -120,6 +121,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
 }) => {
     const { t } = useTranslation();
     const isCar = isAndroidCar();
+    const narrow = useMediaQuery('(max-width: 839px)');
     const isSearchOpen = useSearchNavigationStore(state => state.isSearchOpen);
     const controlsHidden = isCar ? (currentView === 'home' && isSearchOpen) || isHidden : isHidden;
 
@@ -330,6 +332,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                 style={{ opacity: controlsHidden ? 0 : 1, pointerEvents: controlsHidden ? 'none' : 'auto' }}
                 onClick={event => event.stopPropagation()}>
                 <CarPlayerControls currentView={currentView} title={currentSong?.name || noTrackText} playerState={playerState} currentTime={currentTime}
+                    artist={currentSong?.artists?.map(artist => artist.name).filter(Boolean).join(' / ')} compactProgress={!narrow && !controlsHidden}
                     duration={duration} canTogglePlay={canTogglePlay} controlsDisabled={controlsDisabled} primaryColor={primaryColor}
                     secondaryColor={secondaryColor} isDaylight={isDaylight} slotContext={resolvedSlotContext}
                     onTogglePlay={onTogglePlay} onSeek={onSeek} onNavigateToPlayer={onNavigateToPlayer} />

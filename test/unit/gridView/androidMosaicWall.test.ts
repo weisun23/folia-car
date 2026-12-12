@@ -76,6 +76,26 @@ describe('Android 拼贴运行时', () => {
         expect(entered).toBeGreaterThan(0);
         expect(probe.coverReads).toBe(entered);
     });
+    it('短距离折返保留已显示封面，停稳后撤下途中经过的卡片', async () => {
+        vi.useFakeTimers();
+        await act(async () => root.render(React.createElement(AndroidMosaicWall, { items, onSelect: vi.fn() })));
+        const [x, y] = probe.values;
+        const startX = x.get(), startY = y.get();
+        const images = () => Array.from(host.querySelectorAll('[data-car-mosaic-card] img'));
+        const initial = images();
+        await act(async () => x.set(startX - 160));
+        await act(async () => y.set(startY - 110));
+        await act(async () => x.set(startX));
+        await act(async () => y.set(startY));
+        expect(initial.filter(image => !image.isConnected)).toHaveLength(0);
+        expect(images().length).toBeGreaterThan(initial.length);
+        await act(async () => vi.advanceTimersByTimeAsync(200));
+        const settled = images();
+        expect(settled).toHaveLength(initial.length);
+        expect(initial.every((image, index) => image === settled[index])).toBe(true);
+        await act(async () => x.set(startX - 2200));
+        expect(initial.some(image => image.isConnected)).toBe(false);
+    });
     it('追加补页不改变已显示卡片坐标或用户拖动位置', async () => {
         const onSelect = vi.fn();
         await act(async () => root.render(React.createElement(AndroidMosaicWall, { items: items.slice(0, 24), onSelect })));

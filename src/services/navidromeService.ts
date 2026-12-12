@@ -641,7 +641,8 @@ export const navidromeApi = {
         query: string,
         artistCount: number = 5,
         albumCount: number = 10,
-        songCount: number = 20
+        songCount: number = 20,
+        songOffset?: number,
     ): Promise<Search3Response['searchResult3']> => {
         try {
             const res = await fetchSubsonic<Search3Response>(config, 'search3', {
@@ -649,11 +650,15 @@ export const navidromeApi = {
                 artistCount: artistCount.toString(),
                 albumCount: albumCount.toString(),
                 songCount: songCount.toString(),
+                ...(songOffset === undefined ? {} : { songOffset: songOffset.toString() }),
             });
             if (res['subsonic-response'].status === 'ok') {
                 return res['subsonic-response'].searchResult3 || {};
             }
+            if (songOffset !== undefined) throw new Error(res['subsonic-response'].error?.message || 'search3 failed');
         } catch (e) {
+            // 分页调用由搜索页显示重试，不能把请求失败当成没有下一页；未传偏移的旧调用仍返回空结果。
+            if (songOffset !== undefined) throw e;
             console.error('[Navidrome] search failed:', e);
         }
         return {};

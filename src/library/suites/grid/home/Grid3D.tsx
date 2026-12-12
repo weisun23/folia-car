@@ -12,7 +12,8 @@ import OnlineProviderAccountlessPanel from '../account/OnlineProviderAccountless
 import HomeLoginPanel from '../../../../components/login/HomeLoginPanel';
 import SwitcherPill from '../../../../components/login/SwitcherPill';
 import { isAndroidCar } from '../../../../android/nativeBridge';
-import ExploreSurface from '../../../../components/app/home/explore/ExploreSurface';
+import DesktopExplore from '../../../../components/app/home/explore/ExploreSurface';
+import AndroidExplore from './AndroidExplore';
 import { createOnlineGridViewCollection } from '../../../../components/app/home/gridViewCollectionAdapters';
 import type { ProviderCollection, ProviderUser } from '../../../../types/onlineMusic';
 import { useThemeSettingsStore } from '../../../../stores/useThemeSettingsStore';
@@ -238,6 +239,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     };
 
     const isSearchingActive = isSearching;
+    const ExploreSurface = isAndroidCar() ? AndroidExplore : DesktopExplore;
 
     // Background style mappings
     const mainBg = isDaylight ? 'bg-white/40' : 'bg-black/20';
@@ -265,7 +267,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         >
 
             {/* Main Header Container (Fades out when sliding/interacting) */}
-            <div data-car-home-header className="transition-opacity duration-300 ease-in-out z-20 opacity-100 select-none">
+            <div data-car-home-header data-car-exploring={homeViewTab === 'explore' || undefined} className="transition-opacity duration-300 ease-in-out z-20 opacity-100 select-none">
                 <div className="grid grid-cols-2 md:grid-cols-3 items-center w-full max-w-7xl mx-auto p-4 md:p-8 gap-y-4 md:gap-y-0">
                     {/* Left title and settings */}
                     <div data-car-home-brand className="flex items-center justify-start order-1 md:order-none">
@@ -438,6 +440,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                             providerId={activeProviderId}
                             accountId={String(activeUser?.id ?? '')}
                             scope={`${activeUser?.id ?? ''}:${i18n.language}`}
+                            isInteractive={isInteractive}
                             onPlaySong={(song, queue) => onPlaySong(song, queue, false)}
                             onOpenCollection={collection => onOpenGridView?.(createOnlineGridViewCollection(collection, activeProviderId))}
                         />

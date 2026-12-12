@@ -114,9 +114,10 @@ const readPageWithSections = async (cursor?: string, listened?: UnifiedSong[]): 
 // Where the listener left the kept page: how far the list is scrolled, and each section's row.
 // The home screen is taken down while the player covers it, and the tab comes back at this place.
 // Not state: nothing renders from it, and it is written on every scroll.
-export const exploreScroll = { top: 0, rows: new Map<string, number>() };
+export const exploreScroll = { top: 0, rows: new Map<string, number>(), carSection: '' };
 const forgetScroll = () => {
     exploreScroll.top = 0;
+    exploreScroll.carSection = '';
     exploreScroll.rows.clear();
 };
 

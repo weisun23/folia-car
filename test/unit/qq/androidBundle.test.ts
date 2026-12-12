@@ -57,6 +57,19 @@ describe('Android QQ 官方协议构建', () => {
         expect(await response.json()).toMatchObject({ playlists: [{ tid: 789, title: '推荐歌单' }], more: true });
         expect(nativeFetch).toHaveBeenCalledTimes(1);
     });
+
+    it('匿名公开歌单的 0/4000 经车机 SDK 原样交给 provider 判断', async () => {
+        vi.stubGlobal('__qqNativeFixture', nativeFetch);
+        nativeFetch.mockResolvedValueOnce(new Response(JSON.stringify({ code: 0, subcode: 4000 })));
+        const request = new Request('https://folia-android.invalid/getSongListDetail/8322594955');
+        const response = await requestQq(request, { QQ_SESSION_SECRET: secret });
+
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({ response: { code: 0, subcode: 4000 } });
+        expect(nativeFetch).toHaveBeenCalledTimes(1);
+        expect(new URL(nativeFetch.mock.calls[0][0]).searchParams.get('disstid')).toBe('8322594955');
+    });
+
     it('匿名榜单、热歌与刷歌路由都通过原生 HTTP，不依赖扫码或账号', async () => {
         const browserFetch = vi.fn();
         vi.stubGlobal('fetch', browserFetch);

@@ -218,6 +218,14 @@ describe('per-song random lyric styles', () => {
         expect(record.data.randomVisualizerModes).toEqual(['still']);
     });
 
+    it('新增隐喻不自动勾选到用户已保存的旧候选池，手动加入后能恢复', () => {
+        const saved = BUILTIN_VISUALIZER_MODES.filter(mode => mode !== 'metaphor');
+        localStorage.setItem(RANDOM_VISUALIZER_MODES_STORAGE_KEY, JSON.stringify(saved));
+        expect(readStoredRandomVisualizerModes()).toEqual(saved);
+        state().handleSetRandomVisualizerModes(['classic', 'metaphor']);
+        expect(readStoredRandomVisualizerModes()).toEqual(['classic', 'metaphor']);
+    });
+
     it('persists the pool and restores safe defaults for old or corrupt storage', () => {
         expect(readStoredRandomVisualizerModes()).toEqual(BUILTIN_VISUALIZER_MODES);
         localStorage.setItem(RANDOM_VISUALIZER_MODES_STORAGE_KEY, '{broken');

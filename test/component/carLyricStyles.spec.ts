@@ -4,7 +4,7 @@ import { test, expect } from './fixtures';
 import { BUILTIN_VISUALIZER_MODES } from '../../src/types/visualizerModes';
 
 // 只验证隔离探针；截图来自浏览器合成器，避免 WebGL 非保留画布读回全透明造成误判。
-const GPU_MODES = new Set(['sonnet', 'tempera', 'lumiere', 'hanabi', 'diorama']);
+const GPU_MODES = new Set(['sonnet', 'tempera', 'lumiere', 'hanabi', 'machi', 'nebbia', 'metaphor', 'diorama']);
 const scenes = [
     { input: 'lrc', scale: '1', ai: '0', playing: '0' },
     { input: 'qrc', scale: '1', ai: '0', playing: '1' },

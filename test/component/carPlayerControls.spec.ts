@@ -43,6 +43,15 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 720, height: 1280
             await expect(harness).toHaveAttribute('data-probe-navigate', '0');
             if (layout === 'compact') {
                 await expect(shell.locator('[data-car-player-secondary]')).toHaveCount(0);
+                const compactSeek = shell.locator('[data-car-compact-progress] input[type=range]');
+                await expect(compactSeek).toHaveCount(viewport.width >= 840 ? 1 : 0);
+                if (viewport.width >= 840) {
+                    const box = await compactSeek.boundingBox();
+                    expect(box!.height).toBeGreaterThanOrEqual(48);
+                    expect(box!.width).toBeGreaterThanOrEqual(80);
+                    await compactSeek.click();
+                    await expect(harness).toHaveAttribute('data-probe-seeks', '1');
+                }
                 expect(await room()).toBe(88);
                 await page.locator('[data-car-harness-view]').click();
             }
@@ -65,7 +74,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 720, height: 1280
         expect(rangeBox!.width).toBeGreaterThanOrEqual(80);
         expect(rangeBox!.height).toBeGreaterThanOrEqual(48);
         await range.click({ position: { x: rangeBox!.width / 2, y: 8 } });
-        await expect(harness).not.toHaveAttribute('data-probe-seeks', '0');
+        await expect(harness).toHaveAttribute('data-probe-seeks', viewport.width >= 840 ? '2' : '1');
         for (const action of ['ai-theme', 'lyric-style', 'background']) {
             const target = shell.locator(`[data-car-action="${action}"]`);
             await target.scrollIntoViewIfNeeded();

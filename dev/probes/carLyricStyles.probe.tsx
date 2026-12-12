@@ -194,4 +194,4 @@ const CarLyricStylesProbe = () => {
     </div>;
 };
 
-export default { id: 'carLyricStyles', title: '车机十七种歌词实绘', description: '原创LRC/QRC、暂停3秒/播放、长句、字号和模拟AI配色；可用opaque=1检查样式自带场景。', Component: CarLyricStylesProbe } satisfies ProbeDefinition;
+export default { id: 'carLyricStyles', title: '车机歌词样式实绘', description: '原创LRC/QRC、暂停3秒/播放、长句、字号和模拟AI配色；可用opaque=1检查样式自带场景。', Component: CarLyricStylesProbe } satisfies ProbeDefinition;

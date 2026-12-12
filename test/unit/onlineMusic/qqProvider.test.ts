@@ -1417,15 +1417,65 @@ describe('qqProvider', () => {
             code: 'invalid-response',
             message: expect.stringContaining('7'),
         });
+        expect(musicuMock).not.toHaveBeenCalled();
+    });
+
+    it('旧接口对公开推荐歌单返回 0/4000 时，按真实偏移读取同一歌单并保留 QQ 来源', async () => {
+        const id = 8322594955;
+        requestMock.mockResolvedValue({ response: { code: 0, subcode: 4000 } });
+        const data = { code: 0, subcode: 0, dirinfo: { id }, total_song_num: 609, songlist: [SEARCH_ITEM], hasmore: 1 };
+        musicuMock.mockResolvedValue({ playlist: { code: 0, data } });
+        const collection = normalizeQqCollection({ tid: id, title: '推荐歌单' });
+
+        await expect(qqProvider.catalog!.getPlaylistTracks!(String(id), 1, 3, collection)).resolves.toMatchObject({
+            items: [{ qqMid: SEARCH_ITEM.mid, sourceRef: { kind: 'online', providerId: 'qq' } }],
+            nextOffset: 4, hasMore: true, total: 609,
+        });
+        expect(musicuMock).toHaveBeenCalledExactlyOnceWith({ playlist: {
+            module: 'music.srfDissInfo.aiDissInfo', method: 'uniform_get_Dissinfo',
+            param: expect.objectContaining({ disstid: id, song_begin: 3, song_num: 1 }),
+        } });
+        await expect(qqProvider.catalog!.getPlaylistTracks!(id, 2000, 608)).resolves.toMatchObject({
+            nextOffset: 609, hasMore: false, total: 609,
+        });
+        expect(musicuMock.mock.calls[1][0].playlist.param).toMatchObject({ song_begin: 608, song_num: 1000 });
+    });
+
+    it('musicu 拒绝、回错歌单或没给列表时保留错误，合法空页停止翻页', async () => {
+        requestMock.mockResolvedValue({ response: { code: 0, subcode: 4000 } });
+        const data = { code: 0, subcode: 0, dirinfo: { id: '7' }, songlist: [] };
+        for (const playlist of [
+            { code: 10006, data },
+            { code: 0, data: { ...data, code: 1 } },
+            { code: 0, data: { ...data, subcode: 4000 } },
+            { code: 0, data: { ...data, dirinfo: { id: 8 } } },
+            { code: 0, data: { ...data, songlist: undefined } },
+        ]) {
+            musicuMock.mockResolvedValueOnce({ playlist });
+            await expect(qqProvider.catalog!.getPlaylistTracks!(7, 50, 0)).rejects.toMatchObject({ code: 'invalid-response' });
+        }
+        musicuMock.mockResolvedValueOnce({ playlist: { code: 0, data: { ...data, total_song_num: 10, hasmore: 1 } } });
+        await expect(qqProvider.catalog!.getPlaylistTracks!(7, 50, 9)).resolves.toMatchObject({
+            items: [], nextOffset: 9, hasMore: false,
+        });
+    });
+
+    it('其他错误码或不能无损转换为正整数的歌单 id 不尝试 musicu', async () => {
+        requestMock.mockResolvedValueOnce({ response: { code: 10, subcode: 4000 } })
+            .mockResolvedValue({ response: { code: 0, subcode: 4000 } });
+        for (const id of [7, 0, -1, '07', '1e2', '9007199254740993']) {
+            await expect(qqProvider.catalog!.getPlaylistTracks!(id, 50, 0)).rejects.toMatchObject({ code: 'invalid-response' });
+        }
+        expect(musicuMock).not.toHaveBeenCalled();
     });
 
     // 🔴 旧后端 + 不公开的自建歌单，也就是这个 bug 被报上来时的处境：没有带凭据的路由可用，
     // 匿名 CGI 回 `code: 0` 加一个空壳，按长度判断完全看不出问题。空壳是 2026-09-11 用真实账号抓的：
     // `disstid` 照样回声，缺的是 `dissname`。
-    it('fails loudly on the stub a non-public playlist answers with', async () => {
+    it.each([undefined, 4000])('非公开歌单返回空壳时保留权限错误，不走 musicu（subcode %s）', async subcode => {
         requestMock
             .mockRejectedValueOnce(new OnlineProviderError('unsupported', 'QQMusicApi has no route', 'qq'))
-            .mockResolvedValue({ response: { code: 0, cdlist: [{ disstid: '9777066643', songlist: [] }] } });
+            .mockResolvedValue({ response: { code: 0, subcode, cdlist: [{ disstid: '9777066643', songlist: [] }] } });
         const collection = normalizeQqCollection({ tid: 9777066643, dirId: 1, dirName: '新建歌单1', songNum: 3, dirShow: 2 });
 
         // `not-public` 而不是 `invalid-response`：协议没坏，是这条路由没资格读它。
@@ -1433,6 +1483,7 @@ describe('qqProvider', () => {
             code: 'not-public',
             message: expect.stringContaining('not a public playlist'),
         });
+        expect(musicuMock).not.toHaveBeenCalled();
     });
 
     it('still reports a genuinely empty playlist as an empty page', async () => {

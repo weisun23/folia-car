@@ -7,6 +7,8 @@ import { usePlaybackInteractionBridge } from '@/components/app/playback/bridges/
 import { onlineFailureOf } from '@/services/onlineMusic/failure/onlineFailureCase';
 import type { OnlineFailureCaseId, OnlineFailureDetail } from '@/types/onlineMusic';
 import { startLoadingToPlay, usePlaybackStore } from '@/stores/usePlaybackStore';
+import { useAudioSettingsStore } from '@/stores/useAudioSettingsStore';
+import { shownLoopMode } from '@/utils/playbackNeighbors';
 import { useStatusMessageStore } from '@/stores/useStatusMessageStore';
 import { PlayerState } from '@/types';
 
@@ -29,7 +31,8 @@ vi.mock('react-i18next', async importOriginal => ({
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | null = null;
 beforeEach(() => {
-    usePlaybackStore.setState({ audioSrc: 'fixture.mp3', playerState: PlayerState.PAUSED, isLoadingToPlay: false });
+    usePlaybackStore.setState({ audioSrc: 'fixture.mp3', playerState: PlayerState.PAUSED, isLoadingToPlay: false, isFmMode: false });
+    useAudioSettingsStore.setState({ loopMode: 'off' });
     useStatusMessageStore.setState({ message: null });
 });
 afterEach(() => {
@@ -72,6 +75,28 @@ function mount({ contextResume, audioPlay, refreshSource = false }: {
     act(() => root!.render(React.createElement(Probe)));
     return { audio, recover, params, actions: () => actions, interaction: () => interaction };
 }
+it('进入私人 FM 不改写列表循环偏好，手动按键仅在单曲循环与关闭之间切换', () => {
+    useAudioSettingsStore.getState().handleSetLoopMode('all');
+    const host = mount();
+    const shown = () => shownLoopMode(useAudioSettingsStore.getState().loopMode, usePlaybackStore.getState().isFmMode);
+    expect(shown()).toBe('all');
+    act(() => usePlaybackStore.getState().setIsFmMode(true));
+    expect(shown()).toBe('off');
+    expect(useAudioSettingsStore.getState().loopMode).toBe('all');
+    expect(localStorage.getItem('player_loop_mode')).toBe('all');
+
+    for (const expected of ['one', 'off', 'one', 'off']) {
+        act(() => host.interaction().toggleLoop());
+        expect(shown()).toBe(expected);
+        expect(useAudioSettingsStore.getState().loopMode).toBe(expected);
+        expect(localStorage.getItem('player_loop_mode')).toBe(expected);
+    }
+
+    act(() => usePlaybackStore.getState().setIsFmMode(false));
+    act(() => host.interaction().toggleLoop());
+    expect(useAudioSettingsStore.getState().loopMode).toBe('all');
+});
+
 describe('transport pause during pending resume', () => {
     it.each([
         ['Retry等待起播', PlayerState.IDLE, true, true, true],

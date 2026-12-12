@@ -6,7 +6,7 @@ import { useAudioSettingsStore } from '../stores/useAudioSettingsStore';
 import { omni } from '../services/onlineMusic/omni';
 import { getPlaybackSongKey, getPlaybackSourceRef, isLocalPlaybackSong, isNavidromePlaybackSong, resolveNavidromePlaybackCarrier } from '../utils/appPlaybackGuards';
 import { getSongAlbumLabel, getSongArtistLabel, getSongCoverUrl } from '../services/onlineMusic/songMetadata';
-import { nextQueueIndex, queueIndexOf, queueLoopMode } from '../utils/playbackNeighbors';
+import { nextQueueIndex, queueIndexOf, shownLoopMode } from '../utils/playbackNeighbors';
 import { getLocalSong } from '../services/db';
 import { getNavidromeConfig, navidromeApi } from '../services/navidromeService';
 import { toPlayableAudioUrl } from '../utils/appPlaybackHelpers';
@@ -63,16 +63,17 @@ export function installAndroidNextTrack(): () => void {
         const state = usePlaybackStore.getState();
         const audio = useAudioSettingsStore.getState();
         const song = state.currentSong;
-        const identity = `${song ? getPlaybackSongKey(song) : ''}:${state.audioSrc ?? ''}:${audio.loopMode}`;
+        // 自动预备跟随当前生效的循环模式，单曲循环时手动切歌仍可用。
+        const mode = shownLoopMode(audio.loopMode, state.isFmMode);
+        const identity = `${song ? getPlaybackSongKey(song) : ''}:${state.audioSrc ?? ''}:${mode}`;
         if (identity === lastIdentity) return;
         lastIdentity = identity;
         const token = ++generation;
         // 队列或音质变化时先废弃旧预备项，解析失败／等待加载时由官方 ended 流程处理。
         void FoliaCar.setNext({ source: '', requestId: '' }).catch(error => console.warn('[AndroidPlayback] 清除下一首预备项失败', error));
-        if (!song || !state.audioSrc) return;
+        if (!song || !state.audioSrc || mode === 'one') return;
         if (![...decks.values()].some(deck => deck.element.currentSrc === state.audioSrc && deck.element.readyState >= 1)) return;
-        const mode = queueLoopMode(audio.loopMode, state.isFmMode);
-        const index = mode === 'one' ? -1 : nextQueueIndex(state.playQueue.length, queueIndexOf(state.playQueue, song), mode);
+        const index = nextQueueIndex(state.playQueue.length, queueIndexOf(state.playQueue, song), mode);
         const next = index >= 0 ? state.playQueue[index] : null;
         if (!next || getPlaybackSongKey(next) === getPlaybackSongKey(song)) return;
         void nextSource(next).then(async source => {
@@ -83,7 +84,12 @@ export function installAndroidNextTrack(): () => void {
         }).catch(error => console.warn('[AndroidPlayback] 下一首地址暂不可用，将由原有切歌流程重试', error));
     };
     const offPlayback = usePlaybackStore.subscribe((state, previous) => {
-        if (state.currentSong !== previous.currentSong || state.audioSrc !== previous.audioSrc || state.playQueue !== previous.playQueue) { lastIdentity = ''; prepare(); }
+        if (state.currentSong !== previous.currentSong || state.audioSrc !== previous.audioSrc || state.playQueue !== previous.playQueue) {
+            lastIdentity = '';
+            prepare();
+        } else if (state.isFmMode !== previous.isFmMode) {
+            prepare();
+        }
     });
     const offAudio = useAudioSettingsStore.subscribe((state, previous) => { if (state.loopMode !== previous.loopMode || state.audioQuality !== previous.audioQuality) { lastIdentity = ''; prepare(); } });
     refreshPreparedNext = () => { lastIdentity = ''; prepare(); };

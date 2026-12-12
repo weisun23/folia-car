@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { DEFAULT_MONET_BACKGROUND_TUNING, type MonetBackgroundImage, type MonetBackgroundTuning, type Theme } from '../../../../types';
 import { colorWithAlpha } from '../../colorMix';
-import { getMonetBackgroundCacheKey, wantMonetBackgroundUrl, checkCanvasFilterSupport } from '../../monet/monetBackgroundPipeline';
+import {
+    checkCanvasFilterSupport, getMonetBackgroundCacheKey, holdMonetBackgroundUrl, wantMonetBackgroundUrl,
+} from '../../monet/monetBackgroundPipeline';
 import { buildMonetDriftTrack } from './monetBackgroundDrift';
 import { useReducedMotionFor } from '../../../../hooks/useReducedMotionFor';
 import { ARRIVING_MARK } from '../../preview/frozenPicture';
@@ -76,6 +78,10 @@ const MonetBackgroundLayer: React.FC<MonetBackgroundLayerProps> = ({
     staticMode = false,
 }) => {
     const [pipelineUrl, setPipelineUrl] = useState<string | null>(null);
+    // AnimatePresence 会在请求结束后保留正在淡出的节点，等真实节点卸载再解除持有。
+    const pictureRef = useCallback((node: HTMLDivElement | null) => {
+        if (node && pipelineUrl) return holdMonetBackgroundUrl(pipelineUrl);
+    }, [pipelineUrl]);
     // The processed picture of what is shown now is still being made: the root says that a part is
     // still to come, so that a small picture of this background is not taken with the raw cover.
     const [isPipelinePending, setIsPipelinePending] = useState(false);
@@ -199,6 +205,7 @@ const MonetBackgroundLayer: React.FC<MonetBackgroundLayerProps> = ({
                     <AnimatePresence initial={false}>
                         <motion.div
                             key={pictureKey}
+                            ref={pictureRef}
                             initial={comesFrom}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
@@ -247,6 +254,7 @@ const MonetBackgroundLayer: React.FC<MonetBackgroundLayerProps> = ({
                         <div ref={driftRef} className="absolute inset-0" style={driftStyle}>
                             <motion.div
                                 key={pictureKey}
+                                ref={pictureRef}
                                 initial={comesFrom}
                                 animate={{ opacity: imageOpacity }}
                                 exit={{ opacity: 0 }}

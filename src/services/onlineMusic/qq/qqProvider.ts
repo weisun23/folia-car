@@ -19,7 +19,10 @@ import { toSafePlaybackUrl } from '../../../utils/appPlaybackHelpers';
 import { fetchQQLyrics } from './qqLyricProvider';
 import { writeProviderSessionValue } from '../providerStorage';
 import { normalizeQqCollection, normalizeQqSong, normalizeQqUser } from './qqNormalize';
-import { clearQqSession, getQqRemoteApiBase, getQqTransportAvailability, hasQqSession, hasUsableQqSession, isQqSessionParked, requestQq } from './qqTransport';
+import {
+    clearQqSession, getQqRemoteApiBase, getQqTransportAvailability, hasQqSession, hasUsableQqSession,
+    isQqSessionParked, requestQq, requestQqMusicu,
+} from './qqTransport';
 import { canRunLoginSelfCheck, runLoginSelfCheck } from '../loginSelfCheck';
 import { diagnosticLine, formatDiagnosticClock } from '../login/loginDiagnosticReport';
 import { collectQqLoginDiagnostics } from './qqLoginDiagnostics';
@@ -75,6 +78,44 @@ const getQqSongMid = (song: SongResult): string => {
     return String(song.qqMid || sourceRef?.providerData?.songMid || sourceRef?.mediaId || '').trim();
 };
 
+/** 旧接口对部分公开推荐歌单只回 0/4000。musicu 要求数字歌单 ID，按整张歌单的偏移取当前页。 */
+const readMusicuPlaylistPage = async (id: number, limit: number, offset: number): Promise<ProviderPage<UnifiedSong>> => {
+    const { playlist } = await requestQqMusicu({
+        playlist: {
+            module: 'music.srfDissInfo.aiDissInfo',
+            method: 'uniform_get_Dissinfo',
+            param: {
+                disstid: id, song_begin: offset, song_num: Math.min(1000, Math.max(1, limit)),
+                userinfo: 1, tag: 1, orderlist: 1, onlysonglist: 0, enc_host_uin: '',
+            },
+        },
+    });
+    const data = playlist?.data as {
+        code?: number;
+        subcode?: number;
+        dirinfo?: { id?: number | string };
+        songlist?: unknown[];
+        total_song_num?: number;
+        hasmore?: number;
+    } | undefined;
+    const returnedId = data?.dirinfo?.id;
+    if (playlist?.code !== 0 || data?.code !== 0 || data.subcode !== 0
+        || (returnedId !== id && returnedId !== String(id)) || !Array.isArray(data.songlist)) {
+        const codes = { code: playlist?.code, dataCode: data?.code, subcode: data?.subcode };
+        console.warn('[QQProvider] musicu 未返回所请求的公开歌单', { id, offset, ...codes });
+        throw new OnlineProviderError('invalid-response', `QQ musicu could not read playlist ${id}`, 'qq', codes);
+    }
+    const items = data.songlist.map(normalizeQqSong);
+    const nextOffset = offset + items.length;
+    const count = data.total_song_num;
+    const total = typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : undefined;
+    return {
+        items, nextOffset,
+        ...(total === undefined ? {} : { total }),
+        hasMore: items.length > 0 && data.hasmore === 1 && (total === undefined || nextOffset < total),
+    };
+};
+
 /**
  * 读一次歌单详情，并把「上游没读到这个歌单」和「歌单确实是空的」分开。
  *
@@ -84,33 +125,49 @@ const getQqSongMid = (song: SongResult): string => {
  * 所以判据是 `dissname` 在不在，而不是 `disstid`，也不是 `cdlist` 或 songlist 的长度 —— 真的空歌单
  * 会带着完整的 `dissname` 回来。两者混成同一个空结果，就是用户看到的那个没有报错的「暂无内容」。
  */
-const loadRawPlaylistTracks = async (
-    id: MediaId,
-    collection?: ProviderCollection,
-): Promise<{ tracks: unknown[]; total?: number }> => {
-    const response = await requestQq<any>('song_list_detail', { disstid: String(id) });
-    const cdlist = response?.response?.cdlist;
+const getPublicPlaylistTracks = async (
+    id: string, limit: number, offset: number, collection?: ProviderCollection,
+): Promise<ProviderPage<UnifiedSong>> => {
+    const answer = await requestQq<{ response?: {
+        code?: number;
+        subcode?: number;
+        cdlist?: { dissname?: string; songlist?: unknown[]; total_song_num?: number; songnum?: number }[];
+    } } | null>('song_list_detail', { disstid: id });
+    const response = answer?.response;
+    const cdlist = response?.cdlist;
     const detail = Array.isArray(cdlist) ? cdlist[0] : undefined;
-    const dissname = String(detail?.dissname ?? '').trim();
+    const dissname = typeof detail?.dissname === 'string' && detail.dissname.trim();
 
-    if (!detail || typeof detail !== 'object' || !dissname) {
+    if (!detail || !dissname) {
         // 已知不公开时报 `not-public` 而不是 `invalid-response`：这不是协议坏了，是这条匿名
         // 路由没资格读它 —— 后端补上带凭据的歌单路由之后，自建歌单就不会再走到这里。调用方据此
         // 给用户一句能看懂的解释，而不是把协议细节甩到界面上。
         const dirShow = Number(collection?.providerData?.dirShow);
         const notPublic = Number.isFinite(dirShow) && dirShow !== 1;
+        // 只对这一种旧接口空壳重读，不能把私有歌单或转换后改变的 ID 交给匿名请求。
+        const dissId = Number(id);
+        if (!notPublic && response?.code === 0 && response.subcode === 4000
+            && Number.isSafeInteger(dissId) && dissId > 0 && String(dissId) === id) {
+            if (offset === 0) console.info('[QQProvider] 公开歌单旧接口返回 4000，改用 musicu 分页', { id, limit });
+            return readMusicuPlaylistPage(dissId, limit, offset);
+        }
         throw new OnlineProviderError(
             notPublic ? 'not-public' : 'invalid-response',
-            `QQMusicApi song_list_detail could not read playlist ${String(id)}`
+            `QQMusicApi song_list_detail could not read playlist ${id}`
             + `${notPublic ? ' (not a public playlist; this anonymous endpoint cannot read it)' : ''}`,
             'qq',
-            response?.response,
+            response,
         );
     }
 
     const tracks = Array.isArray(detail.songlist) ? detail.songlist : [];
     const total = Number(detail.total_song_num ?? detail.songnum);
-    return { tracks, ...(Number.isFinite(total) && total >= 0 ? { total } : {}) };
+    const items = tracks.slice(offset, offset + Math.max(0, limit)).map(normalizeQqSong);
+    const nextOffset = offset + items.length;
+    return {
+        items, nextOffset, hasMore: nextOffset < tracks.length,
+        ...(Number.isFinite(total) && total >= 0 ? { total } : {}),
+    };
 };
 
 // 后端有没有 `/user/playlist-detail` 只取决于它的版本，一个会话里不会变，所以探到一次 404
@@ -228,17 +285,7 @@ const getPlaylistTracks = async (
     }
 
     // 收藏的、分享链接进来的歌单本来就只能走匿名路由；后端太旧时也回落到这里。
-    const { tracks, total } = await loadRawPlaylistTracks(id, collection);
-    const items = tracks
-        .slice(offset, offset + Math.max(0, limit))
-        .map(normalizeQqSong);
-    const nextOffset = offset + items.length;
-    return {
-        items,
-        ...(total === undefined ? {} : { total }),
-        hasMore: nextOffset < tracks.length,
-        nextOffset,
-    };
+    return getPublicPlaylistTracks(String(id), limit, safeOffset, collection);
 };
 
 const QQ_LIKED_DIR_ID = 201;

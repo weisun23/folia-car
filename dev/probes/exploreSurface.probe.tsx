@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import ExploreSurface from '../../src/components/app/home/explore/ExploreSurface';
+import DesktopExplore from '../../src/components/app/home/explore/ExploreSurface';
+import AndroidExplore from '../../src/library/suites/grid/home/AndroidExplore';
 import { registerOnlineMusicProvider } from '../../src/services/onlineMusic/providerRegistry';
 import { noteSongListened, noteSongPlayed, resetRecentPlays } from '../../src/components/app/home/explore/recentPlays';
 import { useExploreFeedStore } from '../../src/stores/useExploreFeedStore';
@@ -34,6 +35,7 @@ import type { ProbeDefinition } from './definition';
  */
 const PROVIDER_ID = 'explore-probe';
 const showsSamplePage = new URLSearchParams(window.location.search).get('sample') === 'page';
+const ExploreSurface = new URLSearchParams(window.location.search).get('android') === '1' ? AndroidExplore : DesktopExplore;
 const stills = (new URLSearchParams(window.location.search).get('stills') ?? '').split(',').filter(id => /^[\w-]{11}$/.test(id));
 const slowMs = Number(new URLSearchParams(window.location.search).get('slow')) || 0;
 const slowly = () => new Promise<void>(resolve => { setTimeout(resolve, slowMs); });
@@ -248,7 +250,7 @@ const ExploreSurfaceProbe: React.FC = () => {
                 <button data-probe-hum onClick={hum}>hum</button>
                 <button data-probe-kick onClick={() => { kickFrames = 2; }}>kick</button>
             </div>
-            <div className="min-h-0 flex-1">
+            <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center">
                 {isShown && (
                     <ExploreSurface
                         providerId={PROVIDER_ID}

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, Loader2, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -6,11 +6,13 @@ import { useShallow } from 'zustand/react/shallow';
 import type { Theme, UnifiedSong } from '../../../types';
 import type { MediaId } from '../../../types/onlineMusic';
 import {
+    getSearchCacheKey,
     type SearchSource,
     useSearchNavigationStore,
 } from '../../../stores/useSearchNavigationStore';
 import SearchResultsList from './SearchResultsList';
 import { useCollectionNavigationStore } from '../../../stores/useCollectionNavigationStore';
+import { useSettingsModalStore } from '../../../stores/useSettingsModalStore';
 import { useOnlineProviderAccountStore } from '../../../stores/useOnlineProviderAccountStore';
 import { omni } from '../../../services/onlineMusic/omni';
 import { isAndroidCar } from '../../../android/nativeBridge';
@@ -58,7 +60,6 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
         isLoadingMore,
         searchError,
         hasMore,
-        scrollTop,
         setSearchQuery,
         setSearchScrollTop,
     } = useSearchNavigationStore(useShallow(state => ({
@@ -70,10 +71,11 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
         isLoadingMore: state.isLoadingMore,
         searchError: state.searchError,
         hasMore: state.hasMore,
-        scrollTop: state.scrollTop,
         setSearchQuery: state.setSearchQuery,
         setSearchScrollTop: state.setSearchScrollTop,
     })));
+    const searchKey = getSearchCacheKey(searchQuery, searchSourceTab);
+    const saveScroll = useCallback((top: number) => setSearchScrollTop(top, searchKey), [searchKey, setSearchScrollTop]);
     const results = useMemo(() => {
         const raw = searchResults || [];
         return resolveTrackDisplay ? raw.map(resolveTrackDisplay) : raw;
@@ -81,6 +83,8 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
     const activeOnlineProviderId = useOnlineProviderAccountStore(state => state.activeProviderId);
     const sources = useMemo<SearchSource[]>(() => [activeOnlineProviderId, 'local', 'navidrome'], [activeOnlineProviderId]);
     const hasCollection = useCollectionNavigationStore(state => Boolean(state.snapshot?.stack.length));
+    const settingsOpen = useSettingsModalStore(state => state.settingsModalState.isOpen);
+    const active = isSearchOpen && !hasCollection && !settingsOpen;
     const getSourceLabel = (source: SearchSource) => {
         if (source === 'local') return t('search.sourceLocal');
         if (source === 'navidrome') return t('search.sourceNavidrome');
@@ -88,7 +92,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
     };
 
     useEffect(() => {
-        if (!isSearchOpen || hasCollection) return;
+        if (!active) return;
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
                 event.preventDefault();
@@ -97,7 +101,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [hasCollection, isSearchOpen, onClose]);
+    }, [active, onClose]);
 
     return (
         <AnimatePresence>
@@ -107,7 +111,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                     initial={{ opacity: 0, y: 28 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 28 }}
-                    className={`fixed inset-0 flex flex-col overflow-hidden px-3 py-4 sm:px-6 sm:py-6 ${
+                    className={`fixed inset-0 flex flex-col overflow-hidden px-3 sm:px-6 ${isCar ? 'py-2' : 'py-4 sm:py-6'} ${
                         hasCollection ? 'z-[5]' : 'z-50'
                     }`}
                     style={{
@@ -116,14 +120,16 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                         backdropFilter: isCar ? 'none' : 'blur(24px)',
                     }}
                 >
-                    <header className="mx-auto flex w-full max-w-5xl shrink-0 flex-col gap-3">
+                    <header className={`mx-auto flex w-full max-w-5xl shrink-0 flex-col ${isCar ? 'gap-1.5' : 'gap-3'}`}>
                         <div className="flex items-center gap-3">
                             <form
-                                className={`relative flex-1 rounded-2xl border ${
+                                className={`relative flex min-w-0 flex-1 items-center rounded-2xl border ${
                                     isDaylight ? 'border-black/10 bg-black/[0.04]' : 'border-white/10 bg-white/[0.05]'
                                 }`}
                                 onSubmit={(event) => {
                                     event.preventDefault();
+                                    if (isSearching || !searchQuery.trim()) return;
+                                    if (isCar) event.currentTarget.querySelector('input')?.blur();
                                     onSubmitSearch();
                                 }}
                             >
@@ -138,9 +144,20 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                                     placeholder={t('search.placeholder')}
                                     aria-label={t('search.placeholder')}
                                     enterKeyHint="search"
-                                    className="w-full bg-transparent py-3.5 pl-11 pr-4 text-sm outline-none"
-                                    autoFocus
+                                    className="min-w-0 flex-1 bg-transparent py-3.5 pl-11 pr-4 text-sm outline-none"
+                                    autoFocus={!isCar || !searchQuery.trim()}
                                 />
+                                {isCar && (
+                                    <button
+                                        type="submit"
+                                        data-car-touch-target
+                                        disabled={isSearching || !searchQuery.trim()}
+                                        className="shrink-0 rounded-2xl px-4 text-sm font-medium disabled:opacity-50"
+                                        style={{ backgroundColor: theme.accentColor, color: theme.backgroundColor }}
+                                    >
+                                        {t('localMusic.search')}
+                                    </button>
+                                )}
                             </form>
                             <button
                                 type="button"
@@ -161,12 +178,18 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                                     type="button"
                                     key={source}
                                     data-car-touch-target
+                                    aria-pressed={source === searchSourceTab}
                                     onClick={() => {
-                                        if (source !== searchSourceTab) {
-                                            onSubmitSearch(source);
+                                        if (source === searchSourceTab) return;
+                                        if (!searchQuery.trim()) {
+                                            // 空输入只切换来源，下一次提交直接使用所选平台。
+                                            const { restoreSearch, searchReturnView } = useSearchNavigationStore.getState();
+                                            restoreSearch({ query: '', sourceTab: source, returnView: searchReturnView });
+                                            return;
                                         }
+                                        onSubmitSearch(source);
                                     }}
-                                    className={`rounded-full px-4 py-2 text-xs font-medium transition-colors ${
+                                    className={`shrink-0 rounded-full px-4 py-2 text-xs font-medium transition-colors ${
                                         source === searchSourceTab
                                             ? 'shadow-sm'
                                             : isDaylight
@@ -184,7 +207,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                         </nav>
                     </header>
 
-                    <div className="mx-auto mt-3 min-h-0 w-full max-w-5xl flex-1">
+                    <div className={`mx-auto min-h-0 w-full max-w-5xl flex-1 ${isCar ? 'mt-1' : 'mt-3'}`}>
                         {isSearching ? (
                             <div className="flex h-full items-center justify-center">
                                 <Loader2 className="h-9 w-9 animate-spin opacity-45" />
@@ -210,10 +233,12 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                             <div className="flex h-full flex-col">
                                 <div className="min-h-0 flex-1">
                                     <SearchResultsList
+                                        key={searchKey}
                                         tracks={results}
-                                        scrollTop={scrollTop}
+                                        initialScrollTop={useSearchNavigationStore.getState().scrollTop}
                                         isDaylight={isDaylight}
-                                        onScrollTopChange={setSearchScrollTop}
+                                        onScrollTopChange={saveScroll}
+                                        onReachEnd={active && hasMore && !isLoadingMore && !searchError ? onLoadMore : undefined}
                                         onPlayTrack={onPlayTrack}
                                         onAddTrackToQueue={onAddTrackToQueue}
                                         onOpenArtist={onOpenArtist}
@@ -221,7 +246,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                                     />
                                 </div>
                                 {searchError ? (
-                                    <div className="flex shrink-0 items-center justify-center gap-3 py-3 text-sm">
+                                    <div className="flex shrink-0 items-center justify-end gap-3 py-1 text-sm">
                                         <span className="opacity-60">{t('search.error')}</span>
                                         <button
                                             type="button"
@@ -234,7 +259,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                                         </button>
                                     </div>
                                 ) : hasMore && (
-                                    <div className="flex shrink-0 justify-center py-3">
+                                    <div className="flex shrink-0 justify-end py-1">
                                         <button
                                             type="button"
                                             data-car-touch-target

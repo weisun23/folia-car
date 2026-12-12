@@ -121,7 +121,8 @@ describe('store contract', () => {
         expect(keys.filter((key, index) => keys.indexOf(key) !== index)).toEqual([]);
         expect(tunings.map(tuning => tuning.settingsKey)).toEqual([
             'cadenzaTuning', 'cappellaTuning', 'claddaghTuning', 'classicTuning', 'dioramaTuning', 'fumeTuning',
-            'hanabiTuning', 'lumiereTuning', 'machiTuning', 'monetTuning', 'nebbiaTuning', 'partitaTuning', 'pendoloTuning', 'sonnetTuning',
+            'hanabiTuning', 'lumiereTuning', 'machiTuning', 'metaphorTuning', 'monetTuning', 'nebbiaTuning',
+            'partitaTuning', 'pendoloTuning', 'sonnetTuning',
             'temperaTuning', 'tiltTuning', 'latentBackgroundTuning', 'monetBackgroundTuning',
             'nomandBackgroundTuning', 'soraBackgroundTuning',
         ]);

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PlayerState } from '../../../src/types';
 const androidRuntime = vi.hoisted(() => ({ enabled: false }));
 vi.mock('../../../src/android/nativeBridge', async importOriginal => ({
     ...await importOriginal<object>(), isAndroidCar: () => androidRuntime.enabled,
@@ -40,11 +41,14 @@ vi.mock('react', () => ({
 const playbackState = vi.hoisted(() => ({
     audioSrc: null as string | null,
     currentSong: null,
+    playerState: null as PlayerState | null,
     replayGainMode: 'off',
 }));
 const setPlayerStateMock = vi.hoisted(() => vi.fn());
 vi.mock('../../../src/stores/usePlaybackStore', () => ({
-    usePlaybackStore: (selector: (state: typeof playbackState) => unknown) => selector(playbackState),
+    usePlaybackStore: Object.assign((selector: (state: typeof playbackState) => unknown) => selector(playbackState), {
+        getState: () => playbackState,
+    }),
     setPlayerState: setPlayerStateMock,
 }));
 vi.mock('../../../src/stores/useAudioSettingsStore', () => ({
@@ -88,7 +92,10 @@ const createDeck = (error: { code: number } | null) => ({
     load: vi.fn(),
 });
 
-const renderBridge = (deck: ReturnType<typeof createDeck>, shouldAutoPlayRef: { current: boolean }, lyricsLoading = false, source = FAILED_SRC) => {
+const renderBridge = (
+    deck: ReturnType<typeof createDeck>, shouldAutoPlayRef: { current: boolean },
+    lyricsLoading = false, source = FAILED_SRC, volume = 1,
+) => {
     playbackState.audioSrc = source;
     reactHooks.startRender();
     usePlaybackAudioBridge({
@@ -104,7 +111,7 @@ const renderBridge = (deck: ReturnType<typeof createDeck>, shouldAutoPlayRef: { 
         suppressAutoplayRef: { current: false },
         isAutoplayHeld: false,
         syncOutputGain: vi.fn(),
-        getTargetPlaybackVolume: () => 1,
+        getTargetPlaybackVolume: () => volume,
         getCoverUrl: () => null,
     } as never);
     reactHooks.flush();
@@ -113,6 +120,7 @@ const renderBridge = (deck: ReturnType<typeof createDeck>, shouldAutoPlayRef: { 
 describe('autoplay intent while a failed source is being transcoded', () => {
     beforeEach(() => {
         androidRuntime.enabled = false;
+        playbackState.playerState = PlayerState.IDLE;
         reactHooks.refs.length = 0;
         setPlayerStateMock.mockClear();
         // node 环境下没有可写的 localStorage，被测 hook 会往里写 replaygain 模式。
@@ -154,6 +162,30 @@ describe('autoplay intent while a failed source is being transcoded', () => {
         renderBridge(deck, intent, true);
         expect(deck.play).not.toHaveBeenCalled();
         expect(intent.current).toBe(true);
+    });
+
+    it.each([true, false])('Android 起播被取消后调音量，仅保留未被用户撤销的重试，手动暂停=%s', async paused => {
+        androidRuntime.enabled = true;
+        const deck = createDeck(null);
+        const intent = { current: true };
+        let abort!: () => void;
+        deck.play.mockImplementationOnce(() => new Promise<void>((_, reject) => {
+            abort = () => reject(new DOMException('Playback intent changed', 'AbortError'));
+        }));
+        deck.pause.mockImplementation(() => {
+            intent.current = false;
+            playbackState.playerState = PlayerState.PAUSED;
+        });
+
+        renderBridge(deck, intent);
+        expect(deck.play).toHaveBeenCalledOnce();
+        if (paused) deck.pause();
+        // 原生 play 比暂停动作晚返回；未手动暂停时，同类中断仍应保留切源重试。
+        abort();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        renderBridge(deck, intent, false, FAILED_SRC, 0.4);
+        expect(deck.play).toHaveBeenCalledTimes(paused ? 1 : 2);
+        expect(intent.current).toBe(false);
     });
 
     it('恢复旧源后点击新歌，同步原生 pause 不能消费新歌的起播意图', () => {

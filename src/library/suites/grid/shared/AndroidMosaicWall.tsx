@@ -3,6 +3,7 @@ import { animate, motion, useMotionValue } from 'framer-motion';
 import { Check, Disc, Eye, EyeOff, Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { markAndroidLibraryMotion, releaseAndroidLibraryMotion, useAndroidCachedCover } from '../../../../hooks/useAndroidCachedCover';
+import { androidLibraryMoving } from '../../../../stores/motionSignals';
 import type { AndroidCoverGridProps, CoverItem } from './AndroidCoverGrid';
 import { getMosaicCard, getMosaicVisibleIndexes } from './androidMosaicLayout';
 
@@ -78,20 +79,25 @@ export const AndroidMosaicWall = ({ items, focusedIndex = 0, revealTimes = 0, pa
     useEffect(() => {
         if (paused || !width || !height) { x.stop(); y.stop(); releaseAndroidLibraryMotion(owner); return; }
         let renderedOrigin: { x: number; y: number } | null = null;
-        const updateVisible = () => {
+        let needsTrim = false;
+        const updateVisible = (moving: boolean) => {
             const viewportX = -x.get(), viewportY = -y.get();
             // 复用已有96px缓冲，平移64px内不拆装卡片；仍余32px安全边缘，尺寸或页长变化会重置。
-            if (renderedOrigin && Math.abs(viewportX - renderedOrigin.x) <= 64 && Math.abs(viewportY - renderedOrigin.y) <= 64) return;
+            if (moving && renderedOrigin && Math.abs(viewportX - renderedOrigin.x) <= 64 && Math.abs(viewportY - renderedOrigin.y) <= 64) return;
             renderedOrigin = { x: viewportX, y: viewportY };
-            const next = getMosaicVisibleIndexes(countRef.current, unit, { x: viewportX, y: viewportY, width, height });
+            needsTrim = moving;
             const previous = visibleRef.current;
+            const viewport = { x: viewportX, y: viewportY, width, height };
+            const next = getMosaicVisibleIndexes(countRef.current, unit, viewport, moving ? previous : undefined);
             if (previous.length === next.length && previous.every((index, i) => index === next[i])) return;
             visibleRef.current = next; setVisible(next);
         };
-        updateVisible();
-        const changed = () => { markAndroidLibraryMotion(owner); updateVisible(); };
+        updateVisible(false);
+        const changed = () => { markAndroidLibraryMotion(owner); updateVisible(true); };
         const stopX = x.on('change', changed), stopY = y.on('change', changed);
-        return () => { stopX(); stopY(); x.stop(); y.stop(); releaseAndroidLibraryMotion(owner); };
+        // 复用补图队列的停稳信号，撤下途经卡片，避免为已滑走的封面继续排队。
+        const stopMotion = androidLibraryMoving.on('change', moving => { if (!moving && needsTrim) updateVisible(false); });
+        return () => { stopMotion(); stopX(); stopY(); x.stop(); y.stop(); releaseAndroidLibraryMotion(owner); };
     }, [paused, width, height, unit, items.length, owner, x, y]);
 
     return (

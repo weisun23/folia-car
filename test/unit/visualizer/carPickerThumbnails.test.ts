@@ -58,7 +58,7 @@ describe('车机模式选择缩略图不初始化真实效果', () => {
     it('打开播放面板样式选择器时仅绘制全部glyph', () => {
         const html = renderToStaticMarkup(React.createElement(QuickEffectPicker<VisualizerMode>, { anchorRef: { current: null }, open: true, onClose: vi.fn(),
             value: 'classic', options: styleOptions, picture: drawLyricStyleChoice, onChange: vi.fn(), label: '样式', moreLabel: '更多' }));
-        expect(html.match(/role="radio"/g)).toHaveLength(15);
+        expect(html.match(/role="radio"/g)).toHaveLength(styleOptions.length);
         expect(html).toContain('<svg');
         expect(runtime.livePicture).not.toHaveBeenCalled();
         expect(runtime.styleInit).not.toHaveBeenCalled();
@@ -68,7 +68,7 @@ describe('车机模式选择缩略图不初始化真实效果', () => {
         const style = renderToStaticMarkup(React.createElement(PictureGrid<VisualizerMode>, { value: 'classic', options: styleOptions, picture: drawLyricStyleChoice, columns: 3, onChange: vi.fn(), label: '样式' }));
         const background = renderToStaticMarkup(React.createElement(PictureGrid<VisualizerBackgroundMode>, { value: 'common', options: backgroundOptions,
             picture: (mode, state) => React.createElement(BackgroundPicture, { mode, ...state }), columns: 3, onChange: vi.fn(), label: '背景' }));
-        expect(style.match(/role="radio"/g)).toHaveLength(15);
+        expect(style.match(/role="radio"/g)).toHaveLength(styleOptions.length);
         expect(background.match(/role="radio"/g)).toHaveLength(7);
         expect(style).toContain('<svg');
         expect(background).toContain('<svg');

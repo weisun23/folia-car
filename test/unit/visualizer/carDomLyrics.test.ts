@@ -6,9 +6,12 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { DEFAULT_THEME } from '../../../src/services/baseThemes';
 import { DEFAULT_CLADDAGH_TUNING, DEFAULT_MONET_TUNING, DEFAULT_PARTITA_TUNING, DEFAULT_TILT_TUNING, type Line } from '../../../src/types';
 import type { VisualizerSharedProps } from '../../../src/components/visualizer/definition';
+import type { GlowWordProps } from '../../../src/components/visualizer/GlowWord';
+import type { WordLayoutConfig } from '../../../src/components/visualizer/partita/partitaLayout';
+import { parseQRC } from '../../../src/utils/lyrics/parserCore';
 
 // 挂载真实布局组件；仅把动效最终值同步落入 DOM，避免用计时器等待动画来判断旧核尺寸。
-const native = vi.hoisted(() => ({ isAndroidCar: vi.fn(() => true) }));
+const native = vi.hoisted(() => ({ isAndroidCar: vi.fn(() => true), word: vi.fn<(props: GlowWordProps<WordLayoutConfig>) => void>() }));
 vi.mock('../../../src/android/nativeBridge', () => native);
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('framer-motion', async importOriginal => {
@@ -18,7 +21,12 @@ vi.mock('framer-motion', async importOriginal => {
 });
 vi.mock('../../../src/components/visualizer/VisualizerShell', () => ({ default: React.forwardRef<HTMLDivElement, { children: React.ReactNode }>(({ children }, ref) => React.createElement('section', { ref }, children)) }));
 vi.mock('../../../src/components/visualizer/VisualizerSubtitleOverlay', () => ({ default: ({ translationFontSize, upcomingFontSize }: { translationFontSize: string; upcomingFontSize: string }) => React.createElement('aside', null, React.createElement('span', { style: { fontSize: translationFontSize } }, '译文'), React.createElement('span', { style: { fontSize: upcomingFontSize } }, '下一句')) }));
-vi.mock('../../../src/components/visualizer/GlowWord', () => ({ GlowWord: ({ word, fontSize }: { word: { text: string }; fontSize: string }) => React.createElement('span', { style: { fontSize } }, word.text) }));
+vi.mock('../../../src/components/visualizer/GlowWord', () => ({
+    GlowWord: (input: GlowWordProps<WordLayoutConfig>) => {
+        native.word(input);
+        return React.createElement('span', { style: { fontSize: input.fontSize } }, input.word.text);
+    },
+}));
 vi.mock('../../../src/components/visualizer/monet/MonetFloatingDecor', () => ({ default: () => null }));
 vi.mock('../../../src/components/visualizer/monet/AudioOverlay', () => ({ default: () => null }));
 vi.mock('../../../src/components/visualizer/monet/MonetPortraitImage', () => ({ default: () => null }));
@@ -63,6 +71,62 @@ describe('车机旧核 DOM 歌词', () => {
         expect(glyph.style.fontSize).toBe('40px');
     });
 
+    it('Partita 短窗 QRC 在 3 秒交界时，已唱和同时高亮的相邻汉字均有足够排版空间', async () => {
+        resize(1280, 400);
+        const text = '晨光点亮安静小路';
+        const qrc = '[0,8000]' + Array.from(text, (char, index) => `${char}(${index * 1000},1000)`).join('');
+        const input = { ...props(), lines: parseQRC(qrc).lines };
+        native.word.mockClear();
+        await mount(React.createElement(VisualizerPartita, input));
+        const words = native.word.mock.calls.map(([word]) => word);
+        expect(words.map(item => item.word.text).join('')).toBe(text);
+        // 使用共享动画实际给出的终态，按整字宽和 1.22 倍行高取旋转后的水平投影。
+        const horizontal = ({ layoutVariants, config, fontSize }: GlowWordProps<WordLayoutConfig>, status: 'passed' | 'active') => {
+            const variant = layoutVariants[status];
+            if (typeof variant !== 'function') throw new Error('缺少逐词动效');
+            const pose = variant({ config }, {}, {}) as { scale: number; rotate: number; x: number };
+            const angle = Math.abs(pose.rotate * Math.PI / 180);
+            const half = parseFloat(fontSize) * pose.scale * (Math.cos(angle) + 1.22 * Math.sin(angle)) / 2;
+            return { left: pose.x - half, right: pose.x + half };
+        };
+        for (const [index, status] of [[0, 'passed'], [2, 'active']] as const) {
+            const first = horizontal(words[index], status);
+            const next = horizontal(words[index + 1], status);
+            const advance = parseFloat(words[index].fontSize) + parseFloat(String(words[index].layoutStyle.marginRight)) * 16;
+            expect(first.right).toBeLessThan(advance + next.left);
+        }
+    });
+
+    it('Partita 下一句预热只构建一次布局键，窗口、主题和布局参数改变后重新预热', async () => {
+        let reads = 0;
+        const upcoming: Line = {
+            get fullText() { reads += 1; return '下一句'; },
+            startTime: 4.2, endTime: 6, words: [{ text: '下一句', startTime: 4.2, endTime: 6 }],
+        };
+        const input = { ...props(), lines: [line, upcoming] };
+        await mount(React.createElement(VisualizerPartita, input));
+        const before = reads;
+        input.currentTime.set(3.01);
+        const warmed = reads;
+        expect(warmed).toBeGreaterThan(before);
+        for (let tick = 1; tick <= 60; tick++) input.currentTime.set(3.01 + tick / 100);
+        expect(reads).toBe(warmed);
+
+        await act(async () => resize(1280, 960));
+        input.currentTime.set(3.7);
+        const resized = reads;
+        expect(resized).toBeGreaterThan(warmed);
+        const theme = { ...DEFAULT_THEME, animationIntensity: 'chaotic' as const };
+        await act(async () => root!.render(React.createElement(VisualizerPartita, { ...input, theme })));
+        input.currentTime.set(3.8);
+        const themed = reads;
+        expect(themed).toBeGreaterThan(resized);
+        const partitaTuning = { ...DEFAULT_PARTITA_TUNING, staggerMin: 90, staggerMax: 90 };
+        await act(async () => root!.render(React.createElement(VisualizerPartita, { ...input, theme, partitaTuning })));
+        input.currentTime.set(3.9);
+        expect(reads).toBeGreaterThan(themed);
+    });
+
     it.each([0, 1])('Tilt 水平/倾斜概率 %s 在旧核保持正文尺寸并响应窗口变化', async probability => {
         await mount(React.createElement(VisualizerTilt, { ...props(), tiltTuning: { ...DEFAULT_TILT_TUNING, splitProbability: 0, tiltStyleProbability: probability } }));
         const text = [...host.querySelectorAll<HTMLElement>('div')].find(node => node.style.fontSize)!;
@@ -89,7 +153,9 @@ describe('车机旧核 DOM 歌词', () => {
         expect((portrait.firstElementChild as HTMLElement).style.maxWidth).toBe('332.8px');
         const title = [...host.querySelectorAll<HTMLElement>('div')].find(node => node.textContent === '曲名' && node.className.includes('line-clamp'))!;
         expect(title.style.fontSize).toBe('42.24px');
-        expect(title.parentElement!.parentElement!.style.maxWidth).toBe('calc(100% - 68.92928px)');
+        expect(title.style.textShadow).toBe('');
+        expect(title.parentElement!.style.filter).toContain('drop-shadow(0 14px 18px');
+        expect(title.closest<HTMLElement>('[style*="max-width"]')!.style.maxWidth).toBe('calc(100% - 68.92928px)');
     });
 
     it('Still 在不支持独立 scale 的旧核保留字号倍率', async () => {

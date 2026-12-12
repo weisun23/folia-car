@@ -1,4 +1,5 @@
 import React, { useCallback, useLayoutEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MotionValue, useMotionValueEvent } from 'framer-motion';
 import { getProgressFillStep, getProgressFillStepFraction } from './progressFillStep';
 
@@ -37,6 +38,7 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
     disabled = false,
     edgeStyle = 'rounded',
 }) => {
+    const { t } = useTranslation();
     const progressRef = useRef<HTMLDivElement>(null);
     const timeRef = useRef<HTMLSpanElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -188,6 +190,7 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
                 <input
                     ref={inputRef}
                     type="range"
+                    aria-label={t('ui.progress')}
                     min={0} max={duration || 100}
                     step={0.1}
                     disabled={disabled}

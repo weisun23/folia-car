@@ -39,7 +39,7 @@ const findAction = (node: React.ReactNode, id: string): ActionElement | undefine
 };
 
 const renderControls = (isHidden = false, currentView: 'home' | 'player' = 'player') => renderToStaticMarkup(React.createElement(FloatingPlayerControls, {
-    currentSong: { name: '测试曲名' }, playerState: PlayerState.PLAYING, currentTime: motionValue(12), duration: 100,
+    currentSong: { name: '测试曲名', artists: [{ name: '歌手甲' }, { name: '歌手乙' }] }, playerState: PlayerState.PLAYING, currentTime: motionValue(12), duration: 100,
     loopMode: 'off', currentView, audioSrc: 'test.mp3', canTogglePlay: true, lyrics: null,
     onSeek: vi.fn(), onTogglePlay: vi.fn(), onToggleLoop: vi.fn(), onNavigateToPlayer: vi.fn(), isDaylight: false, isHidden,
     slotPrimary: 'loop', slotSecondary: 'queue', onCommitBottomBarOffset: vi.fn(),
@@ -85,10 +85,13 @@ describe('车机播放页常驻操作栏', () => {
         }
     });
 
-    it('浏览页只保留单行主操作、曲名、队列与更多，当前视图决定布局而不改变播放状态', () => {
+    it('浏览页单行辨认同名歌曲，宽屏提供进度条，详情不重复渲染进度条', () => {
         const compact = renderControls(false, 'home');
         expect(compact).toContain('data-car-player-layout="compact"');
         expect(compact).toContain('data-car-player-title="true"');
+        expect(compact).toContain('歌手甲 / 歌手乙');
+        expect(compact).toContain('data-car-compact-progress');
+        expect(renderControls().match(/data-test-progress/g)).toHaveLength(1);
         expect(compact).toContain('data-player-slot="queue"');
         expect(compact).toContain('data-car-action="more"');
         expect(compact).not.toContain('data-car-player-secondary');

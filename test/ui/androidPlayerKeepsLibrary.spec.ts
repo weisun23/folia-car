@@ -39,9 +39,10 @@ test('Android系统返回播放页时保留同一首页节点、封面与目录�
         const { useAppViewStore } = await import(/* @vite-ignore */ entry);
         useAppViewStore.getState().setIsPanelOpen(false);
     });
-    const home = page.locator('div.absolute.inset-0.z-10').filter({ has: page.locator('[data-grid-map-canvas], [data-grid3d-slider]') }).first();
+    const home = page.locator('div.absolute.inset-0.z-10').filter({ has: page.locator('[data-car-cover-grid]') }).first();
     await expect(page.locator('[data-car-action="player"]')).toBeVisible();
-    const slider = page.locator('[data-grid-map-canvas], [data-grid3d-slider]').first();
+    // car.27 起默认目录是纵向虚拟网格。跟踪真实首行及它的滚动父容器，仍检查节点和封面是否复用。
+    const slider = home.locator('[data-car-cover-grid] [role="listitem"]').first();
     await expect(slider).toBeAttached();
     const original = await slider.elementHandle();
     await expect(home.locator('img').first()).toBeAttached();

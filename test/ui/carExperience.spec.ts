@@ -68,8 +68,43 @@ for (const viewport of [{ width: 412, height: 843 }, { width: 1280, height: 648 
         await expect(page.locator('[data-testid=player-visual-surface] [data-visualizer-style]')).toHaveCount(0);
         await expect(page.locator('[data-car-search-workspace]')).toHaveCSS('backdrop-filter', 'none');
         await page.screenshot({ path: testInfo.outputPath('search.png') });
+        if (viewport.width === 1280) {
+            // 模拟平台延迟补查歌手和专辑。同页后点的条目、编辑后的新查询都应优先于旧回包。
+            await page.evaluate(async () => {
+                const registryPath = '/src/services/onlineMusic/providerRegistry.ts';
+                const storePath = '/src/stores/useSearchNavigationStore.ts';
+                const provider = (await import(/* @vite-ignore */ registryPath)).getOnlineMusicProvider('netease');
+                const { useSearchNavigationStore } = await import(/* @vite-ignore */ storePath);
+                const releases: (() => void)[] = [];
+                const catalog = provider.catalog;
+                provider.catalog = { ...catalog, resolveSongCatalogRefs: () => new Promise(resolve => releases.push(() => resolve(null))) };
+                const sample = {
+                    id: 811, name: 'Sample', artists: [{ id: 82, name: 'Delayed Artist' }], album: { id: 83, name: 'Delayed Album' },
+                    durationMs: 180000, sourceRef: { kind: 'online', providerId: 'netease', mediaId: '811' },
+                };
+                const showSample = () => useSearchNavigationStore.setState({ searchQuery: 'Sample', searchResults: [sample] });
+                Object.assign(window, { releaseLookup: () => releases.shift()!(), showSample, resetCatalog: () => { provider.catalog = catalog; } });
+                showSample();
+            });
+            const workspace = page.locator('[data-car-search-workspace]');
+            await workspace.getByRole('button', { name: 'Delayed Artist' }).click();
+            await workspace.getByRole('button', { name: 'Delayed Album' }).click();
+            const releaseLookup = () => page.evaluate(async () => {
+                (window as unknown as { releaseLookup: () => void }).releaseLookup();
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                const path = '/src/stores/useCollectionNavigationStore.ts';
+                return (await import(/* @vite-ignore */ path)).useCollectionNavigationStore.getState().snapshot?.stack.length ?? 0;
+            });
+            expect(await releaseLookup()).toBe(0);
+            await workspace.getByRole('textbox').fill('New query');
+            expect(await releaseLookup()).toBe(0);
+            await page.evaluate(() => (window as unknown as { showSample: () => void }).showSample());
+            await workspace.getByRole('button', { name: 'Delayed Album' }).click();
+            expect(await releaseLookup()).toBe(1);
+            await page.evaluate(() => (window as unknown as { resetCatalog: () => void }).resetCatalog());
+        }
         // 搜索会话保留时打开集合，必须恢复Home里的集合层，不能把它当作被搜索覆盖。
-        await page.evaluate(async () => {
+        if (viewport.width !== 1280) await page.evaluate(async () => {
             const path = '/src/stores/useCollectionNavigationStore.ts';
             (await import(/* @vite-ignore */ path)).useCollectionNavigationStore.getState().openRoot({ source: 'online', providerId: 'netease', id: 9001, type: 'playlist', name: 'Daily Mix', trackCount: 18 }, 'search');
         });

@@ -11,7 +11,10 @@ import {
 // Locks the discoverable visualizer registry contract.
 describe('visualizer registry', () => {
     it('auto-loads the built-in visualizer entries in stable order', () => {
-        expect(VISUALIZER_REGISTRY.map(entry => entry.mode)).toEqual(['sonnet', 'tempera', 'lumiere', 'hanabi', 'classic', 'cadenza', 'partita', 'fume', 'tilt', 'claddagh', 'monet', 'pendolo', 'cappella', 'diorama', 'still']);
+        expect(VISUALIZER_REGISTRY.map(entry => entry.mode)).toEqual([
+            'sonnet', 'tempera', 'lumiere', 'hanabi', 'machi', 'nebbia', 'metaphor', 'classic', 'cadenza',
+            'partita', 'fume', 'tilt', 'claddagh', 'monet', 'pendolo', 'cappella', 'diorama', 'still',
+        ]);
     });
 
     it('keeps visualizer modes unique', () => {

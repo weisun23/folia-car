@@ -195,6 +195,40 @@ describe('Android 下一首原生预备槽位', () => {
         expect(fixture.next).toBeNull();
     });
 
+    it('私人 FM 单曲循环时不请求下一首，关闭循环后恢复预备', async () => {
+        fixture.playback.setState({ isFmMode: true });
+        fixture.audio.setState({ loopMode: 'one' });
+        const source = vi.fn(fixture.source);
+        fixture.source = source;
+        await setup();
+        expect(source).not.toHaveBeenCalled();
+        expect(fixture.next).toBeNull();
+
+        fixture.audio.setState({ loopMode: 'off' });
+        await settle();
+        expect(fixture.next?.source).toBe('https://music.example/B.mp3');
+        fixture.audio.setState({ loopMode: 'one' });
+        await settle();
+        expect(fixture.next).toBeNull();
+    });
+
+    it('队尾进入私人 FM 清除绕回队首的预备曲，退出后沿用列表循环', async () => {
+        fixture.audio.setState({ loopMode: 'all' });
+        await setup();
+        fixture.playback.setState({ playQueue: [b, a] });
+        await settle();
+        expect(fixture.next?.source).toBe('https://music.example/B.mp3');
+
+        fixture.playback.setState({ isFmMode: true });
+        await settle();
+        expect(fixture.next).toBeNull();
+        expect(fixture.audio.getState().loopMode).toBe('all');
+
+        fixture.playback.setState({ isFmMode: false });
+        await settle();
+        expect(fixture.next?.source).toBe('https://music.example/B.mp3');
+    });
+
     it.each(['currentSong', 'audioSrc'] as const)('清除 %s 时即使不能继续预备也须清除旧槽位', async field => {
         await setup();
         fixture.playback.setState({ [field]: null });

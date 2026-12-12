@@ -15,6 +15,8 @@ interface CarPlayerControlsProps {
     /** 浏览页使用单行，播放详情保留完整操作与更大的主按钮。 */
     currentView: 'home' | 'player';
     title: string;
+    artist?: string;
+    compactProgress?: boolean;
     playerState: PlayerState;
     currentTime: MotionValue<number>;
     duration: number;
@@ -31,7 +33,7 @@ interface CarPlayerControlsProps {
 
 /** 车机播放栏：主要播放操作靠近左舵司机，当前页开关与既有命令共享真实能力判断。 */
 const CarPlayerControls: React.FC<CarPlayerControlsProps> = ({
-    currentView, title, playerState, currentTime, duration, canTogglePlay, controlsDisabled, primaryColor, secondaryColor,
+    currentView, title, artist, compactProgress, playerState, currentTime, duration, canTogglePlay, controlsDisabled, primaryColor, secondaryColor,
     isDaylight, slotContext, onTogglePlay, onSeek, onNavigateToPlayer,
 }) => {
     const { t } = useTranslation();
@@ -45,6 +47,13 @@ const CarPlayerControls: React.FC<CarPlayerControlsProps> = ({
     const backgroundValue = backgroundOpacity === 0 ? 'off' : backgroundMode === 'cover' ? 'cover' : 'effect';
     const actionClass = 'car-player-action flex h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium disabled:opacity-35';
     const slotProps = { context: slotContext, primaryColor, isDaylight, controlsDisabled };
+    // 浏览与详情只挂载一条进度，沿用低频时间写入及松手后跳转。浅色主题也要能看清未播放区。
+    const progress = (
+        <div data-car-player-progress="true" data-car-compact-progress={!isDetail || undefined} className="min-w-0">
+            <ProgressBar currentTime={currentTime} duration={duration} onSeek={onSeek} primaryColor={primaryColor} secondaryColor={secondaryColor}
+                trackColor={isDaylight ? 'rgba(0,0,0,.2)' : 'rgba(255,255,255,.24)'} disabled={controlsDisabled || !(duration > 0)} />
+        </div>
+    );
     const openMoreControls = () => {
         // 首页会自动关闭播放器面板；先走已有导航，再选控制页并展开，避免入口立即被退出保护收起。
         if (!isDetail) onNavigateToPlayer();
@@ -66,15 +75,18 @@ const CarPlayerControls: React.FC<CarPlayerControlsProps> = ({
                     </button>
                     <PlayerControlSlotButton {...slotProps} actionId="next" className="car-player-skip flex shrink-0 items-center justify-center" />
                 </div>
-                <button type="button" data-car-player-title="true" onClick={onNavigateToPlayer} className="min-w-0 flex-1 truncate px-2 text-left text-base font-semibold" title={title}>{title}</button>
+                <button type="button" data-car-player-title="true" onClick={onNavigateToPlayer} className="flex min-w-0 flex-1 items-baseline gap-3 px-2 text-left font-semibold"
+                    title={artist ? `${title} · ${artist}` : title}>
+                    <span className="truncate">{title}</span>
+                    {artist && <span data-car-player-artist className="truncate text-sm font-normal opacity-75">{artist}</span>}
+                </button>
+                {!isDetail && compactProgress && progress}
                 {!isDetail && <div data-car-compact-queue><PlayerControlSlotButton {...slotProps} actionId="queue" className="car-player-action flex h-12 w-12 items-center justify-center" /></div>}
                 <button type="button" data-car-action="more" aria-label={t('car.moreControls')} title={t('car.moreControls')} onClick={openMoreControls} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"><MoreHorizontal size={22} /></button>
             </div>
             {/* 浏览时收起次要操作；点击曲名进入详情，更多仍保留原控制面板。 */}
             {isDetail && <div data-car-player-secondary="true" className="flex min-w-0 items-center gap-2">
-                <div data-car-player-progress="true" className="min-w-0">
-                    <ProgressBar currentTime={currentTime} duration={duration} onSeek={onSeek} primaryColor={primaryColor} secondaryColor={secondaryColor} disabled={controlsDisabled} />
-                </div>
+                {progress}
                 <div data-car-player-actions="true" role="group" aria-label={t('car.playerControls')} className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto overscroll-x-contain">
                     {(['like', 'loop', 'shuffle', 'queue', 'volume'] as const).map(actionId => (
                         <PlayerControlSlotButton key={actionId} {...slotProps} actionId={actionId} className="car-player-action flex h-12 min-w-12 shrink-0 items-center justify-center opacity-100" />

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Disc, Play, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { isAndroidCar } from '../../../android/nativeBridge';
 import type { UnifiedSong } from '../../../types';
 import type { MediaId } from '../../../types/onlineMusic';
 import { formatSongName } from '../../../utils/songNameFormatter';
@@ -38,6 +39,7 @@ const SearchResultRow: React.FC<SearchResultRowProps> = ({
     onOpenAlbum,
 }) => {
     const { t } = useTranslation();
+    const isCar = isAndroidCar();
     const isUnavailable = isSongUnavailable(track);
     const tag = getSongTag(track, { unavailable: t('status.songUnavailableTag'), video: t('status.songVideoTag') });
     const metadata = getProviderSongMetadata(track);
@@ -84,10 +86,11 @@ const SearchResultRow: React.FC<SearchResultRowProps> = ({
                     <div className="flex items-center gap-2">
                         <button
                             data-car-track-title
+                            data-car-touch-target
                             type="button"
                             disabled={isUnavailable}
                             onClick={() => onPlayTrack(track)}
-                            className="truncate text-left text-sm font-semibold disabled:cursor-not-allowed"
+                            className="min-w-0 flex-1 truncate text-left text-sm font-semibold disabled:cursor-not-allowed"
                             style={{ color: 'var(--text-primary)' }}
                         >
                             {formatSongName(track)}
@@ -111,6 +114,7 @@ const SearchResultRow: React.FC<SearchResultRowProps> = ({
                                         {index > 0 && ', '}
                                         <button
                                             type="button"
+                                            data-car-touch-target={canOpenArtist || undefined}
                                             disabled={!canOpenArtist}
                                             onClick={() => onOpenArtist(track, artist.name, artist.id, artist.entityId)}
                                             className="enabled:hover:underline disabled:cursor-default"
@@ -126,6 +130,7 @@ const SearchResultRow: React.FC<SearchResultRowProps> = ({
                                 <span className="shrink-0 opacity-40">•</span>
                                 <button
                                     type="button"
+                                    data-car-touch-target={canOpenAlbum || undefined}
                                     disabled={!canOpenAlbum}
                                     onClick={() => onOpenAlbum(track, album.name, album.id, album.entityId)}
                                     className="max-w-[45%] truncate text-left enabled:hover:underline disabled:cursor-default"
@@ -143,11 +148,15 @@ const SearchResultRow: React.FC<SearchResultRowProps> = ({
                 {!isUnavailable && (
                     <button
                         type="button"
+                        data-car-touch-target
                         onClick={() => onAddTrackToQueue(track)}
-                        className="shrink-0 rounded-full p-2 opacity-60 transition-all hover:bg-black/10 hover:opacity-100 dark:hover:bg-white/10 sm:opacity-0 sm:group-hover:opacity-100"
+                        className={`flex shrink-0 items-center justify-center rounded-full p-2 hover:bg-black/10 dark:hover:bg-white/10 ${
+                            isCar ? 'opacity-80 active:opacity-100' : 'opacity-60 transition-opacity hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100'
+                        }`}
                         title={t('navidrome.addToQueue')}
+                        aria-label={t('navidrome.addToQueue')}
                     >
-                        <Plus size={16} />
+                        <Plus size={isCar ? 22 : 16} />
                     </button>
                 )}
             </div>

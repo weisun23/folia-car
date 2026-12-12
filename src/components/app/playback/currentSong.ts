@@ -67,6 +67,9 @@ export const startPlay = (): (() => boolean) => {
     return () => playsStarted === started && playsDropped === dropped;
 };
 
+/** 启动恢复需要识别已开始取源、尚未调用 askForSong 的主动点播。 */
+export const playsStartedSoFar = (): number => playsStarted;
+
 /**
  * How often the plays in flight were dropped. For a play that has not started yet (playSong while
  * a mod's before-play hook decides about it): it keeps the count and compares it after that wait.

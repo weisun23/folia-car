@@ -56,6 +56,29 @@ describe('navidromeService P0 endpoints', () => {
         vi.restoreAllMocks();
     });
 
+    it('search3 按歌曲偏移取页，未传偏移时仍沿用原请求', async () => {
+        const fetchMock = vi.fn(async (_url: string) => okResponse(subsonicOk({ searchResult3: { song: [{ id: '31' }] } })));
+        vi.stubGlobal('fetch', fetchMock);
+        await navidromeApi.search(config, 'track');
+        expect(new URL(fetchMock.mock.calls[0][0]).searchParams.has('songOffset')).toBe(false);
+        await expect(navidromeApi.search(config, 'track', 0, 0, 30, 30)).resolves.toEqual({ song: [{ id: '31' }] });
+        const url = new URL(fetchMock.mock.calls[1][0]);
+        expect(url.pathname).toBe('/rest/search3');
+        expect(url.searchParams.get('songOffset')).toBe('30');
+        expect(url.searchParams.get('songCount')).toBe('30');
+    });
+
+    it('分页失败交给搜索页重试，成功的空页才表示到头', async () => {
+        const fetchMock = vi.fn()
+            .mockResolvedValueOnce({ ok: false, status: 503 })
+            .mockResolvedValueOnce(okResponse(subsonicOk({ status: 'failed', error: { message: 'retry' } })))
+            .mockResolvedValueOnce(okResponse(subsonicOk()));
+        vi.stubGlobal('fetch', fetchMock);
+        await expect(navidromeApi.search(config, 'track', 0, 0, 30, 0)).rejects.toThrow('503');
+        await expect(navidromeApi.search(config, 'track', 0, 0, 30, 30)).rejects.toThrow('retry');
+        await expect(navidromeApi.search(config, 'track', 0, 0, 30, 30)).resolves.toEqual({});
+    });
+
     it('sends scrobble boolean and time parameters', async () => {
         const fetchMock = vi.fn(async () => okResponse(subsonicOk())) as any;
         vi.stubGlobal('fetch', fetchMock);

@@ -2,7 +2,7 @@ import { isAndroidCar } from './nativeBridge';
 import type { VisualizerBackgroundMode, VisualizerMode } from '../types';
 
 // 仅为当前恢复的WebGL2效果探测一次真实上下文，避免旧车机先加载重依赖再由驱动报错。
-const WEBGL2_LYRICS = new Set<VisualizerMode>(['diorama', 'hanabi', 'lumiere', 'machi', 'nebbia', 'sonnet', 'tempera']);
+const WEBGL2_LYRICS = new Set<VisualizerMode>(['diorama', 'hanabi', 'lumiere', 'machi', 'metaphor', 'nebbia', 'sonnet', 'tempera']);
 const WEBGL2_BACKGROUNDS = new Set<VisualizerBackgroundMode>(['latent', 'nomand']);
 let webGL2Supported: boolean | undefined;
 let machiHdrSupported: boolean | undefined;

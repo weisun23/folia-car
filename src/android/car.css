@@ -69,7 +69,11 @@ html[data-folia-car='true'] [data-car-player-shell] { --car-transport-size: 48px
 html[data-folia-car='true'] [data-car-player-shell][data-car-player-layout='detail'] { --car-transport-size: 64px; --car-play-size: 88px; }
 html[data-folia-car='true'] [data-car-player-heading] { min-height: var(--car-play-size); gap: 8px !important; }
 html[data-folia-car='true'] [data-car-player-heading] > button { min-width: 48px !important; min-height: 48px; font-size: 18px !important; }
-html[data-folia-car='true'] [data-car-player-title] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+html[data-folia-car='true'] [data-car-player-title] { overflow: hidden; white-space: nowrap; align-items: center !important; }
+html[data-folia-car='true'] [data-car-player-artist] { max-width: 42%; }
+@media (max-width: 520px) {
+    html[data-folia-car='true'] [data-car-player-artist] { display: none; }
+}
 html[data-folia-car='true'] [data-car-player-transport] { gap: 8px !important; }
 html[data-folia-car='true'] [data-car-player-transport] button,
 html[data-folia-car='true'] [data-car-player-actions] button { min-width: 48px !important; min-height: 48px !important; }
@@ -84,7 +88,10 @@ html[data-folia-car='true'] [data-car-player-shell] button:focus-visible { outli
 html[data-folia-car='true'] [data-car-player-secondary] { margin-top: 4px !important; height: 48px; }
 html[data-folia-car='true'] [data-car-player-progress] { flex: 0 0 38%; min-width: 152px !important; max-width: 440px; }
 html[data-folia-car='true'] [data-car-player-progress] > div { gap: 8px !important; height: 48px; }
-html[data-folia-car='true'] [data-car-player-progress] span { width: 28px !important; flex-shrink: 0; }
+html[data-folia-car='true'] [data-car-player-progress] span { width: 40px !important; font-size: 13px !important; flex-shrink: 0; opacity: .92 !important; }
+@media (max-width: 720px) {
+    html[data-folia-car='true'] [data-car-player-progress] span { width: 28px !important; font-size: 10px !important; }
+}
 /* 轨道仍细，输入层独立扩展到48px，点击和拖动不会落到相邻行。 */
 html[data-folia-car='true'] [data-car-player-progress] input[type='range'] { top: 50% !important; bottom: auto !important; height: 48px !important; margin: -24px 0 0 !important; touch-action: none; }
 html[data-folia-car='true'] [data-car-player-actions] { height: 48px; scrollbar-width: none; touch-action: pan-x; }
@@ -98,7 +105,63 @@ html[data-folia-car='true'] [data-car-home-header] > div > div { min-width: 0; f
 html[data-folia-car='true'] [data-car-home-header] button,
 html[data-folia-car='true'] [data-car-home-header] input { min-height: 48px !important; }
 html[data-folia-car='true'] [data-car-home-header] > div > div > div { transform: none !important; }
-html[data-folia-car='true'] [data-car-home-header] .inline-flex { max-width: 100%; overflow-x: auto; }
+/* 首页按钮不能各自滚动，窄横屏只允许整排页签横滑。 */
+html[data-folia-car='true'] [data-car-home-tabs] { justify-content: flex-start !important; overflow-x: auto; }
+html[data-folia-car='true'] [data-car-home-tab-capsule] { flex: none; white-space: nowrap; backdrop-filter: none !important; }
+html[data-folia-car='true'] [data-car-home-tab-capsule] > div { display: flex !important; }
+html[data-folia-car='true'] [data-car-home-tab-capsule] button { min-width: 56px; font-size: 16px !important; touch-action: manipulation; }
+html[data-folia-car='true'] [data-car-home-search] { flex: 0 1 28% !important; }
+html[data-folia-car='true'] [data-car-home-search] form { width: 100% !important; }
+html[data-folia-car='true'] [data-car-home-search] input { font-size: 16px !important; }
+/* 栏目独立滚动，内容网格在播放栏上方结束；换歌、开设置均沿用真实可用高度。 */
+.car-explore, .car-explore-empty {
+    width: 100%; min-height: 0; flex: 1; display: flex; margin-bottom: var(--car-player-room) !important;
+    color: var(--text-primary); padding: 0 6px !important;
+}
+.car-explore-empty { align-items: center; justify-content: center; flex-direction: column; gap: 12px; }
+.car-explore-sections {
+    flex: 0 0 19%; min-width: 158px; max-width: 238px; padding: 4px 8px !important; overflow: auto;
+    overscroll-behavior: contain; border-right: 1px solid rgba(128,128,128,.22) !important;
+}
+.car-explore-sections > button, .car-explore-heading button {
+    min-width: 48px; min-height: 48px; padding: 0 12px !important; font-size: 16px !important; border-radius: 14px !important;
+    touch-action: manipulation; color: inherit; font-weight: 500 !important;
+}
+.car-explore-sections > button {
+    display: block; width: 100%; text-align: left; margin-bottom: 4px !important;
+    white-space: nowrap; text-overflow: ellipsis; overflow: hidden; opacity: .8;
+}
+.car-explore-sections > button[aria-pressed='true'] { opacity: 1; background: var(--text-primary) !important; color: var(--bg-color) !important; font-weight: 700 !important; }
+.car-explore-heading, .car-explore-heading button, .car-explore-sections > button[data-explore-more-sections] {
+    display: flex; align-items: center; gap: 8px;
+}
+.car-explore-heading button, .car-explore-sections > button[data-explore-more-sections] { flex: none; white-space: nowrap; justify-content: center; }
+.car-explore-heading { margin: 0 12px 8px !important; }
+.car-explore-heading [data-car-explore-count] { margin-right: auto !important; }
+.car-explore-heading button { background: rgba(128,128,128,.13) !important; }
+.car-explore button:active:not(:disabled) { opacity: .65; }
+.car-explore button:disabled { opacity: .45; }
+.car-explore-body { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+@media (max-width: 720px) {
+    .car-explore { flex-direction: column; padding: 0 !important; }
+    .car-explore-sections { display: flex; flex: none; max-width: none; padding: 0 12px 4px !important; border: 0 !important; }
+    .car-explore-sections > button { width: auto; max-width: 80vw; flex: none; margin: 0 4px 0 0 !important; }
+    .car-explore-heading { margin-bottom: 4px !important; }
+    .car-explore-heading [data-explore-refresh] > span { display: none; }
+}
+/* 手机窄横屏的系统栏和播放栏同时出现时，将两行工具移到网格旁边。搜索仍可从固定导航进入。 */
+@media (max-width: 720px) and (max-height: 440px) and (orientation: landscape) {
+    html[data-folia-car='true'] [data-car-exploring] > div { padding: 0 8px !important; }
+    html[data-folia-car='true'] [data-car-exploring] [data-car-home-search] { display: none !important; }
+    .car-explore { flex-direction: row; }
+    .car-explore-sections { display: block; flex: 0 0 144px; min-width: 0; padding: 0 4px !important; }
+    .car-explore-sections > button { width: 100%; max-width: none; margin: 0 !important; }
+    .car-explore-body { flex-direction: row-reverse; }
+    .car-explore-heading { flex-direction: column; flex: none; gap: 0; overflow-y: auto; margin: 0 !important; }
+    .car-explore-heading h2, .car-explore-heading [data-car-explore-count] { display: none; }
+    .car-explore-heading > button { width: 48px; font-size: 0 !important; gap: 0; }
+    .car-explore-body > [role='status'] { align-self: center; max-width: 32%; }
+}
 html[data-folia-car='true'] [data-car-home-gallery] { bottom: auto !important; }
 /* 目录工具栏随真实换行高度占位，封面只消费剩余空间，底部预算不能再作为定位偏移。 */
 html[data-folia-car='true'] [data-car-home-directory-toolbar] { position: relative !important; top: auto !important; flex-shrink: 0 !important; margin-bottom: 8px; }

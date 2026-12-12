@@ -1,71 +1,80 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { isAndroidCar } from '../../../android/nativeBridge';
-import { List, useListRef } from 'react-window';
+import { List, type ListImperativeAPI } from 'react-window';
 import type { UnifiedSong } from '../../../types';
 import type { MediaId } from '../../../types/onlineMusic';
 import SearchResultRow from './SearchResultRow';
 
 // src/components/app/search/SearchResultsList.tsx
 
+/** 按可见范围提前四行取下一页，虚拟列表预渲染的缓冲行不计入。 */
+const REACH_END_ROWS = 4;
+
 type SearchResultsListProps = {
     tracks: UnifiedSong[];
-    scrollTop: number;
+    initialScrollTop: number;
     isDaylight: boolean;
     onScrollTopChange: (scrollTop: number) => void;
+    onReachEnd?: () => void;
     onPlayTrack: (track: UnifiedSong) => void;
     onAddTrackToQueue: (track: UnifiedSong) => void;
     onOpenArtist: (track: UnifiedSong, artistName: string, artistId?: MediaId, entityId?: string) => void;
     onOpenAlbum: (track: UnifiedSong, albumName: string, albumId?: MediaId, entityId?: string) => void;
 };
 
-type RowProps = Omit<SearchResultsListProps, 'scrollTop' | 'onScrollTopChange'>;
+type RowProps = Omit<SearchResultsListProps, 'initialScrollTop' | 'onScrollTopChange' | 'onReachEnd'>;
 
 const Row = ({ index, style, tracks, ...props }: { index: number; style: React.CSSProperties } & RowProps) => (
     <SearchResultRow track={tracks[index]} style={style} {...props} />
 );
 
 const SearchResultsList: React.FC<SearchResultsListProps> = ({
-    tracks,
-    scrollTop,
+    initialScrollTop,
     onScrollTopChange,
+    onReachEnd,
     ...rowProps
 }) => {
-    const listRef = useListRef(null);
-    const latestScrollTopRef = useRef(scrollTop);
+    const rowCount = rowProps.tracks.length;
+    const latestScrollTopRef = useRef(initialScrollTop);
     const commitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const stableRowProps = useMemo(() => ({ tracks, ...rowProps }), [rowProps, tracks]);
+    const restoredRef = useRef(false);
 
-    useEffect(() => {
-        const element = listRef.current?.element;
-        if (element && Math.abs(element.scrollTop - scrollTop) > 1) {
-            element.scrollTop = scrollTop;
-        }
-        latestScrollTopRef.current = scrollTop;
-    }, [listRef, scrollTop, tracks]);
+    // 只在列表容器首次就绪时恢复位置。续页可能先于滚动防抖写入完成，不能用旧位置回滚。
+    const restoreScroll = useCallback((list: ListImperativeAPI | null) => {
+        if (!list?.element || restoredRef.current) return;
+        restoredRef.current = true;
+        list.element.scrollTop = latestScrollTopRef.current;
+    }, []);
+
+    const handleRowsRendered = useCallback(({ stopIndex }: { stopIndex: number }) => {
+        if (onReachEnd && rowCount > 0 && stopIndex >= rowCount - REACH_END_ROWS && !document.hidden) onReachEnd();
+    }, [onReachEnd, rowCount]);
 
     useEffect(() => () => {
         if (commitTimerRef.current) {
             clearTimeout(commitTimerRef.current);
+            onScrollTopChange(latestScrollTopRef.current);
         }
-        onScrollTopChange(latestScrollTopRef.current);
     }, [onScrollTopChange]);
 
     return (
         <List
-            listRef={listRef}
-            rowCount={tracks.length}
+            listRef={restoreScroll}
+            rowCount={rowCount}
             rowHeight={isAndroidCar() ? 128 : 76}
             rowComponent={Row as any}
-            rowProps={stableRowProps}
+            rowProps={rowProps}
             overscanCount={6}
             className="custom-scrollbar"
             style={{ height: '100%', width: '100%' }}
+            onRowsRendered={handleRowsRendered}
             onScroll={(event) => {
                 latestScrollTopRef.current = event.currentTarget.scrollTop;
                 if (commitTimerRef.current) {
                     clearTimeout(commitTimerRef.current);
                 }
                 commitTimerRef.current = setTimeout(() => {
+                    commitTimerRef.current = null;
                     onScrollTopChange(latestScrollTopRef.current);
                 }, 120);
             }}

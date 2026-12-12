@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resolveCommandPaletteSearchSource, useSearchNavigationStore } from '@/stores/useSearchNavigationStore';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getSearchCacheKey, resolveCommandPaletteSearchSource, useSearchNavigationStore } from '@/stores/useSearchNavigationStore';
+import { omni } from '@/services/onlineMusic/omni';
 import { neteaseApi } from '@/services/onlineMusic/netease/netease';
 import { getNavidromeConfig, navidromeApi } from '@/services/navidromeService';
+import type { LocalSong, UnifiedSong } from '@/types';
 import type { LocalLibraryAssignment, LocalLibraryEntity } from '@/types/localLibrary';
 
 vi.mock('@/services/onlineMusic/netease/netease', () => ({
@@ -28,6 +30,12 @@ describe('useSearchNavigationStore', () => {
         localSongs: [],
         t: (_key: string, fallback?: string) => fallback || '',
     };
+    const song: UnifiedSong = {
+        id: 1, name: 'Test', artists: [], album: { id: 1, name: 'Album' }, durationMs: 1000,
+        sourceRef: { kind: 'online', providerId: 'netease', mediaId: '1' },
+    };
+
+    afterEach(() => vi.restoreAllMocks());
 
     beforeEach(() => {
         cloudSearchMock.mockReset();
@@ -122,6 +130,68 @@ describe('useSearchNavigationStore', () => {
         expect(state.searchSourceTab).toBe('local');
         expect(state.searchResults).toHaveLength(1);
         expect(state.hasMore).toBe(false);
+    });
+
+    it('本地歌曲按匹配顺序分页，末页不重复，切词前尚未写回的位置跟随原列表', async () => {
+        const localSongs: LocalSong[] = Array.from({ length: 71 }, (_, i) => ({
+            id: `id-${i}`, fileName: `${i}.mp3`, filePath: `/${i}.mp3`, duration: 1000, fileSize: 10,
+            mimeType: 'audio/mpeg', addedAt: 1, titleOrigin: 'import', title: i === 1 ? 'other' : `Song ${i}`,
+            importedMetadata: { title: String(i), titleSource: 'filename', artistNames: ['Artist'] },
+        }));
+        const localDeps = { ...deps, localSongs };
+        const { submitSearch, loadMoreSearchResults, restoreSearch, setSearchScrollTop } = useSearchNavigationStore.getState();
+        await submitSearch({ query: 'song', sourceTab: 'local', deps: localDeps });
+        expect(useSearchNavigationStore.getState()).toMatchObject({ offset: 30, hasMore: true });
+        expect(useSearchNavigationStore.getState().searchResults).toHaveLength(30);
+        await loadMoreSearchResults({ deps: localDeps });
+        await loadMoreSearchResults({ deps: localDeps });
+        await loadMoreSearchResults({ deps: localDeps });
+        expect(useSearchNavigationStore.getState()).toMatchObject({ offset: 70, hasMore: false });
+        expect(useSearchNavigationStore.getState().searchResults?.map(item => item.localRef?.songId))
+            .toEqual(localSongs.filter(item => item.title !== 'other').map(item => item.id));
+
+        await submitSearch({ query: 'other', sourceTab: 'local', deps: localDeps });
+        setSearchScrollTop(2048, getSearchCacheKey('song', 'local'));
+        expect(useSearchNavigationStore.getState().scrollTop).toBe(0);
+        restoreSearch({ query: 'song', sourceTab: 'local' });
+        expect(useSearchNavigationStore.getState()).toMatchObject({ offset: 70, scrollTop: 2048, hasMore: false });
+    });
+
+    it.each([
+        { name: '空页仍报有下一页', items: [], nextOffset: 2 },
+        { name: '游标未推进', items: [song], nextOffset: 1 },
+    ])('自动续页遇到$name时停止，返回后也不会再取同一页', async ({ items, nextOffset }) => {
+        const search = vi.spyOn(omni, 'searchProviderSongs')
+            .mockResolvedValueOnce({ items: [song], nextOffset: 1, hasMore: true })
+            .mockResolvedValueOnce({ items, nextOffset, hasMore: true });
+        const { submitSearch, loadMoreSearchResults, restoreSearch } = useSearchNavigationStore.getState();
+        await submitSearch({ query: 'test', sourceTab: 'netease', deps });
+        await loadMoreSearchResults({ deps });
+        restoreSearch({ query: '', sourceTab: 'local' });
+        restoreSearch({ query: 'test', sourceTab: 'netease' });
+        await loadMoreSearchResults({ deps });
+        expect(search).toHaveBeenCalledTimes(2);
+        expect(useSearchNavigationStore.getState()).toMatchObject({ offset: 1, hasMore: false, isLoadingMore: false });
+    });
+
+    it.each(['编辑', '关闭'])('%s搜索时取消旧续页，连续触底与手动点击只发一次', async action => {
+        let finish!: (page: Awaited<ReturnType<typeof omni.searchProviderSongs>>) => void;
+        const search = vi.spyOn(omni, 'searchProviderSongs')
+            .mockResolvedValueOnce({ items: [song], nextOffset: 1, hasMore: true })
+            .mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+        const { submitSearch, loadMoreSearchResults, setSearchQuery, hideSearchOverlay } = useSearchNavigationStore.getState();
+        await submitSearch({ query: 'test', sourceTab: 'netease', deps });
+        const pending = loadMoreSearchResults({ deps });
+        await loadMoreSearchResults({ deps });
+        if (action === '编辑') setSearchQuery('new');
+        else hideSearchOverlay();
+        finish({ items: [{ ...song, id: 2 }], nextOffset: 2, hasMore: true });
+        await pending;
+        await loadMoreSearchResults({ deps });
+        expect(search).toHaveBeenCalledTimes(2);
+        const state = useSearchNavigationStore.getState();
+        expect(state.isLoadingMore).toBe(false);
+        expect(state.searchResults).toEqual(action === '编辑' ? null : [song]);
     });
 
     it('appends more netease results when loading the next page', async () => {
@@ -237,6 +307,26 @@ describe('useSearchNavigationStore', () => {
         }));
     });
 
+    it('Navidrome 歌曲按 songOffset 续页，短页到头', async () => {
+        getNavidromeConfigMock.mockReturnValue({ serverUrl: 'https://navi.test', username: 'test', passwordHash: '' });
+        const page = (start: number, count: number) => ({
+            song: Array.from({ length: count }, (_, i) => ({ id: String(start + i) })),
+        }) as Awaited<ReturnType<typeof navidromeApi.search>>;
+        navidromeSearchMock.mockResolvedValueOnce(page(0, 30)).mockResolvedValueOnce(page(30, 5));
+        toNavidromeSongMock.mockImplementation((_config, item) => ({
+            ...song, id: item.id, isNavidrome: true, sourceRef: { kind: 'navidrome', mediaId: item.id },
+            navidromeData: { id: item.id, streamUrl: '', artistId: '', albumId: '', path: '', suffix: '' },
+        }));
+        const { submitSearch, loadMoreSearchResults } = useSearchNavigationStore.getState();
+        await submitSearch({ query: 'test', sourceTab: 'navidrome', deps });
+        expect(useSearchNavigationStore.getState()).toMatchObject({ offset: 30, hasMore: true });
+        await loadMoreSearchResults({ deps });
+        expect(navidromeSearchMock).toHaveBeenNthCalledWith(1, expect.anything(), 'test', 0, 0, 30, 0);
+        expect(navidromeSearchMock).toHaveBeenNthCalledWith(2, expect.anything(), 'test', 0, 0, 30, 30);
+        expect(useSearchNavigationStore.getState()).toMatchObject({ offset: 35, hasMore: false });
+        expect(useSearchNavigationStore.getState().searchResults?.[34].id).toBe('34');
+    });
+
     it('attaches stable local artist and album entity ids to local results', async () => {
         const entities: LocalLibraryEntity[] = [
             {
@@ -337,6 +427,8 @@ describe('useSearchNavigationStore', () => {
             deps,
         });
 
+        // 实际导航会在提交后立即恢复同一个搜索路由。
+        useSearchNavigationStore.getState().restoreSearch({ query: 'failure', sourceTab: 'netease' });
         expect(useSearchNavigationStore.getState()).toMatchObject({
             isSearching: false,
             searchResults: [],
@@ -367,6 +459,7 @@ describe('useSearchNavigationStore', () => {
         });
         await useSearchNavigationStore.getState().loadMoreSearchResults({ deps });
 
+        useSearchNavigationStore.getState().restoreSearch({ query: 'paged', sourceTab: 'netease' });
         expect(useSearchNavigationStore.getState()).toMatchObject({
             searchError: 'page failed',
             hasMore: true,

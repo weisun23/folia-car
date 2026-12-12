@@ -183,7 +183,8 @@ export type AudioSettingsState = {
     handleToggleMute: () => void;
     /** Sets the repeat mode and toasts it like the repeat button; the mode already in effect is a no-op. */
     handleSetLoopMode: (mode: 'off' | 'all' | 'one') => void;
-    handleToggleLoopMode: () => void;
+    /** 仅在用户按下循环键时切换偏好，私人 FM 跳过列表循环。 */
+    handleToggleLoopMode: (isFmMode?: boolean) => void;
 };
 
 /** 一次提交用户音效，避免相同设置触发存储和音频更新。 */
@@ -292,6 +293,13 @@ export const useAudioSettingsStore = create<AudioSettingsState>((set, get) => ({
         if (typeof window !== 'undefined') {
             localStorage.setItem('player_volume', String(val));
         }
+        // 仅在手动提交正音量时解除静音。一次更新两个字段，避免订阅方先用旧音量恢复出声。
+        if (val > 0 && get().isMuted) {
+            setStoredBoolean('player_is_muted', false);
+            set({ volume: val, isMuted: false });
+            console.info('[AudioSettings] 手动调整音量后解除静音', { volume: val });
+            return;
+        }
         set({ volume: val });
     },
     // The toggles below delegate to these setters, so persistence and the toast live in one place
@@ -320,14 +328,11 @@ export const useAudioSettingsStore = create<AudioSettingsState>((set, get) => ({
             nonce: Date.now(),
         });
     },
-    handleToggleLoopMode: () => {
+    handleToggleLoopMode: (isFmMode = false) => {
         const prev = get().loopMode;
-        const next = prev === 'off'
-            ? 'all'
-            : prev === 'all'
-                ? 'one'
-                : 'off';
+        const next = prev === 'one' ? 'off' : (isFmMode || prev === 'all' ? 'one' : 'all');
         get().handleSetLoopMode(next);
+        console.info('[AudioSettings] 切换循环模式', { isFmMode, prev, next });
     },
 }));
 

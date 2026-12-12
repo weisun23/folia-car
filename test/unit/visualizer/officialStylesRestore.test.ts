@@ -9,18 +9,31 @@ import { compressConfig, decompressConfig } from '../../../src/utils/appearanceC
 describe('官方歌词与背景恢复', () => {
     afterEach(() => vi.unstubAllGlobals());
 
-    it('完整注册十七种歌词和七种背景', () => {
+    it('完整注册十八种歌词和七种背景', () => {
         expect(VISUALIZER_REGISTRY.map(entry => entry.mode).sort()).toEqual([...BUILTIN_VISUALIZER_MODES].sort());
-        expect(VISUALIZER_REGISTRY).toHaveLength(17);
+        expect(VISUALIZER_REGISTRY).toHaveLength(18);
         expect(VISUALIZER_BACKGROUND_REGISTRY.map(entry => entry.mode).sort()).toEqual([...BUILTIN_VISUALIZER_BACKGROUND_MODES].sort());
         expect(VISUALIZER_BACKGROUND_REGISTRY).toHaveLength(7);
     });
 
-    it('两种新增样式已注册，町景使用固定低画质默认', async () => {
+    it('町景与雾笺已注册，町景使用固定低画质默认', async () => {
         const { DEFAULT_MACHI_TUNING } = await import('../../../src/components/visualizer/machi/types');
         expect(DEFAULT_MACHI_TUNING.quality).toMatchObject({ renderScale: 0.75, antialias: 'off', shadows: 'off', reflections: 'off', glow: false, adaptive: false });
         expect(VISUALIZER_REGISTRY.find(entry => entry.mode === 'nebbia')).toBeDefined();
         expect(VISUALIZER_REGISTRY.find(entry => entry.mode === 'machi')).toBeDefined();
+    });
+
+    it('隐喻采用车机默认分辨率，保留官方参数与外观短码', async () => {
+        const { default: metaphor, normalizeMetaphorTuning } = await import('../../../src/components/visualizer/metaphor/tuning');
+        expect(metaphor.storage?.key).toBe('metaphor_tuning');
+        expect(metaphor.read().render.scale).toBe(0.75);
+        expect(normalizeMetaphorTuning({ keywordColors: true }).render.scale).toBe(0.75);
+        expect(normalizeMetaphorTuning({ render: { scale: 99 } }).render.scale).toBe(0.75);
+        expect(normalizeMetaphorTuning({ render: { scale: 'global' } }).render.scale).toBe('global');
+        const tuning = { render: { scale: 1.5, antialias: 'global' }, flip: true, cutPace: 1.25 };
+        const config = { visualizerMode: 'metaphor', visualizerTunings: { metaphor: tuning } };
+        expect(decompressConfig(compressConfig(config))).toMatchObject(config);
+        expect(normalizeMetaphorTuning(tuning)).toMatchObject(tuning);
     });
 
     it('新增样式归一化保留历史调节并修复越界值', async () => {

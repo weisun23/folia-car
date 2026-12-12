@@ -62,6 +62,17 @@ const buildWordsFromSyllables = (
         return fallbackText.trim().length > 0 ? buildTimedWords(fallbackText, startTime, endTime) : [];
     }
 
+    // 行级 TTML 常把整句放进一个音节。复用 LRC 按词估时，避免折行后整句同时扫亮。
+    // 单个片段也可能有独立起止时间、注音或节拍信息，这些都应原样保留。
+    const [onlySyllable] = syllables;
+    if (syllables.length === 1 && endTime > startTime && onlySyllable.text.trim() === fallbackText.trim()
+        && seconds(onlySyllable.startTime) === startTime && seconds(onlySyllable.endTime) === endTime
+        && !onlySyllable.ruby?.length && typeof onlySyllable.emptyBeat !== 'number' && !onlySyllable.obscene) {
+        const estimated = buildTimedWords(fallbackText, startTime, endTime);
+        // 中文混排时，旧估时器可能把表情的 UTF-16 代理对拆开，遇到这种边界就保留原句。
+        if (estimated.length > 1 && !estimated.some(word => /[\uD800-\uDBFF]$/.test(word.text))) return estimated;
+    }
+
     const converted = syllables.map(convertSyllable);
     const words: Word[] = [];
     let currentGroup: LyricSyllable[] = [];

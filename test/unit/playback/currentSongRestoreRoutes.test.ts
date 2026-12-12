@@ -151,7 +151,8 @@ const { createOnlineRecoveryController } = await import('@/components/app/playba
 const { useSessionRestoreController } = await import('@/components/app/playback/restore/useSessionRestoreController');
 const { usePlaybackRuntimeRefs } = await import('@/components/app/playback/usePlaybackRuntimeRefs');
 const { usePlaybackStore } = await import('@/stores/usePlaybackStore');
-const { askedSongKeyRef, askForSong, dropPlaysInFlight, makeSongCurrent, startRestore } = await import('@/components/app/playback/currentSong');
+const { askedSongKeyRef, askForSong, dropPlaysInFlight, makeSongCurrent, startPlay, startRestore } = await import('@/components/app/playback/currentSong');
+const { useOnlineProviderAccountStore } = await import('@/stores/useOnlineProviderAccountStore');
 const { useStatusMessageStore } = await import('@/stores/useStatusMessageStore');
 const { useAudioSettingsStore } = await import('@/stores/useAudioSettingsStore');
 const { setAndroidResumeEligibility, canResumeAndroidOnLaunch } = await import('@/android/nativeBridge');
@@ -244,7 +245,14 @@ const recoveryFor = (audioSrc: string) => createOnlineRecoveryController({
     audioQuality: 'high',
     currentSong: usePlaybackStore.getState().currentSong,
     audioSrc,
-    audioRef: { current: { currentTime: 3, currentSrc: audioSrc } },
+    audioRef: {
+        current: {
+            currentTime: 3,
+            currentSrc: audioSrc,
+            load: () => env.note('load'),
+            play: async () => env.note('play'),
+        },
+    },
     blobUrlRef: { current: null },
     shouldAutoPlayRef: { current: false },
     pendingResumeTimeRef: { current: null },
@@ -360,7 +368,11 @@ describe('fetching a remembered song\'s source again (restorePlaybackSourceForSo
 });
 
 describe('restoring the last session and the current song', () => {
-    const restoreLastSession = (refs: ReturnType<typeof usePlaybackRuntimeRefs>, setLyrics: (lyrics: unknown) => void) => {
+    const restoreLastSession = (
+        refs: ReturnType<typeof usePlaybackRuntimeRefs>,
+        setLyrics: (lyrics: unknown) => void,
+        persistLastPlaybackCache: () => Promise<void> = async () => undefined,
+    ) => {
         env.cache.set('last_song', onlineSong);
         env.cache.set('last_queue', [onlineSong, otherSong]);
         useSessionRestoreController({
@@ -368,7 +380,7 @@ describe('restoring the last session and the current song', () => {
             currentOnlineAudioUrlFetchedAtRef: refs.currentOnlineAudioUrlFetchedAtRef,
             setLyrics,
             restoreCachedThemeForSong: vi.fn(async () => 'none'),
-            persistLastPlaybackCache: vi.fn(async () => undefined),
+            persistLastPlaybackCache,
 
             loadLocalSongs: vi.fn(async () => undefined),
             loadLocalPlaylists: vi.fn(async () => undefined),
@@ -430,6 +442,26 @@ describe('restoring the last session and the current song', () => {
         expect(canResumeAndroidOnLaunch()).toBe(false);
     });
 
+    it('人工启动读取上次队列期间按下媒体暂停键，仍准备音源并保持暂停', async () => {
+        env.android = true;
+        setAndroidResumeEligibility(false, true);
+        const { refs, setLyrics } = watchWithRefs();
+        useAudioSettingsStore.setState({ autoPlayOnLaunch: true });
+        env.reached = wait => {
+            if (wait !== 'cache last_queue') return;
+            // 此时音源尚未就绪，媒体键的暂停动作已同步写入本次会话的播放状态。
+            refs.shouldAutoPlay.current = false;
+            usePlaybackStore.getState().setPlayerState(PlayerState.PAUSED);
+        };
+
+        restoreLastSession(refs, setLyrics)();
+        await settle();
+
+        expect(usePlaybackStore.getState().audioSrc).toBe('https://audio.test/x1');
+        expect(usePlaybackStore.getState().playerState).toBe(PlayerState.PAUSED);
+        expect(refs.shouldAutoPlay.current).toBe(false);
+    });
+
     it('gives up when a song was asked for while the remembered one was being read', async () => {
         const { refs, watch, setLyrics } = watchWithRefs();
         const restore = restoreLastSession(refs, setLyrics);
@@ -442,6 +474,78 @@ describe('restoring the last session and the current song', () => {
 
         expect(watch.take()).toEqual([]);
         expect(refs.currentSongRef.current).toBe('online:bodian:y1');
+    });
+
+    it.each(['cache last_queue', 'wait audio source x1'])('启动等待 %s 时新点播已开始取源，旧歌不得抢播', async step => {
+        env.android = true;
+        setAndroidResumeEligibility(false, true);
+        useAudioSettingsStore.setState({ autoPlayOnLaunch: true });
+        const { refs, watch, setLyrics } = watchWithRefs();
+        const { activeProviderId } = useOnlineProviderAccountStore.getState();
+        let pendingPlay: (() => boolean) | undefined;
+        env.reached = wait => {
+            if (wait !== step) return;
+            // 点播先 startPlay，等新歌地址返回才 askForSong。让旧恢复在这段等待中先完成。
+            pendingPlay = startPlay();
+            useOnlineProviderAccountStore.setState({ activeProviderId: 'netease' });
+            watch.take();
+        };
+        try {
+            restoreLastSession(refs, setLyrics)();
+            await settle();
+
+            expect(pendingPlay?.()).toBe(true);
+            expect(useOnlineProviderAccountStore.getState().activeProviderId).toBe('netease');
+            expect(usePlaybackStore.getState().audioSrc).toBeNull();
+            expect(watch.take()).toEqual([]);
+            expect(prefetchNearbySongs).not.toHaveBeenCalled();
+            if (step === 'cache last_queue') expect(refs.shouldAutoPlay.current).toBe(false);
+        } finally {
+            useOnlineProviderAccountStore.setState({ activeProviderId });
+        }
+    });
+
+    it('启动重建混合队列期间切歌，不用上次会话覆盖新歌的播放记录', async () => {
+        const { refs, setLyrics } = watchWithRefs();
+        const persistLastPlaybackCache = vi.fn(async () => undefined);
+        const restore = restoreLastSession(refs, setLyrics, persistLastPlaybackCache);
+        env.cache.set('last_queue', [onlineSong, localSong]);
+        env.reached = wait => {
+            if (wait === 'catalog') makeSongCurrent(otherSong);
+        };
+
+        restore();
+        await settle();
+
+        expect(refs.currentSongRef.current).toBe('online:bodian:y1');
+        expect(persistLastPlaybackCache).not.toHaveBeenCalled();
+        expect(prefetchNearbySongs).not.toHaveBeenCalled();
+    });
+
+    it.each(['cache last_queue', 'catalog', 'save'])('启动恢复等待 %s 时切换平台，不重新加载已清空的旧会话', async step => {
+        env.android = true;
+        setAndroidResumeEligibility(false, true);
+        useAudioSettingsStore.setState({ autoPlayOnLaunch: true });
+        const { refs, setLyrics } = watchWithRefs();
+        const persistLastPlaybackCache = vi.fn(async () => env.reached('save'));
+        const restore = restoreLastSession(refs, setLyrics, persistLastPlaybackCache);
+        if (step !== 'cache last_queue') env.cache.set('last_queue', [onlineSong, localSong]);
+        env.reached = wait => {
+            if (wait !== step) return;
+            // 与切换平台的清空动作一致。此时歌曲标识在清空前后都可能为空。
+            dropPlaysInFlight();
+            makeSongCurrent(null);
+        };
+
+        restore();
+        await settle();
+
+        expect(refs.currentSongRef.current).toBeNull();
+        expect(usePlaybackStore.getState().audioSrc).toBeNull();
+        expect(usePlaybackStore.getState().playQueue).toEqual([]);
+        expect(refs.shouldAutoPlay.current).toBe(false);
+        expect(persistLastPlaybackCache).toHaveBeenCalledTimes(step === 'save' ? 1 : 0);
+        expect(prefetchNearbySongs).not.toHaveBeenCalled();
     });
 
     it('does not leave the intent to play standing when no source lands for the remembered song', async () => {
@@ -495,7 +599,10 @@ describe('restoring the last session and the current song', () => {
         expect(useStatusMessageStore.getState().message).toBeNull();
     });
 
-    it('makes the remembered song current, so the online recovery takes a fresh address for it', async () => {
+    it.each([
+        ['https://audio.test/x1?renewed=1', []],
+        ['https://audio.test/x1', ['load | song=X key=online:bodian:x1', 'play | song=X key=online:bodian:x1']],
+    ] as const)('makes the remembered song current, so the online recovery takes a fresh address for it (%s)', async (src, mediaCalls) => {
         const { refs, watch, setLyrics } = watchWithRefs();
         restoreLastSession(refs, setLyrics)();
         await settle();
@@ -516,11 +623,14 @@ describe('restoring the last session and the current song', () => {
 
         // The restored song's address stops working: the recovery fetches a new one, compares its
         // song with the key, and keeps the new address.
+        // 新地址交给切源逻辑，地址不变时则需要在同一播放器上主动重载并起播。
+        env.audioResultFor.set('x1', { kind: 'ok', audioSrc: src });
         const recovery = recoveryFor('https://audio.test/x1');
         await expect(recovery.recoverOnlinePlaybackSource({ failedSrc: 'https://audio.test/x1', autoplay: true })).resolves.toEqual({ recovered: true });
         expect(watch.take()).toEqual([
             'wait audio source x1 | song=X key=online:bodian:x1',
-            'audio=https://audio.test/x1 key=online:bodian:x1',
+            `audio=${src} key=online:bodian:x1`,
+            ...mediaCalls,
         ]);
     });
 });

@@ -196,6 +196,70 @@ describe('parserCore', () => {
         expect(lyrics.lines).toHaveLength(1);
     });
 
+    it('行级 TTML 将整行按词估时，保留行级标志和内嵌翻译', () => {
+        const source = [
+            '<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" ',
+            'xmlns:itunes="http://music.apple.com/lyric-ttml-internal" itunes:timing="Line"><body><div>',
+            '<p begin="0:00.550" end="0:04.010" itunes:key="L1">Every possible post-man be like</p>',
+            '<p begin="0:04.010" end="0:08.000" itunes:key="L2"><span>每一种都这样 </span>',
+            '<span ttm:role="x-translation">Every possible post-man be like</span></p></div></body></tt>',
+        ].join('');
+        const lyrics = parseTTML(source);
+        const [english, chinese] = lyrics.lines;
+        expect(lyrics.isWordByWord).toBe(false);
+        expect(english.fullText).toBe('Every possible post-man be like');
+        expect(english.words.map(word => word.text)).toEqual(['Every', 'possible', 'post-man', 'be', 'like']);
+        expect(chinese.words.map(word => word.text)).toEqual(['每', '一', '种', '都', '这', '样']);
+        expect(chinese.translation).toBe(english.fullText);
+        for (const line of [english, chinese]) {
+            expect(line.words.every(word => !word.syllables)).toBe(true);
+            expect(line.words[0].startTime).toBeCloseTo(line.startTime);
+            expect(line.words.at(-1)!.endTime).toBeLessThanOrEqual(line.endTime);
+            line.words.slice(1).forEach((word, index) => {
+                expect(word.startTime).toBeGreaterThan(line.words[index].startTime);
+            });
+        }
+    });
+
+    it('行级 TTML 保留显式逐词时标和起止时间窄于整行的单个片段', () => {
+        const source = [
+            '<tt xmlns="http://www.w3.org/ns/ttml" xmlns:itunes="http://music.apple.com/lyric-ttml-internal" ',
+            'itunes:timing="Line"><body><div>',
+            '<p begin="00:01.000" end="00:03.000" itunes:key="L1"><span begin="00:01.000" end="00:01.500">Hello</span> ',
+            '<span begin="00:01.500" end="00:02.500">world</span></p>',
+            '<p begin="00:03.000" end="00:05.000" itunes:key="L2">',
+            '<span begin="00:03.500" end="00:04.500">Hello world</span></p></div></body></tt>',
+        ].join('');
+        const [timed, partial] = parseTTML(source).lines;
+        expect(timed.words.map(word => [word.text, word.startTime, word.endTime])).toEqual([
+            ['Hello', 1, 1.5], ['world', 1.5, 2.5],
+        ]);
+        expect(partial.words).toMatchObject([{ text: 'Hello world', startTime: 3.5, endTime: 4.5 }]);
+    });
+
+    it('TTML 整行估时不拆散注音、节拍、敏感标记及混排的补充平面字符', () => {
+        const source = [
+            '<tt xmlns="http://www.w3.org/ns/ttml" xmlns:itunes="http://music.apple.com/lyric-ttml-internal" ',
+            'xmlns:tts="http://www.w3.org/ns/ttml#styling" xmlns:amll="http://www.example.com/ns/amll" ',
+            'itunes:timing="Line"><body><div>',
+            '<p itunes:key="L1" begin="0:00.000" end="0:02.000"><span tts:ruby="container">',
+            '<span tts:ruby="base">東京</span><span tts:ruby="textContainer">',
+            '<span tts:ruby="text" begin="0:00.000" end="0:02.000">とうきょう</span></span></span></p>',
+            '<p itunes:key="L2" begin="0:02.000" end="0:04.000">',
+            '<span begin="0:02.000" end="0:04.000" amll:empty-beat="2">两拍</span></p>',
+            '<p itunes:key="L3" begin="0:04.000" end="0:06.000">',
+            '<span begin="0:04.000" end="0:06.000" itunes:obscene="true">标记</span></p>',
+            '<p itunes:key="L4" begin="0:06.000" end="0:08.000">一起🚙出发</p>',
+            '<p itunes:key="L5" begin="0:08.000" end="0:08.000">无时长</p></div></body></tt>',
+        ].join('');
+        const [ruby, beat, marked, mixed, empty] = parseTTML(source).lines;
+        expect(ruby.words).toMatchObject([{ text: '東京', syllables: [{ ruby: [{ text: 'とうきょう' }] }] }]);
+        expect(beat.words).toMatchObject([{ text: '两拍', syllables: [{ emptyBeat: 2 }] }]);
+        expect(marked.words).toMatchObject([{ text: '标记', syllables: [{ obscene: true }] }]);
+        expect(mixed.words.map(word => word.text)).toEqual(['一起🚙出发']);
+        expect(empty.words).toMatchObject([{ text: '无时长', startTime: 8, endTime: 8 }]);
+    });
+
     it('folds overlapping TTML lines from a different agent into harmony vocals', () => {
         const lyrics = parseTTML(TTML_AGENT_OVERLAP_FIXTURE, '', { includeInterludes: false });
 

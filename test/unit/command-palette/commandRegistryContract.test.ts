@@ -55,8 +55,8 @@ describe('command palette registry contract', () => {
         expect([...seen.entries()].filter(([, count]) => count > 1)).toEqual([]);
     });
 
-    it('完整注册15种歌词样式和7种背景，按各entry声明提供直接命令', () => {
-        expect(VISUALIZER_REGISTRY).toHaveLength(15);
+    it('完整注册18种歌词样式和7种背景，按各entry声明提供直接命令', () => {
+        expect(VISUALIZER_REGISTRY).toHaveLength(18);
         expect(VISUALIZER_BACKGROUND_REGISTRY).toHaveLength(7);
         const ids = COMMAND_PALETTE_COMMANDS.map(command => command.id);
         for (const [prefix, entries] of [['visualizer', VISUALIZER_REGISTRY], ['background', VISUALIZER_BACKGROUND_REGISTRY]] as const) {

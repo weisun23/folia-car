@@ -8,13 +8,13 @@ describe('车机官方效果恢复兼容', () => {
     afterEach(() => vi.unstubAllGlobals());
 
     it('恢复全部官方模式，Classic、Still 与 Common 继续可用', () => {
-        expect(BUILTIN_VISUALIZER_MODES).toHaveLength(17);
-        expect(BUILTIN_VISUALIZER_MODES).toEqual(expect.arrayContaining(['classic', 'still', 'machi', 'nebbia']));
+        expect(BUILTIN_VISUALIZER_MODES).toHaveLength(18);
+        expect(BUILTIN_VISUALIZER_MODES).toEqual(expect.arrayContaining(['classic', 'still', 'machi', 'nebbia', 'metaphor']));
         expect(BUILTIN_VISUALIZER_BACKGROUND_MODES).toHaveLength(7);
         expect(BUILTIN_VISUALIZER_BACKGROUND_MODES).toContain('common');
     });
 
-    it.each(['cadenza', 'cadenze', 'diorama', 'tempera', 'lumiere', 'machi', 'nebbia'])('历史歌词模式 %s 恢复原选择', mode => {
+    it.each(['cadenza', 'cadenze', 'diorama', 'tempera', 'lumiere', 'machi', 'nebbia', 'metaphor'])('历史歌词模式 %s 恢复原选择', mode => {
         vi.stubGlobal('window', {});
         vi.stubGlobal('localStorage', { getItem: (key: string) => key === 'visualizer_mode' ? mode : null });
         expect(readStoredVisualizerMode()).toBe(mode === 'cadenze' ? 'cadenza' : mode);

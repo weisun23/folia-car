@@ -19,7 +19,7 @@ const storage = vi.hoisted(() => {
 });
 
 import i18n from '@/i18n/config';
-import { useAudioSettingsStore } from '@/stores/useAudioSettingsStore';
+import { handleSetVolume, useAudioSettingsStore } from '@/stores/useAudioSettingsStore';
 import { useStatusMessageStore } from '@/stores/useStatusMessageStore';
 
 // test/unit/stores/audioSettingsSetters.test.ts
@@ -67,6 +67,33 @@ describe('handleSetMuted', () => {
         useAudioSettingsStore.getState().handleToggleMute();
         expect(useAudioSettingsStore.getState().isMuted).toBe(false);
         expect(storage.get('player_is_muted')).toBe('false');
+    });
+});
+
+describe('handleSetVolume', () => {
+    it('静音时拖动到正音量，同步保存新音量和解除静音的状态', () => {
+        useAudioSettingsStore.setState({ volume: 1, isMuted: true });
+        handleSetVolume(0.6);
+        expect(useAudioSettingsStore.getState()).toMatchObject({ volume: 0.6, isMuted: false });
+        expect(storage.get('player_volume')).toBe('0.6');
+        expect(storage.get('player_is_muted')).toBe('false');
+    });
+
+    it.each([[true, 0], [false, 0], [false, 0.8]] as const)('原静音状态 %s，调到 %s 不改写静音开关', (isMuted, volume) => {
+        useAudioSettingsStore.setState({ isMuted });
+        handleSetVolume(volume);
+        expect(useAudioSettingsStore.getState()).toMatchObject({ volume, isMuted });
+        expect(storage.get('player_volume')).toBe(String(volume));
+        expect(storage.has('player_is_muted')).toBe(false);
+    });
+
+    it('重新启动读取正音量时保留已保存的静音选择', async () => {
+        storage.set('player_volume', '0.7');
+        storage.set('player_is_muted', 'true');
+        vi.resetModules();
+        const { useAudioSettingsStore: restored } = await import('@/stores/useAudioSettingsStore');
+        expect(restored.getState()).toMatchObject({ volume: 0.7, isMuted: true });
+        expect(storage.get('player_is_muted')).toBe('true');
     });
 });
 
