@@ -37,6 +37,14 @@ npm ci --ignore-scripts
 npm run android:apk
 ```
 
+如果 npm 官方源连接超时或报 `ECONNRESET`，可以在项目根目录用下面的命令替代安装依赖这一步，再运行 `npm run android:apk`。镜像设置只对本次命令生效，GitHub 上的酷狗依赖仍需要直连 GitHub。
+
+```sh
+npm ci --ignore-scripts --registry=https://registry.npmmirror.com/ --replace-registry-host=registry.npmjs.org
+```
+
+如果遇到 `EALLOWREMOTE`，请确认克隆时保留了项目根目录的 `.npmrc`，并在同一目录运行命令。锁文件包含两个来源的 npm 包地址，项目通过 [replace-registry-host](https://docs.npmjs.com/cli/v11/using-npm/config/#replace-registry-host) 统一解析，保留原有版本和完整性校验。
+
 默认输出为 `android/app/build/outputs/apk/debug/app-debug.apk`。请保管好自己的签名文件，重新安装开发环境后生成的新签名可能无法覆盖旧安装。
 
 | 命令 | 用途 |
