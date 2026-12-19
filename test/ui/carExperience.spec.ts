@@ -59,6 +59,27 @@ for (const viewport of [{ width: 412, height: 843 }, { width: 1280, height: 648 
             await settings.locator('aside').getByRole('button', { name: label, exact: true }).click();
             await expect(settings.locator('h2')).toHaveText(label);
             await expect.poll(() => settings.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+            if (label === 'Display & themes') {
+                // 旧内核里按钮依然占满列，但里面的可见图框只有两个字宽，需同时检查内外尺寸。
+                const group = settings.locator('[data-visualizer-cost="light"]');
+                const choices = group.getByRole('checkbox');
+                await expect(choices).toHaveCount(3);
+                await group.scrollIntoViewIfNeeded();
+                await expect.poll(() => choices.evaluateAll(tiles => tiles.every(tile => {
+                    const box = tile.getBoundingClientRect();
+                    const face = tile.firstElementChild!;
+                    const content = face.getBoundingClientRect();
+                    return box.width >= 120 && box.height >= 48 && content.width >= box.width - 4
+                        && parseFloat(getComputedStyle(face).paddingLeft) >= 10 && parseFloat(getComputedStyle(tile).borderRadius) >= 8;
+                }))).toBe(true);
+                const choice = choices.first();
+                const initial = await choice.getAttribute('aria-checked');
+                await choice.click({ position: { x: 8, y: 24 } });
+                await expect(choice).toHaveAttribute('aria-checked', String(initial !== 'true'));
+                await choice.click();
+                await expect(choice).toHaveAttribute('aria-checked', initial!);
+                await page.screenshot({ path: testInfo.outputPath('random-styles.png') });
+            }
             await page.screenshot({ path: testInfo.outputPath(`${label.replaceAll(/[^a-z]/gi, '-')}.png`) });
         }
         await page.locator('[data-car-navigation] [data-car-action=search]').click();

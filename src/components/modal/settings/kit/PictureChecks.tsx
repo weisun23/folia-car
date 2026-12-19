@@ -1,5 +1,6 @@
 import React, { memo, useLayoutEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
+import { isAndroidCar } from '../../../../android/nativeBridge';
 import type { PictureState } from './PictureGrid';
 import { usePicturesInView } from './usePicturesInView';
 
@@ -53,10 +54,21 @@ type TileProps<T extends string> = {
     active: boolean;
     tabStop: boolean;
     compact: boolean;
+    car: boolean;
 };
 
 /** One picture with its name and its box. It draws again only when its own state changes. */
-const Tile = memo(<T extends string>({ value, label, picture, on, visible, active, tabStop, compact }: TileProps<T>) => (
+const Tile = memo(<T extends string>({ value, label, picture, on, visible, active, tabStop, compact, car }: TileProps<T>) => car ? (
+    // 旧 WebView 的 flex 按钮会让百分比子项缩到文字宽度。车机按钮保持块级，内部用一整行排版。
+    <button type="button" role="checkbox" aria-checked={on} data-value={value} tabIndex={tabStop ? 0 : -1}
+        className="car-style-tile" title={label}>
+        <span className="car-style-face">
+            {picture(value, { visible, chosen: false, active })}
+            <span className="truncate">{label}</span>
+            <span aria-hidden className="car-style-mark">{on && <Check size={14} strokeWidth={3} />}</span>
+        </span>
+    </button>
+) : (
     <button
         type="button"
         role="checkbox"
@@ -91,6 +103,9 @@ export const PictureChecks = <T extends string>({
     const [pointed, setPointed] = useState<string | null>(null);
     const [focused, setFocused] = useState<string | null>(null);
     const [more, setMore] = useState(false);
+    const car = compact && isAndroidCar();
+    const [availableColumns, setAvailableColumns] = useState(columns);
+    const across = car ? Math.min(columns, availableColumns, options.length || 1) : columns;
     const values = options.map(option => option.value).join('\n');
     const seen = usePicturesInView(rootRef, values);
     const on = new Set<string>(value);
@@ -99,7 +114,10 @@ export const PictureChecks = <T extends string>({
     // Whether more rows follow under the part of the grid that shows: then its lower end fades.
     const measure = () => {
         const root = rootRef.current;
-        if (root) setMore(root.scrollHeight - root.scrollTop - root.clientHeight > 2);
+        if (!root) return;
+        setMore(root.scrollHeight - root.scrollTop - root.clientHeight > 2);
+        // 按容器分列，每张至少 136px，扣除两侧各 4px 内边距，最后一列不用留 10px 间距。
+        if (car && root.clientWidth) setAvailableColumns(Math.max(1, Math.floor((root.clientWidth - 8 + 10) / (136 + 10))));
     };
     useLayoutEffect(() => {
         measure();
@@ -110,7 +128,7 @@ export const PictureChecks = <T extends string>({
         const observer = new ResizeObserver(measure);
         observer.observe(root);
         return () => observer.disconnect();
-    }, [values, columns]);
+    }, [values, columns, car, across]);
 
     const valueAt = (target: EventTarget) => (target as Element).closest<HTMLElement>('[data-value]')?.dataset.value as T | undefined;
 
@@ -135,7 +153,7 @@ export const PictureChecks = <T extends string>({
             return;
         }
         const last = options.length - 1;
-        const step = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : key === 'ArrowDown' ? columns : key === 'ArrowUp' ? -columns : 0;
+        const step = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : key === 'ArrowDown' ? across : key === 'ArrowUp' ? -across : 0;
         if ((!step && key !== 'Home' && key !== 'End') || event.altKey || event.ctrlKey || event.metaKey) {
             return;
         }
@@ -144,7 +162,7 @@ export const PictureChecks = <T extends string>({
         const from = Math.max(0, options.findIndex(option => option.value === valueAt(event.target)));
         let next = key === 'Home' ? 0 : key === 'End' ? last : from + step;
         // Down from above a shorter last row goes to the last picture.
-        if (step === columns && next > last && Math.floor(from / columns) < Math.floor(last / columns)) {
+        if (key === 'ArrowDown' && next > last && Math.floor(from / across) < Math.floor(last / across)) {
             next = last;
         }
         if (next < 0 || next > last || next === from) {
@@ -172,7 +190,8 @@ export const PictureChecks = <T extends string>({
             onPointerLeave={() => setPointed(null)}
             onScroll={measure}
             style={{
-                gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+                gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))`,
+                ...(car ? { gap: 10, padding: 4 } : {}),
                 maxHeight,
                 ...(more ? { maskImage: FADE_MASK, WebkitMaskImage: FADE_MASK } : {}),
             }}
@@ -189,6 +208,7 @@ export const PictureChecks = <T extends string>({
                     active={option.value === pointed}
                     tabStop={index === Math.max(0, focusedAt)}
                     compact={compact}
+                    car={car}
                 />
             ))}
         </div>

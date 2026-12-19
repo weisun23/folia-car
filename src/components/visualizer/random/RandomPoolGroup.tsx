@@ -36,7 +36,7 @@ const RandomPoolGroup: React.FC = () => {
             <p className="px-4 py-3 text-xs leading-5 text-[color:var(--st-t2)]">{t('options.visualizerCostNote')}</p>
             <div ref={gridRef} className="pb-3 pt-1">
                 {pool.groups.map(group => <div key={group.tier} data-visualizer-cost={group.tier} className="mb-4 px-2 last:mb-0">
-                    <div className="flex items-center justify-between gap-3 px-1">
+                    <div className="car-style-heading flex flex-wrap items-center justify-between gap-x-3 px-1">
                         <h3 id={`${groupId}-${group.tier}`} className="text-sm font-semibold text-[color:var(--st-t1)]">{t(`options.visualizerCost_${group.tier}`)}</h3>
                         <span className="flex items-center gap-1.5">
                             <span className="text-xs text-[color:var(--st-t3)]">{t('options.randomPoolCount', { selected: group.modes.length, total: group.options.length })}</span>
@@ -47,8 +47,8 @@ const RandomPoolGroup: React.FC = () => {
                                 labelledBy={`${groupId}-${group.tier}`}
                             />
                         </span>
+                        <p className="w-full pb-2 pt-1 text-xs leading-5 text-[color:var(--st-t2)]">{t(`options.visualizerCostHint_${group.tier}`)}</p>
                     </div>
-                    <p className="px-1 pb-2 pt-1 text-xs leading-5 text-[color:var(--st-t2)]">{t(`options.visualizerCostHint_${group.tier}`)}</p>
                     <PictureChecks
                         value={group.modes}
                         options={group.options}

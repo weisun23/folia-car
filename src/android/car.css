@@ -209,6 +209,75 @@ html[data-folia-car='true'] .st-window input[type='url'],
 html[data-folia-car='true'] .st-window input[type='search'] { min-height: 48px; }
 html[data-folia-car='true'] .st-number-field input { min-height: 0 !important; }
 html[data-folia-car='true'] .st-window aside button { min-height: 48px !important; }
+/* 随机歌词候选共用一块完整触摸区。Android 降层后的按钮重置和工具类优先级高，需保留圆角、底色和内边距。 */
+.car-style-tile {
+    display: block;
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 12px !important;
+    background: var(--st-fill) !important;
+    color: var(--st-t2) !important;
+    text-align: left;
+    touch-action: manipulation;
+}
+.car-style-face {
+    display: grid;
+    position: relative;
+    width: 100%;
+    min-height: 58px;
+    grid-template-columns: 24px minmax(0, 1fr) 20px;
+    align-items: center;
+    column-gap: 9px;
+    padding: 8px 12px !important;
+    font-size: 1rem;
+    line-height: 1.4;
+}
+.car-style-mark {
+    display: grid;
+    width: 20px;
+    height: 20px;
+    place-items: center;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--st-t3);
+}
+.car-style-tile[aria-checked='true'] { color: var(--st-t1) !important; font-weight: 600 !important; }
+.car-style-tile[aria-checked='true'] .car-style-face > span:first-child { color: inherit !important; }
+.car-style-tile[aria-checked='true']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--st-accent);
+    opacity: .1;
+}
+.car-style-tile[aria-checked='true'] .car-style-mark {
+    color: var(--st-on-accent);
+    background: var(--st-accent);
+    box-shadow: none;
+}
+.car-style-tile:active { background: var(--st-track) !important; }
+.car-style-heading h3 { font-size: 1.0625rem !important; }
+.car-style-heading > span > span { color: var(--st-t2) !important; font-size: .875rem !important; }
+.car-style-heading p { font-size: .875rem !important; }
+/* 较新内核保留键盘焦点，旧触屏浏览器不在点过的开关上残留方框。 */
+@media (pointer: coarse) {
+    .car-style-tile:focus, .car-style-heading .st-toggle:focus { outline: none; }
+    .car-style-tile:focus-visible, .car-style-heading .st-toggle:focus-visible { outline: 2px solid var(--st-accent); }
+}
+@media (min-width: 1000px) {
+    html[data-folia-car='true'] [data-car-settings-window] .car-style-heading {
+        display: grid !important;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        column-gap: 16px !important;
+    }
+    html[data-folia-car='true'] [data-car-settings-window] .car-style-heading p {
+        grid-area: 1 / 2;
+        padding: 0 !important;
+    }
+}
 /* 搜索框外层与48px输入同高，避免输入和清空按钮越过上边界。 */
 html[data-folia-car='true'] [data-car-settings-search] { height: 48px !important; }
 /* 工作窗口与主内容共用导航及系统栏可见区，避免左列和返回按钮落入根裁切区。 */
