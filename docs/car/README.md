@@ -4,7 +4,7 @@
 
 ## 当前版本
 
-- [car.37 随机歌词卡片与旧内核触控](car37-style-cards.md)
+- [car.38 应用内检查、下载与确认安装](car38-update.md)
 - [下载版本与校验文件](https://github.com/weisun23/folia-car/releases)
 
 ## 适配与排查
@@ -19,6 +19,7 @@
 
 以下为当时的改动与测试记录。早期的默认值、截图、实验条件和附件状态可能已经变化，当前行为请以首页和对应版本说明为准。
 
+- [car.37 随机歌词卡片与旧内核触控](car37-style-cards.md)
 - [car.36 播放与长时间运行稳定性](car36-stability-2026-12-12.md)
 - [car.35 · 平台、曲库与播放体验](car35-upstream-2026-12-12.md)
 - [car.32 车机体验与上游同步](car32-experience-2026-12-12.md)
