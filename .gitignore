@@ -103,3 +103,27 @@ android/local.properties
 android/keystore.properties
 *.jks
 *.keystore
+
+# 仅保留环境变量示例。测试登录记录、设备诊断和本机签名材料不作为开源样本。
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.key
+*.pem
+*.apk
+*.aab
+*.apks
+android/key.properties
+android/signing.properties
+android/app/keystore.properties
+android/.cxx/
+android/app/.cxx/
+*.har
+*.trace
+playwright-report/
+blob-report/
+local-qa/
+login-session*.json
+*-login.png

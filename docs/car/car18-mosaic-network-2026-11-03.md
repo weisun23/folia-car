@@ -18,7 +18,7 @@
 | 酷狗 | 发现原生下一首直接返回Omni原URL，漏过主播放已有的`toPlayableAudioUrl`。补上同一正规化函数；本地／Navidrome提前返回。回归核对standard、preview及7000ms试听片段身份未丢。旧样例CDN的HTTPS证书主机不匹配仍会失败，没有关闭证书校验，不能宣称酷狗实播已通过。 |
 | 网易云 | 请求带https=true，provider输出也已有协议正规化；本轮未发现同类遗漏。代码检查不代表全部曲目实播。 |
 | 波点 | SDK优先HTTPS、允许HTTP后备。新建匿名内存设备搜索3首，1首实际返回`https://bd-er.kuwo.cn`且preview=false，另2首返回not-playable；没有账号材料或签名地址输出。尚无HTTP音频实样，未猜测新增域名规则。 |
-| 汽水 | SDK要求mediaUrl为HTTPS，保留现有车机扫码和权益逻辑。普通VIP被车机接口限制试听的原有边界仍存在，本轮不改变。 |
+| 汽水 | 保留车机扫码和 HTTPS 音频地址检查。试听与整曲权限由平台按账号和终端决定。 |
 | YouTube Music | Android使用官方前台播放器控制标识，不把普通HTTP音频交给Media3；实播验收的原有限制保留。 |
 | Spotify | Android尚未开放授权播放，仍缺项目Client ID；没有已开放的Native音频交付链可作本轮实播验证。 |
 | 本地／Navidrome | 保持原来源处理，不把用户私人HTTP服务器强改HTTPS；仍受原Android网络策略约束。 |

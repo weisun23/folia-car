@@ -1,4 +1,14 @@
-# 贡献指南
+# 车机版贡献指南
+
+本仓库维护 Folia 的 Android 平板与车机适配。涉及本版的问题或 PR 请提交到 [weisun23/folia-car](https://github.com/weisun23/folia-car)，目标分支为 `main`。上游通用功能可直接参与 [Folia 主项目](https://github.com/chthollyphile/folia-major)。
+
+1. 先查看[构建说明](README.car.md#本地构建)。复现问题时记录应用版本、Android 版本、WebView 版本和屏幕方向。
+2. 修改范围尽量小，附上对应测试。界面变更请提供横竖屏截图，尽量覆盖旧 WebView。请区分离线样本、浏览器和真机结果。
+3. 提交前查看文件差异，按[隐私说明](SECURITY.md)检查日志、图片和测试数据。不要提交本机 SDK、签名、账号资料或构建产物。
+
+## 上游项目贡献说明
+
+以下保留 Folia 主线的贡献约定，供准备向上游提交改动时参考。
 
 [简体中文](CONTRIBUTING.md) | [English](CONTRIBUTING.en.md)
 

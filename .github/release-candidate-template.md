@@ -1,34 +1,11 @@
 # {{TAG}}
 
-## 预发布说明
+## 车机版测试包
 
-- 这是用于发布前验证的预发布版本。
-- 如果你想要体验最新功能并帮助我们验证这个版本的稳定性，请下载并安装此版本。
-- 该版本可能包含尚未发现的问题，不建议普通用户作为稳定版长期使用。
+下载本页 APK，核对版本 {{VERSION}} 与签名后安装。附带的 `.sha256` 文件用于校验。测试版可能存在兼容性问题，建议先备份设置。
 
-## 下载说明
+## 重点验证
 
-- Windows：下载 `Folia-Setup-<version>.exe`
-- macOS：
-  - Apple Silicon：下载 `Folia-<version>-arm64.dmg`
-  - Intel Mac：下载 `Folia-<version>-x64.dmg`
-  - 如果打开时提示“应用已损坏”，这通常是当前 macOS 包未签名 / 未 notarize 导致的 Gatekeeper 拦截，不是安装包本身损坏。解决方法见[这份说明]({{MACOS_UNSIGNED_HELP_URL}})
-- Linux：
-  - Arch Linux / Manjaro：通过 AUR 安装 `yay -S folia-major-bin`
-  - Debian / Ubuntu：下载 `folia-major-<version>-linux-amd64.deb`
-  - Fedora / openSUSE：下载 `folia-major-<version>-linux-x86_64.rpm`
-  - 其他发行版：下载 `folia-major-<version>-linux-x64.tar.gz`
-  - ARM64（树莓派等 aarch64 设备）：按发行版下载 `folia-major-<version>-linux-arm64.deb` / `folia-major-<version>-linux-aarch64.rpm` / `folia-major-<version>-linux-arm64.tar.gz`
+<!-- 列出本次改动、复现步骤、预期结果和已知限制。请区分浏览器离线测试、模拟器和实车结果。 -->
 
-## 预发布元数据
-
-- Version: `{{VERSION}}`
-- Base Version: `{{BASE_VERSION}}`
-- Pre-release Label: `{{PRERELEASE_LABEL}}`
-- Target Ref: `{{TARGET_REF}}`
-
-## 更新说明
-
-- 待补充本次预发布的主要验证内容与风险说明
-
-_Sonatas and Interludes, 1946-1948 是一首预置钢琴曲，通过在琴弦上放置螺栓，木块和金属片等物品来控制演奏，作为探索现代音乐创作的一场先锋实验。_
+遇到问题可提交[车机版反馈](https://github.com/weisun23/folia-car/issues/new/choose)。请按[隐私说明](https://github.com/weisun23/folia-car/blob/main/SECURITY.md)移除敏感信息。

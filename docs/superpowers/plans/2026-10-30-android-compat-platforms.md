@@ -10,7 +10,7 @@
 
 ## 已确认的范围与约束
 
-- 仅使用 `main` 和 `D:/other_project/folia-car`，保留用户修改、官方历史及 upstream。
+- 仅使用 `main` 和当前项目目录，保留现有改动、上游历史及 `upstream`。
 - 官方七家：网易、酷狗、QQ、汽水、波点、YouTube Music、Spotify；另含 Navidrome 和本地音乐。
 - 用户不方便安装测试包；先由开发机的 Android 10 / WebView 74 与 Android 14 / WebView 113 完成验证。
 - 入口显示不等于功能完成；每项分别记录搜索、授权、目录和播放证据。
