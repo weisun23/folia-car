@@ -8,10 +8,12 @@ import { useCarSettingsStore } from '../stores/useCarSettingsStore';
 import { formatByteSize } from '../utils/formatByteSize';
 import { isAndroidCar } from './nativeBridge';
 import CarPerformanceCheck from './CarPerformanceCheck';
+import CarUpdateRow from './CarUpdateRow';
 
 // 沿用官方设置的视觉与控件；原生数值只在用户打开本组时读取，不后台轮询。
 const CAR: SettingsGroupDef = { id: 'carSettings', titleKey: 'car.settings', available: isAndroidCar };
 const O = {
+    update: option(CAR, 'carUpdate', 'car.updateTitle'),
     autoStart: option(CAR, 'carAutoStart', 'car.autoStart'),
     showOnStart: option(CAR, 'carShowOnStart', 'car.showOnStart'),
     autoResume: option(CAR, 'carAutoResume', 'car.autoResume'),
@@ -58,6 +60,7 @@ const CarSettingsGroup: React.FC = () => {
                 {t('car.refresh')}
             </Button>
         )}>
+            <CarUpdateRow option={O.update} versionName={deviceInfo?.versionName} versionCode={deviceInfo?.versionCode} />
             {errors.preferences && <Row notice={<span role="alert">{t('car.preferencesError')}</span>} />}
             <Row option={O.autoStart} hint={t('car.autoStartHint')} disabled={!preferences || saving}>
                 <Toggle checked={preferences?.autoStart ?? false} onChange={autoStart => void setPreferences({ autoStart })} />

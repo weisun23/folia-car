@@ -40,10 +40,13 @@ export interface NativePlaybackState {
 
 export interface CarPreferences { autoStart: boolean; showOnStart: boolean; autoResume: boolean }
 export interface CarCacheInfo { bytes: number; limitBytes: number }
+/** 下载地址由原生端从版本号生成，不允许网页传入网址或文件路径。 */
+export interface CarUpdatePackage { version: string; size: number; sha256: string }
 export interface CarDeviceInfo {
     sdkInt: number;
     webViewVersion: string;
     versionName: string;
+    versionCode?: number;
     manufacturer: string;
     model: string;
     abis: string[];
@@ -104,6 +107,8 @@ export interface FoliaCarPlugin {
     getPreferences(): Promise<CarPreferences>;
     setPreferences(options: Partial<CarPreferences>): Promise<CarPreferences>;
     getDeviceInfo(): Promise<CarDeviceInfo>;
+    downloadCarUpdate(options: CarUpdatePackage): Promise<void>;
+    installCarUpdate(options: CarUpdatePackage): Promise<{ permissionRequired: boolean }>;
     /** 由用户在系统文档选择器确认保存位置，取消时返回 saved=false。 */
     saveJsonDocument(options: { name: string; json: string }): Promise<{ saved: boolean }>;
     pickDirectory(): Promise<{ uri: string; name?: string }>;
@@ -120,6 +125,7 @@ export interface FoliaCarPlugin {
     addListener(event: 'playbackState', listener: (state: NativePlaybackState) => void): Promise<PluginListenerHandle>;
     addListener(event: 'mediaAction', listener: (event: { action: string }) => void): Promise<PluginListenerHandle>;
     addListener(event: 'directoryScan', listener: (event: { scanned: number; songs?: NativeLocalTrack[] }) => void): Promise<PluginListenerHandle>;
+    addListener(event: 'carUpdateProgress', listener: (event: { version: string; percent: number }) => void): Promise<PluginListenerHandle>;
 }
 
 export const FoliaCar = registerPlugin<FoliaCarPlugin>('FoliaCar');

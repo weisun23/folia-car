@@ -50,6 +50,7 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
     labWindowAndTools: { section: 'car' },
     // Android 原生设置及需确认清理的缓存行，普通 Web 不显示这些设置。
     carSettings: { section: 'car' },
+    carUpdate: { section: 'car' },
     carCache: { section: 'car' },
     carCoverLoadConcurrency: { section: 'car' },
     carPerformance: { section: 'car' },

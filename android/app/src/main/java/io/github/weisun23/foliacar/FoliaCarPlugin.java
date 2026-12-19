@@ -19,6 +19,7 @@ import android.util.Log;
 import android.util.Base64;
 import android.webkit.WebView;
 import androidx.activity.result.ActivityResult;
+import androidx.core.content.pm.PackageInfoCompat;
 import androidx.documentfile.provider.DocumentFile;
 import androidx.media3.common.util.UnstableApi;
 import com.getcapacitor.JSArray;
@@ -385,11 +386,64 @@ public class FoliaCarPlugin extends Plugin {
             result.put("density", metrics.density);
             PackageInfo webViewPackage = Build.VERSION.SDK_INT >= 26 ? WebView.getCurrentWebViewPackage() : null;
             result.put("webViewVersion", webViewPackage == null ? "unknown" : webViewPackage.versionName);
-            try { result.put("versionName", getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0).versionName); }
+            try {
+                PackageInfo installed = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+                result.put("versionName", installed.versionName);
+                result.put("versionCode", PackageInfoCompat.getLongVersionCode(installed));
+            }
             catch (Exception exception) { result.put("versionName", "unknown"); }
             result.put("bootStatus", getContext().getSharedPreferences(FoliaPlaybackService.PREFS, Context.MODE_PRIVATE)
                     .getString("bootStatus", "尚未接收到开机事件"));
             call.resolve(result);
+        });
+    }
+
+    /** 使用应用私有缓存下载新版，不申请公共存储权限。 */
+    @PluginMethod public void downloadCarUpdate(PluginCall call) {
+        prepareCarUpdate(call, false);
+    }
+
+    /** 安装前重新验证下载内容，只允许用户在系统界面完成安装。 */
+    @PluginMethod public void installCarUpdate(PluginCall call) {
+        prepareCarUpdate(call, true);
+    }
+
+    private void prepareCarUpdate(PluginCall call, boolean install) {
+        String version = call.getString("version", "");
+        // 与目录操作串行读写，避免占用播放请求线程或把安装包跨桥传输。
+        directoryExecutor.execute(() -> {
+            try {
+                CarUpdate update = new CarUpdate(version, call.getInt("size", 0), call.getString("sha256", ""));
+                Log.i(FoliaPlaybackService.TAG, String.format(Locale.ROOT, "车机更新 version=%s install=%s", version, install));
+                java.io.File file = update.prepare(getContext(), install, percent -> {
+                    JSObject progress = new JSObject();
+                    progress.put("version", version);
+                    progress.put("percent", percent);
+                    notifyListeners("carUpdateProgress", progress);
+                });
+                if (!install) {
+                    Log.i(FoliaPlaybackService.TAG, String.format(Locale.ROOT, "更新包校验通过 version=%s", version));
+                    call.resolve();
+                    return;
+                }
+                handler.post(() -> {
+                    if (destroyed) { call.reject("页面已销毁", "UPDATE_INSTALL"); return; }
+                    try {
+                        boolean permissionRequired = CarUpdate.openInstaller(getActivity(), file);
+                        JSObject result = new JSObject();
+                        result.put("permissionRequired", permissionRequired);
+                        call.resolve(result);
+                    } catch (RuntimeException e) {
+                        Log.w(FoliaPlaybackService.TAG, String.format(Locale.ROOT, "打开系统安装界面失败 type=%s", e.getClass().getSimpleName()));
+                        call.reject("系统限制安装", "UPDATE_INSTALL");
+                    }
+                });
+            } catch (Exception e) {
+                // 网络异常可能包含临时下载链接，日志只记录阶段和类型。
+                Log.w(FoliaPlaybackService.TAG, String.format(Locale.ROOT, "更新处理失败 install=%s type=%s", install, e.getClass().getSimpleName()));
+                if (e instanceof IllegalArgumentException) call.reject("更新包校验失败", "UPDATE_INVALID");
+                else call.reject("读取更新包失败", install ? "UPDATE_MISSING" : "UPDATE_DOWNLOAD");
+            }
         });
     }
 
